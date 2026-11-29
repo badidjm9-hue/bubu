@@ -1,0 +1,129 @@
+package dz.kherja.app.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dz.kherja.app.data.model.Parcel
+import dz.kherja.app.data.model.ParcelSize
+import dz.kherja.app.data.model.ParcelTrackingResponse
+import dz.kherja.app.data.model.Place
+import dz.kherja.app.data.repository.ParcelRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Parcel booking + 7-stage tracking (mirrors iOS ParcelViewModel). */
+class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
+    private val _recipientName = MutableStateFlow("")
+    val recipientName: StateFlow<String> = _recipientName.asStateFlow()
+    fun setRecipientName(v: String) { _recipientName.value = v }
+
+    private val _recipientPhone = MutableStateFlow("")
+    val recipientPhone: StateFlow<String> = _recipientPhone.asStateFlow()
+    fun setRecipientPhone(v: String) { _recipientPhone.value = v }
+
+    private val _description = MutableStateFlow("")
+    val description: StateFlow<String> = _description.asStateFlow()
+    fun setDescription(v: String) { _description.value = v }
+
+    private val _weightKg = MutableStateFlow(0.5f)
+    val weightKg: StateFlow<Float> = _weightKg.asStateFlow()
+    fun setWeightKg(v: Float) { _weightKg.value = v.coerceIn(0.1f, 30f) }
+
+    private val _size = MutableStateFlow(ParcelSize.MEDIUM)
+    val size: StateFlow<ParcelSize> = _size.asStateFlow()
+    fun setSize(v: ParcelSize) { _size.value = v }
+
+    private val _pickup = MutableStateFlow(Place.hayHydra)
+    val pickup: StateFlow<Place> = _pickup.asStateFlow()
+    fun setPickup(v: Place) { _pickup.value = v }
+
+    private val _destination = MutableStateFlow(Place.grandePoste)
+    val destination: StateFlow<Place> = _destination.asStateFlow()
+    fun setDestination(v: Place) { _destination.value = v }
+
+    private val _estimatedPriceDzd = MutableStateFlow(450.0)
+    val estimatedPriceDzd: StateFlow<Double> = _estimatedPriceDzd.asStateFlow()
+
+    private val _bookedParcel = MutableStateFlow<Parcel?>(null)
+    val bookedParcel: StateFlow<Parcel?> = _bookedParcel.asStateFlow()
+
+    private val _tracking = MutableStateFlow<ParcelTrackingResponse?>(null)
+    val tracking: StateFlow<ParcelTrackingResponse?> = _tracking.asStateFlow()
+
+    val parcels = repository.observeParcels()
+
+    private val _serverParcels = MutableStateFlow<List<Parcel>>(emptyList())
+    /** Parcels loaded from the server (GET /parcels), not just the Room cache. */
+    val serverParcels: StateFlow<List<Parcel>> = _serverParcels.asStateFlow()
+
+    /** Loads the parcel list from the server into [serverParcels]. */
+    fun refreshParcels() {
+        viewModelScope.launch {
+            _serverParcels.value = repository.listParcels()
+        }
+    }
+
+    /** Cancels a parcel server-side; returns true only on server confirmation. */
+    suspend fun cancelParcel(parcel: Parcel): Boolean {
+        val cancelled = repository.cancelParcel(parcel.id) ?: return false
+        _bookedParcel.value = cancelled
+        refreshParcels()
+        return true
+    }
+
+    fun refreshEstimate() {
+        viewModelScope.launch {
+            val estimate = repository.estimate(_pickup.value, _destination.value, _size.value, _weightKg.value.toDouble())
+            if (estimate != null) _estimatedPriceDzd.value = estimate.priceDzd
+        }
+    }
+
+    fun book(onBooked: () -> Unit = {}) {
+        viewModelScope.launch {
+            _bookedParcel.value = repository.book(
+                pickup = _pickup.value,
+                destination = _destination.value,
+                recipientName = _recipientName.value,
+                recipientPhone = _recipientPhone.value,
+                size = _size.value,
+                weightKg = _weightKg.value.toDouble(),
+                description = _description.value.ifBlank { null },
+                priceDzd = _estimatedPriceDzd.value
+            )
+            onBooked()
+        }
+    }
+
+    /**
+     * Deep-link target (Phase 5): loads a parcel by id and makes it the
+     * tracked parcel. Returns false when it cannot be loaded (unknown id
+     * / offline) — the caller then stays on the parcel screen.
+     */
+    suspend fun openParcel(id: String): Boolean {
+        val parcel = repository.getParcel(id) ?: return false
+        _bookedParcel.value = parcel
+        refreshTracking()
+        return true
+    }
+
+    fun refreshTracking() {
+        viewModelScope.launch {
+            val id = _bookedParcel.value?.id ?: return@launch
+            _tracking.value = repository.tracking(id)
+        }
+    }
+
+    /**
+     * Returns true only when the server confirms the PIN. Offline returns
+     * false and queues the confirmation — delivery is NOT claimed.
+     * `pinConfirmQueued` tells the UI which failure it was: queued (offline)
+     * vs rejected (wrong PIN online).
+     */
+    val pinConfirmQueued: Boolean get() = repository.lastConfirmQueued
+
+    suspend fun confirmDelivery(pin: String): Boolean {
+        val id = _bookedParcel.value?.id ?: return false
+        return repository.confirmDelivery(id, pin)
+    }
+}

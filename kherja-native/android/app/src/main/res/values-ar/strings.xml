@@ -1,0 +1,464 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- ios: activity.parcels -->
+    <string name="activity_parcels">الطرود</string>
+    <!-- ios: activity.rides -->
+    <string name="activity_rides">الرحلات</string>
+    <!-- ios: activity.title -->
+    <string name="activity_title">النشاط</string>
+    <string name="app_name">BUBU</string>
+    <!-- ios: auth.otp.prompt -->
+    <string name="auth_otp_prompt">أدخل الرمز المكوّن من 6 أرقام الذي أُرسل إليك.</string>
+    <!-- ios: auth.otp.title -->
+    <string name="auth_otp_title">رمز التحقق</string>
+    <!-- ios: auth.otp.verify -->
+    <string name="auth_otp_verify">تأكيد</string>
+    <!-- ios: auth.phone.prompt -->
+    <string name="auth_phone_prompt">أدخل رقم هاتفك لاستلام رمز التحقق.</string>
+    <string name="auth_phone_send_otp">إرسال الرمز</string>
+    <!-- ios: auth.profile.continue -->
+    <string name="auth_profile_continue">متابعة</string>
+    <!-- ios: auth.profile.name -->
+    <string name="auth_profile_name">الاسم الكامل</string>
+    <!-- ios: auth.profile.prompt -->
+    <string name="auth_profile_prompt">ما اسمك؟</string>
+    <!-- ios: auth.role -->
+    <string name="auth_role">أنا…</string>
+    <string name="auth_role_driver">سائق</string>
+    <string name="auth_role_rider">راكب</string>
+    <!-- ios: bubu.dismiss -->
+    <string name="bubu_dismiss">إخفاء بوبو</string>
+    <!-- ios: bubu.tip -->
+    <string name="bubu_tip">مرحبًا! أنا بوبو. احجز رحلتك وسأرافقك في الطريق.</string>
+    <!-- ios: bubu.chat.title -->
+    <string name="bubu_chat_title">محادثة مع بوبو</string>
+    <!-- ios: bubu.chat.greeting -->
+    <string name="bubu_chat_greeting">BUBU! مرحبًا! أنا بوبو، كيف أساعدك؟</string>
+    <!-- ios: bubu.chat.placeholder -->
+    <string name="bubu_chat_placeholder">اكتب رسالتك…</string>
+    <!-- ios: bubu.chat.send -->
+    <string name="bubu_chat_send">إرسال</string>
+    <string name="bubu_chat_offline_reply">BUBU! أنا دون إنترنت الآن، رسالتك محفوظة وسأرد عليك عندما يعود الاتصال.</string>
+    <string name="bubu_chat_offline_cached">دون إنترنت — إجابة محفوظة</string>
+    <!-- ios: bubu.chat.retry -->
+    <string name="bubu_chat_retry">إعادة المحاولة</string>
+    <!-- ios: bubu.chat.ticket -->
+    <string name="bubu_chat_ticket">تذكرة: %1$s</string>
+    <string name="bubu_chat_chip_book_ride">احجز رحلة</string>
+    <string name="bubu_chat_chip_negotiate">فاوض على السعر</string>
+    <string name="bubu_chat_chip_track_parcel">تتبّع طردي</string>
+    <string name="bubu_chat_chip_offline">بوبو دون إنترنت</string>
+    <string name="bubu_chat_chip_support">تحدّث مع الدعم</string>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_confirm">تأكيد</string>
+    <string name="common_loading">جارٍ التحميل…</string>
+    <!-- ios: common.retry -->
+    <string name="common_retry">إعادة المحاولة</string>
+    <string name="common_save">حفظ</string>
+    <!-- ios: driver.approval.approved -->
+    <string name="driver_approval_approved">معتمد</string>
+    <string name="driver_approval_pending_documents">بانتظار المستندات</string>
+    <!-- ios: driver.approval.rejected -->
+    <string name="driver_approval_rejected">مرفوض</string>
+    <!-- ios: driver.approval.suspended -->
+    <string name="driver_approval_suspended">موقوف</string>
+    <!-- ios: driver.approval.title -->
+    <string name="driver_approval_title">حالة الموافقة: %1$s</string>
+    <string name="driver_approval_under_review">قيد المراجعة</string>
+    <string name="driver_dashboard_title">لوحة السائق</string>
+    <string name="driver_doc_driving_licence">رخصة القيادة</string>
+    <string name="driver_doc_insurance">التأمين</string>
+    <string name="driver_doc_national_id">بطاقة الهوية</string>
+    <string name="driver_doc_profile_photo">صورة الملف</string>
+    <string name="driver_doc_vehicle_registration">بطاقة المركبة</string>
+    <!-- ios: driver.documents.failed -->
+    <string name="driver_documents_failed">تعذّر رفع المستند.</string>
+    <!-- ios: driver.documents.kind -->
+    <string name="driver_documents_kind">نوع المستند</string>
+    <!-- ios: driver.documents.offline -->
+    <string name="driver_documents_offline">الرفع يتطلب اتصالًا بالإنترنت. أعد المحاولة عند عودة الاتصال.</string>
+    <!-- ios: driver.documents.title -->
+    <string name="driver_documents_title">المستندات</string>
+    <!-- ios: driver.documents.upload -->
+    <string name="driver_documents_upload">رفع مستند</string>
+    <!-- ios: driver.documents.uploaded -->
+    <string name="driver_documents_uploaded">تم رفع المستند.</string>
+    <string name="driver_offline_note">أنت غير متصل — لن تصلك طلبات جديدة.</string>
+    <!-- ios: driver.online -->
+    <string name="driver_online">متصل</string>
+    <string name="driver_online_blocked">حساب السائق غير معتمد بعد، لذا لا يمكنك الاتصال. أكمل وثائقك وانتظر الموافقة.</string>
+    <string name="driver_register_done">تم إرسال طلبك. بانتظار مراجعة المستندات.</string>
+    <string name="driver_register_submit">إرسال طلب التسجيل</string>
+    <string name="driver_register_title">التسجيل كسائق</string>
+    <!-- ios: driver.requests.accept -->
+    <string name="driver_requests_accept">قبول</string>
+    <!-- ios: driver.requests.decline -->
+    <string name="driver_requests_decline">رفض</string>
+    <!-- ios: driver.requests.empty -->
+    <string name="driver_requests_empty">لا توجد طلبات حاليًا.</string>
+    <!-- ios: driver.requests.title -->
+    <string name="driver_requests_title">الطلبات الواردة</string>
+    <!-- ios: driver.today -->
+    <string name="driver_today">اليوم</string>
+    <string name="driver_trip_arrived">وصلت إلى الراكب</string>
+    <!-- ios: driver.trip.complete -->
+    <string name="driver_trip_complete">إنهاء الرحلة</string>
+    <string name="driver_trip_complete_cash">تأكيد استلام النقد</string>
+    <!-- ios: driver.trip.none -->
+    <string name="driver_trip_none">لا توجد رحلة نشطة.</string>
+    <string name="driver_trip_start">بدء الرحلة</string>
+    <!-- ios: driver.trip.title -->
+    <string name="driver_trip_title">الرحلة النشطة</string>
+    <!-- ios: driver.trips -->
+    <string name="driver_trips">%1$d رحلة</string>
+    <string name="driver_vehicle_color">اللون</string>
+    <string name="driver_vehicle_make">الماركة</string>
+    <string name="driver_vehicle_model">الموديل</string>
+    <string name="driver_vehicle_plate">رقم اللوحة</string>
+    <string name="driver_vehicle_year">السنة</string>
+    <!-- ios: earnings.commission -->
+    <string name="earnings_commission">العمولة: %1$d د.ج</string>
+    <!-- ios: earnings.gross -->
+    <string name="earnings_gross">الإجمالي: %1$d د.ج</string>
+    <!-- ios: earnings.net -->
+    <string name="earnings_net">الصافي: %1$d د.ج</string>
+    <string name="earnings_offline_cached">تعرض آخر ملخص محفوظ. الأرقام قد لا تكون محدّثة أثناء عدم الاتصال.</string>
+    <!-- ios: earnings.title -->
+    <string name="earnings_title">الأرباح</string>
+    <!-- ios: earnings.week -->
+    <string name="earnings_week">هذا الأسبوع</string>
+    <string name="earnings_withdraw">طلب سحب</string>
+    <string name="earnings_withdraw_amount">المبلغ (دج)</string>
+    <string name="earnings_withdraw_done">تم إرسال طلب السحب.</string>
+    <string name="error_generic">حدث خطأ. حاول مجددًا.</string>
+    <string name="home_book_ride">احجز رحلة</string>
+    <!-- ios: home.hello -->
+    <string name="home_hello">مرحبًا، %1$s</string>
+    <string name="home_nearby_drivers">%1$d سائقون قريبون</string>
+    <string name="home_saved_places">الأماكن المحفوظة</string>
+    <string name="map_placeholder">الجزائر — 36.7538, 3.0588</string>
+    <string name="map_placeholder_note">خريطة توضيحية — تُستبدل بخرائط Google عند إضافة مفتاح API.</string>
+    <!-- ios: notifications.empty -->
+    <string name="notifications_empty">لا توجد إشعارات.</string>
+    <!-- ios: notifications.title -->
+    <string name="notifications_title">الإشعارات</string>
+    <!-- ios: offline.banner -->
+    <string name="offline_banner">أنت غير متصل. يمكنك التصفح، وستُزامَن طلباتك عند عودة الاتصال.</string>
+    <!-- ios: parcel.book -->
+    <string name="parcel_book">احجز إرسال الطرد</string>
+    <string name="parcel_book_title">إرسال طرد</string>
+    <!-- ios: parcel.description -->
+    <string name="parcel_description">وصف الطرد</string>
+    <!-- ios: parcel.pin.confirm -->
+    <string name="parcel_pin_confirm">تأكيد الاستلام</string>
+    <!-- ios: parcel.pin.confirmed -->
+    <string name="parcel_pin_confirmed">تم تأكيد الاستلام.</string>
+    <!-- ios: parcel.pin.prompt -->
+    <string name="parcel_pin_prompt">رمز PIN الخاص بك: %1$s — شاركه مع السائق فقط عند التسليم.</string>
+    <!-- ios: parcel.pin.queued -->
+    <string name="parcel_pin_queued">تم حفظ التأكيد وسيُرسَل عند عودة الاتصال. لم يتم تأكيد الاستلام بعد.</string>
+    <!-- ios: parcel.price -->
+    <string name="parcel_price">السعر: %1$d د.ج</string>
+    <string name="parcel_recipient_name">اسم المستلم</string>
+    <string name="parcel_recipient_phone">هاتف المستلم</string>
+    <!-- ios: parcel.size -->
+    <string name="parcel_size">حجم الطرد</string>
+    <!-- ios: parcel.size.large -->
+    <string name="parcel_size_large">كبير</string>
+    <!-- ios: parcel.size.medium -->
+    <string name="parcel_size_medium">متوسط</string>
+    <!-- ios: parcel.size.small -->
+    <string name="parcel_size_small">صغير</string>
+    <string name="parcel_stage_at_hub">في مركز الفرز</string>
+    <!-- ios: parcel.stage.created -->
+    <string name="parcel_stage_created">تم إنشاء الطلب</string>
+    <!-- ios: parcel.stage.delivered -->
+    <string name="parcel_stage_delivered">تم التوصيل</string>
+    <string name="parcel_stage_driver_assigned">تم تعيين سائق — في الطريق إلى نقطة الاستلام</string>
+    <string name="parcel_stage_in_transit">الطرد في الطريق</string>
+    <string name="parcel_stage_out_for_delivery">السائق يقترب — على وشك التوصيل</string>
+    <string name="parcel_stage_picked_up">تم استلام الطرد</string>
+    <string name="parcel_tracking_title">تتبع الطرد</string>
+    <!-- ios: parcel.weight -->
+    <string name="parcel_weight">الوزن</string>
+    <!-- ios: parcels.empty -->
+    <string name="parcels_empty">لا توجد طرود بعد.</string>
+    <!-- ios: payment.card -->
+    <string name="payment_card">بطاقة</string>
+    <!-- ios: payment.cash -->
+    <string name="payment_cash">نقدًا</string>
+    <string name="payment_cash_note">ادفع نقدًا للسائق عند الوصول.</string>
+    <!-- ios: payment.confirm -->
+    <string name="payment_confirm">تأكيد الدفع</string>
+    <string name="payment_digital_placeholder">الدفع الرقمي قيد التجهيز — سيتم تفعيله عند ربط مزود الدفع.</string>
+    <!-- ios: payment.edahabia -->
+    <string name="payment_edahabia">الذهبية</string>
+    <!-- ios: payment.method -->
+    <string name="payment_method">طريقة الدفع</string>
+    <!-- ios: payment.title -->
+    <string name="payment_title">الدفع</string>
+    <string name="profile_delete_account">حذف الحساب</string>
+    <string name="profile_support">الدعم</string>
+    <string name="profile_support_message">رسالتك</string>
+    <string name="profile_support_new">فتح تذكرة دعم</string>
+    <string name="profile_support_sent">تم إرسال التذكرة.</string>
+    <string name="profile_support_subject">الموضوع</string>
+    <!-- ios: profile.title -->
+    <string name="profile_title">الملف</string>
+    <!-- ios: rating.comment -->
+    <string name="rating_comment">تعليق (اختياري)</string>
+    <!-- ios: rating.submit -->
+    <string name="rating_submit">إرسال التقييم</string>
+    <!-- ios: rating.title -->
+    <string name="rating_title">قيّم رحلتك</string>
+    <string name="ride_book_title">احجز رحلة</string>
+    <!-- ios: ride.cancel -->
+    <string name="ride_cancel">إلغاء الرحلة</string>
+    <!-- ios: ride.confirm -->
+    <string name="ride_confirm">تأكيد الحجز</string>
+    <!-- ios: ride.destination -->
+    <string name="ride_destination">الوجهة</string>
+    <string name="ride_distance">المسافة: %1$s كم</string>
+    <string name="ride_fare">السعر</string>
+    <string name="ride_finding_driver">نبحث عن سائق قريب…</string>
+    <string name="ride_finding_title">البحث عن سائق</string>
+    <!-- ios: ride.pickup -->
+    <string name="ride_pickup">نقطة الانطلاق</string>
+    <!-- ios: ride.vehicle -->
+    <string name="ride_vehicle">المركبة</string>
+    <string name="ride_view_trip">عرض الرحلة</string>
+    <string name="ride_waiting_sync">لم يُرسَل طلبك بعد. أنت غير متصل — سيُرسَل تلقائيًا عند عودة الاتصال.</string>
+    <string name="ride_waiting_sync_detail">لا يوجد سائق مرتبط بعد. لن ندّعي حجزًا لم يتم تأكيده.</string>
+    <!-- ios: rides.empty -->
+    <string name="rides_empty">لا توجد رحلات بعد.</string>
+    <!-- ios: rides.title -->
+    <string name="rides_title">رحلاتي</string>
+    <!-- ios: settings.bubu -->
+    <string name="settings_bubu">بوبو</string>
+    <!-- ios: settings.bubu.animations -->
+    <string name="settings_bubu_animations">حركات بوبو</string>
+    <!-- ios: settings.bubu.enabled -->
+    <string name="settings_bubu_enabled">إظهار بوبو</string>
+    <!-- ios: settings.language -->
+    <string name="settings_language">اللغة</string>
+    <!-- ios: settings.notifications -->
+    <string name="settings_notifications">الإشعارات</string>
+    <!-- ios: settings.notifications.enabled -->
+    <string name="settings_notifications_enabled">تفعيل الإشعارات</string>
+    <string name="settings_reduced_motion_on">تم تفعيل تقليل الحركة في النظام — الحركات متوقفة.</string>
+    <string name="settings_sign_out">تسجيل الخروج</string>
+    <!-- ios: settings.title -->
+    <string name="settings_title">الإعدادات</string>
+    <!-- ios: sync.attempts.format -->
+    <string name="sync_attempts_format">المحاولات: %d</string>
+    <string name="sync_available_offline">متاح دون اتصال</string>
+    <!-- ios: sync.confirmed -->
+    <string name="sync_confirmed">مؤكد عبر الإنترنت</string>
+    <!-- ios: sync.failed -->
+    <string name="sync_failed">فشلت المزامنة</string>
+    <string name="sync_none_pending">لا توجد عناصر بانتظار المزامنة.</string>
+    <!-- ios: sync.pending -->
+    <string name="sync_pending">بانتظار المزامنة</string>
+    <!-- ios: sync.pending.format -->
+    <string name="sync_pending_format">%d عنصر بانتظار المزامنة</string>
+    <string name="sync_retry_now">إعادة المحاولة الآن</string>
+    <!-- ios: sync.title -->
+    <string name="sync_title">المزامنة المعلّقة</string>
+    <string name="tab_active_trip">الرحلة</string>
+    <!-- ios: tab.activity -->
+    <string name="tab_activity">النشاط</string>
+    <!-- ios: tab.dashboard -->
+    <string name="tab_dashboard">لوحة التحكم</string>
+    <!-- ios: tab.earnings -->
+    <string name="tab_earnings">الأرباح</string>
+    <!-- ios: tab.home -->
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_my_rides">رحلاتي</string>
+    <!-- ios: tab.parcel -->
+    <string name="tab_parcel">الطرود</string>
+    <!-- ios: tab.profile -->
+    <string name="tab_profile">الملف</string>
+    <!-- ios: tab.requests -->
+    <string name="tab_requests">الطلبات</string>
+    <!-- ios: trip.title -->
+    <string name="trip_title">الرحلة</string>
+    <!-- ios: vehicle.car -->
+    <string name="vehicle_car">سيارة</string>
+    <!-- ios: vehicle.motorcycle -->
+    <string name="vehicle_motorcycle">دراجة نارية</string>
+    <string name="common_refresh">تحديث</string>
+    <string name="delete_account_confirm_delete">احذف حسابي</string>
+    <string name="delete_account_failed">تعذّر حذف الحساب. تحقق من الرمز وحاول مرة أخرى.</string>
+    <string name="delete_account_otp_hint">هذه خطوة نهائية — لا يمكن التراجع عن الحذف.</string>
+    <string name="delete_account_otp_prompt">أدخل الرمز المكون من 6 أرقام المُرسل إلى %1$s لتأكيد الحذف.</string>
+    <string name="delete_account_send_code">أرسل رمز التأكيد</string>
+    <string name="delete_account_title">حذف الحساب</string>
+    <string name="delete_account_what_erased">ما يتم مسحه: اسمك ورقم هاتفك وعناوينك المحفوظة وأجهزتك ورموز الدخول. تُحفظ السجلات المالية مجهولة الهوية كما يقتضي القانون.</string>
+    <string name="driver_counter_hint">اقترح الراكب %1$d دج. أرسل سعرك أو اقبل سعره.</string>
+    <string name="driver_counter_send">أرسل العرض المضاد</string>
+    <string name="driver_counter_title">اقترح سعرًا مضادًا</string>
+    <string name="driver_offer_note">قبول عرض الراكب يحدد السعر — تصبح الرحلة مقبولة بذلك السعر.</string>
+    <string name="goods_book">احجز التوصيل</string>
+    <!-- ios: goods.category -->
+    <string name="goods_category">ماذا ترسل؟</string>
+    <!-- ios: goods.category.clothes -->
+    <string name="goods_category_clothes">ملابس</string>
+    <!-- ios: goods.category.documents -->
+    <string name="goods_category_documents">وثائق</string>
+    <!-- ios: goods.category.food -->
+    <string name="goods_category_food">طعام</string>
+    <!-- ios: goods.category.parcel -->
+    <string name="goods_category_parcel">طرد</string>
+    <string name="goods_created">تم إنشاء التوصيل. شارك رمز PIN مع المستلم فقط عند التسليم.</string>
+    <!-- ios: goods.description -->
+    <string name="goods_description">صف البضائع</string>
+    <!-- ios: goods.dropoff -->
+    <string name="goods_dropoff">عنوان التسليم</string>
+    <!-- ios: goods.fare -->
+    <string name="goods_fare">سعر التوصيل (دج)</string>
+    <string name="goods_food_note">يتم توصيل الطعام كبضائع — صف العناصر المراد جمعها.</string>
+    <string name="goods_list_title">توصيلاتي</string>
+    <!-- ios: goods.pickup -->
+    <string name="goods_pickup">عنوان الاستلام</string>
+    <string name="goods_pin_note">يؤكد السائق التسليم بهذا الرمز المكون من 4 أرقام.</string>
+    <string name="goods_pin_title">رمز PIN للتسليم</string>
+    <!-- ios: goods.title -->
+    <string name="goods_title">توصيل البضائع</string>
+    <!-- ios: goods.weight -->
+    <string name="goods_weight">الوزن (كغ)</string>
+    <string name="home_goods">أرسل بضائع</string>
+    <string name="home_offline">اطلب دون إنترنت (رسالة نصية)</string>
+    <string name="legal_cached">يتم عرض النسخة المحفوظة — أنت دون اتصال.</string>
+    <string name="legal_loading">جارٍ التحميل…</string>
+    <string name="legal_privacy_title">سياسة الخصوصية</string>
+    <string name="legal_terms_title">شروط الاستخدام</string>
+    <!-- ios: legal.updated -->
+    <string name="legal_updated">آخر تحديث: %1$s</string>
+    <string name="negotiation_accept_offer">قبول</string>
+    <string name="negotiation_agreed_fare">السعر المتفق عليه: %1$d دج</string>
+    <string name="negotiation_agreed_note">سائقك في الطريق. ادفع نقدًا في نهاية الرحلة.</string>
+    <string name="negotiation_agreed_title">تم الاتفاق على السعر!</string>
+    <string name="negotiation_counter_offer">عرض مضاد</string>
+    <string name="negotiation_decline_offer">رفض</string>
+    <string name="negotiation_driver_offer">%1$s يعرض %2$d دج</string>
+    <string name="negotiation_new_offer">أرسل سعرًا جديدًا</string>
+    <string name="negotiation_no_offers">لا توجد عروض بعد — السائقون يقررون.</string>
+    <string name="negotiation_offer_accepted">تم قبول العرض.</string>
+    <string name="negotiation_offer_declined">تم رفض العرض.</string>
+    <string name="negotiation_offer_sent">تم إرسال سعرك إلى السائقين القريبين.</string>
+    <string name="negotiation_offers_title">عروض السائقين</string>
+    <string name="negotiation_propose_price">اقترح سعرك</string>
+    <string name="negotiation_suggested_fare">السعر المقترح: %1$d دج</string>
+    <string name="negotiation_waiting_drivers">في انتظار عروض السائقين…</string>
+    <string name="negotiation_your_counter">سعرك المضاد (دج)</string>
+    <string name="negotiation_your_price">سعرك (دج)</string>
+    <string name="notifications_mark_read">تعليم كمقروء</string>
+    <string name="notifications_marked_read">تم التعليم كمقروء.</string>
+    <string name="notifications_parcels">تحديثات الطرود</string>
+    <string name="notifications_rides">تحديثات الرحلات</string>
+    <string name="notifications_settings_title">إعدادات الإشعارات</string>
+    <string name="notifications_support_tickets">ردود الدعم</string>
+    <string name="offline_check_status">تحقق من الحالة</string>
+    <string name="offline_confirmed">تم التأكيد عبر رسالة نصية</string>
+    <string name="offline_confirmed_detail">قبل سائق طلبك دون إنترنت. رحلتك محجوزة الآن.</string>
+    <string name="offline_driver_must_be_online">يجب أن يكون السائقون متصلين لقبول الطلبات دون إنترنت.</string>
+    <string name="offline_not_booked">لم يتم الحجز بعد</string>
+    <string name="offline_pending">قيد الانتظار عبر الرسائل — لم يتم الحجز بعد</string>
+    <string name="offline_pending_detail">تم استلام طلبك. إنه ليس حجزًا حتى يقبل سائق متصل وتتلقى تأكيدًا برسالة نصية.</string>
+    <string name="offline_request_note">يُرسل طلبك عبر رسالة نصية. يجب أن يكون السائق متصلًا. ستتلقى تأكيدًا برسالة نصية عندما يقبل سائق.</string>
+    <string name="offline_request_saved">تم حفظ الطلب على هذا الهاتف. سيُرسل عندما تعود متصلًا.</string>
+    <string name="offline_send_sms">أرسل عبر رسالة نصية</string>
+    <string name="offline_sms_preview">الرسالة النصية التي ستُرسل:</string>
+    <string name="offline_submit">أرسل الطلب دون إنترنت</string>
+    <!-- ios: offline.title -->
+    <string name="offline_title">بوبو دون إنترنت</string>
+    <string name="payment_cash_working">نقدًا — يعمل اليوم. ادفع للسائق في نهاية الرحلة.</string>
+    <string name="payment_digital_soon">بطاقة / رقمي — قريبًا. لا يتم خصم أي مبلغ.</string>
+    <string name="payment_methods_title">طرق الدفع</string>
+    <string name="payment_no_charge">لا يتم خصم أي مبلغ حقيقي في هذه النسخة.</string>
+    <string name="ride_accepted">تم قبول السعر</string>
+    <string name="ride_counter_offered">عرض مضاد من السائق</string>
+    <string name="ride_offered">تم اقتراح السعر</string>
+    <string name="safety_share_text">أنا في رحلة بوبو: من %1$s إلى %2$s مع %3$s (%4$s)، %5$d دج.</string>
+    <string name="safety_share_trip">شارك الرحلة</string>
+    <!-- ios: safety.sos -->
+    <string name="safety_sos">طوارئ</string>
+    <string name="safety_sos_note">طوارئ: يتصل بالشرطة (1548) ويسمح لك بمشاركة رحلتك.</string>
+    <string name="saved_places_add">أضف مكانًا</string>
+    <string name="saved_places_address">العنوان</string>
+    <string name="saved_places_delete">احذف هذا المكان</string>
+    <string name="saved_places_deleted">تم حذف المكان.</string>
+    <string name="saved_places_edit">تعديل المكان</string>
+    <string name="saved_places_empty">لا توجد أماكن محفوظة بعد.</string>
+    <string name="saved_places_home">المنزل</string>
+    <string name="saved_places_other">أخرى</string>
+    <string name="saved_places_saved">تم حفظ المكان.</string>
+    <string name="saved_places_title">الأماكن المحفوظة</string>
+    <string name="saved_places_work">العمل</string>
+    <!-- ios: support.category -->
+    <string name="support_category">الفئة</string>
+    <!-- ios: support.category.account -->
+    <string name="support_category_account">حساب</string>
+    <!-- ios: support.category.driver -->
+    <string name="support_category_driver">سائق</string>
+    <!-- ios: support.category.other -->
+    <string name="support_category_other">أخرى</string>
+    <!-- ios: support.category.parcel -->
+    <string name="support_category_parcel">طرد</string>
+    <!-- ios: support.category.payment -->
+    <string name="support_category_payment">دفع</string>
+    <!-- ios: support.category.ride -->
+    <string name="support_category_ride">رحلة</string>
+    <string name="support_my_tickets">تذاكري</string>
+    <string name="support_ticket_empty">لا توجد تذاكر بعد.</string>
+    <!-- ios: auth.otp.expired -->
+    <string name="auth_otp_expired">انتهت صلاحية الرمز. اطلب رمزًا جديدًا.</string>
+    <!-- ios: auth.otp.invalid -->
+    <string name="auth_otp_invalid">الرمز غير صحيح. حاول مجددًا.</string>
+    <!-- ios: bubu.chat.close -->
+    <string name="bubu_chat_close">إغلاق المحادثة</string>
+    <!-- ios: bubu.chat.open -->
+    <string name="bubu_chat_open">افتح المحادثة مع بوبو</string>
+    <!-- ios: bubu.chat.typing -->
+    <string name="bubu_chat_typing">بوبو يكتب…</string>
+    <string name="parcel_pin_enter_prompt">أدخل رمز PIN المكوّن من 4 أرقام لتأكيد الاستلام.</string>
+    <!-- ios: parcel.pin.failed -->
+    <string name="parcel_pin_failed">لم يتم تأكيد الرمز. تحقق وحاول مجددًا.</string>
+    <string name="rating_rate_label">قيّم بـ %1$d من 5 نجوم</string>
+    <string name="rating_rated_label">التقييم %1$s من 5 نجوم</string>
+    <string name="driver_trip_advance_failed">رفض الخادم هذه الخطوة.</string>
+    <string name="bubu_chat_rate_limited">بوبو يحتاج إلى استراحة — رسائل كثيرة جدًا. حاول مجددًا بعد %1$d ثوانٍ.</string>
+    <string name="rating_no_trip">تعذّر العثور على الرحلة لتقييمها. حاول مجددًا.</string>
+    <!-- ios: ride.status.searching -->
+    <string name="ride_status_searching">جارٍ البحث عن سائق…</string>
+    <!-- ios: ride.status.offered -->
+    <string name="ride_status_offered">عرض سعر بانتظار الرد</string>
+    <string name="ride_status_counter_offered">عرض مضاد من السائق</string>
+    <!-- ios: ride.status.accepted -->
+    <string name="ride_status_accepted">تم قبول العرض</string>
+    <!-- ios: ride.status.matched -->
+    <string name="ride_status_matched">تمت المطابقة مع سائق</string>
+    <string name="ride_status_driver_en_route">السائق في الطريق إليك</string>
+    <!-- ios: ride.status.arrived -->
+    <string name="ride_status_arrived">وصل السائق</string>
+    <string name="ride_status_in_progress">الرحلة جارية</string>
+    <!-- ios: ride.status.completed -->
+    <string name="ride_status_completed">اكتملت الرحلة</string>
+    <!-- ios: ride.status.cancelled -->
+    <string name="ride_status_cancelled">أُلغيت الرحلة</string>
+    <string name="ride_status_no_driver_found">لم يتم العثور على سائق</string>
+    <!-- ios: settings.version -->
+    <string name="settings_version">الإصدار</string>
+    <!-- ios: common.skip -->
+    <string name="common_skip">تخطٍّ</string>
+    <!-- ios: support.status.open -->
+    <string name="support_status_open">مفتوحة</string>
+    <string name="support_status_in_progress">قيد المعالجة</string>
+    <!-- ios: support.status.resolved -->
+    <string name="support_status_resolved">تمت المعالجة</string>
+    <!-- ios: support.status.closed -->
+    <string name="support_status_closed">مغلقة</string>
+    <string name="goods_status_failed">فشل</string>
+    <string name="driver_go_online">الاتصال</string>
+    <string name="driver_go_offline">قطع الاتصال</string>
+</resources>

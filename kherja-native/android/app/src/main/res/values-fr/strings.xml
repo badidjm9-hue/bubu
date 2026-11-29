@@ -1,0 +1,464 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- ios: activity.parcels -->
+    <string name="activity_parcels">Colis</string>
+    <!-- ios: activity.rides -->
+    <string name="activity_rides">Courses</string>
+    <!-- ios: activity.title -->
+    <string name="activity_title">Activité</string>
+    <string name="app_name">BUBU</string>
+    <!-- ios: auth.otp.prompt -->
+    <string name="auth_otp_prompt">Entrez le code à 6 chiffres reçu.</string>
+    <!-- ios: auth.otp.title -->
+    <string name="auth_otp_title">Code de vérification</string>
+    <!-- ios: auth.otp.verify -->
+    <string name="auth_otp_verify">Vérifier</string>
+    <!-- ios: auth.phone.prompt -->
+    <string name="auth_phone_prompt">Entrez votre numéro pour recevoir un code.</string>
+    <string name="auth_phone_send_otp">Envoyer le code</string>
+    <!-- ios: auth.profile.continue -->
+    <string name="auth_profile_continue">Continuer</string>
+    <!-- ios: auth.profile.name -->
+    <string name="auth_profile_name">Nom complet</string>
+    <!-- ios: auth.profile.prompt -->
+    <string name="auth_profile_prompt">Quel est votre nom ?</string>
+    <!-- ios: auth.role -->
+    <string name="auth_role">Je suis…</string>
+    <string name="auth_role_driver">Chauffeur</string>
+    <string name="auth_role_rider">Passager</string>
+    <!-- ios: bubu.dismiss -->
+    <string name="bubu_dismiss">Masquer BUBU</string>
+    <!-- ios: bubu.tip -->
+    <string name="bubu_tip">Salut ! Moi c\'est BUBU. Réservez une course, je vous accompagne.</string>
+    <!-- ios: bubu.chat.title -->
+    <string name="bubu_chat_title">Discussion avec BUBU</string>
+    <!-- ios: bubu.chat.greeting -->
+    <string name="bubu_chat_greeting">BUBU ! Salut ! Moi c\'est BUBU, comment puis-je t\'aider ?</string>
+    <!-- ios: bubu.chat.placeholder -->
+    <string name="bubu_chat_placeholder">Écrivez votre message…</string>
+    <!-- ios: bubu.chat.send -->
+    <string name="bubu_chat_send">Envoyer</string>
+    <string name="bubu_chat_offline_reply">BUBU ! Je suis hors ligne pour le moment. Votre message est enregistré, je vous répondrai dès le retour de la connexion.</string>
+    <string name="bubu_chat_offline_cached">Hors ligne — réponse enregistrée</string>
+    <!-- ios: bubu.chat.retry -->
+    <string name="bubu_chat_retry">Réessayer</string>
+    <!-- ios: bubu.chat.ticket -->
+    <string name="bubu_chat_ticket">Ticket : %1$s</string>
+    <string name="bubu_chat_chip_book_ride">Réserver une course</string>
+    <string name="bubu_chat_chip_negotiate">Négocier mon prix</string>
+    <string name="bubu_chat_chip_track_parcel">Suivre mon colis</string>
+    <string name="bubu_chat_chip_offline">BUBU hors ligne</string>
+    <string name="bubu_chat_chip_support">Parler au support</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_confirm">Confirmer</string>
+    <string name="common_loading">Chargement…</string>
+    <!-- ios: common.retry -->
+    <string name="common_retry">Réessayer</string>
+    <string name="common_save">Enregistrer</string>
+    <!-- ios: driver.approval.approved -->
+    <string name="driver_approval_approved">Approuvé</string>
+    <string name="driver_approval_pending_documents">Documents en attente</string>
+    <!-- ios: driver.approval.rejected -->
+    <string name="driver_approval_rejected">Rejeté</string>
+    <!-- ios: driver.approval.suspended -->
+    <string name="driver_approval_suspended">Suspendu</string>
+    <!-- ios: driver.approval.title -->
+    <string name="driver_approval_title">Statut d\'approbation : %1$s</string>
+    <string name="driver_approval_under_review">En cours de vérification</string>
+    <string name="driver_dashboard_title">Tableau de bord chauffeur</string>
+    <string name="driver_doc_driving_licence">Permis de conduire</string>
+    <string name="driver_doc_insurance">Assurance</string>
+    <string name="driver_doc_national_id">Carte d\'identité</string>
+    <string name="driver_doc_profile_photo">Photo de profil</string>
+    <string name="driver_doc_vehicle_registration">Carte grise</string>
+    <!-- ios: driver.documents.failed -->
+    <string name="driver_documents_failed">Échec du téléversement.</string>
+    <!-- ios: driver.documents.kind -->
+    <string name="driver_documents_kind">Type de document</string>
+    <!-- ios: driver.documents.offline -->
+    <string name="driver_documents_offline">Le téléversement nécessite une connexion. Réessayez une fois en ligne.</string>
+    <!-- ios: driver.documents.title -->
+    <string name="driver_documents_title">Documents</string>
+    <!-- ios: driver.documents.upload -->
+    <string name="driver_documents_upload">Téléverser un document</string>
+    <!-- ios: driver.documents.uploaded -->
+    <string name="driver_documents_uploaded">Document téléversé.</string>
+    <string name="driver_offline_note">Vous êtes hors ligne — aucune nouvelle demande ne vous parviendra.</string>
+    <!-- ios: driver.online -->
+    <string name="driver_online">En ligne</string>
+<string name="driver_online_blocked">Votre compte conducteur n\'est pas encore approuvé, vous ne pouvez donc pas passer en ligne. Complétez vos documents et attendez l\'approbation.</string>
+    <string name="driver_register_done">Demande envoyée. En attente de vérification des documents.</string>
+    <string name="driver_register_submit">Envoyer la demande</string>
+    <string name="driver_register_title">Inscription chauffeur</string>
+    <!-- ios: driver.requests.accept -->
+    <string name="driver_requests_accept">Accepter</string>
+    <!-- ios: driver.requests.decline -->
+    <string name="driver_requests_decline">Refuser</string>
+    <!-- ios: driver.requests.empty -->
+    <string name="driver_requests_empty">Aucune demande pour le moment.</string>
+    <!-- ios: driver.requests.title -->
+    <string name="driver_requests_title">Demandes entrantes</string>
+    <!-- ios: driver.today -->
+    <string name="driver_today">Aujourd\'hui</string>
+    <string name="driver_trip_arrived">Arrivé chez le passager</string>
+    <!-- ios: driver.trip.complete -->
+    <string name="driver_trip_complete">Terminer la course</string>
+    <string name="driver_trip_complete_cash">Confirmer la réception des espèces</string>
+    <!-- ios: driver.trip.none -->
+    <string name="driver_trip_none">Aucune course active.</string>
+    <string name="driver_trip_start">Démarrer la course</string>
+    <!-- ios: driver.trip.title -->
+    <string name="driver_trip_title">Course active</string>
+    <!-- ios: driver.trips -->
+    <string name="driver_trips">%1$d courses</string>
+    <string name="driver_vehicle_color">Couleur</string>
+    <string name="driver_vehicle_make">Marque</string>
+    <string name="driver_vehicle_model">Modèle</string>
+    <string name="driver_vehicle_plate">Plaque d\'immatriculation</string>
+    <string name="driver_vehicle_year">Année</string>
+    <!-- ios: earnings.commission -->
+    <string name="earnings_commission">Commission : %1$d DA</string>
+    <!-- ios: earnings.gross -->
+    <string name="earnings_gross">Brut : %1$d DA</string>
+    <!-- ios: earnings.net -->
+    <string name="earnings_net">Net : %1$d DA</string>
+    <string name="earnings_offline_cached">Dernier résumé enregistré affiché. Les chiffres peuvent ne pas être à jour hors ligne.</string>
+    <!-- ios: earnings.title -->
+    <string name="earnings_title">Gains</string>
+    <!-- ios: earnings.week -->
+    <string name="earnings_week">Cette semaine</string>
+    <string name="earnings_withdraw">Demander un retrait</string>
+    <string name="earnings_withdraw_amount">Montant (DA)</string>
+    <string name="earnings_withdraw_done">Demande de retrait envoyée.</string>
+    <string name="error_generic">Une erreur est survenue. Réessayez.</string>
+    <string name="home_book_ride">Commander une course</string>
+    <!-- ios: home.hello -->
+    <string name="home_hello">Bonjour, %1$s</string>
+    <string name="home_nearby_drivers">%1$d chauffeurs à proximité</string>
+    <string name="home_saved_places">Lieux enregistrés</string>
+    <string name="map_placeholder">Alger — 36.7538, 3.0588</string>
+    <string name="map_placeholder_note">Carte indicative — remplacée par Google Maps une fois la clé API ajoutée.</string>
+    <!-- ios: notifications.empty -->
+    <string name="notifications_empty">Aucune notification.</string>
+    <!-- ios: notifications.title -->
+    <string name="notifications_title">Notifications</string>
+    <!-- ios: offline.banner -->
+    <string name="offline_banner">Vous êtes hors ligne. Vous pouvez naviguer, vos demandes seront synchronisées au retour de la connexion.</string>
+    <!-- ios: parcel.book -->
+    <string name="parcel_book">Réserver l\'envoi</string>
+    <string name="parcel_book_title">Envoyer un colis</string>
+    <!-- ios: parcel.description -->
+    <string name="parcel_description">Description du colis</string>
+    <!-- ios: parcel.pin.confirm -->
+    <string name="parcel_pin_confirm">Confirmer la réception</string>
+    <!-- ios: parcel.pin.confirmed -->
+    <string name="parcel_pin_confirmed">Réception confirmée.</string>
+    <!-- ios: parcel.pin.prompt -->
+    <string name="parcel_pin_prompt">Votre code PIN : %1$s — partagez-le avec le chauffeur uniquement à la livraison.</string>
+    <!-- ios: parcel.pin.queued -->
+    <string name="parcel_pin_queued">Confirmation enregistrée, elle sera envoyée dès le retour de la connexion. La livraison n\'est pas encore confirmée.</string>
+    <!-- ios: parcel.price -->
+    <string name="parcel_price">Prix : %1$d DA</string>
+    <string name="parcel_recipient_name">Nom du destinataire</string>
+    <string name="parcel_recipient_phone">Téléphone du destinataire</string>
+    <!-- ios: parcel.size -->
+    <string name="parcel_size">Taille du colis</string>
+    <!-- ios: parcel.size.large -->
+    <string name="parcel_size_large">Grand</string>
+    <!-- ios: parcel.size.medium -->
+    <string name="parcel_size_medium">Moyen</string>
+    <!-- ios: parcel.size.small -->
+    <string name="parcel_size_small">Petit</string>
+    <string name="parcel_stage_at_hub">Au centre de tri</string>
+    <!-- ios: parcel.stage.created -->
+    <string name="parcel_stage_created">Demande créée</string>
+    <!-- ios: parcel.stage.delivered -->
+    <string name="parcel_stage_delivered">Livré</string>
+    <string name="parcel_stage_driver_assigned">Chauffeur attribué — en route vers le point de retrait</string>
+    <string name="parcel_stage_in_transit">Colis en transit</string>
+    <string name="parcel_stage_out_for_delivery">Chauffeur proche — livraison imminente</string>
+    <string name="parcel_stage_picked_up">Colis récupéré</string>
+    <string name="parcel_tracking_title">Suivi du colis</string>
+    <!-- ios: parcel.weight -->
+    <string name="parcel_weight">Poids</string>
+    <!-- ios: parcels.empty -->
+    <string name="parcels_empty">Aucun colis pour le moment.</string>
+    <!-- ios: payment.card -->
+    <string name="payment_card">Carte</string>
+    <!-- ios: payment.cash -->
+    <string name="payment_cash">Espèces</string>
+    <string name="payment_cash_note">Payez en espèces au chauffeur à l\'arrivée.</string>
+    <!-- ios: payment.confirm -->
+    <string name="payment_confirm">Confirmer le paiement</string>
+    <string name="payment_digital_placeholder">Le paiement numérique arrive bientôt — il sera activé une fois le prestataire connecté.</string>
+    <!-- ios: payment.edahabia -->
+    <string name="payment_edahabia">EDAHABIA</string>
+    <!-- ios: payment.method -->
+    <string name="payment_method">Moyen de paiement</string>
+    <!-- ios: payment.title -->
+    <string name="payment_title">Paiement</string>
+    <string name="profile_delete_account">Supprimer le compte</string>
+    <string name="profile_support">Assistance</string>
+    <string name="profile_support_message">Votre message</string>
+    <string name="profile_support_new">Ouvrir un ticket</string>
+    <string name="profile_support_sent">Ticket envoyé.</string>
+    <string name="profile_support_subject">Sujet</string>
+    <!-- ios: profile.title -->
+    <string name="profile_title">Profil</string>
+    <!-- ios: rating.comment -->
+    <string name="rating_comment">Commentaire (facultatif)</string>
+    <!-- ios: rating.submit -->
+    <string name="rating_submit">Envoyer l\'avis</string>
+    <!-- ios: rating.title -->
+    <string name="rating_title">Notez votre course</string>
+    <string name="ride_book_title">Commander</string>
+    <!-- ios: ride.cancel -->
+    <string name="ride_cancel">Annuler la course</string>
+    <!-- ios: ride.confirm -->
+    <string name="ride_confirm">Confirmer</string>
+    <!-- ios: ride.destination -->
+    <string name="ride_destination">Destination</string>
+    <string name="ride_distance">Distance : %1$s km</string>
+    <string name="ride_fare">Tarif</string>
+    <string name="ride_finding_driver">Recherche d\'un chauffeur proche…</string>
+    <string name="ride_finding_title">Recherche d\'un chauffeur</string>
+    <!-- ios: ride.pickup -->
+    <string name="ride_pickup">Départ</string>
+    <!-- ios: ride.vehicle -->
+    <string name="ride_vehicle">Véhicule</string>
+    <string name="ride_view_trip">Voir la course</string>
+    <string name="ride_waiting_sync">Votre demande n\'a pas encore été envoyée. Vous êtes hors ligne — elle sera envoyée dès le retour de la connexion.</string>
+    <string name="ride_waiting_sync_detail">Aucun chauffeur n\'est encore attribué. Nous ne prétendons pas qu\'une course est réservée tant qu\'elle n\'est pas confirmée.</string>
+    <!-- ios: rides.empty -->
+    <string name="rides_empty">Aucune course pour le moment.</string>
+    <!-- ios: rides.title -->
+    <string name="rides_title">Mes courses</string>
+    <!-- ios: settings.bubu -->
+    <string name="settings_bubu">BUBU</string>
+    <!-- ios: settings.bubu.animations -->
+    <string name="settings_bubu_animations">Animations de BUBU</string>
+    <!-- ios: settings.bubu.enabled -->
+    <string name="settings_bubu_enabled">Afficher BUBU</string>
+    <!-- ios: settings.language -->
+    <string name="settings_language">Langue</string>
+    <!-- ios: settings.notifications -->
+    <string name="settings_notifications">Notifications</string>
+    <!-- ios: settings.notifications.enabled -->
+    <string name="settings_notifications_enabled">Activer les notifications</string>
+    <string name="settings_reduced_motion_on">Réduction des animations activée sur le système — les animations sont arrêtées.</string>
+    <string name="settings_sign_out">Se déconnecter</string>
+    <!-- ios: settings.title -->
+    <string name="settings_title">Réglages</string>
+    <!-- ios: sync.attempts.format -->
+    <string name="sync_attempts_format">Tentatives : %d</string>
+    <string name="sync_available_offline">Disponible hors ligne</string>
+    <!-- ios: sync.confirmed -->
+    <string name="sync_confirmed">Confirmé en ligne</string>
+    <!-- ios: sync.failed -->
+    <string name="sync_failed">Échec de la synchronisation</string>
+    <string name="sync_none_pending">Rien en attente de synchronisation.</string>
+    <!-- ios: sync.pending -->
+    <string name="sync_pending">En attente de synchronisation</string>
+    <!-- ios: sync.pending.format -->
+    <string name="sync_pending_format">%d élément(s) en attente de synchronisation</string>
+    <string name="sync_retry_now">Réessayer maintenant</string>
+    <!-- ios: sync.title -->
+    <string name="sync_title">Synchronisation en attente</string>
+    <string name="tab_active_trip">Course active</string>
+    <!-- ios: tab.activity -->
+    <string name="tab_activity">Activité</string>
+    <!-- ios: tab.dashboard -->
+    <string name="tab_dashboard">Tableau de bord</string>
+    <!-- ios: tab.earnings -->
+    <string name="tab_earnings">Gains</string>
+    <!-- ios: tab.home -->
+    <string name="tab_home">Accueil</string>
+    <string name="tab_my_rides">Mes courses</string>
+    <!-- ios: tab.parcel -->
+    <string name="tab_parcel">Colis</string>
+    <!-- ios: tab.profile -->
+    <string name="tab_profile">Profil</string>
+    <!-- ios: tab.requests -->
+    <string name="tab_requests">Demandes</string>
+    <!-- ios: trip.title -->
+    <string name="trip_title">Course</string>
+    <!-- ios: vehicle.car -->
+    <string name="vehicle_car">Voiture</string>
+    <!-- ios: vehicle.motorcycle -->
+    <string name="vehicle_motorcycle">Moto</string>
+    <string name="common_refresh">Actualiser</string>
+    <string name="delete_account_confirm_delete">Supprimer mon compte</string>
+    <string name="delete_account_failed">Impossible de supprimer le compte. Vérifiez le code et réessayez.</string>
+    <string name="delete_account_otp_hint">C’est une étape finale — la suppression est irréversible.</string>
+    <string name="delete_account_otp_prompt">Entrez le code à 6 chiffres envoyé au %1$s pour confirmer la suppression.</string>
+    <string name="delete_account_send_code">Envoyer le code de confirmation</string>
+    <string name="delete_account_title">Supprimer le compte</string>
+    <string name="delete_account_what_erased">Ce qui est effacé : votre nom, votre numéro de téléphone, vos adresses enregistrées, vos appareils et vos codes de connexion. Les relevés financiers anonymisés sont conservés, comme l’exige la loi.</string>
+    <string name="driver_counter_hint">Le passager a proposé %1$d DA. Envoyez votre prix ou acceptez le sien.</string>
+    <string name="driver_counter_send">Envoyer la contre-offre</string>
+    <string name="driver_counter_title">Contre-proposer un prix</string>
+    <string name="driver_offer_note">Accepter l’offre d’un passager fixe le tarif — le trajet est accepté à ce prix.</string>
+    <string name="goods_book">Réserver la livraison</string>
+    <!-- ios: goods.category -->
+    <string name="goods_category">Qu’envoyez-vous ?</string>
+    <!-- ios: goods.category.clothes -->
+    <string name="goods_category_clothes">Vêtements</string>
+    <!-- ios: goods.category.documents -->
+    <string name="goods_category_documents">Documents</string>
+    <!-- ios: goods.category.food -->
+    <string name="goods_category_food">Nourriture</string>
+    <!-- ios: goods.category.parcel -->
+    <string name="goods_category_parcel">Colis</string>
+    <string name="goods_created">Livraison créée. Partagez le code PIN avec le destinataire uniquement à la remise.</string>
+    <!-- ios: goods.description -->
+    <string name="goods_description">Décrivez les marchandises</string>
+    <!-- ios: goods.dropoff -->
+    <string name="goods_dropoff">Adresse de livraison</string>
+    <!-- ios: goods.fare -->
+    <string name="goods_fare">Tarif de livraison (DA)</string>
+    <string name="goods_food_note">La nourriture est livrée comme marchandise — décrivez les articles à récupérer.</string>
+    <string name="goods_list_title">Mes livraisons</string>
+    <!-- ios: goods.pickup -->
+    <string name="goods_pickup">Adresse de collecte</string>
+    <string name="goods_pin_note">Le chauffeur confirme la livraison avec ce code à 4 chiffres.</string>
+    <string name="goods_pin_title">Code PIN de livraison</string>
+    <!-- ios: goods.title -->
+    <string name="goods_title">Livraison de marchandises</string>
+    <!-- ios: goods.weight -->
+    <string name="goods_weight">Poids (kg)</string>
+    <string name="home_goods">Envoyer des marchandises</string>
+    <string name="home_offline">Demander hors-ligne (SMS)</string>
+    <string name="legal_cached">Copie enregistrée affichée — vous êtes hors-ligne.</string>
+    <string name="legal_loading">Chargement…</string>
+    <string name="legal_privacy_title">Politique de confidentialité</string>
+    <string name="legal_terms_title">Conditions d’utilisation</string>
+    <!-- ios: legal.updated -->
+    <string name="legal_updated">Mis à jour : %1$s</string>
+    <string name="negotiation_accept_offer">Accepter</string>
+    <string name="negotiation_agreed_fare">Tarif accepté : %1$d DA</string>
+    <string name="negotiation_agreed_note">Votre chauffeur est en route. Payez en espèces à la fin du trajet.</string>
+    <string name="negotiation_agreed_title">Prix accepté !</string>
+    <string name="negotiation_counter_offer">Contre-offre</string>
+    <string name="negotiation_decline_offer">Refuser</string>
+    <string name="negotiation_driver_offer">%1$s propose %2$d DA</string>
+    <string name="negotiation_new_offer">Envoyer un nouveau prix</string>
+    <string name="negotiation_no_offers">Aucune offre pour le moment — les chauffeurs réfléchissent.</string>
+    <string name="negotiation_offer_accepted">Offre acceptée.</string>
+    <string name="negotiation_offer_declined">Offre refusée.</string>
+    <string name="negotiation_offer_sent">Votre prix a été envoyé aux chauffeurs à proximité.</string>
+    <string name="negotiation_offers_title">Offres des chauffeurs</string>
+    <string name="negotiation_propose_price">Proposez votre prix</string>
+    <string name="negotiation_suggested_fare">Tarif suggéré : %1$d DA</string>
+    <string name="negotiation_waiting_drivers">En attente des offres des chauffeurs…</string>
+    <string name="negotiation_your_counter">Votre contre-prix (DA)</string>
+    <string name="negotiation_your_price">Votre prix (DA)</string>
+    <string name="notifications_mark_read">Marquer comme lu</string>
+    <string name="notifications_marked_read">Marqué comme lu.</string>
+    <string name="notifications_parcels">Mises à jour des colis</string>
+    <string name="notifications_rides">Mises à jour des trajets</string>
+    <string name="notifications_settings_title">Réglages des notifications</string>
+    <string name="notifications_support_tickets">Réponses du support</string>
+    <string name="offline_check_status">Vérifier le statut</string>
+    <string name="offline_confirmed">Confirmé par SMS</string>
+    <string name="offline_confirmed_detail">Un chauffeur a accepté votre demande hors-ligne. Votre trajet est maintenant réservé.</string>
+    <string name="offline_driver_must_be_online">Les chauffeurs doivent être en ligne pour accepter les demandes hors-ligne.</string>
+    <string name="offline_not_booked">Pas encore réservé</string>
+    <string name="offline_pending">En attente par SMS — pas encore réservé</string>
+    <string name="offline_pending_detail">Votre demande a été reçue. Ce n’est PAS une réservation tant qu’un chauffeur en ligne n’a pas accepté et que vous n’avez pas reçu de confirmation par SMS.</string>
+    <string name="offline_request_note">Votre demande est envoyée par SMS. Le chauffeur doit être en ligne. Vous recevrez une confirmation par SMS quand un chauffeur acceptera.</string>
+    <string name="offline_request_saved">Demande enregistrée sur ce téléphone. Elle sera envoyée quand vous serez de nouveau en ligne.</string>
+    <string name="offline_send_sms">Envoyer par SMS</string>
+    <string name="offline_sms_preview">SMS qui sera envoyé :</string>
+    <string name="offline_submit">Envoyer la demande hors-ligne</string>
+    <!-- ios: offline.title -->
+    <string name="offline_title">BUBU Hors-ligne</string>
+    <string name="payment_cash_working">Espèces — fonctionne aujourd’hui. Payez le chauffeur à la fin du trajet.</string>
+    <string name="payment_digital_soon">Carte / numérique — bientôt disponible. Aucun débit n’est effectué.</string>
+    <string name="payment_methods_title">Moyens de paiement</string>
+    <string name="payment_no_charge">Aucun débit réel n’est effectué dans cette version.</string>
+    <string name="ride_accepted">Prix accepté</string>
+    <string name="ride_counter_offered">Contre-offre du chauffeur</string>
+    <string name="ride_offered">Prix proposé</string>
+    <string name="safety_share_text">Je suis en trajet BUBU : %1$s vers %2$s avec %3$s (%4$s), %5$d DA.</string>
+    <string name="safety_share_trip">Partager le trajet</string>
+    <!-- ios: safety.sos -->
+    <string name="safety_sos">SOS</string>
+    <string name="safety_sos_note">Urgence : appelle la police (1548) et vous permet de partager votre trajet.</string>
+    <string name="saved_places_add">Ajouter un lieu</string>
+    <string name="saved_places_address">Adresse</string>
+    <string name="saved_places_delete">Supprimer ce lieu</string>
+    <string name="saved_places_deleted">Lieu supprimé.</string>
+    <string name="saved_places_edit">Modifier le lieu</string>
+    <string name="saved_places_empty">Aucun lieu enregistré.</string>
+    <string name="saved_places_home">Domicile</string>
+    <string name="saved_places_other">Autre</string>
+    <string name="saved_places_saved">Lieu enregistré.</string>
+    <string name="saved_places_title">Lieux enregistrés</string>
+    <string name="saved_places_work">Travail</string>
+    <!-- ios: support.category -->
+    <string name="support_category">Catégorie</string>
+    <!-- ios: support.category.account -->
+    <string name="support_category_account">Compte</string>
+    <!-- ios: support.category.driver -->
+    <string name="support_category_driver">Chauffeur</string>
+    <!-- ios: support.category.other -->
+    <string name="support_category_other">Autre</string>
+    <!-- ios: support.category.parcel -->
+    <string name="support_category_parcel">Colis</string>
+    <!-- ios: support.category.payment -->
+    <string name="support_category_payment">Paiement</string>
+    <!-- ios: support.category.ride -->
+    <string name="support_category_ride">Trajet</string>
+    <string name="support_my_tickets">Mes tickets</string>
+    <string name="support_ticket_empty">Aucun ticket pour le moment.</string>
+    <!-- ios: auth.otp.expired -->
+    <string name="auth_otp_expired">Le code a expiré. Demandez un nouveau code.</string>
+    <!-- ios: auth.otp.invalid -->
+    <string name="auth_otp_invalid">Code invalide. Réessayez.</string>
+    <!-- ios: bubu.chat.close -->
+    <string name="bubu_chat_close">Fermer la discussion</string>
+    <!-- ios: bubu.chat.open -->
+    <string name="bubu_chat_open">Ouvrir la discussion avec BUBU</string>
+    <!-- ios: bubu.chat.typing -->
+    <string name="bubu_chat_typing">BUBU écrit…</string>
+    <string name="parcel_pin_enter_prompt">Entrez le code PIN à 4 chiffres pour confirmer la livraison.</string>
+    <!-- ios: parcel.pin.failed -->
+    <string name="parcel_pin_failed">Code PIN non confirmé.</string>
+    <string name="rating_rate_label">Notez %1$d étoiles sur 5</string>
+    <string name="rating_rated_label">Note de %1$s étoiles sur 5</string>
+    <string name="driver_trip_advance_failed">Le serveur a rejeté cette étape.</string>
+<string name="bubu_chat_rate_limited">BUBU a besoin d\'une pause — trop de messages. Réessaie dans %1$d secondes.</string>
+    <string name="rating_no_trip">Impossible de retrouver la course à noter. Réessaie.</string>
+    <!-- ios: ride.status.searching -->
+    <string name="ride_status_searching">Recherche d’un chauffeur…</string>
+    <!-- ios: ride.status.offered -->
+    <string name="ride_status_offered">Offre de prix en attente</string>
+    <string name="ride_status_counter_offered">Contre-offre du chauffeur</string>
+    <!-- ios: ride.status.accepted -->
+    <string name="ride_status_accepted">Offre acceptée</string>
+    <!-- ios: ride.status.matched -->
+    <string name="ride_status_matched">Chauffeur attribué</string>
+    <string name="ride_status_driver_en_route">Chauffeur en route</string>
+    <!-- ios: ride.status.arrived -->
+    <string name="ride_status_arrived">Chauffeur arrivé</string>
+    <string name="ride_status_in_progress">Course en cours</string>
+    <!-- ios: ride.status.completed -->
+    <string name="ride_status_completed">Course terminée</string>
+    <!-- ios: ride.status.cancelled -->
+    <string name="ride_status_cancelled">Course annulée</string>
+    <string name="ride_status_no_driver_found">Aucun chauffeur trouvé</string>
+    <!-- ios: settings.version -->
+    <string name="settings_version">Version</string>
+    <!-- ios: common.skip -->
+    <string name="common_skip">Passer</string>
+    <!-- ios: support.status.open -->
+    <string name="support_status_open">Ouverte</string>
+    <string name="support_status_in_progress">En cours</string>
+    <!-- ios: support.status.resolved -->
+    <string name="support_status_resolved">Résolue</string>
+    <!-- ios: support.status.closed -->
+    <string name="support_status_closed">Fermée</string>
+    <string name="goods_status_failed">Échec</string>
+    <string name="driver_go_online">Passer en ligne</string>
+    <string name="driver_go_offline">Passer hors ligne</string>
+</resources>

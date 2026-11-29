@@ -1,0 +1,163 @@
+{
+  "ok": true,
+  "pdf": "/home/hatch/workspace/kherja-summary/BUBU-summary-2026-11-29.pdf",
+  "pages": 0,
+  "pngs": [],
+  "fonts": {
+    "missing": [],
+    "unused": [],
+    "used": [
+      "Noto Sans Arabic",
+      "Liberation Sans"
+    ],
+    "expected": [
+      "Noto Sans Arabic:400",
+      "Noto Sans Arabic:700",
+      "Liberation Sans:400",
+      "Liberation Sans:700"
+    ]
+  },
+  "overflow": [],
+  "text_floor": [
+    {
+      "index": 0,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 195,
+          "max_node_chars": 173,
+          "sample": "الأرقام أعلاه تم التحقق منها من الملفات "
+        },
+        {
+          "pt": 10.5,
+          "chars": 1006,
+          "max_node_chars": 230,
+          "sample": "شاشة في النموذج الأول"
+        },
+        {
+          "pt": 11,
+          "chars": 193,
+          "max_node_chars": 112,
+          "sample": "تطبيق توصيل جزائري: سيارة ودراجة وطرود —"
+        },
+        {
+          "pt": 14,
+          "chars": 95,
+          "max_node_chars": 31,
+          "sample": "1. الفكرة الأصلية — KHERJA ثم BUBU"
+        },
+        {
+          "pt": 15,
+          "chars": 8,
+          "max_node_chars": 2,
+          "sample": "29"
+        },
+        {
+          "pt": 26,
+          "chars": 21,
+          "max_node_chars": 21,
+          "sample": "BUBU — ملخص كل ما تم إنجازه"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 31,
+          "max_node_chars": 14,
+          "sample": "/admin"
+        },
+        {
+          "pt": 10.5,
+          "chars": 1295,
+          "max_node_chars": 185,
+          "sample": "iOS — SwiftUI:"
+        },
+        {
+          "pt": 14,
+          "chars": 92,
+          "max_node_chars": 39,
+          "sample": "5. التطبيقات الحقيقية"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 84,
+          "max_node_chars": 57,
+          "sample": "bubu-splash-scare-final.mp4"
+        },
+        {
+          "pt": 10.5,
+          "chars": 1070,
+          "max_node_chars": 233,
+          "sample": "الشعار يظهر ~1.5 ثانية، ثم فيديو واحد بم"
+        },
+        {
+          "pt": 14,
+          "chars": 81,
+          "max_node_chars": 29,
+          "sample": "9. شاشة البداية — فيديو بوبو الجديد"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "runs": [
+        {
+          "pt": 9,
+          "chars": 227,
+          "max_node_chars": 227,
+          "sample": "أُعدّ هذا الملخص في 29 نوفمبر 2026 من مح"
+        },
+        {
+          "pt": 9.5,
+          "chars": 174,
+          "max_node_chars": 44,
+          "sample": "~/workspace/kherja-native/"
+        },
+        {
+          "pt": 10.5,
+          "chars": 148,
+          "max_node_chars": 35,
+          "sample": "التطبيقات والخادم:"
+        },
+        {
+          "pt": 14,
+          "chars": 14,
+          "max_node_chars": 14,
+          "sample": "أين توجد الملفات"
+        }
+      ]
+    }
+  ],
+  "image_resolution": [
+    {
+      "index": 0,
+      "images": []
+    },
+    {
+      "index": 1,
+      "images": []
+    },
+    {
+      "index": 2,
+      "images": []
+    },
+    {
+      "index": 3,
+      "images": []
+    }
+  ],
+  "geometry": {
+    "failures": [],
+    "advisories": []
+  },
+  "gate_failures": [],
+  "advisories": []
+}

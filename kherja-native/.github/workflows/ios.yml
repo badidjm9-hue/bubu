@@ -1,0 +1,249 @@
+# =============================================================================
+# BUBU — iOS CI
+# =============================================================================
+# STATUS: FILES ONLY — NOT ACTIVATED.
+#   This repository is NOT on GitHub yet (see BUBU_PRODUCTION_READINESS_REPORT.md
+#   §2). Nothing here runs anywhere until the repo is pushed to GitHub and
+#   Actions are enabled there. Do not treat this file as proof that iOS
+#   builds — no iOS build has ever run (no macOS/Xcode on the dev VM).
+#
+# WHAT IT DOES:
+#   Job `ios` (always runs) — UNSIGNED simulator build:
+#     1. macOS runner + Xcode 15+ check (project: iOS 17.0, Swift 5.0,
+#        bundle dz.kherja.app — see ios/KHERJA.xcodeproj/project.pbxproj).
+#     2. `xcodebuild build` for the iOS Simulator with CODE_SIGNING_ALLOWED=NO.
+#        No signing, no Apple Developer account, no certificates needed.
+#        Uses `-target KHERJA` (NOT `-scheme`): the repo has NO shared scheme
+#        (no ios/KHERJA.xcodeproj/xcshareddata/xcschemes/) and exactly ONE
+#        native target, so a scheme-based build would fail on a fresh runner.
+#     3. There is NO test target in the project (no XCTest target, no
+#        *Test* files) — so this workflow CANNOT run `xcodebuild test`.
+#        It builds only. Adding a unit-test target is a follow-up, not
+#        something this file pretends exists.
+#   Job `archive-signed` (OPTIONAL — skipped unless signing secrets exist):
+#     4. Archive + Export a signed .ipa for App Store Connect. Requires an
+#        Apple Developer account ($99/yr), a distribution certificate (.p12),
+#        a provisioning profile for dz.kherja.app, and the Team ID — all via
+#        GitHub secrets (see below). The committed ios/ExportOptions.plist is
+#        a TEMPLATE with an EMPTY teamID (signingStyle automatic since Phase 8,
+#        matching the project's CODE_SIGN_STYLE); this job does NOT use it —
+#        it generates a filled export-options plist in $RUNNER_TEMP from
+#        secrets, so no real team/profile value is ever committed.
+#     5. FAIL-CLOSED guard: the archive job FAILS while
+#        ios/KHERJA/Info.plist KHERJA_API_BASE_URL is still
+#        http://localhost:8080/api/v1 (its value today). A signed build
+#        pointed at localhost must never ship. Set the real production HTTPS
+#        URL first (or pass it via the APPLE_API_BASE_URL secret — the job
+#        rejects non-HTTPS values).
+#
+# SECRETS / SAFETY (archive job only):
+#   - APPLE_TEAM_ID                 (Apple Developer Team ID)
+#   - APPLE_CERTIFICATE_BASE64      (base64 of the .p12 distribution cert)
+#   - APPLE_CERTIFICATE_PASSWORD    (password for the .p12)
+#   - APPLE_PROVISIONING_PROFILE_BASE64 (base64 of the .mobileprovision)
+#   - APPLE_API_BASE_URL            (production API URL, MUST be https://…)
+#   - APPLE_KEYCHAIN_PASSWORD       (temporary keychain password; any random
+#                                      value — the keychain is deleted after)
+#   - Certificates/profiles live only in $RUNNER_TEMP and a temporary
+#     keychain that is deleted in an `always()` step. Secrets are passed via
+#     env, never echoed or printed.
+#   - If ANY archive secret is absent, the `archive-signed` job is SKIPPED
+#     (not failed) and the workflow still passes on the unsigned build.
+#
+# KNOWN GAPS (from BUBU_PRODUCTION_READINESS_REPORT.md §2.1 — CI does not fix):
+#   - No DEVELOPMENT_TEAM in the project (must be set by the user; never
+#     invented). Push entitlements DO now exist (Phase 8: ios/KHERJA/
+#     KHERJA.entitlements, aps-environment development, CODE_SIGN_ENTITLEMENTS
+#     set, Push SystemCapability) — still needs an Apple Developer account
+#     with Push enabled on the App ID, plus the APNs .p8 key for the server.
+#   - Production API URL is still localhost (see the fail-closed guard above).
+#     (Phase 8: a Release build no longer falls back to localhost — it uses
+#     the production placeholder — but the placeholder host is unregistered,
+#     so the guard still blocks signing a release until a real URL exists.)
+#   - No test target: `xcodebuild test` is impossible until one is added.
+#
+# WHAT CI CANNOT PROVE:
+#   - That the app runs on a real device, passes App Store review, receives
+#     a real APNs push, or talks to a real backend (no prod backend exists).
+#   - That the signed .ipa is distributable until a real archive + export
+#     has actually run with real Apple Developer credentials.
+# =============================================================================
+
+name: iOS CI
+
+on:
+  push:
+  pull_request:
+  # No branch filter on purpose: the repo is not on GitHub yet, so no default
+  # branch is known. Add `branches: [ main ]` once the repo exists.
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS — unsigned simulator build
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode version (15+ required)
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i "iOS" | head -5
+          MAJOR=$(xcodebuild -version | head -n 1 | awk '{print $2}' | cut -d. -f1)
+          if [ "$MAJOR" -lt 15 ]; then
+            echo "FAIL: Xcode $MAJOR found, Xcode 15+ is required (project: iOS 17.0, Swift 5.0)"
+            exit 1
+          fi
+
+      - name: Verify project files exist
+        run: |
+          test -f ios/KHERJA.xcodeproj/project.pbxproj \
+            || { echo "FAIL: missing ios/KHERJA.xcodeproj/project.pbxproj"; exit 1; }
+          test -d ios/KHERJA \
+            || { echo "FAIL: missing ios/KHERJA source directory"; exit 1; }
+          # Exactly one native target (KHERJA); no shared scheme, no test target.
+          grep -c "isa = PBXNativeTarget" ios/KHERJA.xcodeproj/project.pbxproj
+          grep -qi "XCTest" ios/KHERJA.xcodeproj/project.pbxproj \
+            && { echo "NOTE: a test target now exists — add an xcodebuild test step"; } \
+            || echo "OK: no test target (build only, no xcodebuild test step)"
+
+      - name: Structural project verification (no Xcode needed)
+        # Resolves every pbxproj file reference through its real group
+        # hierarchy, checks Sources/Resources phases, signing, entitlements,
+        # plists and assets. Must pass before the build runs.
+        run: python3 ios/scripts/verify-project.py ios
+
+      - name: Build for iOS Simulator (unsigned, no signing)
+        # -target (not -scheme): no shared scheme is committed.
+        # CODE_SIGNING_ALLOWED=NO: no team, cert, or profile needed.
+        # generic/platform=iOS Simulator: no specific simulator device needed.
+        run: |
+          xcodebuild \
+            -project ios/KHERJA.xcodeproj \
+            -target KHERJA \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+  archive-signed:
+    name: iOS — signed archive + export (optional, needs Apple secrets)
+    runs-on: macos-15
+    timeout-minutes: 45
+    # OPTIONAL: skipped (not failed) unless ALL signing secrets are present.
+    if: >-
+      ${{ secrets.APPLE_TEAM_ID != ''
+        && secrets.APPLE_CERTIFICATE_BASE64 != ''
+        && secrets.APPLE_CERTIFICATE_PASSWORD != ''
+        && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != ''
+        && secrets.APPLE_API_BASE_URL != '' }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Fail closed if the production API URL is still localhost
+        env:
+          API_URL: ${{ secrets.APPLE_API_BASE_URL }}
+        run: |
+          case "$API_URL" in
+            https://*) echo "OK: production API URL is HTTPS: ${API_URL%%/api*}" ;;
+            *) echo "FAIL: APPLE_API_BASE_URL must be an https:// URL (got a non-HTTPS value)"; exit 1 ;;
+          esac
+          # The committed Info.plist still points at localhost (dev value).
+          # A signed archive must not ship pointed at the dev backend.
+          PLIST_URL=$(/usr/libexec/PlistBuddy -c "Print :KHERJA_API_BASE_URL" ios/KHERJA/Info.plist 2>/dev/null || echo "")
+          if [ "$PLIST_URL" = "http://localhost:8080/api/v1" ]; then
+            echo "FAIL: ios/KHERJA/Info.plist KHERJA_API_BASE_URL is still http://localhost:8080/api/v1."
+            echo "Set it to the real production HTTPS URL (or inject it at archive time) before signing a release."
+            exit 1
+          fi
+
+      - name: Install distribution certificate + provisioning profile (temp keychain only)
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/bubu-build.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          printf '%s' "$CERT_B64" | base64 -d > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$CERT_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          printf '%s' "$PROFILE_B64" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/bubu.mobileprovision
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+
+      - name: Archive (signed, automatic signing with Team ID)
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild \
+            -project ios/KHERJA.xcodeproj \
+            -target KHERJA \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/KHERJA.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            archive
+
+      - name: Export .ipa for App Store Connect
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # The committed ios/ExportOptions.plist is a TEMPLATE with empty
+          # values — generate a filled one in RUNNER_TEMP from secrets only.
+          # signingStyle automatic matches the project's CODE_SIGN_STYLE.
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>$TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/KHERJA.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Delete temporary keychain, certificate and profile (always)
+        if: always()
+        env:
+          KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          security delete-keychain "$RUNNER_TEMP/bubu-build.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/ExportOptions.plist"
+          rm -f ~/Library/MobileDevice/Provisioning\ Profiles/bubu.mobileprovision
+
+      - name: Upload signed .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-signed-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: error
+          retention-days: 30

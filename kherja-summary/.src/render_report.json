@@ -1,0 +1,163 @@
+{
+  "ok": true,
+  "pdf": "/home/hatch/workspace/kherja-summary/KHERJA-summary-2026-11-29.pdf",
+  "pages": 0,
+  "pngs": [],
+  "fonts": {
+    "missing": [],
+    "unused": [],
+    "used": [
+      "Noto Sans Arabic",
+      "Liberation Sans"
+    ],
+    "expected": [
+      "Noto Sans Arabic:400",
+      "Noto Sans Arabic:700",
+      "Liberation Sans:400",
+      "Liberation Sans:700"
+    ]
+  },
+  "overflow": [],
+  "text_floor": [
+    {
+      "index": 0,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 121,
+          "max_node_chars": 121,
+          "sample": "الأرقام أعلاه تم التحقق منها من الملفات "
+        },
+        {
+          "pt": 10.5,
+          "chars": 818,
+          "max_node_chars": 244,
+          "sample": "شاشة في النموذج الأول"
+        },
+        {
+          "pt": 11,
+          "chars": 176,
+          "max_node_chars": 95,
+          "sample": "تطبيق توصيل جزائري: سيارة ودراجة وطرود —"
+        },
+        {
+          "pt": 14,
+          "chars": 89,
+          "max_node_chars": 31,
+          "sample": "1. الفكرة الأصلية — KHERJA"
+        },
+        {
+          "pt": 15,
+          "chars": 8,
+          "max_node_chars": 2,
+          "sample": "29"
+        },
+        {
+          "pt": 26,
+          "chars": 23,
+          "max_node_chars": 23,
+          "sample": "KHERJA — ملخص كل ما تم إنجازه"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 20,
+          "max_node_chars": 14,
+          "sample": "/admin"
+        },
+        {
+          "pt": 10.5,
+          "chars": 782,
+          "max_node_chars": 179,
+          "sample": "iOS — SwiftUI:"
+        },
+        {
+          "pt": 14,
+          "chars": 53,
+          "max_node_chars": 21,
+          "sample": "5. التطبيقات الحقيقية"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "runs": [
+        {
+          "pt": 9.5,
+          "chars": 57,
+          "max_node_chars": 57,
+          "sample": "cd ~/workspace/kherja-native/backend/ser"
+        },
+        {
+          "pt": 10.5,
+          "chars": 551,
+          "max_node_chars": 124,
+          "sample": "سألت عليه، شُرحت لك وظيفته، وقلت انزعه —"
+        },
+        {
+          "pt": 14,
+          "chars": 62,
+          "max_node_chars": 20,
+          "sample": "8. زر المسح"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "runs": [
+        {
+          "pt": 9,
+          "chars": 139,
+          "max_node_chars": 139,
+          "sample": "أُعدّ هذا الملخص في 29 نوفمبر 2026 من مح"
+        },
+        {
+          "pt": 9.5,
+          "chars": 90,
+          "max_node_chars": 26,
+          "sample": "~/workspace/kherja-native/"
+        },
+        {
+          "pt": 10.5,
+          "chars": 91,
+          "max_node_chars": 35,
+          "sample": "التطبيقات والخادم:"
+        },
+        {
+          "pt": 14,
+          "chars": 14,
+          "max_node_chars": 14,
+          "sample": "أين توجد الملفات"
+        }
+      ]
+    }
+  ],
+  "image_resolution": [
+    {
+      "index": 0,
+      "images": []
+    },
+    {
+      "index": 1,
+      "images": []
+    },
+    {
+      "index": 2,
+      "images": []
+    },
+    {
+      "index": 3,
+      "images": []
+    }
+  ],
+  "geometry": {
+    "failures": [],
+    "advisories": []
+  },
+  "gate_failures": [],
+  "advisories": []
+}

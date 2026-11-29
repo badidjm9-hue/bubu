@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  BUBU — KHERJA.entitlements (Phase 8, 2026-11-29).
+
+  Push Notifications capability, previously missing: the project had the
+  APNs Swift wiring (Services/PushNotifications.swift) but no entitlements
+  file, no CODE_SIGN_ENTITLEMENTS build setting and no Push capability in
+  the target, so a real device build would never receive an APNs token.
+  Referenced by CODE_SIGN_ENTITLEMENTS in both target build configurations
+  (see project.pbxproj) and declared in the target's SystemCapabilities.
+
+  aps-environment = development is the Debug value. Xcode replaces it
+  from the provisioning profile when archiving for App Store Connect, so
+  a distribution archive gets the production environment automatically;
+  do NOT hand-edit this to "production" for a Debug build. If archive
+  validation complains about the aps-environment, the App ID in
+  Certificates, Identifiers & Profiles does not have Push enabled — enable
+  it there and re-download the provisioning profile (see ios/BUILD.md).
+
+  This file holds no secrets: no Team ID, no key, no certificate.
+-->
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

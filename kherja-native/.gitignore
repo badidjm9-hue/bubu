@@ -1,0 +1,39 @@
+# BUBU — root .gitignore (added Phase 8)
+# Never ignore: gradle-wrapper.jar, icons, splash videos, migrations,
+# .env.example, workflow files. This list covers only generated / secret /
+# machine-local files. The Android .gitignore covers android/ specifics.
+
+# --- Secrets & local config (never commit) ---
+.env
+*.env.local
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+local.properties
+
+# --- Databases & dev data ---
+backend/server/kherja.db
+backend/server/kherja.db-journal
+backend/server/kherja.db.bak-*
+backend/server/storage-data/
+*.db-journal
+
+# --- Build outputs ---
+android/.gradle/
+android/app/build/
+android/build/
+ios/DerivedData/
+ios/**/DerivedData/
+DerivedData/
+*.xcuserdata/
+*.xcuserstate
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*~

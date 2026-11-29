@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KHERJA — ملخص كل ما تم إنجازه</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { margin: 0; font-family: 'Noto Sans Arabic', 'Liberation Sans', sans-serif; color: #1a1a2e; }
+.page { min-height: 297mm; padding: 18mm 18mm 15mm 18mm; }
+.card, section, figure, table { break-inside: avoid; page-break-inside: avoid; }
+section { display: flow-root; margin-bottom: 7mm; }
+h1 { font-size: 26pt; line-height: 1.25; margin: 0 0 3mm 0; color: #075BFF; }
+h2 { font-size: 14pt; margin: 0 0 2.5mm 0; color: #075BFF; border-bottom: 2px solid #075BFF; padding-bottom: 1.5mm; }
+h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm 0; color: #85003F; }
+p, li { font-size: 10.5pt; line-height: 1.7; margin: 0 0 1.8mm 0; }
+ul { margin: 0 0 2mm 0; padding-right: 6mm; }
+.sub { font-size: 11pt; color: #555; }
+.hero { background: #F7F8FC; border-right: 5px solid #85003F; padding: 5mm 5mm 4mm 5mm; margin-bottom: 7mm; }
+.hero p { margin-bottom: 1mm; }
+.stats { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm 0; }
+.stats td { border: 1px solid #d9dce6; padding: 2.5mm 3mm; font-size: 10.5pt; text-align: center; }
+.stats td b { display: block; font-size: 15pt; color: #075BFF; }
+.note { background: #fff7f9; border: 1px solid #e8b4c4; padding: 3.5mm 4mm; }
+.note p { margin-bottom: 1mm; }
+code { font-family: 'Liberation Sans', monospace; font-size: 9.5pt; direction: ltr; unicode-bidi: embed; background: #F7F8FC; padding: 0 1.5mm; }
+.footer { font-size: 9pt; color: #777; margin-top: 6mm; border-top: 1px solid #ddd; padding-top: 2.5mm; }
+.small { font-size: 9.5pt; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="hero">
+    <h1>KHERJA — ملخص كل ما تم إنجازه</h1>
+    <p class="sub">تطبيق توصيل جزائري: سيارة ودراجة وطرود — بالعربية والفرنسية والإنجليزية، وبالدينار الجزائري.</p>
+    <p class="sub">التاريخ: 29 نوفمبر 2026 — الألوان الرسمية: الأزرق الملكي #075BFF والعنابي #85003F — الشعار الأصلي KJ بدون تغيير.</p>
+  </div>
+
+  <table class="stats">
+    <tr>
+      <td><b>29</b> شاشة في النموذج الأول</td>
+      <td><b>54</b> ملف Swift — iOS</td>
+      <td><b>43</b> ملف Kotlin — Android</td>
+      <td><b>73</b> مسار API في الخادم</td>
+    </tr>
+  </table>
+  <p class="small">الأرقام أعلاه تم التحقق منها من الملفات نفسها في 29 نوفمبر 2026: عدّ ملفات Swift وKotlin، ومواصفة API في backend/README.md (73 مسارا / 88 عملية).</p>
+
+  <section>
+    <h2>1. الفكرة الأصلية — KHERJA</h2>
+    <p>تطبيق توصيل جزائري يربط الراكب بالسائق: سيارة ودراجة، وطرود، بالعربية والفرنسية والإنجليزية، بالدينار، وألوان #075BFF و #85003F، والشعار الأصلي KJ بلا تغيير.</p>
+  </section>
+
+  <section>
+    <h2>2. النموذج التفاعلي الأول</h2>
+    <p>29 شاشة هاتف: راكب 15، سائق 11، وترحيب 3 (Splash، تعريف، اختيار الدور). فيه حجز رحلة Hay Hydra إلى Grande Poste بـ 850 دج، دراجة بـ 400 دج، طرد بـ 450 دج مع تتبع من 7 مراحل وPIN، وضع عدم الاتصال، حركات للأزرار والانتقالات، مبدّل لغة AR/FR/EN مع RTL، خلفية رمادية فاتحة برسومات شفافة، واللوغو الأصلي.</p>
+  </section>
+
+  <section>
+    <h2>3. بوبو — التميمة</h2>
+    <p>بعد عدة تغييرات، استقر على النسخة التي اخترتها: أزرق سماوي فاتح خجول، فرو #8EC5EE، عينان نقطتان، ابتسامة صغيرة، خدود وردية. وهو راكب السيارة الزرقاء بنفس أسلوب الصورة المرجعية.</p>
+  </section>
+
+  <section>
+    <h2>4. الفكرة الجديدة — على طريقة inDrive</h2>
+    <p>نموذج جديد من الصفر: الراكب يقترح سعره والسائق يقبل أو يعاكس، سيارة أو دراجة، توصيل بضائع — أكل، طرود، ملابس، وثائق — وميزة <b>KHERJA Offline</b>: الراكب يطلب بلا إنترنت، الطلب يمشي بـ SMS، السائق لازم يكون متصلا، والتأكيد يرجع بـ SMS. ولا يُعرض أي طلب أبدا على أنه محجوز قبل التأكيد.</p>
+  </section>
+
+  </div>
+
+<div class="page">
+  <section>
+    <h2>5. التطبيقات الحقيقية</h2>
+    <ul>
+      <li><b>iOS — SwiftUI:</b> 54 ملف Swift.</li>
+      <li><b>Android — Kotlin Compose:</b> 43 ملف Kotlin.</li>
+      <li><b>الخادم:</b> Node.js مع قاعدة SQLite، 73 مسار API (88 عملية)، 22 جدولا. فيه التفاوض على السعر، البضائع، الأوفلاين، الخصوصية والشروط، وحذف الحساب مع تأكيد OTP ومسح البيانات، ودعم، وإشعارات، وأماكن محفوظة، وSOS ومشاركة الرحلة.</li>
+      <li>تسجيل الدخول بالهاتف وOTP تجريبي 123456 (وضع DEBUG فقط).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. لوحة الإدارة</h2>
+    <p>لوحة ويب كاملة: مؤشرات، قبول السائقين بعد التحقق من 5 وثائق، مستخدمون، رحلات، طرود، مالية وعمولات، تذاكر دعم، وإعدادات أسعار — ولوحة إدارة مربوطة بنفس قاعدة بيانات الخادم على <code>/admin</code> (دخول برقم الإدارة +213555000000 والرمز 123456).</p>
+  </section>
+
+  <section>
+    <h2>7. بوبو وكيل ذكاء اصطناعي</h2>
+    <p>صار يهدر معك: يحجز، يفاوض على السعر، يتبع الطرد، يشرح الأوفلاين، ويحوّلك للدعم عندما لا يستطيع المساعدة — بالدارجة والعربية والفرنسية والإنجليزية، في النموذج والتطبيقين والخادم (<code>POST /bubu/chat</code>). وهو مبني على قواعد يقرأ قاعدة البيانات الحقيقية، وليس نموذجا لغويا كبيرا؛ مكان مفتاح LLM جاهز في الخادم لوقت لاحق. وبلا إنترنت يجاوب بإجابة محفوظة مكتوب عليها "Offline" بصراحة.</p>
+  </section>
+
+</div>
+
+<div class="page">
+  <section>
+    <h2>8. زر المسح</h2>
+    <p>سألت عليه، شُرحت لك وظيفته، وقلت انزعه — تنحّى نهائيا من كل الشاشات، وتأكيد الطرود يبقى بالـ PIN فقط، بلا أي مسح.</p>
+  </section>
+
+  <section>
+    <h2>9. الخصوصية وحذف الحساب</h2>
+    <p>شروط الخصوصية والاستخدام بالعربية والفرنسية والإنجليزية، وزر حذف الحساب مع تأكيد بـ OTP ومسح البيانات وإلغاء الجلسات.</p>
+  </section>
+
+  <section>
+    <h2>ما زال لم يكتمل — بصراحة</h2>
+    <div class="note">
+      <p>— التطبيقان لم يُجمَّعا بعد: لا يوجد Xcode ولا Android SDK هنا؛ أول بناء في Xcode وAndroid Studio هو الخطوة القادمة.</p>
+      <p>— الـ SMS الحقيقي، الدفع الرقمي، الخرائط الحقيقية، والإشعارات الفورية ما زالت أماكن مخصصة لمزوّد حقيقي — الكاش هو الذي يشتغل كاملا في النسخة الأولى.</p>
+      <p>— الخادم يشتغل على هذا الجهاز فقط، ولا يبقى بعد إعادة التشغيل.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>كيف تشغّل الخادم</h2>
+    <p><code>cd ~/workspace/kherja-native/backend/server &amp;&amp; node server.js</code></p>
+    <p>بعدها افتح iOS في Xcode وAndroid في Android Studio. اختبار الدخان (smoke test) نجح 3 مرات على هذا الجهاز.</p>
+  </section>
+
+  </div>
+
+<div class="page">
+  <section>
+    <h2>أين توجد الملفات</h2>
+    <ul>
+      <li>التطبيقات والخادم: <code>~/workspace/kherja-native/</code> — مجلدات <code>ios/</code> و <code>android/</code> و <code>backend/</code>.</li>
+      <li>النموذج التفاعلي الأول: artifact بالاسم <code>app-interfaces</code> — النموذج الجديد: <code>kherja-new-concept</code> — لوحة الإدارة: <code>kherja-admin</code>.</li>
+    </ul>
+  </section>
+
+  <p class="footer">أُعدّ هذا الملخص في 29 نوفمبر 2026 من محادثة اليوم وملفات المشروع نفسها. الأرقام (54 ملف Swift، 43 ملف Kotlin، 73 مسار API) تم التحقق منها من الملفات قبل إعداد هذا الملف.</p>
+</div>
+
+</body>
+</html>

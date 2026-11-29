@@ -1,0 +1,165 @@
+# =============================================================================
+# BUBU — Backend CI
+# =============================================================================
+# STATUS: FILES ONLY — NOT ACTIVATED.
+#   This repository is NOT on GitHub yet (see BUBU_PRODUCTION_READINESS_REPORT.md
+#   §2). Nothing here runs anywhere until the repo is pushed to GitHub and
+#   Actions are enabled there. Do not treat a green local run as a green CI run.
+#
+# WHAT IT DOES (every step must pass or the workflow fails):
+#   1. Verifies the Node.js version and the zero-dependency claim
+#      (backend/server/package.json: "dependencies": {}, engines node >= 24).
+#      There is NO `npm install` step on purpose — there is nothing to install.
+#   2. Verifies the OpenAPI spec matches the server exactly
+#      (backend/server/verify-spec.py — exit 0 only on 0 diffs).
+#   3. Runs ALL backend test suites in backend/server/:
+#        test-security.js  (self-contained, scratch DB + scratch port)
+#        test-providers.js (self-contained, fake providers on 127.0.0.1)
+#        test-storage.js   (self-contained, in-memory stub S3)
+#        test-push.js      (self-contained, fake FCM / APNs servers)
+#        test-pricing.js   (self-contained, spawned server + throwaway DB)
+#        test-payments.js  (self-contained, fake payment provider)
+#        test-smoke.js     (needs a RUNNING server with DEMO_OTP=true — the
+#                            workflow starts one on a scratch DB copy on
+#                            port 18081; see the "smoke" job below)
+#      Every suite exits non-zero on any failure, and GitHub Actions fails the
+#      job on any non-zero step (default `bash -e`). No `|| true`, no
+#      `continue-on-error` anywhere in this file.
+#   4. Runs the production boot guards (test-security.js already covers the
+#      DEMO_OTP + NODE_ENV=production fail-closed matrix internally).
+#
+# SECRETS / SAFETY:
+#   - This job uses NO secrets at all. It never needs a real SMS key, payment
+#     secret, push credential, map key, or production TOKEN_SECRET.
+#   - DEMO_OTP=true is DEV-ONLY and is set ONLY for the scratch smoke server
+#     in this workflow. NODE_ENV is never set to `production` here.
+#   - The committed backend/server/kherja.db is NEVER written by any suite:
+#     the smoke server runs against a COPY in $RUNNER_TEMP.
+#   - Never `echo` environment variables, tokens, or OTPs. The demo OTP
+#     (123456) is a public dev fixture, not a secret — but it must never
+#     appear in a production log, and this workflow never runs production.
+#
+# PROVENANCE (verified 2026-11-29 on the dev VM; see the P5 workstream report):
+#   smoke 145/145, security 147/147, providers 37/37, storage 51/51,
+#   push 43/43, pricing 57/57, payments 24/24, verify-spec 0 diffs
+#   (115 routes / 98 paths). Re-run locally before trusting this file.
+#
+# WHAT CI CANNOT PROVE: anything needing macOS/Android runners or real
+#   provider accounts — see .github/workflows/android.yml and ios.yml.
+# =============================================================================
+
+name: Backend CI
+
+on:
+  push:
+  pull_request:
+  # No branch filter on purpose: the repo is not on GitHub yet, so no default
+  # branch is known. Add `branches: [ main ]` once the repo exists.
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend — tests + spec sync + security
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend/server
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Set up Python 3.12 (for verify-spec.py, needs PyYAML)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Node version and zero-dependency claim
+        run: |
+          node --version
+          node -e "
+            const p = require('./package.json');
+            const deps = Object.keys(p.dependencies || {});
+            const devDeps = Object.keys(p.devDependencies || {});
+            if (deps.length || devDeps.length) {
+              console.error('FAIL: expected zero dependencies, found:', [...deps, ...devDeps]);
+              process.exit(1);
+            }
+            if (!/>=24/.test(p.engines?.node || '')) {
+              console.error('FAIL: package.json engines.node does not require Node >= 24:', p.engines);
+              process.exit(1);
+            }
+            console.log('OK: zero npm dependencies, engines.node =', p.engines.node);
+          "
+          # Every server/test file must at least parse — catches syntax errors
+          # before the suites run.
+          for f in server.js db.js sms.js maps.js push.js payments.js storage.js bubu.js legal.js \
+                   test-smoke.js test-security.js test-providers.js test-storage.js \
+                   test-push.js test-pricing.js test-payments.js; do
+            test -f "$f" || { echo "FAIL: missing file $f"; exit 1; }
+            node --check "$f"
+          done
+
+      - name: Verify OpenAPI spec matches the server (0 diffs required)
+        run: |
+          python3 -c "import yaml; print('PyYAML OK')"
+          python3 verify-spec.py server.js ../openapi.yaml
+
+      - name: Run security suite (self-contained, scratch DB + port)
+        run: node test-security.js
+
+      - name: Run provider suite (fake providers on 127.0.0.1, no real keys)
+        run: node test-providers.js
+
+      - name: Run storage suite (in-memory stub S3, no real bucket)
+        run: node test-storage.js
+
+      - name: Run push suite (fake FCM / APNs servers, no real credentials)
+        run: node test-push.js
+
+      - name: Run pricing suite (spawned server + throwaway DB)
+        run: node test-pricing.js
+
+      - name: Run payments suite (fake payment provider, no real money)
+        run: node test-payments.js
+
+      - name: Start scratch smoke server (DEMO_OTP=true, scratch DB copy)
+        run: |
+          cp kherja.db "$RUNNER_TEMP/kherja-ci-smoke.db"
+          KHERJA_DB="$RUNNER_TEMP/kherja-ci-smoke.db" \
+          PORT=18081 DEMO_OTP=true \
+          nohup node server.js > "$RUNNER_TEMP/smoke-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/smoke-server.pid"
+          # Wait up to 30 s for /health with demo_otp:true (fail-closed: the
+          # smoke suite itself also refuses to run without DEMO_OTP=true).
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/health | grep -q '"demo_otp":true'; then
+              echo "Smoke server healthy on :18081 with DEMO_OTP=true"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "FAIL: smoke server did not become healthy in 30 s"
+          cat "$RUNNER_TEMP/smoke-server.log"
+          exit 1
+
+      - name: Run smoke suite against the scratch server
+        env:
+          KHERJA_BASE: http://127.0.0.1:18081/api/v1
+        run: node test-smoke.js
+
+      - name: Stop scratch smoke server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/smoke-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/smoke-server.pid")" 2>/dev/null || true
+          fi
+          cat "$RUNNER_TEMP/smoke-server.log" 2>/dev/null | tail -n 50 || true

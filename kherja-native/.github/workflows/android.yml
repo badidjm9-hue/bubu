@@ -1,0 +1,190 @@
+# =============================================================================
+# BUBU — Android CI
+# =============================================================================
+# STATUS: FILES ONLY — NOT ACTIVATED.
+#   This repository is NOT on GitHub yet (see BUBU_PRODUCTION_READINESS_REPORT.md
+#   §2). Nothing here runs anywhere until the repo is pushed to GitHub and
+#   Actions are enabled there. Do not treat this file as proof that Android
+#   builds — no Android build has ever run (no JVM/SDK on the dev VM).
+#
+# WHAT IT DOES:
+#   Job `android` (always runs):
+#     1. JDK 17 (Temurin) + Android SDK 34 (compileSdk/targetSdk 34, AGP 8.5.2,
+#        Kotlin 2.0.21 — see android/build.gradle.kts).
+#     2. Unit tests: `./gradlew testDebugUnitTest` — the two suites that exist
+#        in android/app/src/test/java/dz/kherja/app/:
+#        SyncBackoffTest.kt, ModelsWireFormatTest.kt.
+#     3. Debug APK: `./gradlew assembleDebug` (unsigned; uploaded as an artifact).
+#   Job `release-aab` (OPTIONAL — skipped unless signing secrets are present):
+#     4. Release AAB: `./gradlew bundleRelease`, signed with a keystore supplied
+#        ONLY via GitHub secrets (base64), decoded to $RUNNER_TEMP and deleted
+#        afterwards. Also requires the production API URL secret, because
+#        android/app/build.gradle.kts FAILS FAST while
+#        `kherja.api.base.url.release` is blank — and it is blank today: there
+#        is no production backend deployed yet, so no production URL is
+#        invented or committed anywhere.
+#
+# GRADLE WRAPPER — COMMITTED (Phase 8, P2):
+#   The repo now HAS the wrapper: android/gradlew + gradlew.bat and
+#   android/gradle/wrapper/gradle-wrapper.jar (Gradle 8.7, distribution
+#   SHA-256 pinned in gradle-wrapper.properties). CI validates the wrapper
+#   with gradle/wrapper-validation-action and invokes `./gradlew` everywhere
+#   — never a bare `gradle`. Verified locally: `./gradlew --version` prints
+#   Gradle 8.7 / JVM 17. (No Gradle *task* has run on the dev VM: the
+#   sandbox blocks Java loopback TCP to the Gradle daemon — see the Phase 8
+#   report. First real `./gradlew testDebugUnitTest` must run on GitHub
+#   runners or a normal machine.)
+#
+# SECRETS / SAFETY:
+#   - NEVER commit a keystore, a password, google-services.json, or a Maps
+#     key. The release job reads them only from GitHub secrets:
+#       KHERJA_KEYSTORE_BASE64  (base64 of the .keystore file)
+#       KHERJA_KEYSTORE_PASSWORD, KHERJA_KEY_ALIAS, KHERJA_KEY_PASSWORD
+#       KHERJA_API_BASE_URL_RELEASE (HTTPS production API URL, e.g.
+#         https://<real-bubu-domain>/api/v1)
+#     The decoded keystore lives only in $RUNNER_TEMP and is deleted in an
+#     `always()` step. Secrets are passed via env, never echoed or printed.
+#   - The debug job uses NO secrets. google-services.json does not exist yet
+#     (no Firebase project), so the Google Services plugin is deliberately
+#     NOT applied (see android/build.gradle.kts) — FCM cannot work until it
+#     is added; the debug build does not fail on its absence.
+#   - If the release secrets are absent, the `release-aab` job is SKIPPED
+#     (not failed) and the workflow still passes on the debug job.
+#
+# WHAT CI CANNOT PROVE:
+#   - That the app runs on a real device/emulator, talks to a real backend,
+#     or receives a real FCM push (no google-services.json, no prod backend).
+#   - That the release AAB is correctly signed or Play-ready until the
+#     secrets above exist AND a real keystore has been created with keytool.
+# =============================================================================
+
+name: Android CI
+
+on:
+  push:
+  pull_request:
+  # No branch filter on purpose: the repo is not on GitHub yet, so no default
+  # branch is known. Add `branches: [ main ]` once the repo exists.
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android — unit tests + debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK 34
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform + build tools 34
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Validate Gradle wrapper
+        uses: gradle/wrapper-validation-action@v2
+
+      - name: Verify wrapper files present
+        run: |
+          grep -q "gradle-8.7" gradle/wrapper/gradle-wrapper.properties \
+            || { echo "FAIL: gradle-wrapper.properties no longer pins Gradle 8.7"; exit 1; }
+          test -x gradlew && test -f gradle/wrapper/gradle-wrapper.jar \
+            || { echo "FAIL: gradlew or wrapper jar missing"; exit 1; }
+          test -f settings.gradle.kts && test -f build.gradle.kts && test -f app/build.gradle.kts \
+            || { echo "FAIL: missing Gradle build file(s)"; exit 1; }
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build debug APK (unsigned)
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release-aab:
+    name: Android — signed release AAB (optional, needs secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # OPTIONAL: skipped (not failed) unless ALL release secrets are present.
+    # The release build also fails fast in Gradle while the production API
+    # URL is blank, so the URL secret is required too.
+    if: >-
+      ${{ secrets.KHERJA_KEYSTORE_BASE64 != ''
+        && secrets.KHERJA_KEYSTORE_PASSWORD != ''
+        && secrets.KHERJA_KEY_ALIAS != ''
+        && secrets.KHERJA_KEY_PASSWORD != ''
+        && secrets.KHERJA_API_BASE_URL_RELEASE != '' }}
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK 34
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform + build tools 34
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Validate Gradle wrapper
+        uses: gradle/wrapper-validation-action@v2
+
+      - name: Decode release keystore from secret (RUNNER_TEMP only, never the repo)
+        env:
+          KEYSTORE_B64: ${{ secrets.KHERJA_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kherja-release.keystore"
+          test -s "$RUNNER_TEMP/kherja-release.keystore" \
+            || { echo "FAIL: decoded keystore is empty"; exit 1; }
+
+      - name: Build signed release AAB
+        env:
+          KHERJA_KEYSTORE_PATH: ${{ runner.temp }}/kherja-release.keystore
+          KHERJA_KEYSTORE_PASSWORD: ${{ secrets.KHERJA_KEYSTORE_PASSWORD }}
+          KHERJA_KEY_ALIAS: ${{ secrets.KHERJA_KEY_ALIAS }}
+          KHERJA_KEY_PASSWORD: ${{ secrets.KHERJA_KEY_PASSWORD }}
+          # Passed as a Gradle property; see app/build.gradle.kts
+          # (kherja.api.base.url.release). Must be HTTPS.
+          ORG_GRADLE_PROJECT_kherja_api_base_url_release: ${{ secrets.KHERJA_API_BASE_URL_RELEASE }}
+        run: ./gradlew bundleRelease --stacktrace
+
+      - name: Delete decoded keystore (always, even if the build failed)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kherja-release.keystore"
+
+      - name: Upload release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
