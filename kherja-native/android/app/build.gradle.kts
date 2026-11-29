@@ -227,7 +227,7 @@ dependencies {
     // Live maps (Maps Compose) — KherjaMap falls back to the drawn
     // placeholder until a Google Maps API key is configured (see README).
     implementation("com.google.android.gms:play-services-maps:19.0.0")
-    implementation("com.google.maps.android:maps-compose:4.5.2")
+    implementation("com.google.maps.android:maps-compose:4.4.2")
 
     // GPS — Fused Location Provider (mirrors iOS CoreLocation wrapper).
     implementation("com.google.android.gms:play-services-location:21.3.0")
