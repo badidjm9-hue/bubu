@@ -22,7 +22,7 @@ plugins {
 //   shipping a build pointed at the local dev backend.
 // ---------------------------------------------------------------------------
 val debugBaseUrl: String =
-    (project.findProperty("kherja.api.base.url") as String?)?.trim().takeIf { it.isNotEmpty() }
+    (project.findProperty("kherja.api.base.url") as String?)?.trim()?.takeIf { it.isNotEmpty() }
         ?: "http://10.0.2.2:8080/api/v1"
 val releaseBaseUrl: String =
     (project.findProperty("kherja.api.base.url.release") as String?)?.trim().orEmpty()
@@ -39,17 +39,17 @@ val releaseBaseUrl: String =
 //   KHERJA_KEY_ALIAS, KHERJA_KEY_PASSWORD.
 // ---------------------------------------------------------------------------
 val releaseKeystorePath: String? =
-    (project.findProperty("kherja.release.keystore.path") as String?)?.trim().takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEYSTORE_PATH")?.trim().takeIf { it.isNotEmpty() }
+    (project.findProperty("kherja.release.keystore.path") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("KHERJA_KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
 val releaseKeystorePassword: String? =
-    (project.findProperty("kherja.release.keystore.password") as String?)?.trim().takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEYSTORE_PASSWORD")?.trim().takeIf { it.isNotEmpty() }
+    (project.findProperty("kherja.release.keystore.password") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("KHERJA_KEYSTORE_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
 val releaseKeyAlias: String? =
-    (project.findProperty("kherja.release.key.alias") as String?)?.trim().takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEY_ALIAS")?.trim().takeIf { it.isNotEmpty() }
+    (project.findProperty("kherja.release.key.alias") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("KHERJA_KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() }
 val releaseKeyPassword: String? =
-    (project.findProperty("kherja.release.key.password") as String?)?.trim().takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEY_PASSWORD")?.trim().takeIf { it.isNotEmpty() }
+    (project.findProperty("kherja.release.key.password") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("KHERJA_KEY_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
 val hasReleaseKeystore: Boolean =
     !releaseKeystorePath.isNullOrBlank() && file(releaseKeystorePath).exists()
 val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
