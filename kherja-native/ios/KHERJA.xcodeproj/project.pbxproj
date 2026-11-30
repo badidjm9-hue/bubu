@@ -6,7 +6,9 @@
 	objectVersion = 56;
 	objects = {
 		F160EE2DA0174FFF8A8D124E = {isa = PBXFileReference; lastKnownFileType = file.mp4; path = bubu-splash-scare-final.mp4; sourceTree = "<group>"; };
+		6ADB9C3B4172D8666C2F7620 = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = moto-horn.mp3; sourceTree = "<group>"; };
 		BB8F6BCE85DF4FB59BE457E8 = {isa = PBXBuildFile; fileRef = F160EE2DA0174FFF8A8D124E; };
+		C293F58837D25371490AFAC1 = {isa = PBXBuildFile; fileRef = 6ADB9C3B4172D8666C2F7620; };
 		C30B11AC87764118BC49FD8B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashIntroView.swift; sourceTree = "<group>"; };
 		5C4E03784E2E40E287F4E379 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashVideoPlayer.swift; sourceTree = "<group>"; };
 		630A786C008945BA8E660563 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotoEngineSound.swift; sourceTree = "<group>"; };
@@ -209,6 +211,7 @@
 		AB3A65C225DEAFE143083CCE = {isa = PBXBuildFile; fileRef = E4BC44EA12419C3730B672A5; };
 		E0D371EB539456608A5F4E50 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
 				BB8F6BCE85DF4FB59BE457E8,
+				C293F58837D25371490AFAC1,
 
 
 				3E5A3C51F0D95CFCBB792EFF,
@@ -377,6 +380,7 @@
 				DBB2AE2820B5EF2277D6088A,); path = Shared; sourceTree = "<group>"; };
 		7F1E55D22FD05713BDCBE54D = {isa = PBXGroup; children = (
 				F160EE2DA0174FFF8A8D124E,
+				6ADB9C3B4172D8666C2F7620,
 				2F5853FEACA146BF95E12366,,
 				D262011D80625D699E3B49E8,,
 				65735BFE47F2513F91E71022,,

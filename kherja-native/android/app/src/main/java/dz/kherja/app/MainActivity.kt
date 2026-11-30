@@ -247,29 +247,29 @@ private fun RootScreen(
             // overlap. Reduced motion / animations disabled → no
             // animation anywhere (same rule BUBU already follows).
             val animationsAllowed = settingsVm.animationsAllowed
-            val pushEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? = {
+            val pushEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
                 if (animationsAllowed) slideInHorizontally(
                     initialOffsetX = { it }, animationSpec = tween(250)
                 ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
             }
-            val pushExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? = {
+            val pushExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (animationsAllowed) slideOutHorizontally(
                     targetOffsetX = { -it }, animationSpec = tween(250)
                 ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
             }
-            val pushPopEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? = {
+            val pushPopEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
                 if (animationsAllowed) slideInHorizontally(
                     initialOffsetX = { -it }, animationSpec = tween(250)
                 ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
             }
-            val pushPopExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? = {
+            val pushPopExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
                 if (animationsAllowed) slideOutHorizontally(
                     targetOffsetX = { it }, animationSpec = tween(250)
                 ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
             }
-            val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? =
+            val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition =
                 { EnterTransition.None }
-            val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? =
+            val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition =
                 { ExitTransition.None }
             NavHost(
                 navController = navController,

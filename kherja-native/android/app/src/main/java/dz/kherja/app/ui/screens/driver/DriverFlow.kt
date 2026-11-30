@@ -160,9 +160,9 @@ fun DriverFlow(
     val currentRoute = navBackStackEntry?.destination?.route
     // All five destinations are tabs: switch instantly, like iOS TabView
     // (no animation — this kills the ghost-text overlap).
-    val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? =
+    val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition =
         { EnterTransition.None }
-    val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? =
+    val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition =
         { ExitTransition.None }
     Scaffold(
         bottomBar = {
