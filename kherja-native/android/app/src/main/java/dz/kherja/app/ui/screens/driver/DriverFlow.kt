@@ -6,6 +6,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
+import dz.kherja.app.ui.theme.BubuAppear
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -272,6 +278,7 @@ private fun OptionCard(
 @Composable
 private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outerNav: NavController) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val isOnline by vm.isOnline.collectAsState()
     val driver by vm.driver.collectAsState()
     val approval by vm.approvalStatus.collectAsState()
@@ -303,6 +310,7 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
             Text(stringResource(R.string.driver_dashboard_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(CardGap))
             // Greeting card: avatar + name + approval status pill.
+            BubuAppear(0) {
             KherjaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KherjaAvatar(appState.currentUser?.fullName ?: driver?.user?.fullName ?: "—")
@@ -333,17 +341,20 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                     }
                 }
             }
+            }
             Spacer(modifier = Modifier.height(CardGap))
             // Online / offline card: big switch + status dot.
+            val statusDot by animateColorAsState(
+                if (isOnline) Color(0xFF15803D) else Color.Gray,
+                tween(200), label = "statusDot"
+            )
+            BubuAppear(1) {
             KherjaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .background(
-                                if (isOnline) Color(0xFF15803D) else Color.Gray,
-                                CircleShape
-                            )
+                            .background(statusDot, CircleShape)
                     )
                     Text(
                         stringResource(if (isOnline) R.string.driver_online else R.string.driver_offline_note),
@@ -355,7 +366,12 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                     )
                     Switch(
                         checked = isOnline,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = RoyalBlue,
+                            checkedThumbColor = Color.White
+                        ),
                         onCheckedChange = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             // Going online needs location permission first; the
                             // approval gate itself lives in DriverViewModel.
                             if (!isOnline && !hasLocationPermission()) {
@@ -389,6 +405,7 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
+            }
             }
             Spacer(modifier = Modifier.height(CardGap))
             KherjaMap()
@@ -442,6 +459,7 @@ private fun DriverRequestsScreen(vm: DriverViewModel) {
         items(requests) { request ->
             var counterText by remember { mutableStateOf("") }
             var counterSent by remember { mutableStateOf(false) }
+            BubuAppear {
             KherjaCard(modifier = Modifier.padding(top = CardGap)) {
                 val ride = request.ride
                 val parcel = request.parcel
@@ -455,7 +473,7 @@ private fun DriverRequestsScreen(vm: DriverViewModel) {
                 )
                 ride?.let {
                     Text(
-                        "${formatDzd(it.fareDzd)} · ${it.vehicleType}",
+                        "${formatDzd(it.fareDzd)} · ${stringResource(if (it.vehicleType == VehicleType.MOTORCYCLE) R.string.vehicle_motorcycle else R.string.vehicle_car)}",
                         color = Color.Gray,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp)
@@ -528,6 +546,7 @@ private fun DriverRequestsScreen(vm: DriverViewModel) {
                         )
                     }
                 }
+            }
             }
         }
     }
