@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -210,10 +211,11 @@ fun BubuLoadingState(modifier: Modifier = Modifier, message: String? = null) {
  */
 @Composable
 fun BubuMatchingDots(modifier: Modifier = Modifier) {
+    val reduced = rememberReducedMotion()
     val t = rememberInfiniteTransition(label = "matching")
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(3) { i ->
-            val a by t.animateFloat(
+            val animated by t.animateFloat(
                 initialValue = 0.25f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -222,7 +224,7 @@ fun BubuMatchingDots(modifier: Modifier = Modifier) {
                 ),
                 label = "dot$i"
             )
-            Box(Modifier.size(10.dp).alpha(a).background(RoyalBlue, CircleShape))
+            Box(Modifier.size(10.dp).alpha(if (reduced) 1f else animated).background(RoyalBlue, CircleShape))
         }
     }
 }
@@ -386,4 +388,35 @@ fun BubuAppear(index: Int = 0, content: @Composable () -> Unit) {
         label = "appear"
     )
     Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 24f }) { content() }
+}
+
+/**
+ * Matching pulse: two expanding, fading royal-blue rings behind [content]
+ * (e.g. the BUBU mascot) while a driver is being found. One infinite
+ * transition; rings are not drawn under reduced motion.
+ */
+@Composable
+fun BubuPulseAvatar(size: Dp = 96.dp, content: @Composable () -> Unit) {
+    val reduced = rememberReducedMotion()
+    val t = rememberInfiniteTransition(label = "pulse")
+    val p by t.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(1800), repeatMode = RepeatMode.Restart),
+        label = "pulsePhase"
+    )
+    Box(Modifier.size(size * 1.8f), contentAlignment = Alignment.Center) {
+        if (!reduced) {
+            repeat(2) { i ->
+                val ph = (p + i * 0.5f) % 1f
+                Box(
+                    Modifier
+                        .size(size * (1f + 0.8f * ph))
+                        .alpha((1f - ph) * 0.3f)
+                        .background(RoyalBlue, CircleShape)
+                )
+            }
+        }
+        Box(Modifier.size(size)) { content() }
+    }
 }

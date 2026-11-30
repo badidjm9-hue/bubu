@@ -55,6 +55,8 @@ import dz.kherja.app.ui.shared.DriverCard
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.ui.shared.KherjaButton
 import dz.kherja.app.ui.shared.OfflineBanner
+import dz.kherja.app.ui.theme.BubuMatchingDots
+import dz.kherja.app.ui.theme.BubuPulseAvatar
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
@@ -313,19 +315,21 @@ fun FindingDriverNegotiationScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.bubu),
-                        contentDescription = "BUBU",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(96.dp).clip(CircleShape)
-                    )
+                    BubuPulseAvatar(size = 96.dp) {
+                        Image(
+                            painter = painterResource(R.drawable.bubu),
+                            contentDescription = "BUBU",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         stringResource(R.string.ride_finding_title),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    SearchingDots()
+                    BubuMatchingDots()
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -362,41 +366,6 @@ fun FindingDriverNegotiationScreen(
                     }
                 }",
                 style = MaterialTheme.typography.bodySmall, color = Color.Gray
-            )
-        }
-    }
-}
-
-/**
- * Three animated dots for the searching state. Same pattern as the
- * typing dots in BubuChatScreen, kept local here because this screen
- * has no SettingsViewModel to consult for the reduced-motion setting —
- * the dots are small and decorative.
- */
-@Composable
-private fun SearchingDots() {
-    val transition = rememberInfiniteTransition(label = "negotiation-searching")
-    val alphas = (0..2).map { index ->
-        transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 450, delayMillis = index * 150),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "searching-dot-$index"
-        )
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (alpha in alphas) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(Color.Gray.copy(alpha = alpha.value))
             )
         }
     }
