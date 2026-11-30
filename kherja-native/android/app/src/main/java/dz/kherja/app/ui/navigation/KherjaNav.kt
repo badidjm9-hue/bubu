@@ -83,7 +83,6 @@ object Routes {
     const val BOOK_RIDE = "book_ride"
     const val FINDING_DRIVER = "finding_driver"
     const val ACTIVE_TRIP = "active_trip"
-    const val AGREED_FARE = "ride_agreed"
     const val PARCEL_TRACKING = "parcel_tracking"
     const val GOODS_DELIVERY = "goods_delivery"
     const val OFFLINE_REQUEST = "offline_request"
@@ -129,6 +128,11 @@ sealed class DeepLink {
                 "parcel" -> uri.pathSegments.firstOrNull()?.let { Parcel(it) }
                 "bubu" -> Bubu
                 else -> null
+            }
+        }
+    }
+}
+e -> null
             }
         }
     }

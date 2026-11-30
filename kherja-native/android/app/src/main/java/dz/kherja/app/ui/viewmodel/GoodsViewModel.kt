@@ -96,9 +96,9 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
 
     /**
      * Confirms a goods delivery with its 4-digit PIN (POST
-     * /goods-deliveries/{id}/confirm-delivery). Returns true only on server
-     * confirmation. NOTE: the endpoint is still being added by the backend
-     * worker in Phase 2 — until it lands this always reports "failed".
+     * /goods-deliveries/{id}/confirm-delivery — live since Phase 2,
+     * implemented in GoodsRepository.confirmDelivery). Returns true only
+     * on server confirmation.
      */
     fun confirmDelivery(pin: String, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
@@ -113,6 +113,10 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
 
     fun clearCreated() {
         _created.value = null
+        repository.clearPin()
+    }
+}
+value = null
         repository.clearPin()
     }
 }

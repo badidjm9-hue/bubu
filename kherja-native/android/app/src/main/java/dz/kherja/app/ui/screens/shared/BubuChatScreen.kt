@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,8 +51,11 @@ import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.theme.Burgundy
-import dz.kherja.app.ui.theme.LightGray
+import dz.kherja.app.ui.theme.CardBorderGray
+import dz.kherja.app.ui.theme.KherjaCard
+import dz.kherja.app.ui.theme.KherjaChip
 import dz.kherja.app.ui.theme.RoyalBlue
+import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.BubuChatItem
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
@@ -88,35 +93,44 @@ fun BubuChatScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().screenBackground()) {
         OfflineBanner()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        KherjaCard(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.bubu),
-                contentDescription = "BUBU",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(28.dp).clip(CircleShape)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.bubu_chat_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            // The close button is icon-only ("×"): without a label TalkBack
-            // announces nothing useful.
-            val closeLabel = stringResource(R.string.bubu_chat_close)
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.semantics { contentDescription = closeLabel }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("×", style = MaterialTheme.typography.titleLarge)
+                Image(
+                    painter = painterResource(R.drawable.bubu),
+                    contentDescription = "BUBU",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(28.dp).clip(CircleShape)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.bubu_chat_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(Color(0xFF22C55E), CircleShape)
+                        .border(1.dp, Color.White, CircleShape)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // The close button is icon-only ("×"): without a label TalkBack
+                // announces nothing useful.
+                val closeLabel = stringResource(R.string.bubu_chat_close)
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.semantics { contentDescription = closeLabel }
+                ) {
+                    Text("×", style = MaterialTheme.typography.titleLarge)
+                }
             }
         }
 
@@ -177,34 +191,41 @@ fun BubuChatScreen(
                 // The chip label is resolved here, in composition, and the
                 // resolved text is what is sent as the user message.
                 val label = stringResource(chipRes)
-                OutlinedButton(
-                    onClick = { vm.sendChipText(label) },
-                    enabled = !isTyping && !isRateLimited
-                ) {
-                    Text(label)
-                }
+                KherjaChip(
+                    selected = false,
+                    onClick = { if (!isTyping && !isRateLimited) vm.sendChipText(label) },
+                    label = label
+                )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        KherjaCard(
+            modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
-            TextField(
-                value = inputText,
-                onValueChange = { vm.setInputText(it) },
-                placeholder = { Text(stringResource(R.string.bubu_chat_placeholder)) },
-                modifier = Modifier.weight(1f),
-                singleLine = false,
-                maxLines = 4
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(
-                onClick = { vm.sendInput() },
-                enabled = inputText.trim().isNotEmpty() && !isTyping && !isRateLimited,
-                colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.bubu_chat_send))
+                TextField(
+                    value = inputText,
+                    onValueChange = { vm.setInputText(it) },
+                    placeholder = { Text(stringResource(R.string.bubu_chat_placeholder)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = false,
+                    maxLines = 4
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = { vm.sendInput() },
+                    enabled = inputText.trim().isNotEmpty() && !isTyping && !isRateLimited,
+                    modifier = Modifier.size(48.dp).background(RoyalBlue, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Send,
+                        contentDescription = stringResource(R.string.bubu_chat_send),
+                        tint = Color.White
+                    )
+                }
             }
         }
     }
@@ -238,11 +259,16 @@ private fun MessageRow(
             horizontalAlignment = if (item.isUser) Alignment.End else Alignment.Start,
             modifier = Modifier.fillMaxWidth(0.8f)
         ) {
-            Box(
-                modifier = Modifier
+            val bubbleModifier = if (item.isUser) {
+                Modifier.clip(RoundedCornerShape(16.dp)).background(RoyalBlue)
+            } else {
+                Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (item.isUser) RoyalBlue else LightGray)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .background(Color.White)
+                    .border(1.dp, CardBorderGray, RoundedCornerShape(16.dp))
+            }
+            Box(
+                modifier = bubbleModifier.padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = text,
@@ -289,9 +315,11 @@ private fun MessageRow(
 /**
  * Three dots; they pulse in turn only when animations are allowed,
  * otherwise they sit still (reduced motion / animations disabled).
+ * Public so other screens (e.g. the negotiation searching state) can
+ * reuse the same pattern.
  */
 @Composable
-private fun TypingDots(settingsVm: SettingsViewModel) {
+fun TypingDots(settingsVm: SettingsViewModel) {
     val animationsAllowed = settingsVm.animationsAllowed
     val transition = rememberInfiniteTransition(label = "bubu-typing")
     val alphas = (0..2).map { index ->
@@ -309,7 +337,8 @@ private fun TypingDots(settingsVm: SettingsViewModel) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(LightGray)
+            .background(Color.White)
+            .border(1.dp, CardBorderGray, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .semantics { contentDescription = typingLabel },
         horizontalArrangement = Arrangement.spacedBy(4.dp),

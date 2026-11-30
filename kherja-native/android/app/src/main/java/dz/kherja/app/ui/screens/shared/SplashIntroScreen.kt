@@ -134,7 +134,7 @@ fun SplashIntroScreen(onFinished: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.bubu_logo),
+                    painter = painterResource(R.drawable.bubu_logo_bu),
                     contentDescription = null,
                     modifier = Modifier.fillMaxWidth(0.6f)
                 )

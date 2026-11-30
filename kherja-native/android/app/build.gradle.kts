@@ -128,6 +128,9 @@ android {
         compose = true
         buildConfig = true
     }
+    // NOTE: with Kotlin 2.0 the Compose compiler comes from the
+    // org.jetbrains.kotlin.plugin.compose Gradle plugin (applied above),
+    // so no composeOptions.kotlinCompilerExtensionVersion is set here.
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -190,6 +193,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    // Extended Material icons (bottom nav, list rows, cards). Same BOM
+    // as the other Compose deps; no Icons.* usage existed before this.
+    implementation("androidx.compose.material:material-icons-extended")
     // Material Components for Android — REQUIRED for the XML Activity theme:
     // res/values/themes.xml uses parent Theme.Material3.DayNight.NoActionBar,
     // which is defined by this library, not by Compose Material3 (the
@@ -247,8 +253,10 @@ dependencies {
 
     // Splash intro video — ExoPlayer (Media3) plays the single merged
     // portrait clip full-screen (PlayerView RESIZE_MODE_FILL). Used only
-    // by SplashIntroScreen; no other screen depends on it.
+    // by SplashIntroScreen; no other screen depends on it. media3-ui is
+    // required for PlayerView / AspectRatioFrameLayout.
     implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

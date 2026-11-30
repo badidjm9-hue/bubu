@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +28,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.SavedAddress
+import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
+import dz.kherja.app.ui.theme.KherjaListRow
+import dz.kherja.app.ui.theme.KherjaPrimaryButton
+import dz.kherja.app.ui.theme.KherjaTextButton
+import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
 
 /** Saved places: add / edit / delete (GET/POST/PATCH/DELETE /users/me/addresses). */
@@ -42,7 +48,7 @@ fun SavedPlacesScreen(vm: SavedPlacesViewModel) {
 
     LaunchedEffect(Unit) { vm.refresh() }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.saved_places_title), style = MaterialTheme.typography.headlineSmall)
@@ -59,7 +65,8 @@ fun SavedPlacesScreen(vm: SavedPlacesViewModel) {
                     color = Color.Gray
                 )
             }
-            Button(
+            KherjaPrimaryButton(
+                text = stringResource(R.string.saved_places_add),
                 onClick = {
                     editing = null
                     label = "home"
@@ -68,28 +75,31 @@ fun SavedPlacesScreen(vm: SavedPlacesViewModel) {
                     showForm = true
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            ) { Text(stringResource(R.string.saved_places_add)) }
+            )
         }
         items(places) { place ->
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(
-                    "${place.name ?: place.label} — ${place.addressText}",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(place.label, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                Row {
-                    TextButton(onClick = {
-                        editing = place
-                        label = place.label
-                        name = place.name ?: ""
-                        addressText = place.addressText
-                        showForm = true
-                    }) { Text(stringResource(R.string.saved_places_edit)) }
-                    TextButton(onClick = { vm.delete(place) }) {
-                        Text(stringResource(R.string.saved_places_delete), color = Color(0xFF85003F))
-                    }
+            KherjaListRow(
+                title = "${place.name ?: place.label} — ${place.addressText}",
+                subtitle = place.label,
+                icon = Icons.Filled.LocationOn,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                trailing = {
+                    KherjaTextButton(
+                        text = stringResource(R.string.saved_places_edit),
+                        onClick = {
+                            editing = place
+                            label = place.label
+                            name = place.name ?: ""
+                            addressText = place.addressText
+                            showForm = true
+                        }
+                    )
+                    KherjaDestructiveTextButton(
+                        text = stringResource(R.string.saved_places_delete),
+                        onClick = { vm.delete(place) }
+                    )
                 }
-            }
+            )
         }
     }
 

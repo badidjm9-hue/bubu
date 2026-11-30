@@ -135,8 +135,14 @@ class DriverViewModel(
     fun accept(request: DriverRequest) {
         viewModelScope.launch {
             val trip = repository.accept(request)
-            _activeRide.value = request.ride
-            _activeTrip.value = trip
+            // Only set the active ride when the server actually confirmed
+            // the accept (trip != null). A failed/offline accept returns
+            // null — setting _activeRide then left a stale ride behind
+            // while _activeTrip stayed null.
+            if (trip != null) {
+                _activeRide.value = request.ride
+                _activeTrip.value = trip
+            }
         }
     }
 

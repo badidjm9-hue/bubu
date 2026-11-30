@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,6 +52,12 @@ import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.RideStatus
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.KherjaAvatar
+import dz.kherja.app.ui.theme.KherjaCard
+import dz.kherja.app.ui.theme.KherjaDestructiveButton
+import dz.kherja.app.ui.theme.KherjaPrimaryButton
+import dz.kherja.app.ui.theme.KherjaSecondaryButton
+import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.LightGray
 import dz.kherja.app.ui.theme.RoyalBlue
 
@@ -161,9 +171,12 @@ fun formatIsoDate(raw: String?): String {
     }
 }
 
-/** Primary BUBU button (mirrors iOS kherjaPrimaryButton). Minimum 48dp
- * high: Material3's default button is 40dp, below the 48dp touch-target
- * guideline, so the height is enforced here for every screen at once. */
+/**
+ * Primary BUBU button (mirrors iOS kherjaPrimaryButton). Kept for every
+ * existing caller; the style now comes from the design system (14 dp
+ * corners, semibold 15 sp label, min 48 dp). `isDestructive` keeps the
+ * burgundy fill for genuinely destructive confirms.
+ */
 @Composable
 fun KherjaButton(
     text: String,
@@ -172,18 +185,15 @@ fun KherjaButton(
     enabled: Boolean = true,
     isDestructive: Boolean = false
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        enabled = enabled,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isDestructive) Burgundy else RoyalBlue,
-            contentColor = Color.White
-        )
-    ) { Text(text) }
+    if (isDestructive) {
+        KherjaDestructiveButton(text, onClick, modifier, enabled)
+    } else {
+        KherjaPrimaryButton(text, onClick, modifier, enabled)
+    }
 }
 
-/** Honest sync-state badge (mirrors iOS SyncStateBadge). */
+/** Honest sync-state badge (mirrors iOS SyncStateBadge): 6 dp status dot
+ * before the label. Colours/labels unchanged. */
 @Composable
 fun SyncStateBadge(state: SyncState, modifier: Modifier = Modifier) {
     val labelRes = when (state) {
@@ -198,86 +208,134 @@ fun SyncStateBadge(state: SyncState, modifier: Modifier = Modifier) {
         SyncState.CONFIRMED_ONLINE -> Color(0xFF15803D)
         SyncState.SYNC_FAILED -> Burgundy
     }
-    Box(
+    Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(color)
+        )
         Text(
             text = stringResource(labelRes),
             color = color,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 6.dp)
         )
     }
 }
 
 @Composable
 fun PlaceCard(label: String, place: Place, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LightGray)
-            .padding(12.dp)
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-        Text(place.displayName, style = MaterialTheme.typography.titleMedium)
-        Text(place.addressText, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+    KherjaCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(LightGray, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = RoyalBlue,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Text(place.displayName, style = MaterialTheme.typography.titleMedium)
+                Text(place.addressText, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+        }
     }
 }
 
 @Composable
 fun FareCard(estimate: FareEstimate, offlineEstimate: Boolean = false) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                "${formatDzd(estimate.fareDzd)}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "${estimate.distanceKm?.let { "%.1f km".format(it) } ?: ""} · ${estimate.etaMinutes} min",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
+    KherjaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(
+                    "${formatDzd(estimate.fareDzd)}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "${estimate.distanceKm?.let { "%.1f km".format(it) } ?: ""} · ${estimate.etaMinutes} min",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            if (offlineEstimate) SyncStateBadge(SyncState.AVAILABLE_OFFLINE)
         }
-        Spacer(modifier = Modifier.weight(1f))
-        if (offlineEstimate) SyncStateBadge(SyncState.AVAILABLE_OFFLINE)
     }
 }
 
+/**
+ * Driver card, matching reference screen 3: avatar + name + ★ rating +
+ * vehicle/plate, and (when the ride carries one) the ETA as a big bold
+ * royal-blue "N min" with a small car glyph — the real
+ * `RideRequest.etaMinutes`, never an invented value.
+ */
 @Composable
-fun DriverCard(driver: DriverProfile) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LightGray)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(driver.user?.fullName ?: "—", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "${driver.vehicle?.displayName ?: ""} · ${driver.vehicle?.plateNumber ?: ""}",
-                style = MaterialTheme.typography.bodySmall, color = Color.Gray
-            )
-            Text(
-                "★ ${"%.1f".format(driver.averageRating)}",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.semantics {
-                    contentDescription = stringResource(R.string.rating_rated_label, "%.1f".format(driver.averageRating))
+fun DriverCard(driver: DriverProfile, etaMinutes: Int? = null) {
+    KherjaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            KherjaAvatar(driver.user?.fullName ?: "—")
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(driver.user?.fullName ?: "—", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${driver.vehicle?.displayName ?: ""} · ${driver.vehicle?.plateNumber ?: ""}",
+                    style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                )
+                // stringResource is @Composable: read it before the
+                // (non-composable) semantics lambda.
+                val ratingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(driver.averageRating))
+                Text(
+                    "★ ${"%.1f".format(driver.averageRating)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RoyalBlue,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics {
+                        contentDescription = ratingLabel
+                    }
+                )
+            }
+        }
+        if (etaMinutes != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ETA", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(
+                        "$etaMinutes min",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = RoyalBlue
+                    )
                 }
-            )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(LightGray, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DirectionsCar,
+                        contentDescription = null,
+                        tint = RoyalBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -350,10 +408,12 @@ fun KherjaMap(
 }
 
 /**
- * Placeholder map (mirrors iOS MapPlaceholderView): a styled Algiers region
- * with a drawn Hay Hydra → Grande Poste route. A live Google Map replaces
- * this once a Maps API key is added (see README.md "Maps"). The region and
- * coordinates are the live values (Algiers centre 36.7538, 3.0588).
+ * Illustrated placeholder map (mirrors iOS MapPlaceholderView): a styled
+ * Algiers region — light-grey base, faint street grid, block shapes and
+ * the drawn Hay Hydra → Grande Poste route with a royal-blue pickup pin
+ * and a burgundy destination pin. A live Google Map replaces this once a
+ * Maps API key is added (see README.md "Maps"). The honest note stays as
+ * a small grey caption UNDER the map, not a confession inside it.
  */
 @Composable
 fun MapPlaceholder(modifier: Modifier = Modifier) {
@@ -362,20 +422,61 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(240.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFDCE9F7))
+            .background(Color(0xFFEEF1F6))
     ) {
-        val routeColor = RoyalBlue
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
+            // City blocks: soft rectangles between the streets.
+            val blockColor = Color(0xFFE2E8F0)
+            drawRoundRect(
+                color = blockColor,
+                topLeft = Offset(w * 0.06f, h * 0.08f),
+                size = Size(w * 0.20f, h * 0.22f),
+                cornerRadius = CornerRadius(10f, 10f)
+            )
+            drawRoundRect(
+                color = blockColor,
+                topLeft = Offset(w * 0.62f, h * 0.06f),
+                size = Size(w * 0.30f, h * 0.18f),
+                cornerRadius = CornerRadius(10f, 10f)
+            )
+            drawRoundRect(
+                color = blockColor,
+                topLeft = Offset(w * 0.38f, h * 0.62f),
+                size = Size(w * 0.24f, h * 0.28f),
+                cornerRadius = CornerRadius(10f, 10f)
+            )
+            drawRoundRect(
+                color = blockColor,
+                topLeft = Offset(w * 0.70f, h * 0.58f),
+                size = Size(w * 0.22f, h * 0.30f),
+                cornerRadius = CornerRadius(10f, 10f)
+            )
+            // Faint street grid (white streets on the grey base).
+            val streetColor = Color.White
+            listOf(0.15f, 0.35f, 0.55f, 0.75f, 0.90f).forEach { x ->
+                drawLine(streetColor, Offset(w * x, 0f), Offset(w * x, h), strokeWidth = 4f)
+            }
+            listOf(0.20f, 0.42f, 0.62f, 0.82f).forEach { y ->
+                drawLine(streetColor, Offset(0f, h * y), Offset(w, h * y), strokeWidth = 4f)
+            }
+            // Two diagonal avenues.
+            val avenueColor = Color(0xFFDDE3EC)
+            drawLine(avenueColor, Offset(0f, h * 0.85f), Offset(w, h * 0.15f), strokeWidth = 6f)
+            drawLine(avenueColor, Offset(0f, h * 0.25f), Offset(w, h * 0.95f), strokeWidth = 6f)
+            // Hay Hydra → Grande Poste route: white casing + royal-blue line.
             val path = Path().apply {
                 moveTo(w * 0.18f, h * 0.72f)
                 cubicTo(w * 0.35f, h * 0.35f, w * 0.55f, h * 0.75f, w * 0.82f, h * 0.28f)
             }
-            drawPath(path, color = routeColor, style = Stroke(width = 6f))
-            drawCircle(color = routeColor, radius = 14f, center = Offset(w * 0.18f, h * 0.72f))
-            drawCircle(color = Burgundy, radius = 14f, center = Offset(w * 0.82f, h * 0.28f))
+            drawPath(path, color = Color.White, style = Stroke(width = 10f))
+            drawPath(path, color = RoyalBlue, style = Stroke(width = 6f))
+            // Pickup pin (royal blue) and destination pin (burgundy).
+            drawCircle(color = RoyalBlue, radius = 14f, center = Offset(w * 0.18f, h * 0.72f))
             drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.18f, h * 0.72f))
+            drawCircle(color = Burgundy, radius = 14f, center = Offset(w * 0.82f, h * 0.28f))
+            drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.82f, h * 0.28f))
         }
         Text(
             text = stringResource(R.string.map_placeholder),
@@ -384,8 +485,8 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
                 .align(Alignment.BottomStart)
                 .padding(8.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.85f))
-                .padding(6.dp)
+                .background(Color.White.copy(alpha = 0.9f))
+                .padding(horizontal = 8.dp, vertical = 6.dp)
         )
     }
     Text(
@@ -399,7 +500,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
 /** Section title used across screens. */
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    KherjaSectionHeader(text)
 }
 
 /**
@@ -413,15 +514,18 @@ fun SectionTitle(text: String) {
 fun SosShareRow(ride: RideRequest?) {
     val context = LocalContext.current
     Row(modifier = Modifier.fillMaxWidth()) {
-        Button(
+        KherjaSecondaryButton(
+            text = stringResource(R.string.safety_sos),
             onClick = {
                 val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1548"))
                 context.startActivity(intent)
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Burgundy, contentColor = Color.White),
-            modifier = Modifier.weight(1f).padding(end = 4.dp)
-        ) { Text(stringResource(R.string.safety_sos)) }
-        Button(
+            modifier = Modifier.weight(1f).padding(end = 4.dp),
+            borderColor = Burgundy,
+            textColor = Burgundy
+        )
+        KherjaSecondaryButton(
+            text = stringResource(R.string.safety_share_trip),
             onClick = {
                 val text = if (ride != null) {
                     context.getString(
@@ -444,7 +548,7 @@ fun SosShareRow(ride: RideRequest?) {
                 context.startActivity(Intent.createChooser(intent, context.getString(R.string.safety_share_trip)))
             },
             modifier = Modifier.weight(1f).padding(start = 4.dp)
-        ) { Text(stringResource(R.string.safety_share_trip)) }
+        )
     }
     Text(
         stringResource(R.string.safety_sos_note),

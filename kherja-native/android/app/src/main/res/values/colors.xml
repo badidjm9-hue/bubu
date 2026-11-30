@@ -8,6 +8,6 @@
     <!-- BUBU mascot colours (light-blue shy fluffy blob, user-approved 2026-11-29). -->
     <color name="bubu_fur">#8EC5EE</color>
     <color name="bubu_face">#8FAFFF</color>
-    <!-- Adaptive launcher icon background (BU letters on white). -->
+    <!-- Adaptive launcher icon background (approved BU monogram squircle on white). -->
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

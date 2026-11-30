@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
@@ -240,6 +241,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
  * values and would answer with empty lists.
  */
 class EnumQueryConverterFactory(private val json: Json) : Converter.Factory() {
+    @OptIn(InternalSerializationApi::class)
     override fun stringConverter(
         type: Type,
         annotations: Array<out Annotation>,

@@ -13,6 +13,9 @@
     <string name="auth_otp_title">Verification code</string>
     <!-- ios: auth.otp.verify -->
     <string name="auth_otp_verify">Verify</string>
+    <string name="auth_otp_change_number">Change number</string>
+    <string name="auth_otp_resend">Resend code</string>
+    <string name="auth_otp_resent">A new code was sent.</string>
     <!-- ios: auth.phone.prompt -->
     <string name="auth_phone_prompt">Enter your phone number to receive a verification code.</string>
     <string name="auth_phone_send_otp">Send code</string>
@@ -134,6 +137,17 @@
     <string name="home_book_ride">Book a ride</string>
     <!-- ios: home.hello -->
     <string name="home_hello">Hello, %1$s</string>
+    <string name="home_hello_small">Hello,</string>
+    <string name="home_quick_ride">Ride</string>
+    <string name="home_quick_food">Food</string>
+    <string name="home_quick_parcel">Parcel</string>
+    <string name="home_where_to_1">Where to</string>
+    <string name="home_where_to_2">today?</string>
+    <string name="home_where_to_sub">Move around Alger with BUBU.</string>
+    <string name="home_week_glance">Your week at a glance</string>
+    <string name="home_stats_rides">Rides</string>
+    <string name="home_stats_parcels">Parcels</string>
+    <string name="ride_total">Total</string>
     <string name="home_nearby_drivers">%1$d nearby drivers</string>
     <string name="home_saved_places">Saved places</string>
     <string name="map_placeholder">Algiers — 36.7538, 3.0588</string>
@@ -340,7 +354,7 @@
     <string name="negotiation_agreed_title">Price agreed!</string>
     <string name="negotiation_counter_offer">Counter-offer</string>
     <string name="negotiation_decline_offer">Decline</string>
-    <string name="negotiation_driver_offer">%1$s offers %2$d DA</string>
+    <string name="negotiation_driver_short">Driver #%1$s</string>
     <string name="negotiation_new_offer">Send a new price</string>
     <string name="negotiation_no_offers">No offers yet — drivers are deciding.</string>
     <string name="negotiation_offer_accepted">Offer accepted.</string>
@@ -350,6 +364,7 @@
     <string name="negotiation_propose_price">Propose your price</string>
     <string name="negotiation_suggested_fare">Suggested fare: %1$d DA</string>
     <string name="negotiation_waiting_drivers">Waiting for driver offers…</string>
+    <string name="negotiation_you_offered">You offered %1$d DA</string>
     <string name="negotiation_your_counter">Your counter-price (DA)</string>
     <string name="negotiation_your_price">Your price (DA)</string>
     <string name="notifications_mark_read">Mark as read</string>
@@ -365,6 +380,7 @@
     <string name="offline_not_booked">Not booked yet</string>
     <string name="offline_pending">Pending via SMS — not booked yet</string>
     <string name="offline_pending_detail">Your request was received. It is NOT a booking until an online driver accepts and you receive an SMS confirmation.</string>
+    <string name="offline_phone_required">Please enter your phone number first.</string>
     <string name="offline_request_note">Your request is sent by SMS. The driver must be online. You will get an SMS confirmation once a driver accepts.</string>
     <string name="offline_request_saved">Request saved on this phone. It will be sent when you are back online.</string>
     <string name="offline_send_sms">Send by SMS</string>

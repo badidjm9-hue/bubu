@@ -6,8 +6,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,13 +48,13 @@ import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.shared.BubuCompanion
 import dz.kherja.app.ui.screens.shared.SplashIntroScreen
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
-import dz.kherja.app.ui.screens.shared.LegalScreen
-import dz.kherja.app.ui.screens.shared.NotificationsScreen
-import dz.kherja.app.ui.screens.shared.PaymentMethodsScreen
-import dz.kherja.app.ui.screens.shared.SavedPlacesScreen
-import dz.kherja.app.ui.screens.shared.SettingsScreen
-import dz.kherja.app.ui.screens.shared.SupportScreen
-import dz.kherja.app.ui.screens.shared.SyncListScreen
+import dz.kherja.app.ui.shared.LegalScreen
+import dz.kherja.app.ui.shared.NotificationsScreen
+import dz.kherja.app.ui.shared.PaymentMethodsScreen
+import dz.kherja.app.ui.shared.SavedPlacesScreen
+import dz.kherja.app.ui.shared.SettingsScreen
+import dz.kherja.app.ui.shared.SupportScreen
+import dz.kherja.app.ui.shared.SyncListScreen
 import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
@@ -59,7 +67,6 @@ import dz.kherja.app.ui.viewmodel.ParcelViewModel
 import dz.kherja.app.ui.viewmodel.PassengerViewModel
 import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
-import java.util.Locale
 
 /** Small factory helper so ViewModels can take constructor dependencies. */
 fun <T : ViewModel> viewModelFactory(create: () -> T): ViewModelProvider.Factory =
@@ -218,18 +225,59 @@ private fun RootScreen(
     Scaffold(
         floatingActionButton = {
             if (appState.showBubu && bubuEnabled && appState.isAuthenticated) {
-                BubuCompanion(
-                    settingsVm = settingsVm,
-                    onDismiss = { appState.showBubu = false },
-                    onChatClick = { navController.navigate(Routes.BUBU_CHAT) }
-                )
+                // BUBU lives on the OUTER Scaffold while the bottom bar
+                // lives on the INNER flow Scaffold: without this lift the
+                // bubble floats over the "Profile" tab label. 88 dp clears
+                // the nav-bar height + margin, so it always floats ABOVE
+                // the bar, bottom-end, never covering a tab.
+                Box(modifier = Modifier.padding(bottom = 88.dp)) {
+                    BubuCompanion(
+                        settingsVm = settingsVm,
+                        onDismiss = { appState.showBubu = false },
+                        onChatClick = { navController.navigate(Routes.BUBU_CHAT) }
+                    )
+                }
             }
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
+            // Transitions: push screens slide + fade (250 ms); the two
+            // top-level tab destinations switch instantly like iOS
+            // TabView (no animation), which kills the "ghost text"
+            // overlap. Reduced motion / animations disabled → no
+            // animation anywhere (same rule BUBU already follows).
+            val animationsAllowed = settingsVm.animationsAllowed
+            val pushEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? = {
+                if (animationsAllowed) slideInHorizontally(
+                    initialOffsetX = { it }, animationSpec = tween(250)
+                ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
+            }
+            val pushExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? = {
+                if (animationsAllowed) slideOutHorizontally(
+                    targetOffsetX = { -it }, animationSpec = tween(250)
+                ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
+            }
+            val pushPopEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? = {
+                if (animationsAllowed) slideInHorizontally(
+                    initialOffsetX = { -it }, animationSpec = tween(250)
+                ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
+            }
+            val pushPopExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? = {
+                if (animationsAllowed) slideOutHorizontally(
+                    targetOffsetX = { it }, animationSpec = tween(250)
+                ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
+            }
+            val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition? =
+                { EnterTransition.None }
+            val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition? =
+                { ExitTransition.None }
             NavHost(
                 navController = navController,
-                startDestination = Routes.AUTH_PHONE
+                startDestination = Routes.AUTH_PHONE,
+                enterTransition = pushEnter,
+                exitTransition = pushExit,
+                popEnterTransition = pushPopEnter,
+                popExitTransition = pushPopExit
             ) {
                 composable(Routes.AUTH_PHONE) {
                     AuthFlowScreen(
@@ -238,7 +286,13 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                composable(Routes.PASSENGER_HOME) {
+                composable(
+                    Routes.PASSENGER_HOME,
+                    enterTransition = noTransitionEnter,
+                    exitTransition = noTransitionExit,
+                    popEnterTransition = noTransitionEnter,
+                    popExitTransition = noTransitionExit
+                ) {
                     PassengerFlow(
                         appState = appState,
                         passengerVm = passengerVm,
@@ -251,7 +305,13 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                composable(Routes.DRIVER_DASHBOARD) {
+                composable(
+                    Routes.DRIVER_DASHBOARD,
+                    enterTransition = noTransitionEnter,
+                    exitTransition = noTransitionExit,
+                    popEnterTransition = noTransitionEnter,
+                    popExitTransition = noTransitionExit
+                ) {
                     DriverFlow(
                         appState = appState,
                         driverVm = driverVm,
@@ -260,10 +320,10 @@ private fun RootScreen(
                     )
                 }
                 composable(Routes.DRIVER_REGISTER) {
-                    DriverRegisterScreen(driverVm = driverVm, navController = navController)
+                    DriverRegisterScreen(vm = driverVm, navController = navController)
                 }
                 composable(Routes.DRIVER_DOCUMENTS) {
-                    DriverDocumentsScreen(driverVm = driverVm)
+                    DriverDocumentsScreen(vm = driverVm)
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(appState = appState, settingsVm = settingsVm, navController = navController)

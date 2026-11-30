@@ -104,6 +104,31 @@ class OfflineViewModel(
         }
     }
 
+    /**
+     * Opens a saved request (e.g. from the list) as the current one, so its
+     * status card shows with Check Status. The stored row is rebuilt into
+     * an OfflineRequest (a locally-queued PENDING_SYNC request shows as
+     * pending, never as booked), then the server copy is fetched when
+     * online — checkStatus keeps the local copy if the fetch fails.
+     */
+    fun selectSavedRequest(saved: dz.kherja.app.data.local.StoredOfflineRequest) {
+        val status = runCatching { OfflineRequestStatus.valueOf(saved.statusRaw) }
+            .getOrDefault(OfflineRequestStatus.PENDING_SMS)
+        _request.value = OfflineRequest(
+            id = saved.id,
+            phone = saved.phone,
+            pickup = saved.pickup,
+            dropoff = saved.dropoff,
+            vehicleType = runCatching { VehicleType.valueOf(saved.vehicleType.uppercase()) }
+                .getOrDefault(VehicleType.CAR),
+            proposedFare = saved.proposedFare,
+            smsText = saved.smsText,
+            status = status,
+            rideId = saved.rideId
+        )
+        checkStatus(saved.id)
+    }
+
     val isConfirmedBooking: Boolean
         get() = _request.value?.isConfirmedBooking == true
 

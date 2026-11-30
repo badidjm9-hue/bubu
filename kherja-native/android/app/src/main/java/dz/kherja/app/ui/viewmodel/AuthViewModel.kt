@@ -44,6 +44,18 @@ class AuthViewModel(
     private val _step = MutableStateFlow(Step.PHONE)
     val step: StateFlow<Step> = _step.asStateFlow()
 
+    /**
+     * Back to phone entry (wrong number typed, or the code expired): clears
+     * the typed code and any OTP error so the user can start over. Without
+     * this the OTP screen was a dead end — system-back exits the app
+     * because AUTH_PHONE is the NavHost start destination.
+     */
+    fun backToPhone() {
+        _otpCode.value = ""
+        _errorMessage.value = null
+        _step.value = Step.PHONE
+    }
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
