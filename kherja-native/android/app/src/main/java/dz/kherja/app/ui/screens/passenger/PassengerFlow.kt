@@ -998,11 +998,15 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                "ETA ${it.etaMinutes ?: 4} min",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
-                            )
+                            // Only show an ETA the server actually provided
+                            // (no invented default), localized via resources.
+                            it.etaMinutes?.let { eta ->
+                                Text(
+                                    stringResource(R.string.trip_eta_min, eta),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.Gray
+                                )
+                            }
                         }
                         SyncStateBadge(it.syncState)
                     }
@@ -1010,6 +1014,7 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
             }
             Spacer(modifier = Modifier.height(16.dp))
             if (phase == PassengerViewModel.BookingPhase.PAYMENT || phase == PassengerViewModel.BookingPhase.RATING) {
+                BubuAppear {
                 KherjaCard {
                     Text(stringResource(R.string.payment_title), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -1044,9 +1049,11 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                         }
                     }
                 }
+                }
             }
             if (phase == PassengerViewModel.BookingPhase.RATING && paymentConfirmed) {
                 Spacer(modifier = Modifier.height(CardGap))
+                BubuAppear {
                 KherjaCard {
                     Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.titleMedium)
                     Row(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -1054,12 +1061,18 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                             // stringResource is @Composable: read it before the
                             // (non-composable) semantics lambda.
                             val rateLabel = stringResource(R.string.rating_rate_label, value)
-                            TextButton(
-                                onClick = { stars = value },
-                                modifier = Modifier.size(48.dp).semantics {
-                                    contentDescription = rateLabel
-                                },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                            val starScale by animateFloatAsState(
+                                targetValue = if (value <= stars) 1.15f else 1f,
+                                animationSpec = tween(120),
+                                label = "star$value"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .graphicsLayer { scaleX = starScale; scaleY = starScale }
+                                    .bubuClickable { stars = value }
+                                    .semantics { contentDescription = rateLabel },
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     if (value <= stars) "★" else "☆",
@@ -1101,6 +1114,7 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
                 }
             }
             if (BuildConfig.DEBUG &&

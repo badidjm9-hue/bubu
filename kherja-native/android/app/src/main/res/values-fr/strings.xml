@@ -477,4 +477,5 @@
     <string name="goods_status_failed">Échec</string>
     <string name="driver_go_online">Passer en ligne</string>
     <string name="driver_go_offline">Passer hors ligne</string>
+    <string name="trip_eta_min">Arrivée dans %1$d min</string>
 </resources>

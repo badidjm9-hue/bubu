@@ -477,4 +477,5 @@
     <string name="goods_status_failed">Failed</string>
     <string name="driver_go_online">Go online</string>
     <string name="driver_go_offline">Go offline</string>
+    <string name="trip_eta_min">ETA %1$d min</string>
 </resources>

@@ -477,4 +477,5 @@
     <string name="goods_status_failed">فشل</string>
     <string name="driver_go_online">الاتصال</string>
     <string name="driver_go_offline">قطع الاتصال</string>
+    <string name="trip_eta_min">الوصول خلال %1$d دقيقة</string>
 </resources>
