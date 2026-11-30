@@ -1,6 +1,10 @@
 package dz.kherja.app.ui.screens.passenger
 
 import androidx.compose.animation.EnterTransition
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -354,18 +358,25 @@ private fun OptionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Animated selection state: fill, border colour and border width ease
+    // over 160 ms (no animation change in the selection logic itself).
+    val fill by animateColorAsState(
+        if (selected) RoyalBlue.copy(alpha = 0.08f) else Color.White,
+        tween(160), label = "optFill"
+    )
+    val stroke by animateColorAsState(
+        if (selected) RoyalBlue else CardBorderGray,
+        tween(160), label = "optStroke"
+    )
+    val strokeWidth by animateDpAsState(
+        if (selected) 2.dp else 1.dp,
+        tween(160), label = "optWidth"
+    )
     Box(
         modifier = modifier
-            .background(
-                color = if (selected) RoyalBlue.copy(alpha = 0.08f) else Color.White,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) RoyalBlue else CardBorderGray,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable(onClick = onClick)
+            .background(color = fill, shape = RoundedCornerShape(12.dp))
+            .border(width = strokeWidth, color = stroke, shape = RoundedCornerShape(12.dp))
+            .bubuClickable(onClick)
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -376,19 +387,24 @@ private fun OptionCard(
 /** Small radio circle for the vehicle pills (reference screen 1). */
 @Composable
 private fun RadioDot(selected: Boolean) {
+    val ring by animateColorAsState(
+        if (selected) RoyalBlue else Color.Gray, tween(160), label = "dotRing"
+    )
+    val dot by animateFloatAsState(
+        if (selected) 1f else 0f, tween(160), label = "dotScale"
+    )
     Box(
         modifier = Modifier
             .size(20.dp)
-            .border(2.dp, if (selected) RoyalBlue else Color.Gray, CircleShape),
+            .border(2.dp, ring, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(RoyalBlue, CircleShape)
-            )
-        }
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .graphicsLayer { scaleX = dot; scaleY = dot }
+                .background(RoyalBlue, CircleShape)
+        )
     }
 }
 
@@ -659,6 +675,10 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
     }
     val suggestedFare = estimates.firstOrNull { it.vehicleType == vehicleType }?.fareDzd
         ?: if (vehicleType == VehicleType.CAR) 850.0 else 400.0
+    // Vehicle cards show the server estimate for each vehicle when it has
+    // arrived; the 850 / 400 DA reference fares are only the fallback.
+    val carPrice = estimates.firstOrNull { it.vehicleType == VehicleType.CAR }?.fareDzd ?: 850.0
+    val motoPrice = estimates.firstOrNull { it.vehicleType == VehicleType.MOTORCYCLE }?.fareDzd ?: 400.0
 
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground()) {
         item {
@@ -671,7 +691,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                         .padding(16.dp)
                         .size(40.dp)
                         .background(Color.White, CircleShape)
-                        .clickable { nav.popBackStack() },
+                        .bubuClickable { nav.popBackStack() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -753,7 +773,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        formatDzd(850),
+                        formatDzd(carPrice),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
@@ -777,7 +797,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        formatDzd(400),
+                        formatDzd(motoPrice),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
