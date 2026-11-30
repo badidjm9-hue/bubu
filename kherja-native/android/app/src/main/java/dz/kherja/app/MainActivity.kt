@@ -40,13 +40,13 @@ import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.shared.BubuCompanion
 import dz.kherja.app.ui.screens.shared.SplashIntroScreen
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
-import dz.kherja.app.ui.screens.shared.LegalScreen
-import dz.kherja.app.ui.screens.shared.NotificationsScreen
-import dz.kherja.app.ui.screens.shared.PaymentMethodsScreen
-import dz.kherja.app.ui.screens.shared.SavedPlacesScreen
-import dz.kherja.app.ui.screens.shared.SettingsScreen
-import dz.kherja.app.ui.screens.shared.SupportScreen
-import dz.kherja.app.ui.screens.shared.SyncListScreen
+import dz.kherja.app.ui.shared.LegalScreen
+import dz.kherja.app.ui.shared.NotificationsScreen
+import dz.kherja.app.ui.shared.PaymentMethodsScreen
+import dz.kherja.app.ui.shared.SavedPlacesScreen
+import dz.kherja.app.ui.shared.SettingsScreen
+import dz.kherja.app.ui.shared.SupportScreen
+import dz.kherja.app.ui.shared.SyncListScreen
 import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
@@ -59,7 +59,6 @@ import dz.kherja.app.ui.viewmodel.ParcelViewModel
 import dz.kherja.app.ui.viewmodel.PassengerViewModel
 import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
-import java.util.Locale
 
 /** Small factory helper so ViewModels can take constructor dependencies. */
 fun <T : ViewModel> viewModelFactory(create: () -> T): ViewModelProvider.Factory =
@@ -260,10 +259,10 @@ private fun RootScreen(
                     )
                 }
                 composable(Routes.DRIVER_REGISTER) {
-                    DriverRegisterScreen(driverVm = driverVm, navController = navController)
+                    DriverRegisterScreen(vm = driverVm, navController = navController)
                 }
                 composable(Routes.DRIVER_DOCUMENTS) {
-                    DriverDocumentsScreen(driverVm = driverVm)
+                    DriverDocumentsScreen(vm = driverVm)
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(appState = appState, settingsVm = settingsVm, navController = navController)
