@@ -1,0 +1,118 @@
+package dz.kherja.app.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dz.kherja.app.data.model.GoodsCategory
+import dz.kherja.app.data.model.GoodsDelivery
+import dz.kherja.app.data.model.PaymentMethod
+import dz.kherja.app.data.model.Place
+import dz.kherja.app.data.repository.GoodsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Goods delivery flow: category picker (food, parcel, clothes, documents),
+ * pickup / dropoff, fare, then PIN confirmation. The delivery PIN is
+ * returned ONLY at creation and shown to the sender — confirmation is
+ * PIN-only. Offline bookings are queued, never shown as created.
+ */
+class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
+    private val _category = MutableStateFlow(GoodsCategory.FOOD)
+    val category: StateFlow<GoodsCategory> = _category.asStateFlow()
+    fun setCategory(category: GoodsCategory) { _category.value = category }
+
+    private val _pickup = MutableStateFlow(Place.hayHydra)
+    val pickup: StateFlow<Place> = _pickup.asStateFlow()
+    fun setPickup(place: Place) { _pickup.value = place }
+
+    private val _dropoff = MutableStateFlow(Place.grandePoste)
+    val dropoff: StateFlow<Place> = _dropoff.asStateFlow()
+    fun setDropoff(place: Place) { _dropoff.value = place }
+
+    private val _description = MutableStateFlow("")
+    val description: StateFlow<String> = _description.asStateFlow()
+    fun setDescription(value: String) { _description.value = value }
+
+    private val _weightKg = MutableStateFlow(1.0f)
+    val weightKg: StateFlow<Float> = _weightKg.asStateFlow()
+    fun setWeightKg(value: Float) { _weightKg.value = value.coerceIn(0.1f, 30f) }
+
+    /** Suggested fare in DA (Hay Hydra -> Grande Poste parcel reference: 450 DA). */
+    private val _fare = MutableStateFlow(450.0)
+    val fare: StateFlow<Double> = _fare.asStateFlow()
+    fun setFare(value: Double) { _fare.value = value.coerceAtLeast(50.0) }
+
+    private val _created = MutableStateFlow<GoodsDelivery?>(null)
+    val created: StateFlow<GoodsDelivery?> = _created.asStateFlow()
+
+    val deliveries = repository.deliveries
+    val lastPin = repository.lastPin
+    val lastError = repository.lastError
+
+    fun book(paymentMethod: PaymentMethod = PaymentMethod.CASH, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            _created.value = repository.create(
+                category = _category.value,
+                pickupAddress = _pickup.value.addressText,
+                dropoffAddress = _dropoff.value.addressText,
+                description = _description.value.ifBlank { null },
+                weightKg = _weightKg.value.toDouble(),
+                fare = _fare.value,
+                paymentMethod = paymentMethod
+            )
+            // `create` returns null on failure: only report completion when
+            // a delivery actually exists. (No caller passes onDone today —
+            // the UI reads `_created` — but the callback must never claim a
+            // failed creation succeeded.)
+            if (_created.value != null) onDone()
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch { repository.refresh() }
+    }
+
+    private val _selected = MutableStateFlow<GoodsDelivery?>(null)
+    /** The delivery opened from the list (detail + tracking + PIN confirm). */
+    val selected: StateFlow<GoodsDelivery?> = _selected.asStateFlow()
+
+    /** Loads one delivery's detail from the server (GET /goods-deliveries/{id}). */
+    fun selectDelivery(delivery: GoodsDelivery) {
+        viewModelScope.launch {
+            _selected.value = repository.getDelivery(delivery.id) ?: delivery
+        }
+    }
+
+    fun clearSelected() {
+        _selected.value = null
+    }
+
+    private val _confirmResult = MutableStateFlow<String?>(null)
+    /** "confirmed" | "queued" (offline, will retry) | "failed" (server
+     * rejected the PIN) after a PIN confirmation attempt, else null. */
+    val confirmResult: StateFlow<String?> = _confirmResult.asStateFlow()
+
+    /**
+     * Confirms a goods delivery with its 4-digit PIN (POST
+     * /goods-deliveries/{id}/confirm-delivery). Returns true only on server
+     * confirmation. NOTE: the endpoint is still being added by the backend
+     * worker in Phase 2 — until it lands this always reports "failed".
+     */
+    fun confirmDelivery(pin: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val delivery = _selected.value ?: _created.value ?: run { onDone(false); return@launch }
+            val ok = repository.confirmDelivery(delivery.id, pin)
+            _confirmResult.value = if (ok) "confirmed"
+                else if (repository.lastConfirmQueued) "queued" else "failed"
+            if (ok) _selected.value = repository.getDelivery(delivery.id) ?: delivery
+            onDone(ok)
+        }
+    }
+
+    fun clearCreated() {
+        _created.value = null
+        repository.clearPin()
+    }
+}
