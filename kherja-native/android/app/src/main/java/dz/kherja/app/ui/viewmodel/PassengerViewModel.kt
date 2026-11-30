@@ -2,17 +2,23 @@ package dz.kherja.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dz.kherja.app.data.api.LocationService
 import dz.kherja.app.data.model.FareEstimate
+import dz.kherja.app.data.model.PlaceField
+import dz.kherja.app.data.model.PlaceSelection
 import dz.kherja.app.data.model.PaymentMethod
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.data.repository.RideRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Passenger booking flow: Home → BookRide → FindingDriver → ActiveTrip →
@@ -20,16 +26,48 @@ import kotlinx.coroutines.launch
  * the UI can never show a later step before the earlier one is confirmed
  * by the server (or queued as Pending Synchronization).
  */
-class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
+class PassengerViewModel(
+    private val repository: RideRepository,
+    private val locationService: LocationService? = null
+) : ViewModel() {
     enum class BookingPhase { IDLE, ESTIMATING, FINDING_DRIVER, ACTIVE_TRIP, PAYMENT, RATING, DONE }
 
     private val _pickup = MutableStateFlow(Place.hayHydra)
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
-    fun setPickup(place: Place) { _pickup.value = place }
+    fun setPickup(place: Place) {
+        if (place != _pickup.value) clearEstimates()
+        _pickup.value = place
+    }
 
     private val _destination = MutableStateFlow(Place.grandePoste)
     val destination: StateFlow<Place> = _destination.asStateFlow()
-    fun setDestination(place: Place) { _destination.value = place }
+    fun setDestination(place: Place) {
+        if (place != _destination.value) clearEstimates()
+        _destination.value = place
+    }
+
+    /** Sets one end of the trip; refused (false) when it equals the other end. */
+    fun selectPlace(field: PlaceField, place: Place): Boolean {
+        val other = if (field == PlaceField.PICKUP) _destination.value else _pickup.value
+        if (PlaceSelection.isSamePlace(place, other)) return false
+        if (field == PlaceField.PICKUP) setPickup(place) else setDestination(place)
+        return true
+    }
+
+    fun swapPlaces() {
+        val from = _pickup.value
+        val to = _destination.value
+        clearEstimates()
+        _pickup.value = to
+        _destination.value = from
+    }
+
+    /** The device's position as a place; null when no fix arrives within 15 s. */
+    suspend fun currentLocationPlace(label: String): Place? {
+        val fix = withTimeoutOrNull(15_000L) { locationService?.requestCurrentLocation() }
+            ?: return null
+        return PlaceSelection.currentLocation(label, fix.latitude, fix.longitude)
+    }
 
     private val _vehicleType = MutableStateFlow(VehicleType.CAR)
     val vehicleType: StateFlow<VehicleType> = _vehicleType.asStateFlow()
@@ -53,10 +91,22 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
 
     val history = repository.observeHistory()
 
+    private var estimateJob: Job? = null
+
+    /** A fare computed for other places must never stay on screen. */
+    private fun clearEstimates() {
+        estimateJob?.cancel()
+        _estimates.value = emptyList()
+        if (_phase.value == BookingPhase.ESTIMATING) _phase.value = BookingPhase.IDLE
+    }
+
     fun estimateFare() {
-        viewModelScope.launch {
+        estimateJob?.cancel()
+        estimateJob = viewModelScope.launch {
             _phase.value = BookingPhase.ESTIMATING
-            _estimates.value = repository.estimate(_pickup.value, _destination.value, _vehicleType.value)
+            val result = repository.estimate(_pickup.value, _destination.value, _vehicleType.value)
+            ensureActive()
+            _estimates.value = result
             if (_phase.value == BookingPhase.ESTIMATING) _phase.value = BookingPhase.IDLE
         }
     }

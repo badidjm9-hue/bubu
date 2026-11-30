@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
                     }
                 )
                 val passengerVm: PassengerViewModel = viewModel(
-                    factory = viewModelFactory { PassengerViewModel(container.rideRepository) }
+                    factory = viewModelFactory { PassengerViewModel(container.rideRepository, container.locationService) }
                 )
                 val parcelVm: ParcelViewModel = viewModel(
                     factory = viewModelFactory { ParcelViewModel(container.parcelRepository) }
@@ -302,6 +302,7 @@ private fun RootScreen(
                         offlineVm = offlineVm,
                         settingsVm = settingsVm,
                         bubuChatVm = bubuChatVm,
+                        savedPlacesVm = savedPlacesVm,
                         navController = navController
                     )
                 }

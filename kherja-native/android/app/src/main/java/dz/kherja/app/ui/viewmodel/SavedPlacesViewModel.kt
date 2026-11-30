@@ -23,11 +23,17 @@ class SavedPlacesViewModel(private val api: ApiService) : ViewModel() {
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val _loadFailed = MutableStateFlow(false)
+    /** True when the last refresh failed, so an empty list is not shown as "none saved". */
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     fun refresh() {
         viewModelScope.launch {
             try {
                 _places.value = api.listSavedAddresses().data
+                _loadFailed.value = false
             } catch (e: Exception) {
+                _loadFailed.value = true
                 _message.value = e.message
             }
         }

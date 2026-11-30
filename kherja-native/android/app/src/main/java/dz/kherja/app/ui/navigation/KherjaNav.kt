@@ -81,6 +81,8 @@ object Routes {
     const val PROFILE = "profile"
     // Passenger flows
     const val BOOK_RIDE = "book_ride"
+    /** Argument: a PlaceField name. */
+    const val PICK_PLACE = "pick_place"
     const val FINDING_DRIVER = "finding_driver"
     const val ACTIVE_TRIP = "active_trip"
     const val PARCEL_TRACKING = "parcel_tracking"

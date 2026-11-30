@@ -70,6 +70,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import dz.kherja.app.data.model.PlaceField
+import dz.kherja.app.data.model.PlaceSelection
+import dz.kherja.app.ui.theme.BubuLoadingState
+import dz.kherja.app.ui.theme.KherjaTextButton
+import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,6 +152,7 @@ fun PassengerFlow(
     offlineVm: OfflineViewModel,
     settingsVm: SettingsViewModel,
     bubuChatVm: BubuChatViewModel? = null,
+    savedPlacesVm: SavedPlacesViewModel,
     navController: NavController
 ) {
     val innerNav = rememberNavController()
@@ -287,6 +294,18 @@ fun PassengerFlow(
             }
             composable(Routes.BOOK_RIDE) {
                 BookRideScreen(passengerVm, innerNav)
+            }
+            composable("${Routes.PICK_PLACE}/{field}") { entry ->
+                val field = PlaceField.entries.firstOrNull {
+                    it.name == entry.arguments?.getString("field")
+                } ?: PlaceField.DESTINATION
+                LocationPickerScreen(
+                    field = field,
+                    vm = passengerVm,
+                    savedPlacesVm = savedPlacesVm,
+                    onManageSavedPlaces = { navController.navigate(Routes.SAVED_PLACES) },
+                    onClose = { innerNav.popBackStack() }
+                )
             }
             composable(Routes.FINDING_DRIVER) {
                 FindingDriverScreen(passengerVm, negotiationVm, innerNav)
@@ -663,14 +682,16 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
     val destination by vm.destination.collectAsState()
     val vehicleType by vm.vehicleType.collectAsState()
     val estimates by vm.estimates.collectAsState()
-    var pickupText by remember { mutableStateOf(pickup.displayName) }
-    var destText by remember { mutableStateOf(destination.displayName) }
-    var paymentMethod by remember { mutableStateOf(PaymentMethod.CASH) }
+    val phase by vm.phase.collectAsState()
+    // Saveable: both survive the round trip to the place picker.
+    var paymentMethod by rememberSaveable { mutableStateOf(PaymentMethod.CASH) }
+    val samePlace = PlaceSelection.isSamePlace(pickup, destination)
+    LaunchedEffect(pickup, destination) { vm.estimateFare() }
     // inDrive-style: the passenger proposes a price (default = the estimate).
     // Keyed on vehicleType: switching CAR ↔ MOTORCYCLE resets the proposal
     // to that vehicle's reference fare (850 / 400 DA) instead of keeping
     // the other vehicle's price.
-    var proposedFare by remember(vehicleType) {
+    var proposedFare by rememberSaveable(vehicleType) {
         mutableDoubleStateOf(if (vehicleType == VehicleType.CAR) 850.0 else 400.0)
     }
     val suggestedFare = estimates.firstOrNull { it.vehicleType == vehicleType }?.fareDzd
@@ -713,45 +734,13 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
         item {
             Column(modifier = Modifier.padding(ScreenPadding)) {
             OfflineBanner()
-            // Pickup / destination fields in ONE white card, with pin icons.
-            KherjaCard {
-                OutlinedTextField(
-                    value = pickupText,
-                    onValueChange = {
-                        pickupText = it
-                        vm.setPickup(Place(addressText = it, latitude = pickup.latitude, longitude = pickup.longitude))
-                    },
-                    label = { Text(stringResource(R.string.ride_pickup)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = RoyalBlue
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                HorizontalDivider(
-                    color = CardBorderGray,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-                OutlinedTextField(
-                    value = destText,
-                    onValueChange = {
-                        destText = it
-                        vm.setDestination(Place(addressText = it, latitude = destination.latitude, longitude = destination.longitude))
-                    },
-                    label = { Text(stringResource(R.string.ride_destination)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = Burgundy
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            // Pickup / destination in one card; each row opens the picker.
+            TripPlacesCard(
+                pickup = pickup,
+                destination = destination,
+                onPick = { field -> nav.navigate("${Routes.PICK_PLACE}/${field.name}") },
+                onSwap = vm::swapPlaces
+            )
             KherjaSectionHeader(stringResource(R.string.ride_vehicle))
             Row {
                 OptionCard(
@@ -824,7 +813,15 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
             KherjaSectionHeader(stringResource(R.string.ride_fare))
             estimates.forEach { FareCard(it, offlineEstimate = true) }
             if (estimates.isEmpty()) {
-                Text(stringResource(R.string.common_loading), color = Color.Gray)
+                if (phase == PassengerViewModel.BookingPhase.ESTIMATING) {
+                    BubuLoadingState(message = stringResource(R.string.common_loading))
+                } else {
+                    Text(stringResource(R.string.ride_estimate_unavailable), color = Color.Gray)
+                    KherjaTextButton(
+                        text = stringResource(R.string.ride_estimate_retry),
+                        onClick = vm::estimateFare
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(CardGap))
             ProposedPriceSection(
@@ -879,6 +876,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
             Spacer(modifier = Modifier.height(16.dp))
             KherjaButton(
                 text = stringResource(R.string.ride_confirm),
+                enabled = !samePlace,
                 onClick = {
                     vm.bookRide(paymentMethod, proposedFare) { nav.navigate(Routes.FINDING_DRIVER) }
                 }

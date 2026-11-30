@@ -478,4 +478,22 @@
     <string name="driver_go_online">الاتصال</string>
     <string name="driver_go_offline">قطع الاتصال</string>
     <string name="trip_eta_min">الوصول خلال %1$d دقيقة</string>
+    <string name="picker_pickup_title">اختر نقطة الانطلاق</string>
+    <string name="picker_destination_title">اختر الوجهة</string>
+    <string name="picker_search_hint">اكتب عنوانًا</string>
+    <string name="picker_use_typed">استخدم هذا العنوان</string>
+    <string name="picker_current_location">الموقع الحالي</string>
+    <string name="picker_locating">جارٍ تحديد موقعك…</string>
+    <string name="picker_location_denied">لم يتم منح إذن الموقع.</string>
+    <string name="picker_location_unavailable">موقعك غير متاح. حاول مرة أخرى.</string>
+    <string name="picker_manage">إدارة</string>
+    <string name="picker_saved_failed">تعذر تحميل الأماكن المحفوظة.</string>
+    <string name="picker_no_match">لا يوجد مكان محفوظ مطابق.</string>
+    <string name="picker_suggested">أماكن مقترحة</string>
+    <string name="picker_same_place">يجب أن تختلف نقطة الانطلاق عن الوجهة.</string>
+    <string name="picker_no_coordinates">لا يوجد موقع على الخريطة لهذا العنوان، لذا قد تكون المسافة تقديرية.</string>
+    <string name="picker_swap">تبديل الانطلاق والوجهة</string>
+    <string name="picker_back">رجوع</string>
+    <string name="ride_estimate_unavailable">تقدير السعر غير متاح.</string>
+    <string name="ride_estimate_retry">إعادة المحاولة</string>
 </resources>
