@@ -390,7 +390,6 @@ private fun RadioDot(selected: Boolean) {
     }
 }
 
-@Composable
 /**
  * Home, matching reference screen 2 ("Hello, Samira"): two-line greeting,
  * Ride / Food / Parcel quick actions, "Where to today?" banner with the
