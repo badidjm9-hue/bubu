@@ -102,7 +102,9 @@ import dz.kherja.app.ui.shared.KherjaMap
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.shared.SosShareRow
 import dz.kherja.app.ui.shared.SyncStateBadge
+import dz.kherja.app.ui.theme.BubuAppear
 import dz.kherja.app.ui.theme.BubuCarHero
+import dz.kherja.app.ui.theme.bubuClickable
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.CardGap
@@ -425,6 +427,7 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
             )
             Spacer(modifier = Modifier.height(16.dp))
             // Quick actions: Ride / Food / Parcel (reference screen 2).
+            BubuAppear(0) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 QuickAction(
                     label = stringResource(R.string.home_quick_ride),
@@ -448,9 +451,11 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                     modifier = Modifier.weight(1f)
                 )
             }
+            }
             Spacer(modifier = Modifier.height(CardGap))
             // "Where to today?" banner: text left, BUBU car hero right,
             // burgundy circular arrow → Book a ride.
+            BubuAppear(1) {
             KherjaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -478,7 +483,7 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                             modifier = Modifier
                                 .size(48.dp)
                                 .background(Burgundy, CircleShape)
-                                .clickable { nav.navigate(Routes.BOOK_RIDE) },
+                                .bubuClickable { nav.navigate(Routes.BOOK_RIDE) },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -497,6 +502,7 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                             .clip(RoundedCornerShape(12.dp))
                     )
                 }
+            }
             }
             KherjaSectionHeader(stringResource(R.string.home_week_glance))
             KherjaCard {
@@ -629,7 +635,7 @@ private fun QuickAction(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.bubuClickable(onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(

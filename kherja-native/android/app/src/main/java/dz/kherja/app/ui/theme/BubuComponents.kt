@@ -8,7 +8,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +34,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -349,4 +354,36 @@ fun rememberHapticClick(onClick: () -> Unit): () -> Unit {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onClick()
     }
+}
+
+/**
+ * Clickable with BUBU feedback: ripple (theme default), press scale and a
+ * light haptic tick. Use for icon tiles / custom tappables that are not
+ * Material buttons. Same click behaviour as plain `clickable`.
+ */
+@Composable
+fun Modifier.bubuClickable(onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val tap = rememberHapticClick(onClick)
+    return this
+        .bubuPressScale(source)
+        .clickable(interactionSource = source, indication = LocalIndication.current, onClick = tap)
+}
+
+/**
+ * Entrance for cards/sections: fade + 24 px rise, staggered by [index]
+ * (50 ms steps, 280 ms each). Plays once when first composed; skipped
+ * entirely under reduced motion.
+ */
+@Composable
+fun BubuAppear(index: Int = 0, content: @Composable () -> Unit) {
+    val reduced = rememberReducedMotion()
+    var shown by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { shown = true }
+    val a by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = if (reduced) 0 else 280, delayMillis = if (reduced) 0 else index * 50),
+        label = "appear"
+    )
+    Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 24f }) { content() }
 }
