@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
@@ -79,7 +81,7 @@ fun BubuCompanion(
                 modifier = Modifier
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                     .background(LightGray)
-                    .size(width = 180.dp)
+                    .width(180.dp)
                     .padding(8.dp)
             )
         }

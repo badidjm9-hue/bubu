@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -257,6 +258,7 @@ fun FareCard(estimate: FareEstimate, offlineEstimate: Boolean = false) {
 
 @Composable
 fun DriverCard(driver: DriverProfile) {
+    val ratingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(driver.averageRating))
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -275,7 +277,7 @@ fun DriverCard(driver: DriverProfile) {
                 "★ ${"%.1f".format(driver.averageRating)}",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.semantics {
-                    contentDescription = stringResource(R.string.rating_rated_label, "%.1f".format(driver.averageRating))
+                    contentDescription = ratingLabel
                 }
             )
         }

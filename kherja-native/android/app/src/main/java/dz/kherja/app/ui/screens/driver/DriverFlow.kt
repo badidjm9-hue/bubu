@@ -440,6 +440,7 @@ private fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNa
     LaunchedEffect(driver?.id, driver?.userId) {
         vm.loadDriverRatings()
     }
+    val ratingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(driver?.averageRating ?: 0.0))
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         OfflineBanner()
         Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineSmall)
@@ -449,13 +450,14 @@ private fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNa
         Text(
             "★ ${"%.1f".format(driver?.averageRating ?: 0.0)} · ${stringResource(R.string.driver_trips, driver?.totalTrips ?: 0)}",
             modifier = Modifier.semantics {
-                contentDescription = stringResource(R.string.rating_rated_label, "%.1f".format(driver?.averageRating ?: 0.0))
+                contentDescription = ratingLabel
             }
         )
         if (ratings.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.titleMedium)
             ratings.forEach { rating ->
+                val ratingDescription = stringResource(R.string.rating_rated_label, "${rating.stars}")
                 Text(
                     "${"★".repeat(rating.stars)}${"☆".repeat((5 - rating.stars).coerceAtLeast(0))}" +
                         (rating.comment?.let { " — $it" } ?: ""),
@@ -463,7 +465,7 @@ private fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNa
                     modifier = Modifier
                         .padding(vertical = 2.dp)
                         .semantics {
-                            contentDescription = stringResource(R.string.rating_rated_label, "${rating.stars}") +
+                            contentDescription = ratingDescription +
                                 (rating.comment?.let { ", $it" } ?: "")
                         }
                 )

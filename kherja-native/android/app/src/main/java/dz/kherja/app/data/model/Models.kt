@@ -3,6 +3,7 @@ package dz.kherja.app.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import java.util.UUID
 
 /**
@@ -14,7 +15,7 @@ import java.util.UUID
  * ApiClient, which applies this to every `@Query` enum automatically.
  */
 inline fun <reified E : Enum<E>> E.wireValue(): String =
-    Json.encodeToString(this).trim('"')
+    Json.encodeToString(serializer(), this).trim('"')
 
 /**
  * BUBU domain models — wire format follows backend/openapi.yaml exactly
@@ -1043,7 +1044,7 @@ data class OfflineRequest(
          * given; the number must never be invented. Set this constant (and
          * document it in android/README.md) as soon as the gateway exists.
          */
-        const val GATEWAY_NUMBER: String? = null
+        val GATEWAY_NUMBER: String? = null
 
         fun smsText(pickup: String, dropoff: String, fareDzd: Double?): String =
             "BUBU $pickup > $dropoff" + if (fareDzd != null) " ${fareDzd.toInt()} DA" else ""

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import kotlinx.coroutines.launch
 import androidx.navigation.compose.rememberNavController
 import dz.kherja.app.R
 import dz.kherja.app.ui.shared.rideStatusLabelRes
@@ -354,7 +355,7 @@ private fun FindingDriverScreen(vm: PassengerViewModel, negotiationVm: Negotiati
                     // Retry with the SAME proposed fare / payment method the
                     // failed booking used — a bare bookRide() would drop the
                     // passenger's proposed price and re-book at server fare.
-                    onClick = { vm.bookRide(paymentMethod = ride.paymentMethod, proposedFare = ride.proposedFare) }
+                    onClick = { vm.bookRide(paymentMethod = current!!.paymentMethod, proposedFare = current!!.proposedFare) }
                 )
             }
             ride!!.syncState == SyncState.PENDING_SYNC -> {
@@ -466,10 +467,11 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                 Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.titleMedium)
                 Row {
                     (1..5).forEach { value ->
+                        val rateLabel = stringResource(R.string.rating_rate_label, value)
                         androidx.compose.material3.TextButton(
                             onClick = { stars = value },
                             modifier = Modifier.semantics {
-                                contentDescription = stringResource(R.string.rating_rate_label, value)
+                                contentDescription = rateLabel
                             }
                         ) {
                             Text(if (value <= stars) "★" else "☆")
@@ -577,6 +579,7 @@ private fun PassengerProfileScreen(appState: AppState, vm: PassengerViewModel, o
     LaunchedEffect(user?.id) {
         user?.id?.let { vm.loadMyRatings(it) }
     }
+    val userRatingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(user?.averageRating ?: 5.0))
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         OfflineBanner()
         Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineSmall)
@@ -587,13 +590,14 @@ private fun PassengerProfileScreen(appState: AppState, vm: PassengerViewModel, o
             "★ ${"%.1f".format(user?.averageRating ?: 5.0)}",
             color = Color.Gray,
             modifier = Modifier.semantics {
-                contentDescription = stringResource(R.string.rating_rated_label, "%.1f".format(user?.averageRating ?: 5.0))
+                contentDescription = userRatingLabel
             }
         )
         Spacer(modifier = Modifier.height(16.dp))
         if (myRatings.isNotEmpty()) {
             Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.titleMedium)
             myRatings.forEach { rating ->
+                val ratingDescription = stringResource(R.string.rating_rated_label, "${rating.stars}")
                 Text(
                     "${"★".repeat(rating.stars)}${"☆".repeat((5 - rating.stars).coerceAtLeast(0))}" +
                         (rating.comment?.let { " — $it" } ?: ""),
@@ -601,7 +605,7 @@ private fun PassengerProfileScreen(appState: AppState, vm: PassengerViewModel, o
                     modifier = Modifier
                         .padding(vertical = 2.dp)
                         .semantics {
-                            contentDescription = stringResource(R.string.rating_rated_label, "${rating.stars}") +
+                            contentDescription = ratingDescription +
                                 (rating.comment?.let { ", $it" } ?: "")
                         }
                 )

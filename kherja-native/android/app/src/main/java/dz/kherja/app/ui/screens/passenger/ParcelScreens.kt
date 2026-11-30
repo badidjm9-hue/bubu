@@ -251,13 +251,14 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
             text = stringResource(R.string.common_retry),
             onClick = { vm.refreshTracking() }
         )
-        if (parcel != null && !parcel.isDelivered) {
+        val currentParcel = parcel
+        if (currentParcel != null && !currentParcel.isDelivered) {
             Spacer(modifier = Modifier.height(8.dp))
             KherjaButton(
                 text = stringResource(R.string.ride_cancel),
                 onClick = {
                     scope.launch {
-                        if (vm.cancelParcel(parcel)) nav.popBackStack()
+                        if (vm.cancelParcel(currentParcel)) nav.popBackStack()
                     }
                 },
                 isDestructive = true
