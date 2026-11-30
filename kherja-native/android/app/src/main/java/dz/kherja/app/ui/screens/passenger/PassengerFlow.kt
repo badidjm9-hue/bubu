@@ -590,37 +590,6 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            KherjaCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(LightGray, RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.DirectionsCar,
-                            contentDescription = null,
-                            tint = RoyalBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.home_nearby_drivers, 3),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 12.dp).weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(
-                                Color(0xFF15803D),
-                                androidx.compose.foundation.shape.CircleShape
-                            )
-                    )
-                }
-            }
         }
     }
 }
