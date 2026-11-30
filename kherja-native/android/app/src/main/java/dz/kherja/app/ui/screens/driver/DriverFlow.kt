@@ -6,6 +6,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
+import dz.kherja.app.ui.theme.BubuFareBar
+import dz.kherja.app.ui.theme.BubuStepBar
+import androidx.compose.animation.Crossfade
 import dz.kherja.app.ui.theme.BubuAppear
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -593,6 +596,18 @@ private fun DriverActiveTripScreen(vm: DriverViewModel) {
             )
         }
         Spacer(modifier = Modifier.height(CardGap))
+        // Progress through the server transitions: matched → en route →
+        // arrived → in progress (4 steps). Visual only.
+        BubuStepBar(
+            step = when (currentTrip!!.status) {
+                TripStatus.MATCHED -> 1
+                TripStatus.DRIVER_EN_ROUTE -> 2
+                TripStatus.ARRIVED -> 3
+                else -> 4
+            },
+            total = 4
+        )
+        Spacer(modifier = Modifier.height(CardGap))
         if (tripError != null) {
             Text(stringResource(R.string.driver_trip_advance_failed), color = Color(0xFF85003F))
             Spacer(modifier = Modifier.height(8.dp))
@@ -603,7 +618,8 @@ private fun DriverActiveTripScreen(vm: DriverViewModel) {
         // The old three-button layout called illegal jumps (Start skipped
         // straight to IN_PROGRESS; Arrived went backwards from IN_PROGRESS)
         // and every out-of-order tap 409d, so the driver could not progress.
-        when (currentTrip!!.status) {
+        Crossfade(targetState = currentTrip!!.status, animationSpec = tween(200), label = "tripAction") { tripStatus ->
+        when (tripStatus) {
             TripStatus.MATCHED -> KherjaButton(
                 text = stringResource(R.string.driver_trip_start),
                 onClick = { vm.advanceTrip(TripStatus.DRIVER_EN_ROUTE) }
@@ -621,6 +637,7 @@ private fun DriverActiveTripScreen(vm: DriverViewModel) {
                 onClick = { vm.completeTrip() }
             )
             else -> Unit
+        }
         }
     }
 }
@@ -690,12 +707,22 @@ private fun DriverEarningsScreen(vm: DriverViewModel) {
                 }
             }
             KherjaSectionHeader(stringResource(R.string.earnings_week))
+            val maxTripFare = earnings?.trips?.maxOfOrNull { it.fareDzd } ?: 0.0
             earnings?.trips?.forEach { trip ->
-                KherjaCard(modifier = Modifier.padding(bottom = 8.dp)) {
-                    Text(
-                        "${trip.date} — ${formatDzd(trip.fareDzd)}",
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                BubuAppear {
+                    KherjaCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                        Text(
+                            "${trip.date} — ${formatDzd(trip.fareDzd)}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        // Real fare relative to the week's best trip.
+                        if (maxTripFare > 0.0) {
+                            BubuFareBar(
+                                fraction = (trip.fareDzd / maxTripFare).toFloat(),
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

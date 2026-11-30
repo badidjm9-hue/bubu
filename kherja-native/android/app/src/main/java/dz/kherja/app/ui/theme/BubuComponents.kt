@@ -1,6 +1,7 @@
 package dz.kherja.app.ui.theme
 
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -418,5 +420,36 @@ fun BubuPulseAvatar(size: Dp = 96.dp, content: @Composable () -> Unit) {
             }
         }
         Box(Modifier.size(size)) { content() }
+    }
+}
+
+/**
+ * Trip progress: [total] segments, the first [step] filled royal blue
+ * (colour eases per segment). Visual only; carries no text.
+ */
+@Composable
+fun BubuStepBar(step: Int, total: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(total) { i ->
+            val c by animateColorAsState(
+                if (i < step) RoyalBlue else CardBorderGray,
+                tween(250), label = "step$i"
+            )
+            Box(Modifier.weight(1f).height(6.dp).background(c, RoundedCornerShape(3.dp)))
+        }
+    }
+}
+
+/** Horizontal bar for real amounts (e.g. a trip's fare vs the week's best). [fraction] is 0..1. */
+@Composable
+fun BubuFareBar(fraction: Float, modifier: Modifier = Modifier) {
+    val reduced = rememberReducedMotion()
+    val f by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = tween(if (reduced) 0 else 500),
+        label = "fareBar"
+    )
+    Box(modifier.fillMaxWidth().height(6.dp).background(LightGray, RoundedCornerShape(3.dp))) {
+        Box(Modifier.fillMaxWidth(f).height(6.dp).background(RoyalBlue, RoundedCornerShape(3.dp)))
     }
 }
