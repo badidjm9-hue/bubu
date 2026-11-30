@@ -1,3 +1,4 @@
+---
 format_version: "26"
 default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
 project_type: android
@@ -21,4 +22,5 @@ workflows:
         - module: app
         - variant: debug
         - cache_level: none
+        - arguments: -Pkherja.api.base.url=https://bubu-api.onrender.com/api/v1
     - deploy-to-bitrise-io@2: {}

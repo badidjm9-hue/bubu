@@ -132,8 +132,3 @@ sealed class DeepLink {
         }
     }
 }
-e -> null
-            }
-        }
-    }
-}

@@ -116,7 +116,3 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
         repository.clearPin()
     }
 }
-value = null
-        repository.clearPin()
-    }
-}
