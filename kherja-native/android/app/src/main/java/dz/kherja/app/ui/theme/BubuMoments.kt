@@ -93,7 +93,7 @@ import kotlinx.coroutines.delay
  *
  * NOT a library dependency: the gallery is JavaScript/HTML, so there is
  * nothing to add to build.gradle.kts. Each moment below was studied in
- * the repo source (`gallery/originals/*.html`, `gallery/works.js`,
+ * the repo source (files under `gallery/originals/`, `gallery/works.js`,
  * cloned read-only to /tmp/ui-moments — never copied into this repo)
  * and re-implemented natively with the same behaviour, durations and
  * easings. The gallery's shared tokens are:
