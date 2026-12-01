@@ -238,8 +238,9 @@ private fun RootScreen(
     // (flow: splash → onboarding → role choice → phone entry). The
     // "seen" flag lives in plain SharedPreferences so it survives
     // process death; finishing or skipping both mark it seen.
+    val context = LocalContext.current
     val onboardingPrefs = remember {
-        LocalContext.current.getSharedPreferences("bubu_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences("bubu_prefs", Context.MODE_PRIVATE)
     }
     var showOnboarding by rememberSaveable {
         mutableStateOf(!onboardingPrefs.getBoolean("onboarding_seen", false))

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -465,9 +466,10 @@ internal fun DriverDashboardScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = Burgundy
                         )
-                        if (!rejectionReason.isNullOrBlank()) {
+                        val reason = rejectionReason
+                        if (!reason.isNullOrBlank()) {
                             Text(
-                                rejectionReason,
+                                reason,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
@@ -560,9 +562,10 @@ internal fun DriverRequestsScreen(
                         ),
                         style = MaterialTheme.typography.titleSmall
                     )
-                    if (approval == DriverApprovalStatus.REJECTED && !rejectionReason.isNullOrBlank()) {
+                    val reason = rejectionReason
+                    if (approval == DriverApprovalStatus.REJECTED && !reason.isNullOrBlank()) {
                         Text(
-                            rejectionReason,
+                            reason,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -1355,9 +1358,10 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                             style = MaterialTheme.typography.titleSmall,
                             color = Burgundy
                         )
-                        if (!rejectionReason.isNullOrBlank()) {
+                        val reason = rejectionReason
+                        if (!reason.isNullOrBlank()) {
                             Text(
-                                rejectionReason,
+                                reason,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = 4.dp)
                             )

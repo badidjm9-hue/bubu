@@ -6,7 +6,6 @@ import dz.kherja.app.data.api.LocationService
 import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverApprovalStatus
 import dz.kherja.app.data.model.Document
-import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverProfile
 import dz.kherja.app.data.model.DriverRequest
 import dz.kherja.app.data.model.Rating

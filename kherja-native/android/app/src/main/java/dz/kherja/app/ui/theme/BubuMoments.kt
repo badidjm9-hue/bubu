@@ -7,6 +7,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -85,6 +86,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * BubuMoments — native Jetpack Compose ports of UI Moments
@@ -390,7 +392,7 @@ fun BubuLikeBurstButton(
         if (burstKey > 0) {
             burst.snapTo(0f)
             squash.snapTo(1f)
-            kotlinx.coroutines.launch {
+            launch {
                 burst.animateTo(1f, tween(560, delayMillis = 60, easing = CubicBezierEasing(0.15f, 0.75f, 0.3f, 1f)))
             }
             squash.animateTo(0.85f, tween(150, easing = BubuEase))
@@ -1013,16 +1015,16 @@ fun BubuTideProgress(
         Canvas(modifier = Modifier.size(size)) {
             // DrawScope.size is already in px (Size.width / Size.height).
             val wavePath = Path()
-            val level = size.height * (1f - animatedProgress)
+            val level = this.size.height * (1f - animatedProgress)
             val amplitude = 4.dp.toPx()
-            wavePath.moveTo(0f, size.height)
+            wavePath.moveTo(0f, this.size.height)
             var x = 0f
-            while (x <= size.width) {
-                val y = level + sin(x / size.width * 2 * PI.toFloat() + phase).toFloat() * amplitude
+            while (x <= this.size.width) {
+                val y = level + sin(x / this.size.width * 2 * PI.toFloat() + phase).toFloat() * amplitude
                 wavePath.lineTo(x, y)
                 x += 2f
             }
-            wavePath.lineTo(size.width, size.height)
+            wavePath.lineTo(this.size.width, this.size.height)
             wavePath.close()
             drawPath(wavePath, color = RoyalBlue.copy(alpha = 0.45f))
             // Progress ring arc.
