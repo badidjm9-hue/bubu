@@ -70,6 +70,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import dz.kherja.app.ui.theme.BubuToast
+import dz.kherja.app.data.model.BookingRules
+import dz.kherja.app.data.model.BookingError
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.saveable.rememberSaveable
 import dz.kherja.app.data.model.PlaceField
 import dz.kherja.app.data.model.PlaceSelection
@@ -319,6 +323,12 @@ fun PassengerFlow(
             }
             composable(Routes.OFFLINE_REQUEST) {
                 OfflineRequestScreen(offlineVm, appState.currentUser?.phone ?: "")
+            }
+            composable(Routes.DRIVER_FOUND) {
+                DriverFoundScreen(passengerVm, innerNav)
+            }
+            composable(Routes.DRIVER_ARRIVAL) {
+                DriverArrivalScreen(passengerVm, innerNav)
             }
             composable(Routes.ACTIVE_TRIP) {
                 ActiveTripScreen(passengerVm, innerNav)
@@ -595,6 +605,7 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                 }
             }
             Spacer(modifier = Modifier.height(CardGap))
+            CurrentRideBanner(vm, nav)
             // ONE primary button: "Book a ride".
             KherjaButton(
                 text = stringResource(R.string.home_book_ride),
@@ -682,24 +693,20 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
     val destination by vm.destination.collectAsState()
     val vehicleType by vm.vehicleType.collectAsState()
     val estimates by vm.estimates.collectAsState()
-    val phase by vm.phase.collectAsState()
+    val estimating by vm.estimating.collectAsState()
     // Saveable: both survive the round trip to the place picker.
     var paymentMethod by rememberSaveable { mutableStateOf(PaymentMethod.CASH) }
-    val samePlace = PlaceSelection.isSamePlace(pickup, destination)
     LaunchedEffect(pickup, destination) { vm.estimateFare() }
-    // inDrive-style: the passenger proposes a price (default = the estimate).
-    // Keyed on vehicleType: switching CAR ↔ MOTORCYCLE resets the proposal
-    // to that vehicle's reference fare (850 / 400 DA) instead of keeping
-    // the other vehicle's price.
-    var proposedFare by rememberSaveable(vehicleType) {
-        mutableDoubleStateOf(if (vehicleType == VehicleType.CAR) 850.0 else 400.0)
+    val bookingError by vm.bookingError.collectAsState()
+    val estimate = BookingRules.validEstimate(estimates, vehicleType)
+    // inDrive-style: the passenger proposes a price. It starts at the server
+    // estimate; an edit is kept only for this vehicle and these places.
+    var editedFare by rememberSaveable(vehicleType, pickup.addressText, destination.addressText) {
+        mutableStateOf<Double?>(null)
     }
-    val suggestedFare = estimates.firstOrNull { it.vehicleType == vehicleType }?.fareDzd
-        ?: if (vehicleType == VehicleType.CAR) 850.0 else 400.0
-    // Vehicle cards show the server estimate for each vehicle when it has
-    // arrived; the 850 / 400 DA reference fares are only the fallback.
-    val carPrice = estimates.firstOrNull { it.vehicleType == VehicleType.CAR }?.fareDzd ?: 850.0
-    val motoPrice = estimates.firstOrNull { it.vehicleType == VehicleType.MOTORCYCLE }?.fareDzd ?: 400.0
+    val proposedFare = editedFare ?: estimate?.fareDzd
+    val carPrice = BookingRules.validEstimate(estimates, VehicleType.CAR)?.fareDzd
+    val motoPrice = BookingRules.validEstimate(estimates, VehicleType.MOTORCYCLE)?.fareDzd
 
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground()) {
         item {
@@ -762,7 +769,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        formatDzd(carPrice),
+                        carPrice?.let { formatDzd(it) } ?: "—",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
@@ -786,7 +793,7 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        formatDzd(motoPrice),
+                        motoPrice?.let { formatDzd(it) } ?: "—",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
@@ -804,31 +811,35 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    formatDzd(proposedFare),
+                    proposedFare?.let { formatDzd(it) } ?: "—",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = RoyalBlue
                 )
             }
             KherjaSectionHeader(stringResource(R.string.ride_fare))
-            estimates.forEach { FareCard(it, offlineEstimate = true) }
-            if (estimates.isEmpty()) {
-                if (phase == PassengerViewModel.BookingPhase.ESTIMATING) {
-                    BubuLoadingState(message = stringResource(R.string.common_loading))
-                } else {
-                    Text(stringResource(R.string.ride_estimate_unavailable), color = Color.Gray)
+            if (estimate != null && proposedFare != null) {
+                FareCard(estimate)
+                Spacer(modifier = Modifier.height(CardGap))
+                ProposedPriceSection(
+                    suggestedFare = estimate.fareDzd,
+                    proposedFare = proposedFare,
+                    onFareChange = { editedFare = it }
+                )
+            } else if (estimating) {
+                BubuLoadingState(message = stringResource(R.string.common_loading))
+            } else {
+                Text(stringResource(R.string.ride_estimate_unavailable), color = Color.Gray)
+                // Retrying cannot help while a place has no map position.
+                if (PlaceSelection.hasCoordinates(pickup) &&
+                    PlaceSelection.hasCoordinates(destination)
+                ) {
                     KherjaTextButton(
                         text = stringResource(R.string.ride_estimate_retry),
                         onClick = vm::estimateFare
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(CardGap))
-            ProposedPriceSection(
-                suggestedFare = suggestedFare,
-                proposedFare = proposedFare,
-                onFareChange = { proposedFare = it }
-            )
             KherjaSectionHeader(stringResource(R.string.payment_method))
             Row {
                 OptionCard(
@@ -874,9 +885,18 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
+            AnimatedVisibility(visible = bookingError != null) {
+                bookingError?.let {
+                    BubuToast(
+                        stringResource(bookingErrorRes(it)),
+                        isError = true,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+            // Always tappable so that a blocked booking explains itself.
             KherjaButton(
                 text = stringResource(R.string.ride_confirm),
-                enabled = !samePlace,
                 onClick = {
                     vm.bookRide(paymentMethod, proposedFare) { nav.navigate(Routes.FINDING_DRIVER) }
                 }
@@ -886,10 +906,40 @@ private fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
     }
 }
 
+private fun bookingErrorRes(error: BookingError): Int = when (error) {
+    BookingError.SAME_PLACE -> R.string.picker_same_place
+    BookingError.MISSING_COORDINATES -> R.string.booking_error_coordinates
+    BookingError.NO_ESTIMATE -> R.string.booking_error_estimate
+    BookingError.INVALID_FARE -> R.string.booking_error_fare
+    BookingError.REJECTED -> R.string.booking_error_rejected
+}
+
 @Composable
 private fun FindingDriverScreen(vm: PassengerViewModel, negotiationVm: NegotiationViewModel, nav: NavController) {
     val ride by vm.currentRide.collectAsState()
     val current = ride
+    val agreed by negotiationVm.agreedRide.collectAsState()
+    // An accepted counter-offer returns the assigned ride straight away.
+    LaunchedEffect(agreed) {
+        agreed?.let {
+            if (it.id == vm.currentRide.value?.id) vm.adoptRide(it)
+            negotiationVm.clearAgreed()
+        }
+    }
+    // A driver can also accept the passenger's price: poll the ride itself.
+    LaunchedEffect(current?.id) {
+        while (true) {
+            vm.refreshCurrentRide()
+            kotlinx.coroutines.delay(5_000L)
+        }
+    }
+    FollowRideStage(current, Routes.FINDING_DRIVER, nav)
+    if (current != null &&
+        (current.status == RideStatus.NO_DRIVER_FOUND || current.status == RideStatus.CANCELLED)
+    ) {
+        RideEndedState(current.status, nav)
+        return
+    }
     // Offers are polled in a cancellable loop by FindingDriverNegotiationScreen
     // (every 5s while the screen is shown); there is no one-shot load here.
     if (current != null && current.syncState != SyncState.PENDING_SYNC && current.syncState != SyncState.SYNC_FAILED) {
@@ -932,14 +982,6 @@ private fun FindingDriverScreen(vm: PassengerViewModel, negotiationVm: Negotiati
                     style = MaterialTheme.typography.bodySmall, color = Color.Gray
                 )
             }
-            ride!!.status == RideStatus.MATCHED || ride!!.status == RideStatus.DRIVER_EN_ROUTE -> {
-                ride!!.driver?.let { DriverCard(it) }
-                Spacer(modifier = Modifier.height(12.dp))
-                KherjaButton(
-                    text = stringResource(R.string.ride_view_trip),
-                    onClick = { nav.navigate(Routes.ACTIVE_TRIP) }
-                )
-            }
             else -> Text(stringResource(R.string.ride_finding_driver))
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -961,7 +1003,13 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
     var paymentFailed by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    // Poll GET /trips/active (then the live ride) every 8s while this screen
+    FollowRideStage(ride, Routes.ACTIVE_TRIP, nav)
+    ride?.takeIf { it.status == RideStatus.CANCELLED }?.let {
+        RideEndedState(it.status, nav)
+        return
+    }
+
+    // Refresh the live ride every 8s while this screen
     // is shown. The LaunchedEffect's cancellation stops the loop on exit.
     LaunchedEffect(ride?.id) {
         while (true) {

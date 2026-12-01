@@ -51,17 +51,8 @@ class RideRepository(
         destination: Place,
         vehicleType: VehicleType
     ): List<FareEstimate> {
-        if (!networkMonitor.isOnline.value) {
-            // Offline estimate from the reference fare table only, labelled as such.
-            // Hay Hydra -> Grande Poste is the 850 DA car reference; moto is 400 DA.
-            return listOf(
-                FareEstimate(
-                    vehicleType = vehicleType,
-                    fareDzd = if (vehicleType == VehicleType.CAR) 850.0 else 400.0,
-                    distanceKm = 5.2, etaMinutes = 4
-                )
-            )
-        }
+        // Fares come only from the server: offline there is no estimate.
+        if (!networkMonitor.isOnline.value) return emptyList()
         return try {
             api.estimateRide(
                 EstimateRideRequest(

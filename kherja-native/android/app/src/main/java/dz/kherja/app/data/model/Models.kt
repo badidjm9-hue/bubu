@@ -250,6 +250,7 @@ data class FareEstimate(
     @SerialName("fare_dzd") val fareDzd: Double,
     @SerialName("eta_minutes") val etaMinutes: Int,
     @SerialName("distance_km") val distanceKm: Double? = null,
+    @SerialName("distance_unknown") val distanceUnknown: Boolean = false,
     @SerialName("duration_minutes") val durationMinutes: Int? = null,
     val currency: String = "DZD"
 )

@@ -3,8 +3,11 @@ package dz.kherja.app.ui.navigation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dz.kherja.app.data.model.RideStage
+import dz.kherja.app.data.model.RideStatus
 import dz.kherja.app.data.model.User
 import dz.kherja.app.data.model.UserRole
+import dz.kherja.app.data.model.rideStage
 
 /**
  * Global navigation / session state (mirrors iOS AppState). Kept deliberately
@@ -85,6 +88,16 @@ object Routes {
     const val PICK_PLACE = "pick_place"
     const val FINDING_DRIVER = "finding_driver"
     const val ACTIVE_TRIP = "active_trip"
+    const val DRIVER_FOUND = "driver_found"
+    const val DRIVER_ARRIVAL = "driver_arrival"
+
+    /** The passenger screen that shows a ride in this status. */
+    fun forRide(status: RideStatus): String = when (rideStage(status)) {
+        RideStage.MATCHING, RideStage.NO_DRIVER -> FINDING_DRIVER
+        RideStage.DRIVER_FOUND -> DRIVER_FOUND
+        RideStage.DRIVER_ARRIVED -> DRIVER_ARRIVAL
+        RideStage.ON_TRIP, RideStage.COMPLETED, RideStage.CANCELLED -> ACTIVE_TRIP
+    }
     const val PARCEL_TRACKING = "parcel_tracking"
     const val GOODS_DELIVERY = "goods_delivery"
     const val OFFLINE_REQUEST = "offline_request"

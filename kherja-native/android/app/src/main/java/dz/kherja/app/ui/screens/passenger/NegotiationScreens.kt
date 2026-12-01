@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import dz.kherja.app.R
+import kotlin.math.ceil
 import dz.kherja.app.data.model.RideOffer
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.RideStatus
@@ -88,6 +89,7 @@ fun ProposedPriceSection(
     onFareChange: (Double) -> Unit
 ) {
     var text by remember(proposedFare) { mutableStateOf(proposedFare.toInt().toString()) }
+    val sliderTop = maxOf(2000f, ceil(suggestedFare / 50.0).toFloat() * 50f)
     KherjaCard(modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.negotiation_propose_price), style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
@@ -103,8 +105,9 @@ fun ProposedPriceSection(
                 onFareChange(stepped.coerceAtLeast(100f).toDouble())
                 text = stepped.toInt().toString()
             },
-            valueRange = 100f..2000f,
-            steps = 37,
+            // The track always reaches the server's estimate on long trips.
+            valueRange = 100f..sliderTop,
+            steps = ((sliderTop - 100f) / 50f).toInt() - 1,
             modifier = Modifier.fillMaxWidth(),
             colors = SliderDefaults.colors(
                 thumbColor = RoyalBlue,
@@ -210,64 +213,6 @@ fun DriverOffersList(
     )
 }
 
-/** Agreed screen: the final fare after an offer was accepted. */
-@Composable
-fun AgreedFareScreen(
-    ride: RideRequest,
-    nav: NavController
-) {
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
-        OfflineBanner()
-        Text(stringResource(R.string.negotiation_agreed_title), style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(12.dp))
-        KherjaCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier.size(64.dp).background(RoyalBlue, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.negotiation_agreed_fare, ride.fareDzd.toInt()),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp),
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "${ride.pickup.displayName} → ${ride.dropoff.displayName}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    stringResource(R.string.ride_accepted),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        ride.driver?.let { DriverCard(it) }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.negotiation_agreed_note),
-            style = MaterialTheme.typography.bodySmall, color = Color.Gray
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        KherjaPrimaryButton(
-            text = stringResource(R.string.ride_view_trip),
-            onClick = { nav.navigate(Routes.ACTIVE_TRIP) }
-        )
-    }
-}
-
 /** Finding-driver screen with live negotiation, driven by NegotiationViewModel. */
 @Composable
 fun FindingDriverNegotiationScreen(
@@ -277,7 +222,6 @@ fun FindingDriverNegotiationScreen(
     onCancel: () -> Unit
 ) {
     val offers by negotiationVm.offers.collectAsState()
-    val agreed by negotiationVm.agreedRide.collectAsState()
     val message by negotiationVm.message.collectAsState()
 
     // Poll GET /rides/{id}/offers every 5s while this screen is shown.
@@ -287,10 +231,6 @@ fun FindingDriverNegotiationScreen(
         negotiationVm.pollOffers(ride.id)
     }
 
-    if (agreed != null) {
-        AgreedFareScreen(ride = agreed!!, nav = nav)
-        return
-    }
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
         item {
             OfflineBanner()

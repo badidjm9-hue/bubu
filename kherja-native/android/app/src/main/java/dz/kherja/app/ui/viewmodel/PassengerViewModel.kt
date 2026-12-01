@@ -3,7 +3,11 @@ package dz.kherja.app.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.api.LocationService
+import dz.kherja.app.data.model.BookingError
+import dz.kherja.app.data.model.BookingRules
 import dz.kherja.app.data.model.FareEstimate
+import dz.kherja.app.data.model.RideStage
+import dz.kherja.app.data.model.rideStage
 import dz.kherja.app.data.model.PlaceField
 import dz.kherja.app.data.model.PlaceSelection
 import dz.kherja.app.data.model.PaymentMethod
@@ -30,7 +34,7 @@ class PassengerViewModel(
     private val repository: RideRepository,
     private val locationService: LocationService? = null
 ) : ViewModel() {
-    enum class BookingPhase { IDLE, ESTIMATING, FINDING_DRIVER, ACTIVE_TRIP, PAYMENT, RATING, DONE }
+    enum class BookingPhase { IDLE, FINDING_DRIVER, ACTIVE_TRIP, PAYMENT, RATING, DONE }
 
     private val _pickup = MutableStateFlow(Place.hayHydra)
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
@@ -73,8 +77,12 @@ class PassengerViewModel(
     val vehicleType: StateFlow<VehicleType> = _vehicleType.asStateFlow()
     fun setVehicleType(type: VehicleType) {
         _vehicleType.value = type
-        estimateFare()
+        _bookingError.value = null
     }
+
+    private val _bookingError = MutableStateFlow<BookingError?>(null)
+    /** Why the last booking attempt did not go through. */
+    val bookingError: StateFlow<BookingError?> = _bookingError.asStateFlow()
 
     private val _estimates = MutableStateFlow<List<FareEstimate>>(emptyList())
     val estimates: StateFlow<List<FareEstimate>> = _estimates.asStateFlow()
@@ -93,56 +101,121 @@ class PassengerViewModel(
 
     private var estimateJob: Job? = null
 
+    private val _estimating = MutableStateFlow(false)
+    /** Separate from [phase], so pricing a new trip never disturbs a running ride. */
+    val estimating: StateFlow<Boolean> = _estimating.asStateFlow()
+
     /** A fare computed for other places must never stay on screen. */
     private fun clearEstimates() {
         estimateJob?.cancel()
         _estimates.value = emptyList()
-        if (_phase.value == BookingPhase.ESTIMATING) _phase.value = BookingPhase.IDLE
+        _bookingError.value = null
+        _estimating.value = false
     }
 
+    /** Asks the server to price both vehicle types for the current places. */
     fun estimateFare() {
         estimateJob?.cancel()
+        val from = _pickup.value
+        val to = _destination.value
+        if (!PlaceSelection.hasCoordinates(from) || !PlaceSelection.hasCoordinates(to)) {
+            clearEstimates()
+            return
+        }
         estimateJob = viewModelScope.launch {
-            _phase.value = BookingPhase.ESTIMATING
-            val result = repository.estimate(_pickup.value, _destination.value, _vehicleType.value)
+            _estimating.value = true
+            val result = VehicleType.entries.flatMap { repository.estimate(from, to, it) }
             ensureActive()
             _estimates.value = result
-            if (_phase.value == BookingPhase.ESTIMATING) _phase.value = BookingPhase.IDLE
+            if (result.isNotEmpty()) _bookingError.value = null
+            _estimating.value = false
         }
     }
 
+    private var booking = false
+
+    /**
+     * Books only with coordinates at both ends and a valid server estimate.
+     * [onBooked] runs only when the ride was accepted or queued; otherwise
+     * [bookingError] is set and the caller stays where it is.
+     */
     fun bookRide(
         paymentMethod: PaymentMethod = PaymentMethod.CASH,
         proposedFare: Double? = null,
         onBooked: () -> Unit = {}
     ) {
+        if (booking) return
+        val from = _pickup.value
+        val to = _destination.value
+        val type = _vehicleType.value
+        val estimate = BookingRules.validEstimate(_estimates.value, type)
+        val blocked = BookingRules.check(from, to, estimate, proposedFare)
+        if (blocked != null || estimate == null) {
+            _bookingError.value = blocked ?: BookingError.NO_ESTIMATE
+            return
+        }
+        booking = true
+        _bookingError.value = null
         viewModelScope.launch {
-            val fare = proposedFare
-                ?: _estimates.value.firstOrNull { it.vehicleType == _vehicleType.value }?.fareDzd
-                ?: if (_vehicleType.value == VehicleType.CAR) 850.0 else 400.0
-            _currentRide.value = repository.book(
-                pickup = _pickup.value,
-                destination = _destination.value,
-                vehicleType = _vehicleType.value,
-                paymentMethod = paymentMethod,
-                fareDzd = fare,
-                proposedFare = proposedFare
-            )
-            // Server-rejected (SYNC_FAILED): surface the error instead of
-            // failing silently — the FindingDriver screen shows it with a
-            // retry. "sync_failed" is a sentinel mapped to a localised
-            // string in the UI (ViewModels hold no Context).
-            if (_currentRide.value?.syncState == SyncState.SYNC_FAILED) {
-                _errorMessage.value = "sync_failed"
-            } else {
-                _errorMessage.value = null
+            try {
+                val ride = repository.book(
+                    pickup = from,
+                    destination = to,
+                    vehicleType = type,
+                    paymentMethod = paymentMethod,
+                    fareDzd = proposedFare ?: estimate.fareDzd,
+                    proposedFare = proposedFare
+                )
+                if (ride.syncState == SyncState.SYNC_FAILED) {
+                    _bookingError.value = BookingError.REJECTED
+                } else {
+                    _currentRide.value = ride
+                    _paymentConfirmed.value = false
+                    _rideRefreshFailed.value = false
+                    // A queued ride is shown as Pending Synchronization.
+                    _phase.value = BookingPhase.FINDING_DRIVER
+                    onBooked()
+                }
+            } finally {
+                booking = false
             }
-            // Offline: the ride is Pending Synchronization — FindingDriver shows
-            // that honestly instead of pretending a driver is being matched.
-            // Online with a proposed price: the ride is `offered` and drivers
-            // counter-offer; without one it is `searching`.
-            _phase.value = BookingPhase.FINDING_DRIVER
-            onBooked()
+        }
+    }
+
+    private val _rideRefreshFailed = MutableStateFlow(false)
+    /** True when the shown ride could not be refreshed, so it may be stale. */
+    val rideRefreshFailed: StateFlow<Boolean> = _rideRefreshFailed.asStateFlow()
+
+    /**
+     * Reads the current ride from the server. Unlike GET /trips/active this
+     * also reports completion and cancellation. Queued rides are skipped:
+     * the server does not know their local id.
+     */
+    suspend fun refreshCurrentRide() {
+        val ride = _currentRide.value ?: return
+        if (ride.syncState != SyncState.CONFIRMED_ONLINE) return
+        val fresh = repository.getRide(ride.id)
+        // The ride may have been cancelled or replaced while we waited.
+        if (_currentRide.value?.id != ride.id) return
+        _rideRefreshFailed.value = fresh == null
+        if (fresh != null) adoptRide(fresh)
+    }
+
+    /** Makes a server-returned ride current and moves the booking phase with it. */
+    fun adoptRide(ride: RideRequest) {
+        _currentRide.value = ride.copy(syncState = SyncState.CONFIRMED_ONLINE)
+        _phase.value = when (rideStage(ride.status)) {
+            RideStage.MATCHING -> BookingPhase.FINDING_DRIVER
+            RideStage.DRIVER_FOUND, RideStage.DRIVER_ARRIVED -> BookingPhase.ACTIVE_TRIP
+            // Keeps the debug-only "complete trip" shortcut from being undone.
+            RideStage.ON_TRIP ->
+                if (_phase.value == BookingPhase.PAYMENT || _phase.value == BookingPhase.RATING) _phase.value
+                else BookingPhase.ACTIVE_TRIP
+            // Never step back from rating once payment was confirmed.
+            RideStage.COMPLETED ->
+                if (_phase.value == BookingPhase.RATING || _phase.value == BookingPhase.DONE) _phase.value
+                else BookingPhase.PAYMENT
+            RideStage.CANCELLED, RideStage.NO_DRIVER -> BookingPhase.IDLE
         }
     }
 
@@ -176,20 +249,18 @@ class PassengerViewModel(
     }
 
     /**
-     * Polls GET /trips/active, then GET /rides/{rideId} for the live ride
-     * state (driver, status, fare). Called in a cancellable loop by the
-     * ActiveTrip screen; a single call is a no-op offline.
+     * Refreshes the current ride. Without a server-known current ride it
+     * looks up GET /trips/active. Called from cancellable screen loops.
      */
     fun refreshActiveTrip() {
         viewModelScope.launch {
+            if (_currentRide.value?.syncState == SyncState.CONFIRMED_ONLINE) {
+                refreshCurrentRide()
+                return@launch
+            }
             val trip = repository.getActiveTrip() ?: return@launch
             val rideId = trip.rideId ?: return@launch
-            repository.getRide(rideId)?.let {
-                _currentRide.value = it.copy(syncState = SyncState.CONFIRMED_ONLINE)
-                if (_phase.value == BookingPhase.FINDING_DRIVER) {
-                    _phase.value = BookingPhase.ACTIVE_TRIP
-                }
-            }
+            repository.getRide(rideId)?.let { adoptRide(it) }
         }
     }
 
@@ -252,14 +323,11 @@ class PassengerViewModel(
      */
     suspend fun openRide(id: String): String? {
         val ride = repository.getRide(id) ?: return null
-        _currentRide.value = ride
-        return if (ride.trip != null) {
-            _phase.value = BookingPhase.ACTIVE_TRIP
-            dz.kherja.app.ui.navigation.Routes.ACTIVE_TRIP
-        } else {
-            _phase.value = BookingPhase.FINDING_DRIVER
-            dz.kherja.app.ui.navigation.Routes.FINDING_DRIVER
-        }
+        _paymentConfirmed.value = false
+        _rideRefreshFailed.value = false
+        _phase.value = BookingPhase.IDLE
+        adoptRide(ride)
+        return dz.kherja.app.ui.navigation.Routes.forRide(ride.status)
     }
 
     fun refreshHistory() {
