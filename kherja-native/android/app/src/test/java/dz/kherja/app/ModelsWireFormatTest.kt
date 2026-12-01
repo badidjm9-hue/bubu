@@ -19,6 +19,7 @@ import dz.kherja.app.data.model.SyncStatus
 import dz.kherja.app.data.model.UserRole
 import dz.kherja.app.data.model.DriverApprovalStatus
 import dz.kherja.app.data.model.wireValue
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
