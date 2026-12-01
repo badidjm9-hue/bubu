@@ -535,4 +535,8 @@
     <string name="complete_continue">متابعة إلى الدفع</string>
     <string name="payment_failed">تعذّر تأكيد الدفع. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="match_no_app">لا يوجد تطبيق على هذا الجهاز لتنفيذ ذلك.</string>
+    <string name="payment_rejected">رفض الخادم عملية الدفع. يرجى التواصل مع الدعم.</string>
+    <string name="rating_queued">لم يُرسَل تقييمك بعد. سيُرسَل عند عودة الاتصال.</string>
+    <string name="rating_rejected">لم يقبل الخادم التقييم. حاول لاحقًا.</string>
+    <string name="rating_already">لقد قيّمت هذه الرحلة من قبل. شكرًا لك!</string>
 </resources>

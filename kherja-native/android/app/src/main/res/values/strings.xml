@@ -535,4 +535,8 @@
     <string name="complete_continue">Continue to payment</string>
     <string name="payment_failed">Payment couldn\'t be confirmed. Check your connection and try again.</string>
     <string name="match_no_app">No app on this device can do that.</string>
+    <string name="payment_rejected">Payment was refused by the server. Please contact support.</string>
+    <string name="rating_queued">Your rating was not sent yet. It will be delivered when you are back online.</string>
+    <string name="rating_rejected">The server did not accept the rating. Please try again later.</string>
+    <string name="rating_already">You already rated this trip. Thank you!</string>
 </resources>

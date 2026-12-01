@@ -535,4 +535,8 @@
     <string name="complete_continue">Passer au paiement</string>
     <string name="payment_failed">Impossible de confirmer le paiement. Vérifiez votre connexion et réessayez.</string>
     <string name="match_no_app">Aucune application ne permet cette action.</string>
+    <string name="payment_rejected">Le paiement a été refusé par le serveur. Contactez le support.</string>
+    <string name="rating_queued">Ta note n\'a pas encore été envoyée. Elle le sera au retour de la connexion.</string>
+    <string name="rating_rejected">Le serveur n\'a pas accepté la note. Réessaie plus tard.</string>
+    <string name="rating_already">Tu as déjà noté cette course. Merci !</string>
 </resources>

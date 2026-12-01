@@ -15,6 +15,8 @@ import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.data.repository.PaymentResult
+import dz.kherja.app.data.repository.RatingResult
 import dz.kherja.app.data.repository.RideRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -171,6 +173,8 @@ class PassengerViewModel(
                 } else {
                     _currentRide.value = ride
                     _paymentConfirmed.value = false
+                    _alreadyRated.value = false
+                    _paymentError.value = null
                     _rideRefreshFailed.value = false
                     // A queued ride is shown as Pending Synchronization.
                     _phase.value = BookingPhase.FINDING_DRIVER
@@ -244,10 +248,18 @@ class PassengerViewModel(
         viewModelScope.launch {
             try {
                 val ride = _currentRide.value ?: run { onDone(false); return@launch }
-                val ok = repository.confirmCashPaymentForRide(ride)
+                val result = repository.confirmCashPaymentForRide(ride)
                 // The rider may have moved to another ride while we waited.
                 if (_currentRide.value?.id != ride.id) return@launch
+                // Paid / AlreadyPaid are both the SERVER's confirmation.
+                val ok = result.isConfirmed
                 _paymentConfirmed.value = ok
+                _paymentError.value = when (result) {
+                    is PaymentResult.Paid, is PaymentResult.AlreadyPaid -> null
+                    is PaymentResult.NetworkFailure -> "payment_network"
+                    is PaymentResult.NotCash -> "payment_not_cash"
+                    is PaymentResult.Rejected -> "payment_rejected"
+                }
                 if (ok) _phase.value = BookingPhase.RATING
                 onDone(ok)
             } finally {
@@ -256,8 +268,32 @@ class PassengerViewModel(
         }
     }
 
+    private val _paymentError = MutableStateFlow<String?>(null)
+    /** payment_network (retry) | payment_rejected | payment_not_cash | null. */
+    val paymentError: StateFlow<String?> = _paymentError.asStateFlow()
+
     private val _confirmingPayment = MutableStateFlow(false)
     val confirmingPayment: StateFlow<Boolean> = _confirmingPayment.asStateFlow()
+
+    private val _alreadyRated = MutableStateFlow(false)
+    /** True once the server reports this trip is already rated by the user. */
+    val alreadyRated: StateFlow<Boolean> = _alreadyRated.asStateFlow()
+
+    /**
+     * Called when the rating screen opens (also on a reopened completed ride):
+     * asks the server whether this trip is already rated so a second rating is
+     * never offered. Unknown (offline) leaves the form available; the server
+     * still rejects a duplicate with 409.
+     */
+    fun checkAlreadyRated() {
+        viewModelScope.launch {
+            val ride = _currentRide.value ?: return@launch
+            val tripId = tripIdForRide(ride) ?: return@launch
+            if (repository.hasRatedTrip(tripId) == true && _currentRide.value?.id == ride.id) {
+                _alreadyRated.value = true
+            }
+        }
+    }
 
     private val _submittingRating = MutableStateFlow(false)
     val submittingRating: StateFlow<Boolean> = _submittingRating.asStateFlow()
@@ -320,14 +356,26 @@ class PassengerViewModel(
                     return@launch
                 }
                 _errorMessage.value = null
-                repository.submitRating(
-                    targetType = "trip",
-                    targetId = tripId,
-                    stars = stars,
-                    comment = comment
-                )
-                _phase.value = BookingPhase.DONE
-                onDone(true)
+                when (repository.submitTripRating(tripId, stars, comment)) {
+                    is RatingResult.Accepted -> {
+                        _phase.value = BookingPhase.DONE
+                        onDone(true)
+                    }
+                    is RatingResult.AlreadyRated -> {
+                        // The server already has this user's rating: never a
+                        // second one, and not shown as a fresh success.
+                        _alreadyRated.value = true
+                        onDone(false)
+                    }
+                    is RatingResult.Queued -> {
+                        _errorMessage.value = "rating_queued"
+                        onDone(false)
+                    }
+                    is RatingResult.Rejected -> {
+                        _errorMessage.value = "rating_rejected"
+                        onDone(false)
+                    }
+                }
             } finally {
                 _submittingRating.value = false
             }
@@ -344,6 +392,8 @@ class PassengerViewModel(
     suspend fun openRide(id: String): String? {
         val ride = repository.getRide(id) ?: return null
         _paymentConfirmed.value = false
+        _alreadyRated.value = false
+        _paymentError.value = null
         _rideRefreshFailed.value = false
         _phase.value = BookingPhase.IDLE
         adoptRide(ride)

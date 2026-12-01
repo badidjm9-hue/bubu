@@ -159,6 +159,7 @@ fun TripCompletionScreen(vm: PassengerViewModel, nav: NavController) {
 fun RidePaymentScreen(vm: PassengerViewModel, nav: NavController) {
     val confirmed by vm.paymentConfirmed.collectAsState()
     val busy by vm.confirmingPayment.collectAsState()
+    val paymentError by vm.paymentError.collectAsState()
     var failed by rememberSaveable { mutableStateOf(false) }
 
     // Moves on only after the server confirmed the payment.
@@ -192,7 +193,17 @@ fun RidePaymentScreen(vm: PassengerViewModel, nav: NavController) {
                 )
             }
         }
-        if (failed) BubuToast(stringResource(R.string.payment_failed), isError = true)
+        if (failed) {
+            BubuToast(
+                stringResource(
+                    when (paymentError) {
+                        "payment_rejected" -> R.string.payment_rejected
+                        else -> R.string.payment_failed // network / server trouble: retry
+                    }
+                ),
+                isError = true
+            )
+        }
         if (ride.paymentMethod == PaymentMethod.CASH) {
             KherjaPrimaryButton(
                 text = stringResource(if (busy) R.string.common_loading else R.string.payment_confirm),
@@ -216,8 +227,12 @@ fun RideRatingScreen(vm: PassengerViewModel, nav: NavController) {
     val confirmed by vm.paymentConfirmed.collectAsState()
     val busy by vm.submittingRating.collectAsState()
     val error by vm.errorMessage.collectAsState()
+    val alreadyRated by vm.alreadyRated.collectAsState()
     var stars by rememberSaveable { mutableIntStateOf(5) }
     var comment by rememberSaveable { mutableStateOf("") }
+
+    // A reopened completed ride must not offer a second rating.
+    LaunchedEffect(confirmed) { if (confirmed) vm.checkAlreadyRated() }
 
     TripEndScaffold(vm, nav) { ride ->
         Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.headlineSmall)
@@ -230,6 +245,12 @@ fun RideRatingScreen(vm: PassengerViewModel, nav: NavController) {
                 text = stringResource(R.string.complete_continue),
                 onClick = { nav.navigate(Routes.RIDE_PAYMENT) { launchSingleTop = true } }
             )
+        } else if (alreadyRated) {
+            BubuAppear {
+                KherjaCard(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.rating_already), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         } else {
             BubuAppear {
                 KherjaCard(Modifier.fillMaxWidth()) {
@@ -242,8 +263,10 @@ fun RideRatingScreen(vm: PassengerViewModel, nav: NavController) {
                     )
                 }
             }
-            if (error == "rating_no_trip") {
-                BubuToast(stringResource(R.string.rating_no_trip), isError = true)
+            when (error) {
+                "rating_no_trip" -> BubuToast(stringResource(R.string.rating_no_trip), isError = true)
+                "rating_queued" -> BubuToast(stringResource(R.string.rating_queued), isError = true)
+                "rating_rejected" -> BubuToast(stringResource(R.string.rating_rejected), isError = true)
             }
             KherjaPrimaryButton(
                 text = stringResource(if (busy) R.string.common_loading else R.string.rating_submit),
