@@ -130,7 +130,7 @@ function hasPerm(p){ return isSuperAdmin() || myPerms().includes(p); }
 // [key, label, permission needed to see the tab ('' = every admin role)]
 // The Staff tab is super_admin only (no permission grants it); the rest
 // use the server's read (.view) permission for the area.
-const TABS = [['stats','نظرة عامة','stats.view'],['users','المستخدمون','users.view'],['drivers','السائقون','drivers.view'],['rides','الرحلات','rides.view'],['parcels','الطرود','parcels.view'],['goods','البضائع','goods.view'],['offline','طلبات Offline','offline.view'],['finance','المالية','finance.view'],['config','الإعدادات','config.view'],['tickets','الدعم','tickets.view'],['audit','سجل التدقيق','audit.view'],['staff','الموظفون','staff.manage']];
+const TABS = [['stats','نظرة عامة','stats.view'],['users','المستخدمون','users.view'],['drivers','السائقون','drivers.view'],['rides','الرحلات','rides.view'],['parcels','الطرود','parcels.view'],['goods','البضائع','goods.view'],['offline','طلبات Offline','offline.view'],['finance','المالية','finance.view'],['commissions','العمولات','finance.view'],['config','الإعدادات','config.view'],['tickets','الدعم','tickets.view'],['audit','سجل التدقيق','audit.view'],['staff','الموظفون','staff.manage']];
 function canSeeTab(k){
   if (k === 'staff') return isSuperAdmin();
   const t = TABS.find(x=>x[0]===k); return !!t && (!t[2] || hasPerm(t[2]));
@@ -222,7 +222,8 @@ async function load(section){
     if (section==='stats'){ j = await api('/admin/stats');
       document.getElementById('kpis').innerHTML = [['rides_today','رحلات اليوم'],['active_drivers_now','سائقون متصلون'],['total_users','مستخدمون'],['total_drivers','سائقون'],['pending_driver_approvals','موافقات معلقة'],['revenue_today_dzd','إيراد اليوم (DA)'],['open_support_tickets','تذاكر مفتوحة'],['parcels_in_transit','طرود في الطريق']]
         .map(([k,l])=>`<div class="kpi"><b>${j[k] ?? 0}</b><span>${esc(l)}</span></div>`).join('');
-      el.innerHTML = '<p class="muted">إحصائيات حية من نفس قاعدة بيانات التطبيقات. استخدم التبويبات أعلاه لإدارة المستخدمين والسائقين والرحلات والطرود والمالية.</p>';
+      let ov = null; try { ov = await api('/admin/stats/overview'); } catch(e){ /* KPIs only */ }
+      el.innerHTML = renderOverview(ov) + '<p class="muted">إحصائيات حية من نفس قاعدة بيانات التطبيقات. استخدم التبويبات أعلاه لإدارة المستخدمين والسائقين والرحلات والطرود والمالية.</p>';
     } else if (section==='users'){
       const role = (document.getElementById('userRoleFilter') || {}).value || window._userRole || '';
       const q = (document.getElementById('userQFilter') || {}).value || window._userQ || '';
@@ -247,18 +248,18 @@ async function load(section){
     }
     else if (section==='drivers'){ j = await api('/admin/drivers');
       // D4: the server nests name/phone under r.user (driverOut), not top-level.
-      el.innerHTML = table(j.data||j, [['id','السائق',(v,r)=>esc((r.user && r.user.full_name) || '')],['id','الهاتف',(v,r)=>esc((r.user && r.user.phone) || '')],['approval_status','الموافقة',v=>badge(v)],['average_rating','التقييم'],['vehicle','المركبة',(v,r)=>r.vehicle? esc(r.vehicle.make+' '+r.vehicle.model) : ''],['is_online','متصل',v=>v?'نعم':'لا'],
+      el.innerHTML = table(j.data||j, [['id','السائق',(v,r)=>esc((r.user && r.user.full_name) || '')],['id','الهاتف',(v,r)=>esc((r.user && r.user.phone) || '')],['approval_status','الموافقة',v=>badge(v)],['average_rating','التقييم'],['effective_commission_rate','العمولة',(v,r)=>`<span dir="ltr">${v==null?'':(Math.round(v*1000)/10)+'%'}${r.commission_rate_override!=null?' *':''}</span>` + (isSuperAdmin()?` <button class="small" onclick="setDriverCommission('${esc(r.id)}', ${r.commission_rate_override==null?'null':r.commission_rate_override})">تعديل</button>`:'')],['vehicle','المركبة',(v,r)=>r.vehicle? esc(r.vehicle.make+' '+r.vehicle.model) : ''],['is_online','متصل',v=>v?'نعم':'لا'],
         ['id','إجراءات',(v,r)=>`<button class="small" onclick="showDocs('${esc(r.id)}')">الوثائق</button>` + (hasPerm('drivers.approve')
           ? ` <button class="small" onclick="approveDriver('${esc(r.id)}')">موافقة</button> <button class="small danger" onclick="rejectDriver('${esc(r.id)}')">رفض</button>`
           : ` <span class="muted">الموافقة/الرفض: Super Admin أو drivers.approve</span>`)]])
         + '<p class="muted">الموافقة مقفلة في الخادم حتى تُعتمَد الوثائق الخمس. الرفض يتطلب سبباً.</p><div id="detail"></div>';
     }
-    else if (section==='rides'){ j = await api('/admin/rides'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['vehicle_type','النوع'],['status','الحالة',v=>badge(v)]]); }
-    else if (section==='parcels'){ j = await api('/admin/parcels'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['recipient_name','المستلم'],['price_dzd','السعر (DA)'],['current_stage','المرحلة',v=>badge(v)],['status','الحالة',v=>badge(v)],['id','التتبع',(v)=>`<button class="small" onclick="showParcelTimeline('${esc(v)}')">المراحل 7</button>`]]) + '<div id="detail"></div>'; }
+    else if (section==='rides'){ j = await api('/admin/rides'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['vehicle_type','النوع'],['status','الحالة',v=>badge(v)],['id','إجراء',(v,r)=> (hasPerm('rides.manage') && !['completed','delivered','cancelled','failed'].includes(r.status)) ? `<button class="small danger" onclick="cancelJob('rides','${esc(v)}')">إلغاء</button>` : '<span class="muted">—</span>']]); }
+    else if (section==='parcels'){ j = await api('/admin/parcels'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['recipient_name','المستلم'],['price_dzd','السعر (DA)'],['current_stage','المرحلة',v=>badge(v)],['status','الحالة',v=>badge(v)],['id','التتبع',(v)=>`<button class="small" onclick="showParcelTimeline('${esc(v)}')">المراحل 7</button>`],['id','إجراء',(v,r)=> (hasPerm('parcels.manage') && !['completed','delivered','cancelled','failed'].includes(r.status)) ? `<button class="small danger" onclick="cancelJob('parcels','${esc(v)}')">إلغاء</button>` : '<span class="muted">—</span>']]) + '<div id="detail"></div>'; }
     else if (section==='goods'){
       try {
         j = await api('/admin/goods-deliveries');
-        el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['category','الفئة'],['sender','المرسل',(v,r)=>esc((r.sender && r.sender.full_name) || (r.sender_id ? shortId(r.sender_id) : ''))],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['status','الحالة',v=>badge(v)]]);
+        el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['category','الفئة'],['sender','المرسل',(v,r)=>esc((r.sender && r.sender.full_name) || (r.sender_id ? shortId(r.sender_id) : ''))],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['status','الحالة',v=>badge(v)],['id','إجراء',(v,r)=> (hasPerm('goods.manage') && !['completed','delivered','cancelled','failed'].includes(r.status)) ? `<button class="small danger" onclick="cancelJob('goods-deliveries','${esc(v)}')">إلغاء</button>` : '<span class="muted">—</span>']]);
       } catch(e){
         if (e.status === 404) {
           // Pending backend endpoint: fall back to the sender-scoped list,
@@ -281,6 +282,17 @@ async function load(section){
           j = { error: 'GET /admin/offline-requests pending backend' };
         } else throw e;
       }
+    }
+    else if (section==='commissions'){
+      j = await api('/admin/commissions');
+      const S = await api('/admin/commissions/settlements');
+      const can = hasPerm('finance.manage');
+      el.innerHTML = `<div class="grid">${[['commission_total_dzd','إجمالي العمولات'],['cash_commission_dzd','عمولة الكاش'],['settled_dzd','المسدَّد'],['outstanding_dzd','المتبقي']].map(([k,l])=>`<div class="kpi"><b>${j.totals[k]}</b><span>${esc(l)} (DA)</span></div>`).join('')}</div>` +
+        table(j.data, [['full_name','السائق'],['effective_commission_rate','النسبة',v=>`<span dir="ltr">${Math.round(v*1000)/10}%</span>`],['cash_commission_dzd','عمولة الكاش (DA)'],['settled_dzd','المسدَّد (DA)'],['outstanding_dzd','المتبقي (DA)',v=>v>0?`<b style="color:#85003F">${v}</b>`:v],
+          ['driver_id','إجراء',(v,r)=> can && r.outstanding_dzd>0 ? `<button class="small" onclick="recordSettlement('${esc(v)}', ${r.outstanding_dzd})">تسجيل دفعة</button>` : '<span class="muted">—</span>']]) +
+        '<h3>سجل الدفعات</h3>' + table(S.data, [['created_at','التاريخ',v=>esc(String(v).slice(0,16))],['driver_id','السائق',(v)=>shortId(v)],['amount_dzd','المبلغ (DA)'],['method','الطريقة'],['reference','المرجع'],['status','الحالة',v=>badge(v==='paid'?'completed':'cancelled')],
+          ['id','إجراء',(v,r)=> can && r.status==='paid' ? `<button class="small danger" onclick="voidSettlement('${esc(v)}')">إلغاء الدفعة</button>` : (r.void_reason?esc(r.void_reason):'')]]);
+      j = { commissions: j, settlements: S };
     }
     else if (section==='finance'){
       j = await api('/admin/finance');
@@ -370,6 +382,38 @@ async function load(section){
 }
 async function setUserStatus(id, status){
   try { await api('/admin/users/' + id, { method:'PATCH', body: JSON.stringify({ status }) }); showMsg('User ' + status); load('users'); }
+  catch(e){ if (e.status !== 401) showMsg(forbiddenMsg(e)); }
+}
+function renderOverview(ov){
+  if (!ov) return '';
+  const chips = (o)=>Object.entries(o||{}).map(([k,v])=>`<span class="badge">${esc(k)}: ${v}</span>`).join(' ') || '<span class="muted">—</span>';
+  const max = Math.max(1, ...ov.last_7_days.map(d=>d.rides));
+  return `<div class="grid"><div class="kpi"><b>${ov.documents_pending_review}</b><span>وثائق بانتظار المراجعة</span></div><div class="kpi"><b>${ov.commission_outstanding_dzd}</b><span>عمولات متبقية (DA)</span></div></div>
+    <p><b>الرحلات:</b> ${chips(ov.rides_by_status)}</p><p><b>الطرود:</b> ${chips(ov.parcels_by_status)}</p><p><b>البضائع:</b> ${chips(ov.goods_by_status)}</p><p><b>السائقون:</b> ${chips(ov.drivers_by_approval)}</p>
+    <h3>آخر 7 أيام</h3>` + table(ov.last_7_days.map(d=>({...d, bar: d.rides})), [['date','اليوم'],['rides','رحلات'],['revenue_dzd','إيراد (DA)'],['bar','',(v)=>`<div style="background:#075BFF;height:8px;border-radius:4px;width:${Math.round(v/max*100)}%;min-width:2px"></div>`]]);
+}
+async function cancelJob(kind, id){
+  const reason = prompt('سبب الإلغاء (مطلوب):'); if (!reason) return;
+  try { await api('/admin/' + kind + '/' + id + '/cancel', { method:'POST', body: JSON.stringify({ reason }) }); showMsg('Cancelled.'); load(current); }
+  catch(e){ if (e.status !== 401) showMsg(forbiddenMsg(e)); }
+}
+async function setDriverCommission(id, cur){
+  const v = prompt('نسبة العمولة لهذا السائق بالنسبة المئوية (0-50). اتركها فارغة لاستخدام النسبة العامة:', cur==null?'':String(Math.round(cur*1000)/10));
+  if (v === null) return;
+  const rate = v.trim()==='' ? null : Number(v)/100;
+  try { await api('/admin/drivers/' + id + '/commission', { method:'PATCH', body: JSON.stringify({ commission_rate: rate }) }); showMsg('Commission updated.'); load('drivers'); }
+  catch(e){ if (e.status !== 401) showMsg(forbiddenMsg(e)); }
+}
+async function recordSettlement(driverId, outstanding){
+  const v = prompt('المبلغ المدفوع (DA) — المتبقي ' + outstanding + ':', String(outstanding)); if (!v) return;
+  const method = prompt('الطريقة: cash / bank_transfer / ccp', 'cash') || 'cash';
+  const reference = prompt('المرجع (اختياري):') || undefined;
+  try { await api('/admin/commissions/settlements', { method:'POST', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ driver_id: driverId, amount_dzd: Number(v), method, reference }) }); showMsg('Settlement recorded.'); load('commissions'); }
+  catch(e){ if (e.status !== 401) showMsg(e.status===409 ? 'المبلغ أكبر من المتبقي (409).' : forbiddenMsg(e)); }
+}
+async function voidSettlement(id){
+  const reason = prompt('سبب الإلغاء (مطلوب):'); if (!reason) return;
+  try { await api('/admin/commissions/settlements/' + id + '/void', { method:'POST', body: JSON.stringify({ reason }) }); showMsg('Settlement voided.'); load('commissions'); }
   catch(e){ if (e.status !== 401) showMsg(forbiddenMsg(e)); }
 }
 async function approveDriver(id){
