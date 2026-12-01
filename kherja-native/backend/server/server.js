@@ -1883,6 +1883,14 @@ route('GET', '/payments/:paymentId/receipt', 'required', (ctx) => {
   // not from a global row count that collides across payments.
   return { status: 200, body: { receipt_number: 'KHJ-' + p.id.replace(/-/g, '').slice(0, 12).toUpperCase(), payment: paymentOut(p), issued_at: nowIso() } };
 });
+// The payment row for a ride (created automatically when the trip completes).
+// Lets a client resume/verify it instead of guessing from a 409 on create.
+route('GET', '/rides/:id/payment', 'required', (ctx) => {
+  const p = db.prepare("SELECT * FROM payments WHERE reference_type = 'ride' AND reference_id = ? ORDER BY created_at DESC LIMIT 1").get(ctx.params.id);
+  if (!p) throw notFound('Payment');
+  canAccessPayment(ctx.user, p);
+  return { status: 200, body: paymentOut(p) };
+});
 route('POST', '/payments/:paymentId/confirm-cash', 'required', (ctx) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(ctx.params.paymentId);
   if (!p) throw notFound('Payment');

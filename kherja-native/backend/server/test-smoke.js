@@ -169,6 +169,25 @@ async function adminLogin() {
   const dupRidePay = await req('POST', '/payments', { reference_type: 'ride', reference_id: rideId, amount_dzd: 750, method: 'cash' }, samira);
   check('trip completion auto-created payment (duplicate -> 409)', dupRidePay.status === 409, 'HTTP ' + dupRidePay.status);
 
+  // Ride cash-payment contract (what the Android client relies on).
+  const ridePayGet = await req('GET', '/rides/' + rideId + '/payment', null, samira);
+  check('ride payment lookup: pending, right ride/amount/method', ridePayGet.status === 200 && ridePayGet.json.status === 'pending' && ridePayGet.json.reference_id === rideId && ridePayGet.json.amount_dzd === 750 && ridePayGet.json.method === 'cash', 'HTTP ' + ridePayGet.status);
+  const ridePayStranger = await req('GET', '/rides/' + rideId + '/payment', null, stranger);
+  check('ride payment lookup: stranger -> 403', ridePayStranger.status === 403, 'HTTP ' + ridePayStranger.status);
+  const ridePayGhost = await req('GET', '/rides/00000000-0000-0000-0000-000000000000/payment', null, samira);
+  check('ride payment lookup: no payment -> 404', ridePayGhost.status === 404, 'HTTP ' + ridePayGhost.status);
+  const rpId = ridePayGet.json.id;
+  const rpStranger = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, stranger, { 'Idempotency-Key': 'rp-stranger-1' });
+  check('ride cash confirm: stranger rejected -> 403, still pending', rpStranger.status === 403, 'HTTP ' + rpStranger.status);
+  const rpConfirm = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-1' });
+  check('ride cash confirm: 200 status=paid with cash_confirmed_at', rpConfirm.status === 200 && rpConfirm.json.status === 'paid' && !!rpConfirm.json.cash_confirmed_at, 'HTTP ' + rpConfirm.status);
+  const rpReplay = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-1' });
+  check('ride cash confirm: same Idempotency-Key replays the 200', rpReplay.status === 200 && rpReplay.json.status === 'paid', 'HTTP ' + rpReplay.status);
+  const rpAgain = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-2' });
+  check('ride cash confirm: new key on already-paid -> 409', rpAgain.status === 409, 'HTTP ' + rpAgain.status);
+  const rpAfter = await req('GET', '/rides/' + rideId + '/payment', null, samira);
+  check('ride payment lookup after confirm: paid', rpAfter.status === 200 && rpAfter.json.status === 'paid', 'HTTP ' + rpAfter.status);
+
   // ---- Parcels: PIN flow + B1 bypass negative + IDOR
   const parcel = await req('POST', '/parcels', {
     pickup: { address_text: 'Hay Hydra, Algiers' }, dropoff: { address_text: 'Grande Poste, Algiers' },
