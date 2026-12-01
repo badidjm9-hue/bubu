@@ -512,7 +512,7 @@
     <string name="match_not_provided">Non communiqué</string>
     <string name="match_call">Appeler</string>
     <string name="match_message">Message</string>
-    <string name="match_no_app">Aucune application ne permet cette action.</string>
+    <string name="match_contact_unavailable">Les appels et les messages ne sont pas encore disponibles.</string>
     <string name="match_location_title">Dernière position du chauffeur</string>
     <string name="match_location_unavailable">La position du chauffeur est indisponible.</string>
     <string name="match_open_map">Ouvrir dans la carte</string>

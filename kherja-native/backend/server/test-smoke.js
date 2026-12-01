@@ -99,6 +99,14 @@ async function adminLogin() {
   const accept = await req('POST', '/rides/' + rideId + '/offers/' + offerId + '/accept', {}, samira);
   check('B11 counter-offer accept creates trip', accept.status === 200 && accept.json.status === 'accepted' && accept.json.trip && accept.json.trip.status === 'matched' && accept.json.trip.driver_id === karimProfileId, 'HTTP ' + accept.status + ' ' + JSON.stringify(accept.json).slice(0, 300));
   const tripId = accept.json.trip.id;
+  // Driver contact privacy: passengers never receive the driver's number.
+  check('privacy: accept response hides driver phone', accept.json.driver && accept.json.driver.user.phone === '', JSON.stringify(accept.json.driver && accept.json.driver.user.phone));
+  const privOne = await req('GET', '/rides/' + rideId, null, samira);
+  check('privacy: rider ride detail hides driver phone', privOne.status === 200 && privOne.json.driver.user.phone === '', 'HTTP ' + privOne.status);
+  const privList = await req('GET', '/rides', null, samira);
+  check('privacy: rider ride list hides driver phone', privList.status === 200 && privList.json.data.every((r) => !r.driver || r.driver.user.phone === ''), 'HTTP ' + privList.status);
+  const privAdmin = await req('GET', '/rides/' + rideId, null, admin);
+  check('privacy: admin still sees driver phone', privAdmin.status === 200 && privAdmin.json.driver.user.phone === '+213555987654', 'HTTP ' + privAdmin.status);
   const cancelByStranger = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'other' }, stranger);
   check('B4 stranger cannot cancel ride -> 403', cancelByStranger.status === 403, 'HTTP ' + cancelByStranger.status);
   const cancelBadReason = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'nope' }, samira);

@@ -43,14 +43,13 @@ class RideStageTest {
         val details = driverDetails(
             ride(
                 DriverProfile(
-                    user = User(phone = " ", fullName = ""),
+                    user = User(phone = "+213555000000", fullName = ""),
                     vehicle = Vehicle(make = "Renault", model = "Clio", plateNumber = ""),
                     averageRating = 5.0, ratingsCount = 0
                 )
             )
         )!!
         assertNull(details.name)
-        assertNull(details.phone)
         assertNull(details.plate)
         assertNull(details.rating)
         assertNull(details.latitude)

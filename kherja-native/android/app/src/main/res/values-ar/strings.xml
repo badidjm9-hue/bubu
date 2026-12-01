@@ -512,7 +512,7 @@
     <string name="match_not_provided">غير متوفر</string>
     <string name="match_call">اتصال</string>
     <string name="match_message">رسالة</string>
-    <string name="match_no_app">لا يوجد تطبيق على هذا الجهاز لتنفيذ ذلك.</string>
+    <string name="match_contact_unavailable">الاتصال والمراسلة غير متاحين بعد.</string>
     <string name="match_location_title">آخر موقع معروف للسائق</string>
     <string name="match_location_unavailable">موقع السائق غير متاح.</string>
     <string name="match_open_map">فتح في الخرائط</string>

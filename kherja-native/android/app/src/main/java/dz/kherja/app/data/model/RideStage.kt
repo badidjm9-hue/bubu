@@ -22,7 +22,6 @@ data class DriverDetails(
     val plate: String?,
     val rating: Double?,
     val ratingsCount: Int,
-    val phone: String?,
     val latitude: Double?,
     val longitude: Double?
 )
@@ -45,7 +44,6 @@ fun driverDetails(ride: RideRequest): DriverDetails? {
         // An unrated driver has no rating to show.
         rating = driver.averageRating.takeIf { driver.ratingsCount > 0 },
         ratingsCount = driver.ratingsCount,
-        phone = driver.user?.phone.orNull(),
         latitude = position?.first,
         longitude = position?.second
     )

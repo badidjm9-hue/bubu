@@ -341,8 +341,6 @@ private fun StatusHeader(status: RideStatus, arrived: Boolean) {
 
 @Composable
 private fun DriverDetailsCard(driver: DriverDetails) {
-    val context = LocalContext.current
-    var contactFailed by remember { mutableStateOf(false) }
     val missing = stringResource(R.string.match_not_provided)
     KherjaCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,27 +364,22 @@ private fun DriverDetailsCard(driver: DriverDetails) {
             listOfNotNull(driver.vehicle, driver.color).joinToString(" · ").ifEmpty { missing }
         )
         DetailRow(stringResource(R.string.match_plate), driver.plate ?: missing)
-        val phone = driver.phone
-        if (phone != null) {
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KherjaPrimaryButton(
-                    text = stringResource(R.string.match_call),
-                    onClick = { contactFailed = !context.open(Intent.ACTION_DIAL, "tel:" + Uri.encode(phone, "+")) },
-                    modifier = Modifier.weight(1f)
-                )
-                KherjaSecondaryButton(
-                    text = stringResource(R.string.match_message),
-                    onClick = { contactFailed = !context.open(Intent.ACTION_SENDTO, "smsto:" + Uri.encode(phone, "+")) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        if (contactFailed) {
-            Text(
-                stringResource(R.string.match_no_app),
-                style = MaterialTheme.typography.bodySmall, color = SecondaryGray
+        // The driver's personal number is never shown or dialled. Calling and
+        // messaging stay disabled until a privacy-safe contact channel exists.
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KherjaPrimaryButton(
+                text = stringResource(R.string.match_call),
+                onClick = {}, enabled = false, modifier = Modifier.weight(1f)
+            )
+            KherjaSecondaryButton(
+                text = stringResource(R.string.match_message),
+                onClick = {}, enabled = false, modifier = Modifier.weight(1f)
             )
         }
+        Text(
+            stringResource(R.string.match_contact_unavailable),
+            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
+        )
     }
 }
 

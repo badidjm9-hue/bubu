@@ -294,11 +294,19 @@ function tripOut(t) {
     final_fare_dzd: t.final_fare_dzd, driver_latitude: t.driver_lat || null, driver_longitude: t.driver_lng || null,
     created_at: t.created_at, updated_at: t.updated_at };
 }
-function rideOut(r) {
+// Driver contact privacy: a ride never carries the driver's personal phone
+// number unless an admin route asks for it. `viewer` is the requesting user
+// where the route is shared with admins.
+function rideDriverOut(driverId, viewer) {
+  const d = driverOut(getDriverProfile(driverId));
+  if (d && d.user && !isAdminUser(viewer)) d.user.phone = '';
+  return d;
+}
+function rideOut(r, viewer) {
   if (!r) return null;
   const trip = db.prepare('SELECT * FROM trips WHERE ride_id = ?').get(r.id);
   return { id: r.id, rider_id: r.rider_id, rider: userOut(getUser(r.rider_id)),
-    driver_id: r.driver_id || null, driver: r.driver_id ? driverOut(getDriverProfile(r.driver_id)) : null,
+    driver_id: r.driver_id || null, driver: r.driver_id ? rideDriverOut(r.driver_id, viewer) : null,
     pickup: placeOut(r.pickup_text, r.pickup_lat, r.pickup_lng),
     dropoff: placeOut(r.dropoff_text, r.dropoff_lat, r.dropoff_lng),
     vehicle_type: r.vehicle_type, status: r.status, fare_dzd: r.fare_dzd,
@@ -998,13 +1006,13 @@ route('GET', '/rides', 'required', (ctx) => {
   if (ctx.query.status) { where.push('status = ?'); vals.push(ctx.query.status); }
   const total = db.prepare('SELECT COUNT(*) AS c FROM rides WHERE ' + where.join(' AND ')).get(...vals).c;
   const rows = db.prepare('SELECT * FROM rides WHERE ' + where.join(' AND ') + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
-  return { status: 200, body: pageWrap(rows.map(rideOut), total, p) };
+  return { status: 200, body: pageWrap(rows.map((r) => rideOut(r)), total, p) };
 });
 route('GET', '/rides/:rideId', 'required', (ctx) => {
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
   if (!r) throw notFound('Ride');
   canAccessRide(ctx.user, r);
-  return { status: 200, body: rideOut(r) };
+  return { status: 200, body: rideOut(r, ctx.user) };
 });
 const CANCEL_REASONS = ['changed_plans', 'driver_too_far', 'wrong_pickup', 'other'];
 route('POST', '/rides/:rideId/cancel', 'required', (ctx) => {
@@ -2307,7 +2315,7 @@ route('GET', '/admin/rides', 'perm:rides.view', (ctx) => {
   const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
   const total = db.prepare('SELECT COUNT(*) AS c FROM rides' + w).get(...vals).c;
   const rows = db.prepare('SELECT * FROM rides' + w + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
-  return { status: 200, body: pageWrap(rows.map(rideOut), total, p) };
+  return { status: 200, body: pageWrap(rows.map((r) => rideOut(r, ctx.user)), total, p) };
 });
 route('GET', '/admin/parcels', 'perm:parcels.view', (ctx) => {
   const p = parsePagination(ctx.query);

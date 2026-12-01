@@ -512,7 +512,7 @@
     <string name="match_not_provided">Not provided</string>
     <string name="match_call">Call</string>
     <string name="match_message">Message</string>
-    <string name="match_no_app">No app on this device can do that.</string>
+    <string name="match_contact_unavailable">Calling and messaging aren\'t available yet.</string>
     <string name="match_location_title">Last reported driver location</string>
     <string name="match_location_unavailable">Driver location is not available.</string>
     <string name="match_open_map">Open in maps</string>
