@@ -154,6 +154,15 @@ CREATE TABLE IF NOT EXISTS transactions (
   amount_dzd REAL NOT NULL, currency TEXT NOT NULL DEFAULT 'DZD',
   payment_id TEXT REFERENCES payments(id), description TEXT, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS commission_settlements (
+  id TEXT PRIMARY KEY, driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
+  amount_dzd REAL NOT NULL CHECK (amount_dzd > 0),
+  method TEXT NOT NULL DEFAULT 'cash' CHECK (method IN ('cash','bank_transfer','ccp')),
+  reference TEXT, note TEXT,
+  status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('paid','voided')),
+  recorded_by TEXT NOT NULL REFERENCES users(id), voided_by TEXT REFERENCES users(id), void_reason TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS withdrawals (
   id TEXT PRIMARY KEY, driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
   amount_dzd REAL NOT NULL, method TEXT NOT NULL CHECK (method IN ('bank_transfer','ccp','cash_pickup')),
@@ -614,6 +623,11 @@ function migrate(db) {
         db.exec('ALTER TABLE documents ADD COLUMN ' + col + ' ' + def);
         console.log('[kherja] migrated documents: added ' + col);
       }
+    }
+    // 9) Admin: per-driver commission override (NULL = use the platform rate).
+    if (!cols('driver_profiles').includes('commission_rate')) {
+      db.exec('ALTER TABLE driver_profiles ADD COLUMN commission_rate REAL');
+      console.log('[kherja] migrated driver_profiles: added commission_rate');
     }
     // 8) Phase 8 (P6): users.token_version — access-token generation counter
     // for all-devices logout. verifyAccessToken rejects tokens whose `v`

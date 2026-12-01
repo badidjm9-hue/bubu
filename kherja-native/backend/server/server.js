@@ -1770,19 +1770,26 @@ function postPaymentLedger(payment) {
 // Phase 8 (P6): the webhook and admin-confirm paths used to UPDATE the
 // status first and post the ledger after, so a ledger failure left a
 // payment marked paid with no ledger rows.
+// Effective commission rate for a driver user: the admin-set per-driver
+// override when present, otherwise the platform rate.
+function commissionRateForDriverUser(userId) {
+  const row = db.prepare('SELECT commission_rate FROM driver_profiles WHERE user_id = ?').get(userId);
+  if (row && row.commission_rate !== null && row.commission_rate !== undefined) return row.commission_rate;
+  return getConfig().commission_rate;
+}
 function postPaymentLedgerTx(payment) {
   const t = nowIso();
-  const cfg = getConfig();
-  const commission = round2(payment.amount_dzd * cfg.commission_rate);
+  const driverUserId = driverUserIdForPayment(payment);
+  const rate = driverUserId ? commissionRateForDriverUser(driverUserId) : getConfig().commission_rate;
+  const commission = round2(payment.amount_dzd * rate);
   const kind = payment.reference_type === 'ride' ? 'ride_fare' : 'parcel_fee';
   db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
     .run(uuid(), payment.payer_id, kind, -payment.amount_dzd, 'DZD', payment.id, 'Payment ' + payment.amount_dzd + ' DA', t);
-  const driverUserId = driverUserIdForPayment(payment);
   if (driverUserId) {
     db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(uuid(), driverUserId, kind, round2(payment.amount_dzd - commission), 'DZD', payment.id, 'Net earning (after commission)', t);
     db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(uuid(), driverUserId, 'commission', -commission, 'DZD', payment.id, 'Commission ' + Math.round(cfg.commission_rate * 100) + '%', t);
+      .run(uuid(), driverUserId, 'commission', -commission, 'DZD', payment.id, 'Commission ' + Math.round(rate * 1000) / 10 + '%', t);
   }
 }
 // Refund reversal (Phase 7, webhook): mirrors postPaymentLedger with
@@ -1794,8 +1801,10 @@ function postPaymentLedgerTx(payment) {
 function postRefundLedger(payment) {
   withTransaction(db, () => {
     const t = nowIso();
-    const cfg = getConfig();
-    const commission = round2(payment.amount_dzd * cfg.commission_rate);
+    // Reverse exactly what was posted (a per-driver or platform rate may
+    // have changed since); fall back to the current rate for old rows.
+    const posted = db.prepare("SELECT COALESCE(SUM(-amount_dzd),0) AS c, COUNT(*) AS n FROM transactions WHERE payment_id = ? AND kind = 'commission'").get(payment.id);
+    const commission = posted.n > 0 ? round2(posted.c) : round2(payment.amount_dzd * getConfig().commission_rate);
     const kind = payment.reference_type === 'ride' ? 'ride_fare' : 'parcel_fee';
     db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(uuid(), payment.payer_id, 'refund', payment.amount_dzd, 'DZD', payment.id, 'Refund ' + payment.amount_dzd + ' DA (via payment webhook)', t);
@@ -2279,7 +2288,9 @@ route('GET', '/admin/drivers', 'perm:drivers.view', (ctx) => {
   const sql = 'SELECT * FROM driver_profiles' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
   const total = db.prepare('SELECT COUNT(*) AS c FROM driver_profiles' + (where.length ? ' WHERE ' + where.join(' AND ') : '')).get(...vals).c;
   const rows = db.prepare(sql).all(...vals, p.page_size, p.offset);
-  return { status: 200, body: pageWrap(rows.map(driverOut), total, p) };
+  return { status: 200, body: pageWrap(rows.map((r) => ({ ...driverOut(r),
+    commission_rate_override: r.commission_rate === undefined ? null : r.commission_rate,
+    effective_commission_rate: commissionRateForDriverUser(r.user_id) })), total, p) };
 });
 function reviewDriver(ctx, driverId, approve, reason) {
   const profile = getDriverProfile(driverId);
@@ -2411,6 +2422,144 @@ route('PATCH', '/admin/config', 'admin', (ctx) => {
   }
   audit(ctx.user.id, ctx.user.role, 'config_updated', 'platform_config', '1', b);
   return { status: 200, body: getConfig() };
+});
+// ------------------------------------------------------ Admin: commissions
+// Per-driver commission override. Pricing/commission power is super_admin
+// only (same rule as PATCH /admin/config).
+route('PATCH', '/admin/drivers/:driverId/commission', 'super_admin', (ctx) => {
+  const profile = getDriverProfile(ctx.params.driverId);
+  if (!profile) throw notFound('Driver');
+  const raw = ctx.body ? ctx.body.commission_rate : undefined;
+  if (raw === undefined) throw badRequest('commission_rate is required (a number 0-0.5, or null to use the platform rate)', { field: 'commission_rate' });
+  let rate = null;
+  if (raw !== null) {
+    rate = Number(raw);
+    if (typeof raw === 'boolean' || raw === '' || !Number.isFinite(rate) || rate < 0 || rate > 0.5) throw badRequest('commission_rate must be between 0 and 0.5', { field: 'commission_rate' });
+  }
+  db.prepare('UPDATE driver_profiles SET commission_rate = ?, updated_at = ? WHERE id = ?').run(rate, nowIso(), profile.id);
+  audit(ctx.user.id, ctx.user.role, 'driver_commission_updated', 'driver_profile', profile.id, { commission_rate: rate });
+  return { status: 200, body: { driver_id: profile.id, commission_rate_override: rate, effective_commission_rate: commissionRateForDriverUser(profile.user_id) } };
+});
+// Commission owed on CASH jobs: the driver kept the cash, so the platform
+// is owed the commission (digital jobs are deducted from the payout).
+function cashCommissionOwed(userId) {
+  return round2(db.prepare("SELECT COALESCE(SUM(-t.amount_dzd),0) AS s FROM transactions t JOIN payments p ON p.id = t.payment_id WHERE t.kind = 'commission' AND t.user_id = ? AND p.method = 'cash'").get(userId).s);
+}
+function commissionSettled(driverProfileId) {
+  return round2(db.prepare("SELECT COALESCE(SUM(amount_dzd),0) AS s FROM commission_settlements WHERE driver_id = ? AND status = 'paid'").get(driverProfileId).s);
+}
+function commissionRow(dp) {
+  const user = getUser(dp.user_id);
+  const owed = cashCommissionOwed(dp.user_id), settled = commissionSettled(dp.id);
+  const totalCommission = round2(db.prepare("SELECT COALESCE(SUM(-amount_dzd),0) AS s FROM transactions WHERE kind = 'commission' AND user_id = ?").get(dp.user_id).s);
+  return { driver_id: dp.id, user_id: dp.user_id, full_name: user ? user.full_name : null,
+    effective_commission_rate: commissionRateForDriverUser(dp.user_id),
+    commission_total_dzd: totalCommission, cash_commission_dzd: owed, settled_dzd: settled,
+    outstanding_dzd: round2(owed - settled) };
+}
+route('GET', '/admin/commissions', 'perm:finance.view', (ctx) => {
+  let rows = db.prepare('SELECT * FROM driver_profiles ORDER BY created_at DESC').all().map(commissionRow);
+  if (ctx.query.outstanding_only === 'true') rows = rows.filter((r) => r.outstanding_dzd > 0);
+  const totals = rows.reduce((a, r) => ({ commission_total_dzd: round2(a.commission_total_dzd + r.commission_total_dzd),
+    cash_commission_dzd: round2(a.cash_commission_dzd + r.cash_commission_dzd),
+    settled_dzd: round2(a.settled_dzd + r.settled_dzd), outstanding_dzd: round2(a.outstanding_dzd + r.outstanding_dzd) }),
+  { commission_total_dzd: 0, cash_commission_dzd: 0, settled_dzd: 0, outstanding_dzd: 0 });
+  return { status: 200, body: { data: rows, totals, currency: 'DZD' } };
+});
+function settlementOut(x) {
+  return { id: x.id, driver_id: x.driver_id, amount_dzd: x.amount_dzd, method: x.method, reference: x.reference || null,
+    note: x.note || null, status: x.status, recorded_by: x.recorded_by, voided_by: x.voided_by || null,
+    void_reason: x.void_reason || null, created_at: x.created_at, updated_at: x.updated_at };
+}
+route('GET', '/admin/commissions/settlements', 'perm:finance.view', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const where = []; const vals = [];
+  if (ctx.query.driver_id) { where.push('driver_id = ?'); vals.push(ctx.query.driver_id); }
+  if (ctx.query.status) { where.push('status = ?'); vals.push(ctx.query.status); }
+  const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const total = db.prepare('SELECT COUNT(*) AS c FROM commission_settlements' + w).get(...vals).c;
+  const rows = db.prepare('SELECT * FROM commission_settlements' + w + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
+  return { status: 200, body: pageWrap(rows.map(settlementOut), total, p) };
+});
+// Record that a driver paid (part of) the commission owed on cash jobs.
+route('POST', '/admin/commissions/settlements', 'perm:finance.manage', (ctx) => {
+  const b = ctx.body || {};
+  const dp = b.driver_id ? getDriverProfile(b.driver_id) : null;
+  if (!dp) throw notFound('Driver');
+  const amount = Number(b.amount_dzd);
+  if (typeof b.amount_dzd === 'boolean' || !Number.isFinite(amount) || amount <= 0) throw badRequest('amount_dzd must be a positive number', { field: 'amount_dzd' });
+  const method = b.method === undefined ? 'cash' : b.method;
+  if (!['cash', 'bank_transfer', 'ccp'].includes(method)) throw badRequest('method must be cash, bank_transfer or ccp', { field: 'method' });
+  const id = uuid(), t = nowIso();
+  withTransaction(db, () => {
+    const outstanding = round2(cashCommissionOwed(dp.user_id) - commissionSettled(dp.id));
+    if (round2(amount) > outstanding) throw conflict('Amount exceeds the outstanding commission (' + outstanding + ' DZD)');
+    db.prepare('INSERT INTO commission_settlements (id, driver_id, amount_dzd, method, reference, note, status, recorded_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(id, dp.id, round2(amount), method, b.reference || null, b.note || null, 'paid', ctx.user.id, t, t);
+  });
+  audit(ctx.user.id, ctx.user.role, 'commission_settlement_recorded', 'commission_settlement', id, { driver_id: dp.id, amount_dzd: round2(amount), method });
+  return { status: 201, body: settlementOut(db.prepare('SELECT * FROM commission_settlements WHERE id = ?').get(id)) };
+}, { idem: true });
+route('POST', '/admin/commissions/settlements/:id/void', 'perm:finance.manage', (ctx) => {
+  const x = db.prepare('SELECT * FROM commission_settlements WHERE id = ?').get(ctx.params.id);
+  if (!x) throw notFound('Settlement');
+  if (x.status === 'voided') throw conflict('Settlement is already voided');
+  const reason = ctx.body && ctx.body.reason;
+  if (!reason) throw badRequest('reason is required to void a settlement', { field: 'reason' });
+  db.prepare("UPDATE commission_settlements SET status = 'voided', voided_by = ?, void_reason = ?, updated_at = ? WHERE id = ?").run(ctx.user.id, reason, nowIso(), x.id);
+  audit(ctx.user.id, ctx.user.role, 'commission_settlement_voided', 'commission_settlement', x.id, { reason });
+  return { status: 200, body: settlementOut(db.prepare('SELECT * FROM commission_settlements WHERE id = ?').get(x.id)) };
+});
+
+// ------------------------------------------------------ Admin: job management
+function adminCancelJob(ctx, table, doneStatuses, label) {
+  const row = db.prepare('SELECT * FROM ' + table + ' WHERE id = ?').get(ctx.params.id);
+  if (!row) throw notFound(label);
+  if (doneStatuses.includes(row.status)) throw conflict(label + ' is already ' + row.status);
+  const reason = ctx.body && ctx.body.reason;
+  if (!reason) throw badRequest('reason is required', { field: 'reason' });
+  return { row, reason };
+}
+route('POST', '/admin/rides/:id/cancel', 'perm:rides.manage', (ctx) => {
+  const { row, reason } = adminCancelJob(ctx, 'rides', ['completed', 'cancelled'], 'Ride');
+  const t = nowIso();
+  withTransaction(db, () => {
+    db.prepare("UPDATE rides SET status = 'cancelled', cancel_reason = 'admin', cancel_note = ?, updated_at = ? WHERE id = ?").run(reason, t, row.id);
+    const trip = db.prepare('SELECT * FROM trips WHERE ride_id = ?').get(row.id);
+    if (trip && trip.status !== 'completed') db.prepare("UPDATE trips SET status = 'cancelled', updated_at = ? WHERE id = ?").run(t, trip.id);
+  });
+  notify(row.rider_id, 'ride_cancelled', 'Ride cancelled', 'Your ride was cancelled by BUBU support.', { ride_id: row.id });
+  audit(ctx.user.id, ctx.user.role, 'ride_cancelled_by_admin', 'ride', row.id, { reason });
+  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(row.id), ctx.user) };
+});
+route('POST', '/admin/parcels/:id/cancel', 'perm:parcels.manage', (ctx) => {
+  const { row, reason } = adminCancelJob(ctx, 'parcels', ['delivered', 'cancelled', 'failed'], 'Parcel');
+  db.prepare("UPDATE parcels SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), row.id);
+  audit(ctx.user.id, ctx.user.role, 'parcel_cancelled_by_admin', 'parcel', row.id, { reason });
+  return { status: 200, body: parcelOut(db.prepare('SELECT * FROM parcels WHERE id = ?').get(row.id)) };
+});
+route('POST', '/admin/goods-deliveries/:id/cancel', 'perm:goods.manage', (ctx) => {
+  const { row, reason } = adminCancelJob(ctx, 'goods_deliveries', ['delivered', 'cancelled', 'failed'], 'Goods delivery');
+  db.prepare("UPDATE goods_deliveries SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), row.id);
+  audit(ctx.user.id, ctx.user.role, 'goods_cancelled_by_admin', 'goods_delivery', row.id, { reason });
+  return { status: 200, body: { id: row.id, status: 'cancelled' } };
+});
+// Permission catalogue for the staff-creation UI.
+route('GET', '/admin/permissions', 'super_admin', () => ({ status: 200, body: { permissions: PERMISSIONS } }));
+// Operational dashboard: status breakdowns + 7-day series.
+route('GET', '/admin/stats/overview', 'perm:stats.view', () => {
+  const by = (table) => Object.fromEntries(db.prepare('SELECT status, COUNT(*) AS c FROM ' + table + ' GROUP BY status').all().map((r) => [r.status, r.c]));
+  const days = [];
+  for (let i = 6; i >= 0; i--) days.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+  const series = days.map((d) => ({ date: d,
+    rides: db.prepare('SELECT COUNT(*) AS c FROM rides WHERE date(created_at) = ?').get(d).c,
+    revenue_dzd: round2(db.prepare("SELECT COALESCE(SUM(amount_dzd),0) AS s FROM payments WHERE status = 'paid' AND date(created_at) = ?").get(d).s) }));
+  const outstanding = round2(db.prepare('SELECT * FROM driver_profiles').all().reduce((a, dp) => a + (cashCommissionOwed(dp.user_id) - commissionSettled(dp.id)), 0));
+  return { status: 200, body: {
+    rides_by_status: by('rides'), parcels_by_status: by('parcels'), goods_by_status: by('goods_deliveries'),
+    drivers_by_approval: Object.fromEntries(db.prepare('SELECT approval_status AS status, COUNT(*) AS c FROM driver_profiles GROUP BY approval_status').all().map((r) => [r.status, r.c])),
+    documents_pending_review: db.prepare("SELECT COUNT(*) AS c FROM documents WHERE status = 'pending'").get().c,
+    commission_outstanding_dzd: outstanding, last_7_days: series } };
 });
 route('GET', '/admin/support-tickets', 'perm:tickets.view', (ctx) => {
   const p = parsePagination(ctx.query);
