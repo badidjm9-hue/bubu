@@ -239,14 +239,28 @@ class PassengerViewModel(
      * possible. Digital rides return false here (digital is "coming soon").
      */
     fun confirmCashPayment(onDone: (Boolean) -> Unit = {}) {
+        if (_confirmingPayment.value) return
+        _confirmingPayment.value = true
         viewModelScope.launch {
-            val ride = _currentRide.value ?: run { onDone(false); return@launch }
-            val ok = repository.confirmCashPaymentForRide(ride)
-            _paymentConfirmed.value = ok
-            if (ok) _phase.value = BookingPhase.RATING
-            onDone(ok)
+            try {
+                val ride = _currentRide.value ?: run { onDone(false); return@launch }
+                val ok = repository.confirmCashPaymentForRide(ride)
+                // The rider may have moved to another ride while we waited.
+                if (_currentRide.value?.id != ride.id) return@launch
+                _paymentConfirmed.value = ok
+                if (ok) _phase.value = BookingPhase.RATING
+                onDone(ok)
+            } finally {
+                _confirmingPayment.value = false
+            }
         }
     }
+
+    private val _confirmingPayment = MutableStateFlow(false)
+    val confirmingPayment: StateFlow<Boolean> = _confirmingPayment.asStateFlow()
+
+    private val _submittingRating = MutableStateFlow(false)
+    val submittingRating: StateFlow<Boolean> = _submittingRating.asStateFlow()
 
     /**
      * Refreshes the current ride. Without a server-known current ride it
@@ -294,23 +308,29 @@ class PassengerViewModel(
      * `rating_no_trip` error instead of showing a false "done".
      */
     fun submitRating(stars: Int, comment: String?, onDone: (Boolean) -> Unit = {}) {
+        if (_submittingRating.value) return
+        _submittingRating.value = true
         viewModelScope.launch {
-            val ride = _currentRide.value ?: run { onDone(false); return@launch }
-            val tripId = tripIdForRide(ride)
-            if (tripId == null) {
-                _errorMessage.value = "rating_no_trip"
-                onDone(false)
-                return@launch
+            try {
+                val ride = _currentRide.value ?: run { onDone(false); return@launch }
+                val tripId = tripIdForRide(ride)
+                if (tripId == null) {
+                    _errorMessage.value = "rating_no_trip"
+                    onDone(false)
+                    return@launch
+                }
+                _errorMessage.value = null
+                repository.submitRating(
+                    targetType = "trip",
+                    targetId = tripId,
+                    stars = stars,
+                    comment = comment
+                )
+                _phase.value = BookingPhase.DONE
+                onDone(true)
+            } finally {
+                _submittingRating.value = false
             }
-            _errorMessage.value = null
-            repository.submitRating(
-                targetType = "trip",
-                targetId = tripId,
-                stars = stars,
-                comment = comment
-            )
-            _phase.value = BookingPhase.DONE
-            onDone(true)
         }
     }
 

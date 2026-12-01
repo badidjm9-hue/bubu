@@ -525,4 +525,14 @@
     <string name="match_no_ride_title">لا توجد رحلة حالية</string>
     <string name="match_no_ride_hint">تعذر تحميل أي رحلة نشطة.</string>
     <string name="match_resume">الرحلة الحالية: %1$s</string>
+    <string name="complete_title">انتهت الرحلة</string>
+    <string name="complete_from">الانطلاق</string>
+    <string name="complete_to">الوجهة</string>
+    <string name="complete_distance">المسافة</string>
+    <string name="complete_km">%1$s كم</string>
+    <string name="complete_time">وقت الانتهاء</string>
+    <string name="complete_driver">السائق</string>
+    <string name="complete_continue">متابعة إلى الدفع</string>
+    <string name="payment_failed">تعذّر تأكيد الدفع. تحقّق من الاتصال وحاول مجددًا.</string>
+    <string name="match_no_app">لا يوجد تطبيق على هذا الجهاز لتنفيذ ذلك.</string>
 </resources>

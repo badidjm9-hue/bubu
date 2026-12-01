@@ -16,6 +16,7 @@ import dz.kherja.app.data.model.EstimateRideRequest
 import dz.kherja.app.data.model.FareEstimate
 import dz.kherja.app.data.model.OfflineRequest
 import dz.kherja.app.data.model.PaymentMethod
+import dz.kherja.app.data.model.PaymentStatus
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.PlaceInput
 import dz.kherja.app.data.model.ProposeOfferRequest
@@ -279,22 +280,31 @@ class RideRepository(
         if (ride.paymentMethod != PaymentMethod.CASH) return false
         if (!networkMonitor.isOnline.value) return false
         return try {
+            // Keys derived from the ride make a retry resume the same payment
+            // instead of colliding with it ("payment already exists").
             val payment = api.createPayment(
-                UUID.randomUUID().toString(),
+                stableKey("ride-payment", ride.id),
                 CreatePaymentRequest(
+                    // The server looks the reference up in rides, not trips.
                     referenceType = "ride",
-                    referenceId = ride.trip?.id ?: ride.id,
+                    referenceId = ride.id,
                     amountDzd = ride.fareDzd,
                     method = PaymentMethod.CASH
                 )
             )
             val paymentId = payment.id ?: return false
-            api.confirmCashPayment(paymentId, UUID.randomUUID().toString())
+            // A replayed create returns the old status, and the driver may
+            // already have confirmed: ask for the current one.
+            if (api.getPayment(paymentId).status == PaymentStatus.PAID) return true
+            api.confirmCashPayment(paymentId, stableKey("ride-cash", ride.id))
             true
         } catch (e: Exception) {
             false
         }
     }
+
+    private fun stableKey(operation: String, id: String): String =
+        UUID.nameUUIDFromBytes("$operation:$id".toByteArray()).toString()
 
     // ---------------------------------------------------------------- Ratings
     suspend fun listRatings(targetType: String, targetId: String): List<Rating> {

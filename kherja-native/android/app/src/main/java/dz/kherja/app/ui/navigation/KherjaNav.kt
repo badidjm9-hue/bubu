@@ -90,13 +90,17 @@ object Routes {
     const val ACTIVE_TRIP = "active_trip"
     const val DRIVER_FOUND = "driver_found"
     const val DRIVER_ARRIVAL = "driver_arrival"
+    const val TRIP_COMPLETE = "trip_complete"
+    const val RIDE_PAYMENT = "ride_payment"
+    const val RIDE_RATING = "ride_rating"
 
     /** The passenger screen that shows a ride in this status. */
     fun forRide(status: RideStatus): String = when (rideStage(status)) {
         RideStage.MATCHING, RideStage.NO_DRIVER -> FINDING_DRIVER
         RideStage.DRIVER_FOUND -> DRIVER_FOUND
         RideStage.DRIVER_ARRIVED -> DRIVER_ARRIVAL
-        RideStage.ON_TRIP, RideStage.COMPLETED, RideStage.CANCELLED -> ACTIVE_TRIP
+        RideStage.ON_TRIP, RideStage.CANCELLED -> ACTIVE_TRIP
+        RideStage.COMPLETED -> TRIP_COMPLETE
     }
     const val PARCEL_TRACKING = "parcel_tracking"
     const val GOODS_DELIVERY = "goods_delivery"

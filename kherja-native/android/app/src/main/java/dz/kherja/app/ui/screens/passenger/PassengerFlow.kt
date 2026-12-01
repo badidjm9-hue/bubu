@@ -330,6 +330,15 @@ fun PassengerFlow(
             composable(Routes.DRIVER_ARRIVAL) {
                 DriverArrivalScreen(passengerVm, innerNav)
             }
+            composable(Routes.TRIP_COMPLETE) {
+                TripCompletionScreen(passengerVm, innerNav)
+            }
+            composable(Routes.RIDE_PAYMENT) {
+                RidePaymentScreen(passengerVm, innerNav)
+            }
+            composable(Routes.RIDE_RATING) {
+                RideRatingScreen(passengerVm, innerNav)
+            }
             composable(Routes.ACTIVE_TRIP) {
                 ActiveTripScreen(passengerVm, innerNav)
             }
@@ -997,11 +1006,6 @@ private fun FindingDriverScreen(vm: PassengerViewModel, negotiationVm: Negotiati
 private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
     val ride by vm.currentRide.collectAsState()
     val phase by vm.phase.collectAsState()
-    val paymentConfirmed by vm.paymentConfirmed.collectAsState()
-    var stars by remember { mutableIntStateOf(5) }
-    var comment by remember { mutableStateOf("") }
-    var paymentFailed by remember { mutableStateOf(false) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     FollowRideStage(ride, Routes.ACTIVE_TRIP, nav)
     ride?.takeIf { it.status == RideStatus.CANCELLED }?.let {
@@ -1030,7 +1034,7 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                 driverLongitude = ride?.trip?.driverLongitude
             )
             Spacer(modifier = Modifier.height(CardGap))
-            ride?.driver?.let { DriverCard(it, etaMinutes = ride?.etaMinutes) }
+            ride?.driver?.let { DriverCard(it) }
                 ?: Text(stringResource(R.string.ride_finding_driver), color = Color.Gray)
             Spacer(modifier = Modifier.height(CardGap))
             SosShareRow(ride)
@@ -1044,125 +1048,12 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            // Only show an ETA the server actually provided
-                            // (no invented default), localized via resources.
-                            it.etaMinutes?.let { eta ->
-                                Text(
-                                    stringResource(R.string.trip_eta_min, eta),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
-                                )
-                            }
                         }
                         SyncStateBadge(it.syncState)
                     }
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            if (phase == PassengerViewModel.BookingPhase.PAYMENT || phase == PassengerViewModel.BookingPhase.RATING) {
-                BubuAppear {
-                KherjaCard {
-                    Text(stringResource(R.string.payment_title), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(R.string.payment_cash_note),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        stringResource(R.string.payment_digital_placeholder),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray
-                    )
-                    if (!paymentConfirmed) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        KherjaButton(
-                            text = stringResource(R.string.payment_confirm),
-                            // Cash only: creates the payment and confirms the
-                            // cash handover server-side. Rating unlocks only on
-                            // server confirmation; digital stays "coming soon".
-                            onClick = {
-                                scope.launch {
-                                    vm.confirmCashPayment { ok -> paymentFailed = !ok }
-                                }
-                            }
-                        )
-                        if (paymentFailed) {
-                            Text(
-                                stringResource(R.string.error_generic),
-                                color = Color.Red,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
-                    }
-                }
-                }
-            }
-            if (phase == PassengerViewModel.BookingPhase.RATING && paymentConfirmed) {
-                Spacer(modifier = Modifier.height(CardGap))
-                BubuAppear {
-                KherjaCard {
-                    Text(stringResource(R.string.rating_title), style = MaterialTheme.typography.titleMedium)
-                    Row(modifier = Modifier.padding(vertical = 8.dp)) {
-                        (1..5).forEach { value ->
-                            // stringResource is @Composable: read it before the
-                            // (non-composable) semantics lambda.
-                            val rateLabel = stringResource(R.string.rating_rate_label, value)
-                            val starScale by animateFloatAsState(
-                                targetValue = if (value <= stars) 1.15f else 1f,
-                                animationSpec = tween(120),
-                                label = "star$value"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .graphicsLayer { scaleX = starScale; scaleY = starScale }
-                                    .bubuClickable { stars = value }
-                                    .semantics { contentDescription = rateLabel },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    if (value <= stars) "★" else "☆",
-                                    fontSize = 24.sp,
-                                    color = if (value <= stars) RoyalBlue else Color.Gray
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = comment,
-                        onValueChange = { comment = it },
-                        label = { Text(stringResource(R.string.rating_comment)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    KherjaButton(
-                        text = stringResource(R.string.rating_submit),
-                        onClick = {
-                            // Only leave the rating screen when the rating was
-                            // actually sent (or queued with a real trip id). If
-                            // no trip id could be resolved the screen stays and
-                            // shows the error instead of a false "done".
-                            vm.submitRating(stars, comment.ifBlank { null }) { ok ->
-                                if (ok) {
-                                    nav.navigate(Routes.PASSENGER_HOME) {
-                                        popUpTo(Routes.PASSENGER_HOME) { inclusive = true }
-                                    }
-                                }
-                            }
-                        }
-                    )
-                    val ratingError by vm.errorMessage.collectAsState()
-                    if (ratingError == "rating_no_trip") {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.rating_no_trip),
-                            color = Color.Red,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-                }
-            }
             if (BuildConfig.DEBUG &&
                 (phase == PassengerViewModel.BookingPhase.FINDING_DRIVER ||
                     phase == PassengerViewModel.BookingPhase.ACTIVE_TRIP)
@@ -1176,7 +1067,10 @@ private fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                 // action.
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(
-                    onClick = { vm.setPhase(PassengerViewModel.BookingPhase.PAYMENT) },
+                    onClick = {
+                        vm.setPhase(PassengerViewModel.BookingPhase.PAYMENT)
+                        nav.navigate(Routes.RIDE_PAYMENT)
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(

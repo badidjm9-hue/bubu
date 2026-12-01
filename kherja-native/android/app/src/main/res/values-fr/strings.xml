@@ -525,4 +525,14 @@
     <string name="match_no_ride_title">Aucune course en cours</string>
     <string name="match_no_ride_hint">Aucune course active n’a pu être chargée.</string>
     <string name="match_resume">Course en cours : %1$s</string>
+    <string name="complete_title">Course terminée</string>
+    <string name="complete_from">Départ</string>
+    <string name="complete_to">Destination</string>
+    <string name="complete_distance">Distance</string>
+    <string name="complete_km">%1$s km</string>
+    <string name="complete_time">Terminée le</string>
+    <string name="complete_driver">Chauffeur</string>
+    <string name="complete_continue">Passer au paiement</string>
+    <string name="payment_failed">Impossible de confirmer le paiement. Vérifiez votre connexion et réessayez.</string>
+    <string name="match_no_app">Aucune application ne permet cette action.</string>
 </resources>

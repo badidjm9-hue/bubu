@@ -525,4 +525,14 @@
     <string name="match_no_ride_title">No current ride</string>
     <string name="match_no_ride_hint">No active ride could be loaded.</string>
     <string name="match_resume">Current ride: %1$s</string>
+    <string name="complete_title">Trip completed</string>
+    <string name="complete_from">Pickup</string>
+    <string name="complete_to">Destination</string>
+    <string name="complete_distance">Distance</string>
+    <string name="complete_km">%1$s km</string>
+    <string name="complete_time">Completed</string>
+    <string name="complete_driver">Driver</string>
+    <string name="complete_continue">Continue to payment</string>
+    <string name="payment_failed">Payment couldn\'t be confirmed. Check your connection and try again.</string>
+    <string name="match_no_app">No app on this device can do that.</string>
 </resources>
