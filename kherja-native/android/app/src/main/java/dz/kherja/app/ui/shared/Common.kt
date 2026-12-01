@@ -51,6 +51,7 @@ import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.RideStatus
 import dz.kherja.app.data.model.SyncState
+import dz.kherja.app.ui.theme.BubuFur
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.KherjaAvatar
 import dz.kherja.app.ui.theme.KherjaCard
@@ -60,6 +61,8 @@ import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.LightGray
 import dz.kherja.app.ui.theme.RoyalBlue
+import dz.kherja.app.ui.theme.liquidGlassBackground
+import dz.kherja.app.ui.theme.softCardShadow
 
 /** Locale-aware DZD amount: grouping and digits follow the device locale,
  * with the "DA" suffix the product uses everywhere. Replaces the old
@@ -385,7 +388,8 @@ fun KherjaMap(
         modifier = modifier
             .fillMaxWidth()
             .height(240.dp)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(RoundedCornerShape(12.dp))
+            .softCardShadow(),
         cameraPositionState = cameraPositionState
     ) {
         pickup?.latitude?.let { lat ->
@@ -414,6 +418,13 @@ fun KherjaMap(
  * and a burgundy destination pin. A live Google Map replaces this once a
  * Maps API key is added (see README.md "Maps"). The honest note stays as
  * a small grey caption UNDER the map, not a confession inside it.
+ *
+ * Layout follows prototype P-12: the map carries two floating glass
+ * labels — "Hydra" at the pickup end (top-start, royal blue) and
+ * "Grande Poste" at the destination end (bottom-end, burgundy) — and a
+ * soft blue bay tint in the top-right corner, as on the prototype map.
+ * The labels name the route's fixed endpoints; they do not claim the
+ * map is cached or live.
  */
 @Composable
 fun MapPlaceholder(modifier: Modifier = Modifier) {
@@ -423,10 +434,18 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
             .height(240.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Color(0xFFEEF1F6))
+            .softCardShadow()
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
+            // The bay: soft blue wash in the top-right corner, as on the
+            // prototype map (Algiers waterfront).
+            drawOval(
+                color = BubuFur.copy(alpha = 0.30f),
+                topLeft = Offset(w * 0.62f, -h * 0.28f),
+                size = Size(w * 0.62f, h * 0.62f)
+            )
             // City blocks: soft rectangles between the streets.
             val blockColor = Color(0xFFE2E8F0)
             drawRoundRect(
@@ -466,18 +485,48 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
             drawLine(avenueColor, Offset(0f, h * 0.85f), Offset(w, h * 0.15f), strokeWidth = 6f)
             drawLine(avenueColor, Offset(0f, h * 0.25f), Offset(w, h * 0.95f), strokeWidth = 6f)
             // Hay Hydra → Grande Poste route: white casing + royal-blue line.
+            // Pickup sits top-left and the destination bottom-right, as on
+            // the prototype map (P-12), so the floating labels sit over
+            // their own pins.
             val path = Path().apply {
-                moveTo(w * 0.18f, h * 0.72f)
-                cubicTo(w * 0.35f, h * 0.35f, w * 0.55f, h * 0.75f, w * 0.82f, h * 0.28f)
+                moveTo(w * 0.18f, h * 0.28f)
+                cubicTo(w * 0.35f, h * 0.65f, w * 0.55f, h * 0.25f, w * 0.82f, h * 0.72f)
             }
             drawPath(path, color = Color.White, style = Stroke(width = 10f))
             drawPath(path, color = RoyalBlue, style = Stroke(width = 6f))
             // Pickup pin (royal blue) and destination pin (burgundy).
-            drawCircle(color = RoyalBlue, radius = 14f, center = Offset(w * 0.18f, h * 0.72f))
-            drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.18f, h * 0.72f))
-            drawCircle(color = Burgundy, radius = 14f, center = Offset(w * 0.82f, h * 0.28f))
-            drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.82f, h * 0.28f))
+            drawCircle(color = RoyalBlue, radius = 14f, center = Offset(w * 0.18f, h * 0.28f))
+            drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.18f, h * 0.28f))
+            drawCircle(color = Burgundy, radius = 14f, center = Offset(w * 0.82f, h * 0.72f))
+            drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.82f, h * 0.72f))
         }
+        // P-12 floating labels: pickup name over the blue pin, destination
+        // name over the burgundy pin. The pickup label sits top-start so
+        // it never covers the route; the destination label sits bottom-end.
+        Text(
+            text = "Hydra",
+            color = RoyalBlue,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .liquidGlassBackground(corner = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        )
+        Text(
+            text = "Grande Poste",
+            color = Burgundy,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .liquidGlassBackground(corner = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        )
         Text(
             text = stringResource(R.string.map_placeholder),
             style = MaterialTheme.typography.labelSmall,
@@ -485,7 +534,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
                 .align(Alignment.BottomStart)
                 .padding(8.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.9f))
+                .liquidGlassBackground(corner = 8.dp)
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         )
     }

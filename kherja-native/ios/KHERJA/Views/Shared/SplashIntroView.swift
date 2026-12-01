@@ -12,8 +12,8 @@ import SwiftUI
 ///      is startled, then angry, while BUBU on the bike laughs. The clip
 ///      is portrait 720×1280, 10 s, and plays aspect-fill, so it covers
 ///      the whole phone screen with no black bars and no padding.
-///      Engine sound + horn play while the video runs (see
-///      MotoEngineSound).
+///      The engine loop runs for the whole splash (logo phase + video);
+///      the horn sounds when the video starts (see MotoEngineSound).
 ///   3. The normal app (onboarding / login / home)
 ///
 /// Tap anywhere — or the Skip button — to jump straight to the app. With
@@ -82,11 +82,22 @@ struct SplashIntroView: View {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 finish()
             } else {
+                // The engine loop starts at splash start and runs for the
+                // WHOLE splash (logo phase + video) — it used to start
+                // only with the video, so the logo phase was silent.
+                // `stop()` runs in `finish()`, which every exit path
+                // (video end, tap, Skip, safety net below) goes through.
+                MotoEngineSound.shared.play()
                 try? await Task.sleep(nanoseconds: Self.logoSeconds)
                 if !finished {
                     phase = .video
-                    MotoEngineSound.shared.play()
                     MotoEngineSound.shared.playHorn()
+                    // Safety net: the video calls `finish()` when it ends,
+                    // but if the clip is ever missing the player never
+                    // exists — finish anyway so the engine loop always
+                    // stops and the intro can never overrun.
+                    try? await Task.sleep(nanoseconds: UInt64(Self.videoSeconds * 1_000_000_000))
+                    finish()
                 }
             }
         }

@@ -56,6 +56,8 @@ class AuthService(
     var phone: String = ""
     var otpCode: String = ""
     var fullName: String = ""
+    /** Optional email from the signup form — sent as `email`, omitted when blank. */
+    var email: String = ""
     var role: UserRole = UserRole.RIDER
 
     /** The user's selected app language, sent with OTP verification/profile. */
@@ -90,7 +92,7 @@ class AuthService(
     }
 
     /**
-     * Verifies the 6-digit OTP. Returning users sign in via POST /auth/login;
+     * Verifies the 4-digit OTP. Returning users sign in via POST /auth/login;
      * new users are created via POST /auth/phone/verify-otp (404 fallback).
      * Returns the authenticated user, or null on failure.
      */
@@ -104,6 +106,7 @@ class AuthService(
                         VerifyOtpRequest(
                             phone = normalizedPhone(), otp = otpCode,
                             role = role, fullName = fullName.ifBlank { null },
+                            email = email.ifBlank { null },
                             language = language
                         )
                     )
@@ -136,15 +139,17 @@ class AuthService(
         user.fullName.isBlank() || user.fullName == PLACEHOLDER_NAME
 
     /**
-     * Profile setup for a newly created account: saves the name (and the
-     * selected language) with PATCH /users/me. The account already exists
-     * at this point (created by verify-otp), so POST /auth/register would
-     * 409 and must not be used here.
+     * Profile setup for a newly created account: saves the name, the
+     * optional email and the selected language with PATCH /users/me. The
+     * account already exists at this point (created by verify-otp), so
+     * POST /auth/register would 409 and must not be used here.
      */
     suspend fun completeProfile(): User? {
         return try {
             val updated = api.updateMyProfile(
-                UpdateProfileRequest(fullName = fullName, language = language)
+                UpdateProfileRequest(
+                    fullName = fullName, email = email.ifBlank { null }, language = language
+                )
             )
             _state.value = State.Authenticated(updated)
             pushRegistrar?.fetchAndRegisterToken()

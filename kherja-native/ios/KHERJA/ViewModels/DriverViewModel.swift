@@ -22,6 +22,29 @@ final class DriverViewModel: ObservableObject {
     let repository = DriverRepository()
     let location = LocationService()
 
+    /// The 5 documents the server requires before a driver can be
+    /// reviewed (`REQUIRED_DOCS` in backend/server/server.js). Uploading
+    /// all 5 moves the profile to `under_review`; an admin then manually
+    /// accepts or rejects. Approval needs every document VERIFIED
+    /// (approved), not merely uploaded.
+    static let requiredDocumentKinds: [DriverDocument.Kind] = [
+        .nationalId, .drivingLicence, .vehicleRegistration, .insurance, .profilePhoto,
+    ]
+
+    /// Kinds the driver has uploaded (any status). True when the server
+    /// has all 5 — the profile is then `under_review` (or further).
+    var allRequiredDocumentsUploaded: Bool {
+        let uploaded = Set(repository.documents.map(\.kind))
+        return Self.requiredDocumentKinds.allSatisfy { uploaded.contains($0) }
+    }
+
+    /// Whether a document kind is verified (approved) by an admin —
+    /// read from the uploaded documents themselves, so it is correct
+    /// even before the approval-status call returns.
+    func isDocumentVerified(_ kind: DriverDocument.Kind) -> Bool {
+        repository.documents.contains { $0.kind == kind && $0.status == .approved }
+    }
+
     /// Flips the online switch ONLY when the server confirms (or the
     /// change is queued offline). A live rejection leaves the switch where
     /// it was and surfaces the error on the dashboard.

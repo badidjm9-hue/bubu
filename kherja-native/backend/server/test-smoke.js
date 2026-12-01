@@ -27,7 +27,7 @@ function check(name, cond, detail) {
 const freshPhone = () => '+2135' + String(Math.floor(10000000 + Math.random() * 89999999));
 async function login(phone) {
   await req('POST', '/auth/phone/send-otp', { phone, purpose: 'login' });
-  const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '123456' });
+  const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '1234' });
   if (!r.json || !r.json.access_token) throw new Error('login failed for ' + phone + ': HTTP ' + r.status + ' ' + JSON.stringify(r.json));
   return r.json; // { access_token, refresh_token, user, ... }
 }
@@ -56,7 +56,7 @@ async function adminLogin() {
   const riderPhone = freshPhone();
   const strangerPhone = freshPhone();
   const otp = await req('POST', '/auth/phone/send-otp', { phone: freshPhone(), purpose: 'login' });
-  check('send-otp returns demo_otp in demo mode', otp.status === 200 && otp.json.demo_otp === '123456', 'HTTP ' + otp.status);
+  check('send-otp returns demo_otp in demo mode', otp.status === 200 && otp.json.demo_otp === '1234', 'HTTP ' + otp.status);
   const riderAuth = await login(riderPhone);
   const samira = riderAuth.access_token;
   const strangerAuth = await login(strangerPhone);
@@ -77,6 +77,41 @@ async function adminLogin() {
   check('B8 short token -> 401', bad2.status === 401, 'HTTP ' + bad2.status);
   const bad3 = await req('GET', '/users/me', null, 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.aaaa');
   check('B8 forged token -> 401', bad3.status === 401, 'HTTP ' + bad3.status);
+
+  // ---- Register (fix round 2026-12-01): send-otp (purpose=register) ->
+  // verify-otp -> register used to 409 because verify-otp auto-creates the
+  // account (placeholder 'BUBU User') before register runs. Register now
+  // completes that placeholder account (200 with tokens).
+  const regPhone = freshPhone();
+  const regSend = await req('POST', '/auth/phone/send-otp', { phone: regPhone, purpose: 'register' });
+  check('register flow: send-otp purpose=register', regSend.status === 200 && regSend.json.demo_otp === '1234', 'HTTP ' + regSend.status);
+  const regVerify = await req('POST', '/auth/phone/verify-otp', { phone: regPhone, otp: '1234', purpose: 'register' });
+  check('register flow: verify-otp auto-creates placeholder account', regVerify.status === 200 && regVerify.json.user && regVerify.json.user.full_name === 'BUBU User', 'HTTP ' + regVerify.status + ' ' + JSON.stringify(regVerify.json && regVerify.json.user));
+  const regComplete = await req('POST', '/auth/register', { phone: regPhone, full_name: 'Test Rider', role: 'rider', language: 'ar', email: 'test@example.com' });
+  check('register flow: register completes placeholder -> 200 with tokens', regComplete.status === 200 && !!regComplete.json.access_token && regComplete.json.user.full_name === 'Test Rider' && regComplete.json.user.email === 'test@example.com', 'HTTP ' + regComplete.status + ' ' + JSON.stringify(regComplete.json && regComplete.json.user));
+  const regMe = await req('GET', '/users/me', null, regComplete.json.access_token);
+  check('register flow: completed profile reads back', regMe.status === 200 && regMe.json.full_name === 'Test Rider' && regMe.json.role === 'rider', 'HTTP ' + regMe.status);
+  // A genuinely completed account still 409s on re-register, even with a
+  // fresh register-purpose OTP (it must sign in instead).
+  await req('POST', '/auth/phone/send-otp', { phone: regPhone, purpose: 'register' });
+  await req('POST', '/auth/phone/verify-otp', { phone: regPhone, otp: '1234', purpose: 'register' });
+  const regAgain = await req('POST', '/auth/register', { phone: regPhone, full_name: 'Someone Else', role: 'rider' });
+  check('register flow: completed account re-register -> 409', regAgain.status === 409, 'HTTP ' + regAgain.status);
+  // Register without a verified register-purpose OTP is still rejected.
+  const regNoOtp = await req('POST', '/auth/register', { phone: freshPhone(), full_name: 'No Otp', role: 'rider' });
+  check('register flow: no verified OTP -> 400', regNoOtp.status === 400, 'HTTP ' + regNoOtp.status);
+
+  // ---- Food (fix round 2026-12-01): restaurants expose address + the flat
+  // delivery fee from platform config before checkout.
+  const rests = await req('GET', '/restaurants', null, samira);
+  const pizza = rests.json && rests.json.data && rests.json.data.find((r) => r.name === 'Pizza House');
+  const burger = rests.json && rests.json.data && rests.json.data.find((r) => r.name === 'Burger King');
+  check('restaurants list: both demo restaurants with address + delivery fee 150',
+    rests.status === 200 && pizza && pizza.address === '12 Rue Didouche Mourad, Alger Centre' && pizza.delivery_fee_dzd === 150
+    && burger && burger.address === '24 Rue Hassiba Ben Bouali, Alger' && burger.delivery_fee_dzd === 150,
+    'HTTP ' + rests.status + ' ' + JSON.stringify(rests.json && rests.json.data && rests.json.data.map((r) => [r.name, r.address, r.delivery_fee_dzd])));
+  const restOne = await req('GET', '/restaurants/' + (pizza && pizza.id), null, samira);
+  check('restaurant detail has address + delivery fee', restOne.status === 200 && restOne.json.address === '12 Rue Didouche Mourad, Alger Centre' && restOne.json.delivery_fee_dzd === 150, 'HTTP ' + restOne.status);
 
   // ---- Rides: estimate, create, counter-offer (B2), accept (B11), trip lifecycle
   const estBad = await req('POST', '/rides/estimate', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'truck' }, samira);
@@ -450,7 +485,7 @@ async function adminLogin() {
   const delPhone = freshPhone();
   const delAuth = await login(delPhone);
   await req('POST', '/auth/phone/send-otp', { phone: delPhone, purpose: 'login' });
-  const del = await req('DELETE', '/users/me', { otp: '123456' }, delAuth.access_token);
+  const del = await req('DELETE', '/users/me', { otp: '1234' }, delAuth.access_token);
   check('account deletion with OTP', del.status === 200 && del.json.deleted === true, 'HTTP ' + del.status + ' ' + JSON.stringify(del.json));
   const afterDel = await req('GET', '/users/me', null, delAuth.access_token);
   check('deleted account token rejected', afterDel.status === 401, 'HTTP ' + afterDel.status);

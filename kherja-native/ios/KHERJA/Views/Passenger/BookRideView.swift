@@ -2,9 +2,10 @@ import SwiftUI
 
 /// BookRide: pickup/destination, car vs motorcycle, fare estimate, and the
 /// passenger's proposed price (inDrive-style negotiation). The slider starts
-/// at the server estimate (850 DA car / 400 DA moto on the reference route);
-/// the passenger can offer less or more. The ride is created `offered` and
-/// drivers accept or counter-offer in FindingDriver.
+/// at the board starting fare for the picked tier (Economy 320 DA /
+/// Comfort 470 DA / Moto 250 DA); the passenger can offer less or more.
+/// The ride is created `offered` and drivers accept or counter-offer in
+/// FindingDriver.
 /// Names match Android (BookRide, FindingDriver, ActiveTrip).
 struct BookRideView: View {
     @EnvironmentObject private var vm: PassengerViewModel
@@ -13,6 +14,26 @@ struct BookRideView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @State private var showFindingDriver = false
+    /// Board vehicle tiers: Economy / Comfort (both car) / Moto.
+    /// Comfort has no separate backend price — it uses the car estimate
+    /// at the standard fare in V1 (see `ride.tier.comfort_note`).
+    @State private var tier: RideTier = .economy
+
+    enum RideTier: String, CaseIterable {
+        case economy, comfort, moto
+        var vehicleType: VehicleType { self == .moto ? .motorcycle : .car }
+        /// Board reference fares (DA) shown only when no server estimate
+        /// is available yet — always labelled as a reference fare.
+        var referenceFareDZD: Int {
+            switch self { case .economy: return 320; case .comfort: return 470; case .moto: return 250 }
+        }
+        var referenceEtaMinutes: Int {
+            switch self { case .economy: return 4; case .comfort: return 6; case .moto: return 3 }
+        }
+        var systemImage: String {
+            switch self { case .economy: return "car.fill"; case .comfort: return "car.fill"; case .moto: return "bicycle" }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,12 +47,54 @@ struct BookRideView: View {
                            savedPlaces: savedPlacesVM.places, location: vm.location, isPickup: true)
                 PlaceField(label: L("ride.destination"), place: $vm.destination,
                            savedPlaces: savedPlacesVM.places, location: vm.location, isPickup: false)
-                Picker(L("ride.vehicle"), selection: $vm.vehicleType) {
-                    Text(L("vehicle.car")).tag(VehicleType.car)
-                    Text(L("vehicle.motorcycle")).tag(VehicleType.motorcycle)
+                // Choose a vehicle (board): Economy / Comfort / Moto.
+                // Fare + ETA come from the live server estimate when
+                // available; otherwise the board reference fare, labelled.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("ride.choose_vehicle")).font(.headline)
+                    ForEach(RideTier.allCases, id: \.self) { t in
+                        let estimate = vm.estimates.first(where: { $0.vehicleType == t.vehicleType })
+                        Button {
+                            BubuMotion.animate(BubuMotion.spring) {
+                                tier = t
+                                vm.vehicleType = t.vehicleType
+                            }
+                            Task { await vm.estimateFare(referenceFareDZD: t.referenceFareDZD) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: t.systemImage)
+                                    .font(.title2).foregroundStyle(KHERJAColor.royalBlue)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(L("ride.tier.\(t.rawValue)")).font(.headline)
+                                    Text("\(estimate?.etaMinutes ?? t.referenceEtaMinutes) min")
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text(formatDZD(estimate?.priceDZD ?? t.referenceFareDZD))
+                                        .font(.headline).bold()
+                                    if estimate == nil {
+                                        Text(L("ride.tier.reference")).font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Image(systemName: tier == t ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(tier == t ? KHERJAColor.royalBlue : .secondary)
+                            }
+                            .padding()
+                            .background(tier == t ? KHERJAColor.royalBlue.opacity(0.08)
+                                                  : KHERJAColor.lightGray,
+                                        in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12)
+                                .stroke(tier == t ? KHERJAColor.royalBlue : .clear, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if tier == .comfort {
+                        Text(L("ride.tier.comfort_note")).font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                .pickerStyle(.segmented)
-                .onChange(of: vm.vehicleType) { Task { await vm.estimateFare() } }
                 if let estimate = vm.estimates.first(where: { $0.vehicleType == vm.vehicleType }) {
                     FareCard(estimate: estimate)
                 }
@@ -41,7 +104,8 @@ struct BookRideView: View {
                     HStack {
                         Text(L("negotiation.your_price")).font(.headline)
                         Spacer()
-                        Text(formatDZD(vm.proposedFare)).font(.title3).bold()
+                        BubuOdometerNumber(value: vm.proposedFare, suffix: " DA")
+                            .font(.title3).bold()
                             .foregroundStyle(KHERJAColor.royalBlue)
                     }
                     Slider(value: Binding(
@@ -85,7 +149,7 @@ struct BookRideView: View {
             .navigationTitle(L("ride.book_title"))
             .task {
                 await savedPlacesVM.refresh()
-                await vm.estimateFare()
+                await vm.estimateFare(referenceFareDZD: tier.referenceFareDZD)
             }
             .sheet(isPresented: $showFindingDriver) { FindingDriverView() }
         }

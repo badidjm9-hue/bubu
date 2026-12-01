@@ -69,7 +69,8 @@ class AppState {
 
 /** Navigation routes. Names match the iOS screens. */
 object Routes {
-    // Auth
+    // Auth / welcome
+    const val ONBOARDING = "onboarding"
     const val AUTH_PHONE = "auth_phone"
     const val AUTH_OTP = "auth_otp"
     const val AUTH_PROFILE = "auth_profile"
@@ -81,11 +82,20 @@ object Routes {
     const val PROFILE = "profile"
     // Passenger flows
     const val BOOK_RIDE = "book_ride"
+    const val CHOOSE_RIDE = "choose_ride?fare={fare}&payment={payment}"
+    const val MOTO_RIDE = "moto_ride?fare={fare}&payment={payment}"
     const val FINDING_DRIVER = "finding_driver"
     const val ACTIVE_TRIP = "active_trip"
     const val PARCEL_TRACKING = "parcel_tracking"
+    const val PARCEL_COURIER = "parcel_courier"
     const val GOODS_DELIVERY = "goods_delivery"
     const val OFFLINE_REQUEST = "offline_request"
+    // Food ordering (board Row 2/3): server catalogue (GET /restaurants),
+    // checkout places a real food order (POST /food-orders).
+    const val FOOD_RESTAURANTS = "food_restaurants"
+    const val FOOD_MENU = "food_menu/{restaurantId}"
+    const val FOOD_CART = "food_cart"
+    const val FOOD_CHECKOUT = "food_checkout"
     // Driver tabs
     const val DRIVER_DASHBOARD = "driver_dashboard"
     const val DRIVER_REQUESTS = "driver_requests"
@@ -93,8 +103,11 @@ object Routes {
     const val DRIVER_EARNINGS = "driver_earnings"
     const val DRIVER_PROFILE = "driver_profile"
     // Driver flows
+    const val DRIVER_ROLE = "driver_role"
     const val DRIVER_REGISTER = "driver_register"
     const val DRIVER_DOCUMENTS = "driver_documents"
+    /** Courier food-order queue (GET /food-orders?scope=queue). */
+    const val DRIVER_FOOD_DELIVERIES = "driver_food_deliveries"
     // Shared
     const val SETTINGS = "settings"
     const val SYNC_LIST = "sync_list"

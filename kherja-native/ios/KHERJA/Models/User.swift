@@ -26,6 +26,11 @@ struct User: Identifiable, Codable, Equatable {
     var id: UUID
     var fullName: String
     var phone: String        // E.164, e.g. +213555123456
+    /// Optional email from the signup form. The server does not store
+    /// `email` yet (no users.email column) — it decodes when present and
+    /// is sent on register / PATCH /users/me, ignored server-side until
+    /// the backend adds it. Never a required field.
+    var email: String? = nil
     var role: UserRole
     var status: String = "active"
     var language: Language
@@ -38,6 +43,7 @@ struct User: Identifiable, Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, phone, role, status, language
         case fullName = "full_name"
+        case email
         case avatarURL = "avatar_url"
         case rating = "average_rating"
         case ratingsCount = "ratings_count"
@@ -135,6 +141,7 @@ extension User {
         id = try c.decode(UUID.self, forKey: .id)
         fullName = try c.decodeIfPresent(String.self, forKey: .fullName) ?? ""
         phone = try c.decodeIfPresent(String.self, forKey: .phone) ?? ""
+        email = try c.decodeIfPresent(String.self, forKey: .email)
         role = try c.decodeIfPresent(UserRole.self, forKey: .role) ?? .rider
         status = try c.decodeIfPresent(String.self, forKey: .status) ?? "active"
         language = try c.decodeIfPresent(Language.self, forKey: .language) ?? .arabic

@@ -19,7 +19,10 @@ class AuthViewModel(
     private val auth: AuthService,
     languageFlow: StateFlow<Language>? = null
 ) : ViewModel() {
-    enum class Step { PHONE, OTP, PROFILE_SETUP }
+    enum class Step { PHONE, OTP, PROFILE_SETUP, LOCATION_ACCESS }
+
+    /** New accounts continue to the location-access screen after profile setup. */
+    fun goToLocationStep() { _step.value = Step.LOCATION_ACCESS }
 
     init {
         if (languageFlow != null) {
@@ -35,11 +38,17 @@ class AuthViewModel(
 
     private val _otpCode = MutableStateFlow("")
     val otpCode: StateFlow<String> = _otpCode.asStateFlow()
-    fun setOtpCode(value: String) { _otpCode.value = value.filter { it.isDigit() }.take(6) }
+    /** The OTP is a 4-digit code (board: 4 boxes, demo code 1234). */
+    fun setOtpCode(value: String) { _otpCode.value = value.filter { it.isDigit() }.take(4) }
 
     private val _fullName = MutableStateFlow("")
     val fullName: StateFlow<String> = _fullName.asStateFlow()
     fun setFullName(value: String) { _fullName.value = value }
+
+    /** Optional email from the signup form (board Row 1: Email (optional)). */
+    private val _email = MutableStateFlow("")
+    val email: StateFlow<String> = _email.asStateFlow()
+    fun setEmail(value: String) { _email.value = value }
 
     private val _step = MutableStateFlow(Step.PHONE)
     val step: StateFlow<Step> = _step.asStateFlow()
@@ -85,6 +94,7 @@ class AuthViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             auth.otpCode = _otpCode.value
+            auth.email = _email.value
             try {
                 val user = auth.verifyOtp()
                 if (user != null) {
@@ -112,6 +122,7 @@ class AuthViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             auth.fullName = _fullName.value
+            auth.email = _email.value
             try {
                 val user = auth.completeProfile()
                 if (user != null) onSignedIn(user)

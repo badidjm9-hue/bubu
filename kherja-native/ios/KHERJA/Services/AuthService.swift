@@ -50,8 +50,10 @@ final class AuthService: ObservableObject {
 
     /// Verifies the OTP, passing the chosen role / profile so a driver
     /// sign-up goes through the same call (I6). Returns the SERVER user —
-    /// never a locally fabricated one.
+    /// never a locally fabricated one. `email` is the optional signup
+    /// email, omitted when blank.
     func verifyOTP(role: UserRole? = nil, fullName: String? = nil,
+                   email: String? = nil,
                    language: Language? = nil) async -> User? {
         guard let normalized = Self.normalizedPhone(phone) else {
             state = .error(L("auth.phone.invalid"))
@@ -60,7 +62,8 @@ final class AuthService: ObservableObject {
         phone = normalized
         do {
             let response = try await api.verifyOTP(phone: normalized, code: otpCode,
-                                                   role: role, fullName: fullName, language: language)
+                                                   role: role, fullName: fullName, email: email,
+                                                   language: language)
             api.authToken = response.accessToken
             api.refreshToken = response.refreshToken
             state = .authenticated(response.user)

@@ -2,16 +2,17 @@ import AVFoundation
 
 /// Motorcycle engine + horn sounds for the splash intro.
 ///
-/// Looks for bundled `moto-engine.mp3` (engine loop) and `moto-horn.mp3`
-/// (one loud horn blast, played at the start of the video when the
-/// motorcycle appears). **No sound files ship with the app yet** — if a
-/// file is absent, its sound silently does nothing and the intro
-/// continues without it. Nothing is faked or synthesised.
+/// `moto-engine.mp3` (engine loop) and `moto-horn.mp3` (one loud horn
+/// blast, played at the start of the video when the motorcycle appears)
+/// are bundled in the KHERJA target (see the Resources build phase in
+/// `KHERJA.xcodeproj/project.pbxproj`). If a file is ever absent, its
+/// sound silently does nothing and the intro continues without it.
+/// Nothing is faked or synthesised.
 ///
-/// To enable the sounds: drop real recordings named `moto-engine.mp3`
-/// and `moto-horn.mp3` into the KHERJA target in Xcode (File → Add
-/// Files, tick the KHERJA target). They are then copied into the app
-/// bundle and picked up automatically on the next build.
+/// To replace a sound: swap the real recording in the KHERJA target in
+/// Xcode, keeping the same filename (`moto-engine.mp3` / `moto-horn.mp3`).
+/// They are then copied into the app bundle and picked up automatically
+/// on the next build.
 final class MotoEngineSound {
     static let shared = MotoEngineSound()
 

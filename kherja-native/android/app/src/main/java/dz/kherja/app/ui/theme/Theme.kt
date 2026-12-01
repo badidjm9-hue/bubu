@@ -63,7 +63,9 @@ private val DarkColors = darkColorScheme(
 
 /**
  * Type scale matching the approved prototype (system font, Apple-HIG
- * minimalism — no custom font family):
+ * minimalism — no custom font family), with a premium finish: headings
+ * use tight Apple-style tracking (-0.5 sp / -0.25 sp) so titles read
+ * crisp and editorial; body text keeps neutral spacing.
  * - screen title 24 sp bold (headlineSmall)
  * - section title 17 sp semibold (titleMedium)
  * - body 15 sp (bodyLarge / bodyMedium)
@@ -71,10 +73,12 @@ private val DarkColors = darkColorScheme(
  */
 private val KherjaTypography = Typography(
     headlineSmall = TextStyle(
-        fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp
+        fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp,
+        letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
-        fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp
+        fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp,
+        letterSpacing = (-0.25).sp
     ),
     titleMedium = TextStyle(
         fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp

@@ -10,6 +10,9 @@ final class DriverRepository: ObservableObject {
     @Published var documents: [DriverDocument] = []
     @Published var approvalStatus: DriverApprovalStatus = .pendingDocuments
     @Published var missingDocuments: [DriverDocument.Kind] = []
+    /// Admin rejection reason (`GET /drivers/approval-status`), shown to
+    /// the driver when the status is `rejected`.
+    @Published var rejectionReason: String?
     @Published var withdrawals: [Withdrawal] = []
     private let api = APIClient.shared
     private let sync = OfflineSyncService.shared
@@ -156,6 +159,7 @@ final class DriverRepository: ObservableObject {
         if let status = try? await api.approvalStatus() {
             approvalStatus = status.status
             missingDocuments = status.missingDocuments
+            rejectionReason = status.rejectionReason
         }
     }
 

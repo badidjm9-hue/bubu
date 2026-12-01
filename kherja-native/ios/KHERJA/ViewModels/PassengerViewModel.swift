@@ -16,10 +16,11 @@ final class PassengerViewModel: ObservableObject {
     @Published var destination: Place = .grandePoste
     @Published var vehicleType: VehicleType = .car
     @Published var estimates: [FareEstimate] = []
-    /// The passenger's proposed fare in DZD. Defaults to the server estimate
-    /// for the selected vehicle (850 DA car / 400 DA moto on the reference
-    /// route); the slider/field in BookRide lets the passenger change it.
-    @Published var proposedFare: Int = 850
+    /// The passenger's proposed fare in DZD. Defaults to the board
+    /// starting fare for the default tier (Economy 320 DA); the
+    /// slider/field in BookRide lets the passenger change it, and a live
+    /// server estimate replaces it when one is available.
+    @Published var proposedFare: Int = 320
     @Published var paymentMethod: Payment.Method = .cash
     @Published var phase: BookingPhase = .idle
     @Published var currentRide: Ride?
@@ -30,9 +31,14 @@ final class PassengerViewModel: ObservableObject {
     let repository = RideRepository()
     let location = LocationService()
 
-    func estimateFare() async {
+    /// `referenceFareDZD` is the board starting fare for the tier the
+    /// passenger picked (Economy 320 / Comfort 470 / Moto 250). It is used
+    /// ONLY for the offline fallback estimate — online the server prices
+    /// the ride and its estimate wins.
+    func estimateFare(referenceFareDZD: Int? = nil) async {
         phase = .estimating
-        estimates = await repository.estimate(pickup: pickup, destination: destination, vehicleType: vehicleType)
+        estimates = await repository.estimate(pickup: pickup, destination: destination,
+                                              vehicleType: vehicleType, referenceFareDZD: referenceFareDZD)
         if let estimate = estimates.first(where: { $0.vehicleType == vehicleType }) {
             proposedFare = estimate.priceDZD
         }

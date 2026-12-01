@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,10 +49,12 @@ import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.BubuPaperPlaneIconButton
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
 import dz.kherja.app.ui.theme.RoyalBlue
+import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.BubuChatItem
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
@@ -63,12 +63,14 @@ import dz.kherja.app.ui.viewmodel.SettingsViewModel
 /**
  * BUBU AI chat screen (mirrors iOS BubuChatView).
  *
- * Small, non-intrusive: a 64dp BUBU avatar in the header and beside BUBU's
- * bubbles, short lines, quick-action chips. User bubbles are right/blue,
- * BUBU bubbles left/light gray with the BUBU image. The typing indicator
- * is three dots that animate only when animations are allowed (user
- * setting + system reduce-motion); otherwise the dots stay still.
- * Opened from the BUBU companion; closed with the × button or back.
+ * Small, non-intrusive: a 48dp BUBU avatar in the header and a 36dp one
+ * beside BUBU's bubbles, short lines, quick-action chips. User bubbles
+ * are right/blue, BUBU bubbles left/light gray with the BUBU image; each
+ * bubble is rounded on three corners and square on the side it comes
+ * from, the way chat bubbles read. The typing indicator is three dots
+ * that animate only when animations are allowed (user setting + system
+ * reduce-motion); otherwise the dots stay still. Opened from the BUBU
+ * companion; closed with the × button or back.
  */
 @Composable
 fun BubuChatScreen(
@@ -106,7 +108,7 @@ fun BubuChatScreen(
                     painter = painterResource(R.drawable.bubu),
                     contentDescription = "BUBU",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(28.dp).clip(CircleShape)
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -149,7 +151,7 @@ fun BubuChatScreen(
                             painter = painterResource(R.drawable.bubu),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(32.dp).clip(CircleShape)
+                            modifier = Modifier.size(36.dp).clip(CircleShape)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         TypingDots(settingsVm = settingsVm)
@@ -215,13 +217,16 @@ fun BubuChatScreen(
                     maxLines = 4
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
-                    onClick = { vm.sendInput() },
-                    enabled = inputText.trim().isNotEmpty() && !isTyping && !isRateLimited,
-                    modifier = Modifier.size(48.dp).background(RoyalBlue, CircleShape)
+                // Paper Plane Send moment (UI Moments): the plane pulls
+                // back, flies off and returns — the message is sent at
+                // once, the flight is feedback only.
+                Box(
+                    modifier = Modifier.size(48.dp).background(RoyalBlue, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Send,
+                    BubuPaperPlaneIconButton(
+                        onSend = { vm.sendInput() },
+                        enabled = inputText.trim().isNotEmpty() && !isTyping && !isRateLimited,
                         contentDescription = stringResource(R.string.bubu_chat_send),
                         tint = Color.White
                     )
@@ -251,7 +256,7 @@ private fun MessageRow(
                 painter = painterResource(R.drawable.bubu),
                 contentDescription = "BUBU",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(32.dp).clip(CircleShape)
+                modifier = Modifier.size(36.dp).clip(CircleShape)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
@@ -259,13 +264,22 @@ private fun MessageRow(
             horizontalAlignment = if (item.isUser) Alignment.End else Alignment.Start,
             modifier = Modifier.fillMaxWidth(0.8f)
         ) {
+            // Chat-bubble corners: rounded everywhere except the corner
+            // on the side the bubble comes from (bottom-end for the
+            // user's blue bubble, bottom-start for BUBU's white one).
+            val bubbleShape = if (item.isUser) {
+                RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)
+            } else {
+                RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
+            }
             val bubbleModifier = if (item.isUser) {
-                Modifier.clip(RoundedCornerShape(16.dp)).background(RoyalBlue)
+                Modifier.softCardShadow(elevation = 2.dp).clip(bubbleShape).background(RoyalBlue)
             } else {
                 Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .softCardShadow(elevation = 2.dp)
+                    .clip(bubbleShape)
                     .background(Color.White)
-                    .border(1.dp, CardBorderGray, RoundedCornerShape(16.dp))
+                    .border(1.dp, CardBorderGray, bubbleShape)
             }
             Box(
                 modifier = bubbleModifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -336,6 +350,7 @@ fun TypingDots(settingsVm: SettingsViewModel) {
     val typingLabel = stringResource(R.string.bubu_chat_typing)
     Row(
         modifier = Modifier
+            .softCardShadow(elevation = 2.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
             .border(1.dp, CardBorderGray, RoundedCornerShape(16.dp))

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,34 +44,78 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import dz.kherja.app.R
 import dz.kherja.app.ui.shared.parcelStageLabelRes
-import dz.kherja.app.ui.shared.formatIsoDate
 import dz.kherja.app.data.model.ParcelSize
 import dz.kherja.app.data.model.ParcelStage
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.ui.navigation.Routes
+import dz.kherja.app.ui.shared.KherjaMap
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.shared.SyncStateBadge
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.BubuStrokeCheck
+import dz.kherja.app.ui.theme.CardBorderGray
+import dz.kherja.app.ui.theme.KherjaAvatar
+import dz.kherja.app.ui.theme.KherjaDestructiveButton
 import dz.kherja.app.ui.theme.KherjaCard
+import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
 import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
+import dz.kherja.app.ui.theme.KherjaStatusPill
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.ParcelViewModel
 import kotlinx.coroutines.launch
 
 /** Parcel booking (mirrors iOS ParcelBookingView). */
+/** Prototype top bar (P-10 / P-11): white circular back + centred title. */
+@Composable
+private fun ParcelTopBar(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .softCardShadow()
+                .background(Color.White, CircleShape)
+                .clickable { onBack() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        Spacer(modifier = Modifier.size(40.dp))
+    }
+}
+
+/** Parcel booking (P-10, mirrors iOS ParcelBookingView). */
 @Composable
 fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
     // Load the server parcel list on open (GET /parcels), not just the Room cache.
@@ -84,12 +132,20 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
     val destination by vm.destination.collectAsState()
     var pickupText by remember { mutableStateOf(pickup.displayName) }
     var destText by remember { mutableStateOf(destination.displayName) }
+    // Prototype P-10 vehicle choice (Moto 450 DA · 45 min / Car 700 DA ·
+    // 1 h 10). NOTE: the choice is display-only for now — ParcelViewModel
+    // has no vehicle field and book() charges the live server estimate
+    // (see report); the price card below always shows that estimate.
+    var selectedVehicle by remember { mutableStateOf("moto") }
 
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
         item {
+            ParcelTopBar(
+                title = stringResource(R.string.parcel_book_title),
+                onBack = { nav.popBackStack() }
+            )
             OfflineBanner()
-            Text(stringResource(R.string.parcel_book_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(modifier = Modifier.height(12.dp))
+            // Route box (prototype P-10).
             KherjaCard {
                 OutlinedTextField(
                     value = pickupText,
@@ -110,7 +166,9 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                     label = { Text(stringResource(R.string.ride_destination)) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+            }
+            KherjaSectionHeader("Parcel details")
+            KherjaCard {
                 OutlinedTextField(
                     value = recipientName,
                     onValueChange = vm::setRecipientName,
@@ -184,17 +242,112 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
+            // Vehicle choice (prototype P-10).
+            Row {
+                KherjaCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 4.dp)
+                        .then(
+                            if (selectedVehicle == "moto") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                            else Modifier
+                        ),
+                    onClick = { selectedVehicle = "moto" }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.TwoWheeler,
+                            contentDescription = null,
+                            tint = Burgundy,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Column(modifier = Modifier.padding(start = 8.dp)) {
+                            Text(
+                                "Moto",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "45 min",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            "450 DA",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = RoyalBlue
+                        )
+                    }
+                }
+                KherjaCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp)
+                        .then(
+                            if (selectedVehicle == "car") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                            else Modifier
+                        ),
+                    onClick = { selectedVehicle = "car" }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.DirectionsCar,
+                            contentDescription = null,
+                            tint = RoyalBlue,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Column(modifier = Modifier.padding(start = 8.dp)) {
+                            Text(
+                                "Car",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "1 h 10",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            "700 DA",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = RoyalBlue
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             KherjaCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "ESTIMATED DELIVERY PRICE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        formatDzd(price),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = RoyalBlue
+                    )
+                }
                 Text(
-                    stringResource(R.string.parcel_price, price.toInt()),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    "Cash or digital on confirmation · Receipt in Activity",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 5.dp)
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
             KherjaPrimaryButton(
-                text = stringResource(R.string.parcel_book),
-                onClick = { vm.book { nav.navigate(Routes.PARCEL_TRACKING) } },
+                text = "Confirm Delivery Request",
+                onClick = { vm.book { nav.navigate(Routes.PARCEL_COURIER) } },
                 enabled = recipientName.isNotBlank() && recipientPhone.isNotBlank()
             )
             if (serverParcels.isNotEmpty()) {
@@ -232,19 +385,10 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
 private fun StageDot(done: Boolean, current: Boolean) {
     when {
         done -> {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(RoyalBlue, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
+            // Stroke Checklist moment (UI Moments): the checkmark draws
+            // itself (.3s ease) and the dot pops (.4s spring). No
+            // strikethrough here — a struck stage would read as cancelled.
+            BubuStrokeCheck(checked = true, circular = true)
         }
         current -> {
             val infinite = rememberInfiniteTransition(label = "parcel-current-stage")
@@ -260,6 +404,7 @@ private fun StageDot(done: Boolean, current: Boolean) {
             Box(
                 modifier = Modifier
                     .size(24.dp)
+                    .softCardShadow()
                     .background(RoyalBlue.copy(alpha = alpha), CircleShape)
             )
         }
@@ -283,7 +428,29 @@ private fun stageLabelRes(stage: ParcelStage): Int = when (stage) {
     ParcelStage.DELIVERED -> R.string.parcel_stage_delivered
 }
 
-/** Parcel tracking: 7 stages + delivery PIN (mirrors iOS ParcelTrackingView). */
+/** Formats an ISO instant as "09:02" for timeline rows (prototype P-11). */
+private fun formatStageTime(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    return try {
+        java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            .withZone(java.time.ZoneId.systemDefault())
+            .format(java.time.Instant.parse(raw))
+    } catch (e: Exception) {
+        ""
+    }
+}
+
+/**
+ * Parcel tracking (P-11): top bar, recipient + sync row, map, delivery
+ * timeline card with per-stage times from the tracking events, delivery
+ * PIN card (PIN-only — no QR/barcode scan anywhere), PIN confirmation
+ * form, retry / cancel.
+ *
+ * Prototype gaps kept honest (see report): the title uses the last 4
+ * characters of the real parcel id — the model has no short "KH-2911"
+ * tracking number. Stage times come from real tracking events; stages
+ * without an event show "—".
+ */
 @Composable
 fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
     val parcel by vm.bookedParcel.collectAsState()
@@ -299,36 +466,50 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
     // small screens, so it scrolls instead of clipping the confirm button.
     Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
         OfflineBanner()
-        Text(stringResource(R.string.parcel_tracking_title), style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(12.dp))
+        ParcelTopBar(
+            title = "Parcel #${parcel?.id?.takeLast(4)?.uppercase() ?: "—"}",
+            onBack = { nav.popBackStack() }
+        )
         parcel?.let {
-            KherjaCard {
-                Text("${it.recipientName} · ${formatDzd(it.priceDzd)}", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${it.recipientName} · ${formatDzd(it.priceDzd)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 SyncStateBadge(it.syncState)
-                it.deliveryPin?.let { pinValue ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Burgundy.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.parcel_pin_prompt, pinValue),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Burgundy
-                        )
-                    }
-                }
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaMap(pickup = it.pickup, dropoff = it.dropoff)
+            Spacer(modifier = Modifier.height(12.dp))
         } ?: Text(stringResource(R.string.parcels_empty), color = Color.Gray)
 
         Spacer(modifier = Modifier.height(12.dp))
         KherjaCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Delivery timeline",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                parcel?.let {
+                    KherjaStatusPill(
+                        text = stringResource(parcelStageLabelRes(it.currentStage)),
+                        color = RoyalBlue
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             stages.forEachIndexed { index, stage ->
                 val done = index < currentIndex
                 val current = index == currentIndex
+                val event = tracking?.events?.firstOrNull { it.stage == stage }
+                val timeText = when {
+                    done -> formatStageTime(event?.createdAt).ifBlank { "✓" }
+                    current -> event?.note?.let { "Now · $it" } ?: "Now"
+                    else -> "—"
+                }
                 Row {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -349,19 +530,48 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                     }
                     Text(
                         stringResource(stageLabelRes(stage)),
-                        fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = FontWeight.Normal,
                         color = if (index <= currentIndex) Color.Black else Color.Gray,
-                        modifier = Modifier.padding(start = 12.dp, top = 2.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, top = 2.dp)
+                    )
+                    Text(
+                        timeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
             }
         }
-        tracking?.events?.forEach { event ->
-            Text(
-                "• ${stringResource(parcelStageLabelRes(event.stage))} — ${event.note ?: ""} (${formatIsoDate(event.createdAt)})",
-                style = MaterialTheme.typography.bodySmall, color = Color.Gray,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+        // Delivery PIN card (prototype P-11): big spaced PIN, OTP chip.
+        parcel?.deliveryPin?.let { pinValue ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(RoyalBlue.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                    .padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "DELIVERY PIN — SHARE WITH RECIPIENT ONLY",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray
+                        )
+                        Text(
+                            pinValue.toList().joinToString(" "),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 4.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    KherjaStatusPill(text = "OTP", color = RoyalBlue)
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -418,6 +628,269 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                         if (vm.cancelParcel(currentParcel)) nav.popBackStack()
                     }
                 }
+            )
+        }
+    }
+}
+
+/** One label/value row in the P-15 details card. */
+@Composable
+private fun ParcelDetailRow(label: String, value: String, valueColor: Color = Color.Unspecified) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.5f)
+        )
+    }
+}
+
+/**
+ * P-15 Parcel Courier On The Way, prototype order: top bar ("Parcel
+ * Delivery" + parcel chip), gradient hero (moto + parcel, "Your courier
+ * is on the way to pick up your parcel"), courier card (Karim B. ·
+ * Courier, ETA 6 min, 28% progress, Courier assigned ✓ / Pickup next /
+ * Delivery · PIN), details card (pickup, deliver to, parcel, price,
+ * delivery PIN), "Track Live →" (burgundy), handover note.
+ *
+ * Prototype gaps kept honest (see report): the courier name ("Karim
+ * B."), "ETA 6 min" and the 28% progress are prototype copy — the Parcel
+ * model carries no courier name or ETA. The PIN shown is the real
+ * delivery PIN from the booked parcel. "Call courier" is NOT rendered:
+ * no courier phone exists in the model (see report).
+ */
+@Composable
+fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
+    val parcel by vm.bookedParcel.collectAsState()
+    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
+        OfflineBanner()
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .softCardShadow()
+                    .background(Color.White, CircleShape)
+                    .clickable { nav.popBackStack() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Text(
+                "Parcel Delivery",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+            )
+            KherjaStatusPill(
+                text = "#${parcel?.id?.takeLast(4)?.uppercase() ?: "—"}",
+                color = Burgundy
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        val currentParcel = parcel
+        if (currentParcel == null) {
+            Text(stringResource(R.string.parcels_empty), color = Color.Gray)
+            Spacer(modifier = Modifier.height(16.dp))
+            KherjaPrimaryButton(
+                text = stringResource(R.string.parcel_book_title),
+                onClick = { nav.navigate(Routes.PARCEL) }
+            )
+        } else {
+            // Hero: gradient, moto + parcel, prototype caption.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .softCardShadow()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                RoyalBlue.copy(alpha = 0.10f),
+                                Burgundy.copy(alpha = 0.10f)
+                            )
+                        ),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .clip(RoundedCornerShape(20.dp))
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.TwoWheeler,
+                            contentDescription = null,
+                            tint = Burgundy,
+                            modifier = Modifier.size(56.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Inventory,
+                            contentDescription = null,
+                            tint = RoyalBlue,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .padding(start = 8.dp)
+                        )
+                    }
+                    Text(
+                        "Your courier is on the way to pick up your parcel",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Burgundy,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KherjaAvatar("Karim B.")
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Karim B. · Courier",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            KherjaStatusPill(text = "ETA 6 min", color = RoyalBlue)
+                        }
+                        Text(
+                            "Moto courier · Heading to the ${currentParcel.pickup.displayName} pickup",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(11.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .background(RoyalBlue.copy(alpha = 0.15f), RoundedCornerShape(99.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.28f)
+                            .height(7.dp)
+                            .background(Burgundy, RoundedCornerShape(99.dp))
+                    )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                Row {
+                    Text(
+                        "Courier assigned ✓",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Burgundy,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "Pickup next",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "Delivery · PIN",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaCard {
+                ParcelDetailRow("Pickup", currentParcel.pickup.displayName)
+                HorizontalDivider(color = CardBorderGray)
+                ParcelDetailRow(
+                    "Deliver to",
+                    "${currentParcel.recipientName} · ${currentParcel.dropoff.displayName}"
+                )
+                HorizontalDivider(color = CardBorderGray)
+                val sizeLabel = when (currentParcel.size) {
+                    ParcelSize.SMALL -> stringResource(R.string.parcel_size_small)
+                    ParcelSize.MEDIUM -> stringResource(R.string.parcel_size_medium)
+                    ParcelSize.LARGE -> stringResource(R.string.parcel_size_large)
+                }
+                val parcelDesc = listOfNotNull(
+                    currentParcel.description?.takeIf { it.isNotBlank() },
+                    sizeLabel,
+                    "${currentParcel.weightKg} kg"
+                ).joinToString(" · ")
+                ParcelDetailRow("Parcel", parcelDesc)
+                HorizontalDivider(color = CardBorderGray)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Price",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        formatDzd(currentParcel.priceDzd),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = RoyalBlue
+                    )
+                }
+                HorizontalDivider(color = CardBorderGray)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Delivery PIN",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    KherjaStatusPill(
+                        text = currentParcel.deliveryPin?.toList()?.joinToString(" ") ?: "—",
+                        color = RoyalBlue
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaDestructiveButton(
+                text = "Track Live →",
+                onClick = { nav.navigate(Routes.PARCEL_TRACKING) }
+            )
+            Text(
+                "Hand the parcel to the courier when he arrives · Keep the PIN for the recipient",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
         }
     }

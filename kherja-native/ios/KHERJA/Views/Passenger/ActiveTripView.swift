@@ -7,6 +7,7 @@ import SwiftUI
 struct ActiveTripView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @State private var phase: TripPhase = .tracking
     @State private var paymentMethod: Payment.Method = .cash
     @State private var paymentError: String?
@@ -69,15 +70,9 @@ struct ActiveTripView: View {
                 .disabled(paymentMethod == .digital)
             case .rating:
                 Text(L("rating.title")).font(.title2).bold()
-                HStack {
-                    ForEach(1...5, id: \.self) { n in
-                        Button { stars = n } label: {
-                            Image(systemName: n <= stars ? "star.fill" : "star")
-                                .font(.largeTitle).foregroundStyle(.yellow)
-                        }
-                        .accessibilityLabel("\(n) \(L("rating.stars"))")
-                    }
-                }
+                // Pebble Rating port (UI Moments): stars wobble like
+                // pebbles when tapped, settling with a spring.
+                BubuPebbleStars(stars: $stars)
                 TextField(L("rating.comment"), text: $comment).textFieldStyle(.roundedBorder)
                 if let error = vm.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
@@ -97,6 +92,9 @@ struct ActiveTripView: View {
                     NavigationLink(L("payment.receipt")) { ReceiptView(paymentId: payment.id) }
                         .buttonStyle(.bordered)
                 }
+                // Board "Ride completed!": Done returns to the home screen.
+                Button(L("common.done")) { dismiss() }
+                    .kherjaPrimaryButton()
             }
             Spacer()
             }

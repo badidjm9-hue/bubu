@@ -55,7 +55,7 @@ function rawReq(method, path, headers) {
 }
 async function login(phone) {
   await req('POST', '/auth/phone/send-otp', { phone, purpose: 'login' });
-  const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '123456' });
+  const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '1234' });
   if (!r.json || !r.json.access_token) throw new Error('login failed for ' + phone + ': HTTP ' + r.status + ' ' + JSON.stringify(r.json));
   return r.json;
 }
@@ -135,10 +135,10 @@ async function startServer() {
   db.exec('PRAGMA busy_timeout = 5000');
   try {
     db.prepare('INSERT INTO otp_codes (id, phone, purpose, code_hash, expires_at, created_at) VALUES (?,?,?,?,?,?)')
-      .run(crypto.randomUUID(), '+213555000001', 'login', sha256('123456|kherja-otp-salt'),
+      .run(crypto.randomUUID(), '+213555000001', 'login', sha256('1234|kherja-otp-salt'),
         new Date(Date.now() - 60 * 1000).toISOString(), new Date(Date.now() - 10 * 60 * 1000).toISOString());
     db.prepare('INSERT INTO otp_codes (id, phone, purpose, code_hash, expires_at, verified_at, created_at) VALUES (?,?,?,?,?,?,?)')
-      .run(crypto.randomUUID(), '+213555000002', 'login', sha256('123456|kherja-otp-salt'),
+      .run(crypto.randomUUID(), '+213555000002', 'login', sha256('1234|kherja-otp-salt'),
         new Date(Date.now() + 5 * 60 * 1000).toISOString(), new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
         new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
   } finally { db.close(); }
@@ -180,7 +180,7 @@ async function startServer() {
     check('OTP purge (startup): expired setup row gone', countOtpRows('phone = ?', '+213555000001') === 0);
     check('OTP purge (startup): spent 2h-old setup row gone', countOtpRows('phone = ?', '+213555000002') === 0);
     // Interval purge: insert an expired row while running, wait > interval.
-    insertOtp('+213555000003', '123456');
+    insertOtp('+213555000003', '1234');
     {
       const db = openScratchDb();
       try { db.prepare('UPDATE otp_codes SET expires_at = ? WHERE phone = ?').run(new Date(Date.now() - 1000).toISOString(), '+213555000003'); }
@@ -242,11 +242,11 @@ async function startServer() {
     check('suspend: suspended staff refresh token revoked -> 401', suspRef.status === 401, 'HTTP ' + suspRef.status);
     const suspSend = await req('POST', '/auth/phone/send-otp', { phone: staffPhone, purpose: 'login' });
     check('suspend: send-otp for suspended staff -> 403 ACCOUNT_SUSPENDED', suspSend.status === 403 && suspSend.json && suspSend.json.code === 'ACCOUNT_SUSPENDED', 'HTTP ' + suspSend.status + ' ' + JSON.stringify(suspSend.json));
-    insertOtp(staffPhone, '123456');
-    const suspWrong = await req('POST', '/auth/phone/verify-otp', { phone: staffPhone, otp: '000000' });
+    insertOtp(staffPhone, '1234');
+    const suspWrong = await req('POST', '/auth/phone/verify-otp', { phone: staffPhone, otp: '0000' });
     check('suspend: verify-otp with WRONG otp for suspended staff -> 401 (no status leak)', suspWrong.status === 401, 'HTTP ' + suspWrong.status);
-    insertOtp(staffPhone, '123456');
-    const suspVerify = await req('POST', '/auth/phone/verify-otp', { phone: staffPhone, otp: '123456' });
+    insertOtp(staffPhone, '1234');
+    const suspVerify = await req('POST', '/auth/phone/verify-otp', { phone: staffPhone, otp: '1234' });
     check('suspend: verify-otp with correct OTP for suspended staff -> 403 ACCOUNT_SUSPENDED, no token', suspVerify.status === 403 && suspVerify.json && suspVerify.json.code === 'ACCOUNT_SUSPENDED' && !suspVerify.json.access_token, 'HTTP ' + suspVerify.status + ' ' + JSON.stringify(suspVerify.json));
     const react = await req('PATCH', '/admin/staff/' + staffId + '/reactivate', {}, admin);
     check('suspend: staff reactivated (200)', react.status === 200 && react.json.status === 'active', 'HTTP ' + react.status);
@@ -263,22 +263,22 @@ async function startServer() {
     check('suspend: suspended rider refresh token revoked -> 401', suspRiderRef.status === 401, 'HTTP ' + suspRiderRef.status);
     const suspRiderSend = await req('POST', '/auth/phone/send-otp', { phone: riderPhone, purpose: 'login' });
     check('suspend: send-otp for suspended rider -> 403 ACCOUNT_SUSPENDED', suspRiderSend.status === 403 && suspRiderSend.json && suspRiderSend.json.code === 'ACCOUNT_SUSPENDED', 'HTTP ' + suspRiderSend.status);
-    insertOtp(riderPhone, '123456');
-    const suspRiderVerify = await req('POST', '/auth/phone/verify-otp', { phone: riderPhone, otp: '123456' });
+    insertOtp(riderPhone, '1234');
+    const suspRiderVerify = await req('POST', '/auth/phone/verify-otp', { phone: riderPhone, otp: '1234' });
     check('suspend: verify-otp for suspended rider -> 403 ACCOUNT_SUSPENDED, no token', suspRiderVerify.status === 403 && suspRiderVerify.json && suspRiderVerify.json.code === 'ACCOUNT_SUSPENDED' && !suspRiderVerify.json.access_token, 'HTTP ' + suspRiderVerify.status);
     // (c) banned rider
     const banPhone = freshPhone();
     const banAuth = await login(banPhone);
     const banId = banAuth.user.id;
     await req('PATCH', '/admin/users/' + banId, { status: 'banned' }, admin);
-    insertOtp(banPhone, '123456');
-    const banVerify = await req('POST', '/auth/phone/verify-otp', { phone: banPhone, otp: '123456' });
+    insertOtp(banPhone, '1234');
+    const banVerify = await req('POST', '/auth/phone/verify-otp', { phone: banPhone, otp: '1234' });
     check('suspend: verify-otp for banned rider -> 403 ACCOUNT_BANNED, no token', banVerify.status === 403 && banVerify.json && banVerify.json.code === 'ACCOUNT_BANNED' && !banVerify.json.access_token, 'HTTP ' + banVerify.status);
     const banSend = await req('POST', '/auth/phone/send-otp', { phone: banPhone, purpose: 'login' });
     check('suspend: send-otp for banned rider -> 403 ACCOUNT_BANNED', banSend.status === 403 && banSend.json && banSend.json.code === 'ACCOUNT_BANNED', 'HTTP ' + banSend.status);
     // (d) /auth/login path also rejects suspended accounts
-    insertOtp(riderPhone, '123456');
-    const suspLogin = await req('POST', '/auth/login', { phone: riderPhone, otp: '123456' });
+    insertOtp(riderPhone, '1234');
+    const suspLogin = await req('POST', '/auth/login', { phone: riderPhone, otp: '1234' });
     check('suspend: POST /auth/login for suspended rider -> 403 ACCOUNT_SUSPENDED', suspLogin.status === 403 && suspLogin.json && suspLogin.json.code === 'ACCOUNT_SUSPENDED', 'HTTP ' + suspLogin.status);
 
     // ---- 3. IDOR re-test ----
@@ -627,19 +627,19 @@ async function startServer() {
     }
     // (d) OTP codes are scrypt-hashed now; legacy rows still verify.
     {
-      check('otp: otpHash format is scrypt$v1$', /^scrypt\$v1\$16384\$8\$1\$[0-9a-f]{32}\$[0-9a-f]{64}$/.test(otpHash('123456')));
-      check('otp: otpVerify accepts correct code', otpVerify('123456', otpHash('123456')) === true);
-      check('otp: otpVerify rejects wrong code', otpVerify('123457', otpHash('123456')) === false);
-      check('otp: otpVerify accepts legacy sha256 row', otpVerify('123456', sha256('123456|kherja-otp-salt')) === true);
+      check('otp: otpHash format is scrypt$v1$', /^scrypt\$v1\$16384\$8\$1\$[0-9a-f]{32}\$[0-9a-f]{64}$/.test(otpHash('1234')));
+      check('otp: otpVerify accepts correct code', otpVerify('1234', otpHash('1234')) === true);
+      check('otp: otpVerify rejects wrong code', otpVerify('1235', otpHash('1234')) === false);
+      check('otp: otpVerify accepts legacy sha256 row', otpVerify('1234', sha256('1234|kherja-otp-salt')) === true);
       const otpPhone = freshPhone();
       await req('POST', '/auth/phone/send-otp', { phone: otpPhone, purpose: 'login' });
       const stored = (() => { const db = openScratchDb(); try { return db.prepare('SELECT code_hash AS h FROM otp_codes WHERE phone = ? ORDER BY created_at DESC LIMIT 1').get(otpPhone).h; } finally { db.close(); } })();
       check('otp: stored OTP hash is scrypt (not fast SHA-256)', typeof stored === 'string' && stored.startsWith('scrypt$v1$'), String(stored).slice(0, 30) + '...');
-      const otpLogin = await req('POST', '/auth/phone/verify-otp', { phone: otpPhone, otp: '123456' });
+      const otpLogin = await req('POST', '/auth/phone/verify-otp', { phone: otpPhone, otp: '1234' });
       check('otp: scrypt-hashed OTP verifies over HTTP -> 200', otpLogin.status === 200 && !!otpLogin.json.access_token, 'HTTP ' + otpLogin.status);
       const legPhone = freshPhone();
-      insertOtp(legPhone, '123456'); // legacy sha256 row, direct insert
-      const legLogin = await req('POST', '/auth/phone/verify-otp', { phone: legPhone, otp: '123456' });
+      insertOtp(legPhone, '1234'); // legacy sha256 row, direct insert
+      const legLogin = await req('POST', '/auth/phone/verify-otp', { phone: legPhone, otp: '1234' });
       check('otp: legacy sha256 OTP row still verifies -> 200', legLogin.status === 200 && !!legLogin.json.access_token, 'HTTP ' + legLogin.status);
     }
     // (e) GET /offline-requests/:id enforces ownership (was open to any

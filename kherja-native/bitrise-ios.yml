@@ -1,0 +1,15 @@
+format_version: "26"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+meta:
+  bitrise.io:
+    stack: osx-xcode-26.2.x
+workflows:
+  primary:
+    steps:
+      - git-clone@8: {}
+      - xcode-build-for-simulator@1:
+          inputs:
+            - project_path: $BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj
+            - scheme: KHERJA
+      - deploy-to-bitrise-io@2: {}

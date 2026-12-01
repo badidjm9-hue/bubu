@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.ui.theme.CardBorderGray
+import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
 
 /**
@@ -78,16 +80,31 @@ fun BubuCompanion(
     )
     Column(horizontalAlignment = Alignment.End) {
         if (showTip) {
-            Text(
-                text = stringResource(tipRes),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .background(Color.White)
-                    .border(1.dp, CardBorderGray, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                    .width(180.dp)
-                    .padding(8.dp)
-            )
+            // Speech bubble: white card with a small tail pointing down
+            // at BUBU, as on the prototype (P-12 BUBU tip). The tail is
+            // a 45° white square tucked under the bubble's bottom-end
+            // corner; mascot colours and the bob animation are untouched.
+            Box(modifier = Modifier.padding(bottom = 6.dp, end = 4.dp)) {
+                Text(
+                    text = stringResource(tipRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier
+                        .softCardShadow()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .background(Color.White)
+                        .border(1.dp, CardBorderGray, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .width(180.dp)
+                        .padding(8.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .rotate(45f)
+                        .background(Color.White)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-16).dp, y = 6.dp)
+                )
+            }
         }
         Box {
             val openChatLabel = stringResource(R.string.bubu_chat_open)

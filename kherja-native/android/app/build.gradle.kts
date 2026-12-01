@@ -4,6 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.kapt")
+    // Paparazzi screenshot tests (app/src/test/.../ScreenshotTest):
+    // renders Compose screens on the JVM, no emulator. Version is
+    // declared in the root build file (1.3.5, latest stable for AGP 8.5.2).
+    id("app.cash.paparazzi")
     // NOTE: com.google.gms.google-services is deliberately NOT applied here:
     // it fails the build without app/google-services.json, which does not
     // exist yet (see README.md "Push notifications (FCM)" and RELEASE.md).
@@ -261,6 +265,12 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
+    // Paparazzi screenshot tests (recordPaparazziDebug / verifyPaparazziDebug):
+    // the Paparazzi rule + the Mockito fakes the tests use for repositories.
+    // 1.3.5 verified on Maven Central 2026-11-30 (latest stable for this
+    // AGP/Kotlin); mockito-core 5.25.0 is the latest release there.
+    testImplementation("app.cash.paparazzi:paparazzi:1.3.5")
+    testImplementation("org.mockito:mockito-core:5.25.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

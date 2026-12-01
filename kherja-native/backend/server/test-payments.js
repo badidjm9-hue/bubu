@@ -171,7 +171,7 @@ const fake = http.createServer((req, res) => {
     }
     async function login(phone) {
       await req('POST', '/auth/phone/send-otp', { phone, purpose: 'login' });
-      const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '123456' });
+      const r = await req('POST', '/auth/phone/verify-otp', { phone, otp: '1234' });
       if (!r.json || !r.json.access_token) throw new Error('login failed for ' + phone + ': HTTP ' + r.status + ' ' + JSON.stringify(r.json));
       return r.json;
     }

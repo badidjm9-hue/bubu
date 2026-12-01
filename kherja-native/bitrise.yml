@@ -10,7 +10,7 @@ trigger_map:
   workflow: primary
 workflows:
   primary:
-    description: Build the BUBU Android debug APK.
+    description: Build the BUBU Android debug APK and record Paparazzi screen screenshots.
     steps:
     - git-clone@8: {}
     - install-missing-android-tools@3:
@@ -23,4 +23,34 @@ workflows:
         - variant: debug
         - cache_level: none
         - arguments: -Pkherja.api.base.url=https://bubu-api.onrender.com/api/v1
+    # Paparazzi screenshot tests: render every screen on the JVM (no
+    # emulator) and ship the PNGs as build artifacts, so the design can
+    # be checked visually after every build. The step still deploys
+    # whatever PNGs were produced if the record task partially fails,
+    # and only fails the build when zero screenshots were produced.
+    - script@1:
+        title: Record Paparazzi screenshots
+        inputs:
+        - content: |-
+            #!/usr/bin/env bash
+            set -u
+            cd "$BITRISE_SOURCE_DIR/kherja-native/android"
+            ./gradlew :app:recordPaparazziDebug -Pkherja.api.base.url=https://bubu-api.onrender.com/api/v1 --console=plain
+            RECORD_EXIT=$?
+            echo "recordPaparazziDebug exit code: $RECORD_EXIT"
+            SNAP_DIR="$BITRISE_SOURCE_DIR/kherja-native/android/app/src/test/snapshots"
+            mkdir -p "$BITRISE_DEPLOY_DIR"
+            if [ -d "$SNAP_DIR" ]; then
+              find "$SNAP_DIR" -name "*.png" -print0 | while IFS= read -r -d '' png; do
+                rel="${png#$SNAP_DIR/}"
+                flat="$(echo "$rel" | tr '/' '_')"
+                cp "$png" "$BITRISE_DEPLOY_DIR/$flat"
+              done
+            fi
+            PNG_COUNT=$(find "$BITRISE_DEPLOY_DIR" -maxdepth 1 -name "*.png" 2>/dev/null | wc -l)
+            echo "Screenshot PNGs deployed: $PNG_COUNT (record exit: $RECORD_EXIT)"
+            if [ "$PNG_COUNT" -eq 0 ]; then
+              echo "ERROR: no Paparazzi screenshots were produced."
+              exit 1
+            fi
     - deploy-to-bitrise-io@2: {}

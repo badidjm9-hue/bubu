@@ -52,7 +52,7 @@ const fake = http.createServer((req, res) => {
   setEnv({});
   const logRes = sms.sendSms('+213555123456', 'hello', { sensitive: false });
   check('sms log provider returns logged', logRes.ok === true && logRes.provider === 'log' && logRes.status === 'logged');
-  const logSens = sms.sendSms('+213555123456', 'SECRET-CODE-123456', { sensitive: true });
+  const logSens = sms.sendSms('+213555123456', 'SECRET-CODE-1234', { sensitive: true });
   check('sms log provider accepts sensitive messages', logSens.ok === true && logSens.status === 'logged');
 
   setEnv({ SMS_PROVIDER: 'http', SMS_PROVIDER_KIND: 'generic' });
@@ -62,14 +62,14 @@ const fake = http.createServer((req, res) => {
 
   setEnv({ SMS_PROVIDER: 'http', SMS_PROVIDER_KIND: 'generic', SMS_PROVIDER_URL: base + '/sms', SMS_API_KEY: 'test-key', SMS_SENDER_ID: 'KHERJA' });
   seen.length = 0;
-  const q = sms.sendSms('+213555123456', 'Your code is 123456');
+  const q = sms.sendSms('+213555123456', 'Your code is 1234');
   check('sms http generic returns queued synchronously', q.ok === true && q.status === 'queued');
   await sleep(400);
   const smsReq = seen.find((s) => s.url === '/sms');
   check('sms http generic actually POSTed JSON to the provider URL', !!smsReq, 'seen: ' + seen.length);
   if (smsReq) {
     const b = JSON.parse(smsReq.body);
-    check('sms http generic body has to/from/text', b.to === '+213555123456' && b.from === 'KHERJA' && b.text === 'Your code is 123456', smsReq.body);
+    check('sms http generic body has to/from/text', b.to === '+213555123456' && b.from === 'KHERJA' && b.text === 'Your code is 1234', smsReq.body);
     check('sms http generic uses Bearer auth', smsReq.headers.authorization === 'Bearer test-key');
   }
 

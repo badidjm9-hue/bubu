@@ -29,6 +29,8 @@ struct FindingDriverView: View {
                         Text(L("ride.waiting_sync")).multilineTextAlignment(.center)
                         Text(L("ride.waiting_sync.detail")).font(.subheadline)
                             .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        // Download Ring port (UI Moments): pending-sync progress.
+                        BubuDownloadRing(progress: 0.5)
                     case .syncFailed:
                         Text(L("ride.sync_failed")).foregroundStyle(KHERJAColor.burgundy)
                             .multilineTextAlignment(.center)
@@ -41,6 +43,9 @@ struct FindingDriverView: View {
                     default:
                         if ride.status.isNegotiating {
                             Text(L("ride.finding_driver")).multilineTextAlignment(.center)
+                            // Tide Progress port (UI Moments): rising wave
+                            // while searching for a driver.
+                            BubuTideProgress()
                             Text("\(formatDZD(ride.offeredFareDZD)) · \(ride.pickup.name) → \(ride.destination.name)")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             NegotiationView()
@@ -95,18 +100,41 @@ struct FindingDriverView: View {
 
 struct DriverCard: View {
     var driver: Driver
+    @EnvironmentObject private var appState: AppState
+
     var body: some View {
-        HStack {
-            Image(systemName: "person.circle.fill").font(.largeTitle)
-                .foregroundStyle(KHERJAColor.royalBlue)
-            VStack(alignment: .leading) {
-                Text(driver.user.fullName).font(.headline)
-                Text(driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text("★ \(String(format: "%.1f", driver.user.rating))")
-                    .font(.subheadline)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: "person.circle.fill").font(.largeTitle)
+                    .foregroundStyle(KHERJAColor.royalBlue)
+                VStack(alignment: .leading) {
+                    Text(driver.user.fullName).font(.headline)
+                    Text(driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text("★ \(String(format: "%.1f", driver.user.rating))")
+                        .font(.subheadline)
+                }
+                Spacer()
             }
-            Spacer()
+            // Board "Driver found!": Call / Message the driver.
+            HStack(spacing: 12) {
+                if let phoneURL = URL(string: "tel:\(driver.user.phone.filter { $0.isNumber || $0 == "+" })") {
+                    Link(destination: phoneURL) {
+                        Label(L("ride.call"), systemImage: "phone.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).tint(KHERJAColor.royalBlue)
+                    .controlSize(.small)
+                }
+                Button {
+                    // Message goes to BUBU chat with this ride as context.
+                    appState.openBubuChat = true
+                } label: {
+                    Label(L("ride.message"), systemImage: "message.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).controlSize(.small)
+            }
         }
         .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
     }

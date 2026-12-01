@@ -291,9 +291,19 @@ class DriverRepository(
         return try {
             val bytes = context.contentResolver.openInputStream(fileUri)?.use { it.readBytes() }
                 ?: return null
+            uploadDocumentBytes(type, bytes)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Uploads already-read JPEG bytes (camera capture path). */
+    suspend fun uploadDocumentBytes(type: DocumentType, jpegBytes: ByteArray): Document? {
+        if (!networkMonitor.isOnline.value) return null
+        return try {
             val part = MultipartBody.Part.createFormData(
                 "file", "document.jpg",
-                bytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
+                jpegBytes.toRequestBody("image/jpeg".toMediaTypeOrNull())
             )
             api.uploadDocument(type.wireValue(), part)
         } catch (e: Exception) {

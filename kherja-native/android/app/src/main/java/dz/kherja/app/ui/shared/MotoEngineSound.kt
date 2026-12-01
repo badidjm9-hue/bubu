@@ -6,16 +6,11 @@ import android.media.MediaPlayer
 /**
  * Motorcycle engine + horn sounds for the splash intro.
  *
- * Looks for bundled `res/raw/moto_engine.mp3` (engine loop) and
- * `res/raw/moto_horn.mp3` (one loud horn blast, played at the start of
- * the video when the motorcycle appears). **No sound files ship with the
- * app yet** — if a file is absent, its sound silently does nothing and
- * the intro continues without it. Nothing is faked or synthesised.
- *
- * To enable the sounds: drop real recordings into
- * `app/src/main/res/raw/` named `moto_engine.mp3` and `moto_horn.mp3`
- * (raw resource names use underscores). They are picked up automatically
- * on the next build — no code change needed.
+ * Plays the bundled `res/raw/moto_engine.mp3` (engine loop, looping
+ * for the whole intro) and `res/raw/moto_horn.mp3` (one loud horn
+ * blast, played at the start of the video when the motorcycle
+ * appears). If a file is ever absent, its sound silently does nothing
+ * and the intro continues without it. Nothing is faked or synthesised.
  */
 class MotoEngineSound(private val context: Context) {
     private var player: MediaPlayer? = null

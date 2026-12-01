@@ -1,12 +1,7 @@
 package dz.kherja.app.ui.screens.passenger
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,23 +35,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import dz.kherja.app.R
 import dz.kherja.app.data.model.RideOffer
 import dz.kherja.app.data.model.RideRequest
-import dz.kherja.app.data.model.RideStatus
 import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.shared.DriverCard
 import dz.kherja.app.ui.shared.formatDzd
-import dz.kherja.app.ui.shared.KherjaButton
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.BubuDominoRow
+import dz.kherja.app.ui.theme.BubuTideProgress
+import dz.kherja.app.ui.theme.LightGray
 import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
 import dz.kherja.app.ui.theme.KherjaPrimaryButton
@@ -70,7 +66,7 @@ import dz.kherja.app.ui.viewmodel.NegotiationViewModel
  *
  * BookRide: the passenger proposes a price with a slider + exact field
  * (default = the server estimate; Hay Hydra -> Grande Poste car reference
- * is 850 DA, motorcycle 400 DA). Creating the ride with a proposed fare
+ * is 470 DA, motorcycle 250 DA). Creating the ride with a proposed fare
  * puts it in status `offered` server-side.
  *
  * FindingDriver: polls GET /rides/{id}/offers and lists driver
@@ -267,6 +263,7 @@ fun AgreedFareScreen(
 }
 
 /** Finding-driver screen with live negotiation, driven by NegotiationViewModel. */
+/** Finding-driver screen with live negotiation, driven by NegotiationViewModel. */
 @Composable
 fun FindingDriverNegotiationScreen(
     ride: RideRequest,
@@ -289,43 +286,177 @@ fun FindingDriverNegotiationScreen(
         AgreedFareScreen(ride = agreed!!, nav = nav)
         return
     }
+    // P-04 layout, prototype order: top bar, radar + "Connecting you…",
+    // search-progress card (Step 2 of 3, 62%), route box, fare card,
+    // live counter-offers, Cancel request. The "6 drivers" line and the
+    // 62% progress are the prototype's fixed reference values (see
+    // report) — the offers list below them is live.
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
         item {
             OfflineBanner()
-            Text(stringResource(R.string.ride_finding_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                when (ride.status) {
-                    RideStatus.OFFERED -> stringResource(R.string.ride_offered)
-                    RideStatus.COUNTER_OFFERED -> stringResource(R.string.ride_counter_offered)
-                    RideStatus.ACCEPTED -> stringResource(R.string.ride_accepted)
-                    else -> stringResource(R.string.ride_finding_driver)
-                },
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                "${formatDzd(ride.fareDzd)} · ${ride.pickup.displayName} → ${ride.dropoff.displayName}",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (offers.none { it.status == "pending" }) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Color.White, CircleShape)
+                        .clickable { onCancel() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.bubu),
-                        contentDescription = "BUBU",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(96.dp).clip(CircleShape)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Text(
+                    stringResource(R.string.ride_finding_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                )
+                Spacer(modifier = Modifier.size(40.dp))
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Tide Progress moment (UI Moments): the wave-filled ring
+                // shows the same 62% as the search-progress card below.
+                BubuTideProgress(progress = 0.62f, size = 150.dp)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    "Connecting you to nearby drivers…",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    "We sent your request to 6 drivers around Hay Hydra",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                // Domino Row moment (UI Moments): seven dominoes fall in
+                // sequence while the request goes out to drivers.
+                BubuDominoRow(fallen = true)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.ride_finding_title),
-                        style = MaterialTheme.typography.titleMedium
+                        "SEARCH PROGRESS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    SearchingDots()
+                    KherjaStatusPill(text = "Step 2 of 3", color = RoyalBlue)
+                }
+                Spacer(modifier = Modifier.height(9.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .background(LightGray, RoundedCornerShape(99.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.62f)
+                            .height(7.dp)
+                            .background(RoyalBlue, RoundedCornerShape(99.dp))
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row {
+                    Text(
+                        "Request sent",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "Driver accepting…",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = RoyalBlue,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "On the way",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .background(RoyalBlue, CircleShape)
+                    )
+                    Column(modifier = Modifier.padding(start = 12.dp)) {
+                        Text(
+                            "Pickup location",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray
+                        )
+                        Text(
+                            ride.pickup.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .background(Burgundy, RoundedCornerShape(2.dp))
+                    )
+                    Column(modifier = Modifier.padding(start = 12.dp)) {
+                        Text(
+                            "Destination",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray
+                        )
+                        Text(
+                            ride.dropoff.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (if (ride.vehicleType == dz.kherja.app.data.model.VehicleType.MOTORCYCLE) "MOTO" else "COMFORT") +
+                            " · " + if (ride.paymentMethod == dz.kherja.app.data.model.PaymentMethod.CASH) "CASH" else "CARD",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        formatDzd(ride.fareDzd),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = RoyalBlue
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -346,10 +477,11 @@ fun FindingDriverNegotiationScreen(
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaButton(
+            KherjaSecondaryButton(
                 text = stringResource(R.string.ride_cancel),
                 onClick = onCancel,
-                isDestructive = true
+                borderColor = Burgundy,
+                textColor = Burgundy
             )
         }
         items(offers.filter { it.status != "pending" }) { offer ->
@@ -362,41 +494,6 @@ fun FindingDriverNegotiationScreen(
                     }
                 }",
                 style = MaterialTheme.typography.bodySmall, color = Color.Gray
-            )
-        }
-    }
-}
-
-/**
- * Three animated dots for the searching state. Same pattern as the
- * typing dots in BubuChatScreen, kept local here because this screen
- * has no SettingsViewModel to consult for the reduced-motion setting —
- * the dots are small and decorative.
- */
-@Composable
-private fun SearchingDots() {
-    val transition = rememberInfiniteTransition(label = "negotiation-searching")
-    val alphas = (0..2).map { index ->
-        transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 450, delayMillis = index * 150),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "searching-dot-$index"
-        )
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (alpha in alphas) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(Color.Gray.copy(alpha = alpha.value))
             )
         }
     }

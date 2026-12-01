@@ -28,7 +28,7 @@ It logs in with the seeded admin account and uses only the real API:
 
 1. Start the server: `cd ../server && node server.js`
 2. Open `http://localhost:8080/admin`
-3. Phone `+213555000000` → send OTP → demo OTP `123456` (only when
+3. Phone `+213555000000` → send OTP → demo OTP `1234` (only when
    `DEMO_OTP=true`) → log in
 4. Tabs: Overview KPIs, Users, Drivers, Rides, Parcels, Goods deliveries,
    Offline requests, Finance, Config, Support tickets, Audit trail, Staff

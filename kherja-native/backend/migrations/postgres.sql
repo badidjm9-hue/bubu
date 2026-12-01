@@ -75,9 +75,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   phone TEXT UNIQUE NOT NULL,
+  email TEXT,
   full_name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'rider'
-    CHECK (role IN ('rider', 'driver', 'admin', 'super_admin')),
+    CHECK (role IN ('rider', 'driver', 'courier', 'admin', 'super_admin')),
   status TEXT NOT NULL DEFAULT 'active'
     CHECK (status IN ('active', 'suspended', 'banned')),
   language TEXT NOT NULL DEFAULT 'ar'
@@ -476,6 +477,7 @@ CREATE TABLE IF NOT EXISTS platform_config (
   per_km_motorcycle_dzd NUMERIC(12,2) NOT NULL DEFAULT 40,
   parcel_base_dzd NUMERIC(12,2) NOT NULL DEFAULT 300,
   parcel_per_km_dzd NUMERIC(12,2) NOT NULL DEFAULT 30,
+  food_delivery_fee_dzd NUMERIC(12,2) NOT NULL DEFAULT 150,
   commission_rate NUMERIC(5,4) NOT NULL DEFAULT 0.15,
   service_cities TEXT NOT NULL DEFAULT '["Algiers","Oran","Constantine"]',
   support_phone TEXT NOT NULL DEFAULT '+21323000000',
@@ -521,6 +523,65 @@ CREATE TABLE IF NOT EXISTS revoked_access_tokens (
   created_at TIMESTAMPTZ NOT NULL
 );
 
+-- Phase 9 (2026-12-01): food ordering. Mirrors db.js SCHEMA. Delivery is
+-- confirmed by PIN only — never a QR/barcode scan.
+CREATE TABLE IF NOT EXISTS restaurants (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'restaurant',
+  rating DOUBLE PRECISION NOT NULL DEFAULT 0,
+  reviews_count INTEGER NOT NULL DEFAULT 0,
+  eta_minutes INTEGER NOT NULL DEFAULT 30,
+  image_url TEXT,
+  address TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS menu_items (
+  id TEXT PRIMARY KEY,
+  restaurant_id TEXT NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  price_dzd NUMERIC(12,2) NOT NULL,
+  category TEXT NOT NULL DEFAULT 'main',
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS food_orders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+  driver_id TEXT REFERENCES driver_profiles(id),
+  status TEXT NOT NULL DEFAULT 'placed'
+    CHECK (status IN ('placed', 'confirmed', 'preparing', 'ready', 'picked_up', 'delivered', 'cancelled')),
+  items_total_dzd NUMERIC(12,2) NOT NULL,
+  delivery_fee_dzd NUMERIC(12,2) NOT NULL,
+  total_dzd NUMERIC(12,2) NOT NULL,
+  delivery_address_text TEXT NOT NULL,
+  delivery_lat DOUBLE PRECISION,
+  delivery_lng DOUBLE PRECISION,
+  note TEXT,
+  delivery_pin_hash TEXT NOT NULL,
+  delivery_pin_attempts INTEGER NOT NULL DEFAULT 0,
+  payment_method TEXT NOT NULL DEFAULT 'cash' CHECK (payment_method IN ('cash')),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS food_order_items (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES food_orders(id) ON DELETE CASCADE,
+  menu_item_id TEXT NOT NULL REFERENCES menu_items(id),
+  name_snapshot TEXT NOT NULL,
+  unit_price_dzd NUMERIC(12,2) NOT NULL,
+  quantity INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+
 -- ---------------------------------------------------------------- indexes
 -- Same 30 indexes as db.js (names preserved so the future db-pg.js and any
 -- EXPLAIN-based checks keep working).
@@ -554,6 +615,13 @@ CREATE INDEX IF NOT EXISTS idx_otp_phone ON otp_codes(phone, purpose);
 CREATE INDEX IF NOT EXISTS idx_refresh_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_bubu_chats_user ON bubu_chats(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_staff_permissions_user ON staff_permissions(user_id);
+CREATE INDEX IF NOT EXISTS idx_restaurants_active ON restaurants(is_active);
+CREATE INDEX IF NOT EXISTS idx_menu_restaurant ON menu_items(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_user ON food_orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_restaurant ON food_orders(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_driver ON food_orders(driver_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_status ON food_orders(status);
+CREATE INDEX IF NOT EXISTS idx_food_order_items_order ON food_order_items(order_id);
 
 INSERT INTO schema_migrations (version) VALUES ('postgres.sql v1 (Phase 7, 2026-11-29)')
   ON CONFLICT (version) DO NOTHING;

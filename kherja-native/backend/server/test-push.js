@@ -416,7 +416,7 @@ async function main() {
   };
   const login = async (phone) => {
     await api('POST', '/api/v1/auth/phone/send-otp', { phone, purpose: 'login' });
-    const r = await api('POST', '/api/v1/auth/phone/verify-otp', { phone, otp: '123456' });
+    const r = await api('POST', '/api/v1/auth/phone/verify-otp', { phone, otp: '1234' });
     if (!r.json || !r.json.access_token) throw new Error('login failed for ' + phone + ': ' + JSON.stringify(r.json));
     return r.json.access_token;
   };

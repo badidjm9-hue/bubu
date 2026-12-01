@@ -8,7 +8,7 @@
     <string name="activity_title">النشاط</string>
     <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
-    <string name="auth_otp_prompt">أدخل الرمز المكوّن من 6 أرقام الذي أُرسل إليك.</string>
+    <string name="auth_otp_prompt">أدخل الرمز المكوّن من 4 أرقام الذي أُرسل إليك.</string>
     <!-- ios: auth.otp.title -->
     <string name="auth_otp_title">رمز التحقق</string>
     <!-- ios: auth.otp.verify -->
@@ -23,12 +23,18 @@
     <string name="auth_profile_continue">متابعة</string>
     <!-- ios: auth.profile.name -->
     <string name="auth_profile_name">الاسم الكامل</string>
+    <string name="auth_profile_email">البريد الإلكتروني (اختياري)</string>
     <!-- ios: auth.profile.prompt -->
     <string name="auth_profile_prompt">ما اسمك؟</string>
     <!-- ios: auth.role -->
     <string name="auth_role">أنا…</string>
     <string name="auth_role_driver">سائق</string>
     <string name="auth_role_rider">راكب</string>
+    <string name="auth_role_rider_desc">احجز سيارة أو دراجة، وابعت الطرود وتتبّعها بـ PIN.</string>
+    <string name="auth_role_driver_desc">استقبل الطلبات، نفّذ الرحلات والطرود، وتابع أرباحك.</string>
+    <string name="splash_welcome_title">أهلاً بيك في BUBU</string>
+    <string name="splash_welcome_subtitle">تنقّل وتوصيل طرود في الجزائر — بسرعة وأمان</string>
+    <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
     <!-- ios: bubu.dismiss -->
     <string name="bubu_dismiss">إخفاء بوبو</string>
     <!-- ios: bubu.tip -->
@@ -304,7 +310,7 @@
     <string name="delete_account_confirm_delete">احذف حسابي</string>
     <string name="delete_account_failed">تعذّر حذف الحساب. تحقق من الرمز وحاول مرة أخرى.</string>
     <string name="delete_account_otp_hint">هذه خطوة نهائية — لا يمكن التراجع عن الحذف.</string>
-    <string name="delete_account_otp_prompt">أدخل الرمز المكون من 6 أرقام المُرسل إلى %1$s لتأكيد الحذف.</string>
+    <string name="delete_account_otp_prompt">أدخل الرمز المكون من 4 أرقام المُرسل إلى %1$s لتأكيد الحذف.</string>
     <string name="delete_account_send_code">أرسل رمز التأكيد</string>
     <string name="delete_account_title">حذف الحساب</string>
     <string name="delete_account_what_erased">ما يتم مسحه: اسمك ورقم هاتفك وعناوينك المحفوظة وأجهزتك ورموز الدخول. تُحفظ السجلات المالية مجهولة الهوية كما يقتضي القانون.</string>
@@ -477,4 +483,89 @@
     <string name="goods_status_failed">فشل</string>
     <string name="driver_go_online">الاتصال</string>
     <string name="driver_go_offline">قطع الاتصال</string>
+    <!-- Board 2026-12-01: food ordering, driver role/approval, location access -->
+    <string name="common_back">رجوع</string>
+    <string name="common_done">تم</string>
+    <string name="common_continue">متابعة</string>
+    <string name="food_restaurants_title">المطاعم</string>
+    <string name="food_search_hint">ابحث عن مطعم…</string>
+    <string name="food_category_all">الكل</string>
+    <string name="food_no_restaurants">لا توجد مطاعم مطابقة. جرّب بحثًا أو فئة أخرى.</string>
+    <string name="food_view_cart">عرض السلة · %1$d عناصر</string>
+    <string name="food_tab_menu">القائمة</string>
+    <string name="food_tab_reviews">التقييمات</string>
+    <string name="food_reviews">تقييم</string>
+    <string name="food_reviews_empty">تظهر التقييمات هنا بعد توصيل الطلبات.</string>
+    <string name="food_add_to_cart">أضف إلى السلة</string>
+    <string name="food_cart_title">سلتك</string>
+    <string name="food_cart_empty">سلتك فارغة.</string>
+    <string name="food_total">المجموع</string>
+    <string name="food_checkout">إتمام الطلب</string>
+    <string name="food_order_summary">ملخص الطلب</string>
+    <string name="food_deliver_to">التوصيل إلى</string>
+    <string name="food_payment_cash">الدفع نقدًا عند الاستلام</string>
+    <string name="food_place_order">تأكيد الطلب</string>
+    <string name="food_checkout_note">يُرسل طلبك إلى المطعم كتوصيل طعام. يُرسل ساعٍ ويؤكد التوصيل برمز PIN الخاص بك.</string>
+    <string name="food_order_placed">تم تأكيد الطلب!</string>
+    <string name="food_order_status">الحالة: %1$s</string>
+    <string name="food_delivery_pin">رمز PIN للتوصيل</string>
+    <string name="food_pin_note">أعطِ هذا الرمز للساعي عند الباب — فهو الطريقة الوحيدة لتأكيد التوصيل.</string>
+    <string name="food_track_delivery">تتبع التوصيل</string>
+    <string name="food_order_failed">تعذّر إرسال الطلب. تحقق من الاتصال وحاول مجددًا.</string>
+    <string name="food_subtotal">المجموع الفرعي للعناصر</string>
+    <string name="food_delivery_fee">رسوم التوصيل</string>
+    <string name="food_delivery_address">عنوان التوصيل</string>
+    <string name="food_address_required">أدخل عنوان التوصيل قبل تأكيد الطلب.</string>
+    <string name="food_saved_places">الأماكن المحفوظة</string>
+    <string name="food_courier_title">توصيلات الطعام</string>
+    <string name="food_courier_empty">لا توجد توصيلات طعام مسندة إليك حاليًا.</string>
+    <string name="food_courier_confirm">تأكيد التوصيل</string>
+    <string name="food_courier_pin_title">أدخل رمز PIN للتوصيل</string>
+    <string name="food_courier_pin_hint">رمز PIN من 4 أرقام من الزبون</string>
+    <string name="food_courier_confirm_failed">تعذّر تأكيد التوصيل. تحقق من الرمز وحاول مجددًا.</string>
+    <string name="food_courier_delivered">تم التوصيل</string>
+    <string name="home_quick_delivery">توصيل</string>
+    <string name="home_special_offer">عرض خاص</string>
+    <string name="home_special_offer_sub">خصم 50% · اطلب الطعام الآن</string>
+    <string name="home_popular_places">أماكن مشهورة</string>
+    <string name="driver_role_title">كن سائقًا</string>
+    <string name="driver_role_subtitle">اختر دورك</string>
+    <string name="driver_role_ride">سائق</string>
+    <string name="driver_role_ride_sub">رحلات وتوصيل</string>
+    <string name="driver_role_courier">ساعي توصيل</string>
+    <string name="driver_role_courier_sub">توصيل الطرود</string>
+    <string name="driver_role_courier_note">كساعٍ، توصل الطرود وطلبات الطعام بسيارتك أو دراجتك.</string>
+    <string name="driver_vehicle_type">نوع المركبة</string>
+    <string name="driver_register_personal">المعلومات الشخصية</string>
+    <string name="driver_register_vehicle">معلومات المركبة</string>
+    <string name="driver_step_personal">شخصي</string>
+    <string name="driver_step_licence">الرخصة</string>
+    <string name="driver_step_vehicle">المركبة</string>
+    <string name="driver_licence_number">رقم رخصة السياقة</string>
+    <string name="driver_moto_docs_note">للدراجة النارية، ارفع بطاقة تسجيل الدراجة في المستندات — لا حاجة لتأمين السيارة.</string>
+    <string name="driver_approval_upload_first">ارفع مستنداتك لإرسال طلبك للمراجعة اليدوية.</string>
+    <string name="driver_approval_review_note">يقوم مشرف بمراجعة مستنداتك يدويًا. سنعلمك عند اتخاذ القرار.</string>
+    <string name="driver_find_requests">ابحث عن الطلبات</string>
+    <string name="driver_your_earnings">أرباحك</string>
+    <string name="driver_documents_for_car">مستندات سيارتك</string>
+    <string name="driver_documents_for_moto">مستندات دراجتك</string>
+    <string name="driver_documents_required">المستندات المطلوبة</string>
+    <string name="driver_documents_optional">مستندات اختيارية</string>
+    <string name="driver_documents_camera">التقط صورة</string>
+    <string name="driver_documents_gallery">اختر من المعرض</string>
+    <string name="driver_documents_submit">أرسل للمراجعة</string>
+    <string name="driver_documents_submitted">تم الإرسال — مستنداتك بانتظار المراجعة اليدوية.</string>
+    <string name="driver_documents_missing_note">ارفع كل المستندات المطلوبة لإرسالها للمراجعة.</string>
+    <string name="driver_documents_reupload_note">صحّح المستندات أعلاه وأعد الإرسال.</string>
+    <string name="driver_doc_missing">ناقص</string>
+    <string name="driver_doc_moto_registration">بطاقة الدراجة</string>
+    <string name="driver_trip_navigate">توجيه</string>
+    <string name="earnings_chart_title">رسم بياني للأرباح</string>
+    <string name="earnings_view_details">عرض التفاصيل</string>
+    <string name="earnings_show_less">عرض أقل</string>
+    <string name="auth_location_title">السماح بالوصول إلى الموقع</string>
+    <string name="auth_location_subtitle">للعثور على الخدمات القريبة</string>
+    <string name="auth_location_allow">سماح</string>
+    <string name="auth_location_not_now">ليس الآن</string>
+    <string name="auth_otp_resend_in">إعادة إرسال الرمز (00:%1$02d)</string>
 </resources>

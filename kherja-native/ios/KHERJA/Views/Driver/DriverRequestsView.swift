@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 
 /// DriverRequests: incoming ride requests, accept / decline / counter-offer.
 /// Accept/decline are idempotent (sync queue) — a retry never double-accepts.
@@ -6,8 +7,16 @@ import SwiftUI
 /// (`POST /rides/{id}/counter-offer`); the passenger then accepts or declines.
 struct DriverRequestsView: View {
     @EnvironmentObject private var vm: DriverViewModel
+    @StateObject private var foodVM = FoodOrderViewModel()
     @State private var counterFares: [UUID: String] = [:]
     @State private var counterMessage: String?
+    @State private var appeared = false
+
+    /// Assigned food orders still awaiting delivery (the queue endpoint
+    /// only returns the courier's own orders; finished ones are hidden).
+    var activeFoodOrders: [FoodOrder] {
+        foodVM.courierQueue.filter { $0.status != "delivered" && $0.status != "cancelled" }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,11 +29,30 @@ struct DriverRequestsView: View {
                         }
                     }
                 }
+                // Courier food deliveries (board: "Delivery Request —
+                // Restaurant → Customer"): orders assigned to this courier
+                // (`GET /food-orders?scope=queue`), confirmed with the
+                // customer's 4-digit PIN only — no scan.
+                Section(L("food.courier.title")) {
+                    if foodVM.isLoadingCourierQueue && foodVM.courierQueue.isEmpty {
+                        ProgressView()
+                    } else if activeFoodOrders.isEmpty {
+                        Text(L("food.courier.empty")).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(activeFoodOrders) { order in
+                            CourierFoodOrderRow(order: order)
+                                .environmentObject(foodVM)
+                        }
+                    }
+                    if let courierMessage = foodVM.courierMessage {
+                        Text(courierMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if vm.repository.requests.isEmpty {
                     Text(vm.isOnline ? L("driver.requests.empty") : L("driver.offline_note"))
                         .foregroundStyle(.secondary)
                 }
-                ForEach(vm.repository.requests) { ride in
+                ForEach(Array(vm.repository.requests.enumerated()), id: \.element.id) { index, ride in
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(ride.pickup.name) → \(ride.destination.name)").font(.headline)
                         Text("\(formatDZD(ride.fareDZD)) · \(ride.vehicleType == .car ? L("vehicle.car") : L("vehicle.motorcycle"))")
@@ -34,10 +62,16 @@ struct DriverRequestsView: View {
                                 .font(.subheadline).foregroundStyle(KHERJAColor.royalBlue)
                         }
                         HStack {
-                            Button(L("driver.requests.accept")) {
+                            // Like Burst port (UI Moments): accepting bursts
+                            // hearts/stars out of the button.
+                            BubuBurstButton {
                                 Task { await vm.accept(ride) }
+                            } label: {
+                                Text(L("driver.requests.accept"))
+                                    .frame(maxWidth: .infinity)
                             }
-                            .kherjaPrimaryButton()
+                            .buttonStyle(.borderedProminent)
+                            .tint(KHERJAColor.royalBlue)
                             Button(L("driver.requests.decline"), role: .destructive) {
                                 Task { await vm.decline(ride) }
                             }
@@ -67,9 +101,15 @@ struct DriverRequestsView: View {
                         }
                     }
                     .padding(.vertical, 4)
+                    // Domino Row port (UI Moments): requests fall in
+                    // sequence, staggered by position.
+                    .bubuDominoAppear(index: index, appeared: appeared)
                 }
             }
-            .refreshable { await vm.refresh() }
+            .refreshable {
+                await vm.refresh()
+                await foodVM.loadCourierQueue()
+            }
             if let acceptError = vm.acceptError {
                 Text(acceptError).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
                     .multilineTextAlignment(.center).padding()
@@ -77,9 +117,23 @@ struct DriverRequestsView: View {
             if let message = counterMessage {
                 Text(message).font(.subheadline).padding()
             }
+            // Delivery requests (board: "Delivery Request — Restaurant →
+            // Customer"): the backend has NO driver-facing goods-request
+            // feed — food deliveries are assigned by an admin
+            // (`POST /goods-deliveries/:id/assign`) and appear to the
+            // driver as parcel requests above. No fake Accept is shown.
+            if vm.repository.parcelRequests.isEmpty && vm.repository.requests.isEmpty {
+                Text(L("driver.delivery_requests.note"))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).padding()
+            }
         }
         .navigationTitle(L("driver.requests.title"))
-        .task { await vm.refresh() }
+        .task {
+            await vm.refresh()
+            await foodVM.loadCourierQueue()
+        }
+        .onAppear { appeared = true }
     }
 }
 
@@ -101,6 +155,21 @@ struct DriverActiveTripView: View {
                             driverLongitude: vm.activeTrip?.driverLongitude)
                 Text("\(ride.pickup.name) → \(ride.destination.name)").font(.headline)
                 Text(formatDZD(ride.fareDZD)).font(.title2).bold()
+                // Board "Deliver to customer": Navigate opens Apple Maps
+                // with the destination (real coordinates when known).
+                if ride.destination.latitude != 0, ride.destination.longitude != 0 {
+                    Button {
+                        let placemark = MKPlacemark(coordinate: CLLocationCoordinate2D(
+                            latitude: ride.destination.latitude,
+                            longitude: ride.destination.longitude))
+                        MKMapItem(placemark: placemark).openInMaps(
+                            launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+                    } label: {
+                        Label(L("driver.trip.navigate"), systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).tint(KHERJAColor.royalBlue)
+                }
                 SyncStateBadge(state: ride.syncState)
                 if let trip = vm.activeTrip {
                     Text(L("trip.status.\(trip.status.rawValue)"))
@@ -144,6 +213,44 @@ struct DriverActiveTripView: View {
         }
         .padding()
         .navigationTitle(L("driver.trip.title"))
+    }
+}
+
+/// Courier food order row: the assigned order + PIN-only delivery
+/// confirmation (same pattern as `DriverParcelRow` — the customer reads
+/// out the 4-digit PIN, the courier types it in; never a scan).
+struct CourierFoodOrderRow: View {
+    @EnvironmentObject private var foodVM: FoodOrderViewModel
+    var order: FoodOrder
+    @State private var pin = ""
+    @State private var message: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(order.restaurant?.name ?? L("food.title")).font(.headline)
+            Text(order.deliveryAddress).font(.subheadline).foregroundStyle(.secondary)
+            Text(order.items.map { "\($0.name) ×\($0.quantity)" }.joined(separator: ", "))
+                .font(.subheadline).foregroundStyle(.secondary)
+            Text("\(formatDZD(order.totalDZD)) · \(order.status)").font(.subheadline)
+            HStack {
+                TextField(L("parcel.pin.label"), text: $pin)
+                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(L("parcel.pin.label"))
+                Button(L("parcel.pin.confirm")) {
+                    Task {
+                        if await foodVM.confirmFoodDelivery(order: order, pin: pin) {
+                            message = L("food.courier.confirmed")
+                        } else {
+                            message = foodVM.courierMessage ?? L("food.courier.failed")
+                        }
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(pin.count != 4)
+            }
+            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+        }
+        .padding(.vertical, 4)
     }
 }
 

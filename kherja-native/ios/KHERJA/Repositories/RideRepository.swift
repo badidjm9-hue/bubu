@@ -16,11 +16,16 @@ final class RideRepository: ObservableObject {
     /// ViewModel surfaces it instead of showing the ride as pending.
     @Published var lastBookError: String?
 
-    func estimate(pickup: Place, destination: Place, vehicleType: VehicleType) async -> [FareEstimate] {
+    /// `referenceFareDZD` is the board starting fare for the picked tier
+    /// (Economy 320 / Comfort 470 / Moto 250). Offline only: the fallback
+    /// estimate uses it, so the tier rows keep showing the board fares
+    /// with no connection. Online the server estimate is used instead.
+    func estimate(pickup: Place, destination: Place, vehicleType: VehicleType,
+                  referenceFareDZD: Int? = nil) async -> [FareEstimate] {
         if !NetworkMonitor.shared.isOnline {
             // Offline estimate from the reference fare table only, labelled as such.
             return [FareEstimate(vehicleType: vehicleType,
-                                 priceDZD: vehicleType == .car ? 850 : 400,
+                                 priceDZD: referenceFareDZD ?? (vehicleType == .car ? 320 : 250),
                                  distanceKm: 6.2, etaMinutes: 4)]
         }
         return (try? await api.estimateFare(pickup: pickup, destination: destination, vehicleType: vehicleType)) ?? []

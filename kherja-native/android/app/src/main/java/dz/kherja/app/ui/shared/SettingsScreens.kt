@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +64,8 @@ import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.shared.supportCategoryLabelRes
 import dz.kherja.app.ui.shared.supportStatusLabelRes
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.BubuBloomToggle
+import dz.kherja.app.ui.theme.BubuPaperPlaneSendButton
 import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
 import dz.kherja.app.ui.theme.KherjaPrimaryButton
@@ -89,6 +92,7 @@ fun SettingsScreen(appState: AppState, settingsVm: SettingsViewModel, navControl
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
+        item { OfflineBanner() }
         item {
             KherjaSectionHeader(stringResource(R.string.settings_language))
             KherjaCard {
@@ -115,8 +119,20 @@ fun SettingsScreen(appState: AppState, settingsVm: SettingsViewModel, navControl
         item {
             KherjaSectionHeader(stringResource(R.string.settings_bubu))
             KherjaCard {
-                SettingRow(stringResource(R.string.settings_bubu_enabled), bubuEnabled) {
-                    settingsVm.setBubuEnabled(it)
+                // Bloom Toggle moment (UI Moments): six petals open in
+                // sequence when the BUBU companion is switched on.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.settings_bubu_enabled),
+                        modifier = Modifier.weight(1f)
+                    )
+                    BubuBloomToggle(
+                        checked = bubuEnabled,
+                        onCheckedChange = { settingsVm.setBubuEnabled(it) }
+                    )
                 }
                 SettingRow(stringResource(R.string.settings_bubu_animations), !bubuAnimationsDisabled) {
                     settingsVm.setBubuAnimationsEnabled(it)
@@ -276,7 +292,7 @@ private fun AccountDestructiveRow(title: String, onClick: () -> Unit) {
 
 /**
  * Account deletion (DELETE /users/me, OTP re-check).
- * Step 1 explains exactly what is erased. Step 2 sends a fresh 6-digit
+ * Step 1 explains exactly what is erased. Step 2 sends a fresh 4-digit
  * code to the user's phone. Step 3 deletes with that code; on success the
  * tokens are cleared and the user is signed out. Deletion cannot be undone.
  */
@@ -303,7 +319,7 @@ fun DeleteAccountDialog(phone: String, onDismiss: () -> Unit, onDeleted: () -> U
                     Text(stringResource(R.string.delete_account_otp_prompt, phone))
                     OutlinedTextField(
                         value = otp,
-                        onValueChange = { otp = it.filter { c -> c.isDigit() }.take(6) },
+                        onValueChange = { otp = it.filter { c -> c.isDigit() }.take(4) },
                         label = { Text(stringResource(R.string.auth_otp_title)) },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -342,7 +358,7 @@ fun DeleteAccountDialog(phone: String, onDismiss: () -> Unit, onDeleted: () -> U
                             else error = context.getString(R.string.delete_account_failed)
                         }
                     },
-                    enabled = !busy && otp.length == 6
+                    enabled = !busy && otp.length == 4
                 ) { Text(stringResource(R.string.delete_account_confirm_delete)) }
             }
         },
@@ -477,9 +493,13 @@ fun SupportScreen() {
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaPrimaryButton(
+            // Paper Plane Send moment (UI Moments): the plane flies off
+            // and the label reads "Sent" — the ticket is created at once,
+            // the flight is feedback only.
+            BubuPaperPlaneSendButton(
                 text = stringResource(R.string.common_confirm),
-                onClick = {
+                sentText = stringResource(R.string.profile_support_sent),
+                onSend = {
                     scope.launch {
                         try {
                             val created = container.api.createSupportTicket(
@@ -629,32 +649,46 @@ fun NotificationsScreen(settingsVm: SettingsViewModel) {
         }
         if (notifications.isEmpty()) {
             item { Text(stringResource(R.string.notifications_empty), color = Color.Gray) }
-        }
-        items(notifications) { n ->
-            KherjaCard(modifier = Modifier.padding(vertical = 6.dp)) {
-                Text(n.title, style = MaterialTheme.typography.titleSmall)
-                Text(n.body, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                Row {
-                    KherjaTextButton(
-                        text = stringResource(R.string.notifications_mark_read),
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    container.api.markNotificationRead(n.id)
-                                } catch (e: Exception) {
-                                    // Offline: the local mark still applies.
-                                }
-                                container.database.notificationDao().markRead(n.id)
+        } else {
+            // P-13 activity list: the notifications sit in ONE white card
+            // as stacked rows separated by dividers (title, body, time is
+            // the notification's own text), not one card per row.
+            item {
+                KherjaCard(modifier = Modifier.padding(vertical = 6.dp)) {
+                    Column {
+                        notifications.forEachIndexed { index, n ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    color = LightGray,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
                             }
-                        },
-                        enabled = !n.isRead
-                    )
-                    if (n.isRead) {
-                        Text(
-                            stringResource(R.string.notifications_marked_read),
-                            style = MaterialTheme.typography.bodySmall, color = Color.Gray,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
+                            Text(n.title, style = MaterialTheme.typography.titleSmall)
+                            Text(n.body, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            Row {
+                                KherjaTextButton(
+                                    text = stringResource(R.string.notifications_mark_read),
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                container.api.markNotificationRead(n.id)
+                                            } catch (e: Exception) {
+                                                // Offline: the local mark still applies.
+                                            }
+                                            container.database.notificationDao().markRead(n.id)
+                                        }
+                                    },
+                                    enabled = !n.isRead
+                                )
+                                if (n.isRead) {
+                                    Text(
+                                        stringResource(R.string.notifications_marked_read),
+                                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                                        modifier = Modifier.padding(vertical = 12.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

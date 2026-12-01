@@ -53,7 +53,7 @@ struct DeleteAccountView: View {
                     }
                 }
                 .kherjaPrimaryButton()
-                .disabled(vm.isWorking || vm.otpCode.count != 6)
+                .disabled(vm.isWorking || vm.otpCode.count != 4)
             case .done:
                 Text(L("account.delete_done")).font(.title2).bold()
             case .failed:

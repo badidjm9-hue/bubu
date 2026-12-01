@@ -14,6 +14,9 @@ final class SettingsViewModel: ObservableObject {
     @AppStorage("kherja.rideAlertsEnabled") var rideAlertsEnabled = true
     @AppStorage("kherja.parcelAlertsEnabled") var parcelAlertsEnabled = true
     @AppStorage("kherja.promoNotificationsEnabled") var promoNotificationsEnabled = false
+    /// First-launch onboarding (Welcome → Move freely → Food → Parcel →
+    /// location permission) shown once, before phone entry.
+    @AppStorage("kherja.hasSeenOnboarding") var hasSeenOnboarding = false
 
     var language: Language {
         get { Language(rawValue: languageRaw) ?? .arabic }

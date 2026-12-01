@@ -25,8 +25,8 @@ function sha256(s) { return crypto.createHash('sha256').update(String(s)).digest
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, full_name TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','admin','super_admin')),
+  id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','courier','admin','super_admin')),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
   language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
   avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
@@ -243,10 +243,46 @@ CREATE TABLE IF NOT EXISTS platform_config (
   base_fare_car_dzd REAL NOT NULL DEFAULT 250, per_km_car_dzd REAL NOT NULL DEFAULT 40,
   base_fare_motorcycle_dzd REAL NOT NULL DEFAULT 150, per_km_motorcycle_dzd REAL NOT NULL DEFAULT 40,
   parcel_base_dzd REAL NOT NULL DEFAULT 300, parcel_per_km_dzd REAL NOT NULL DEFAULT 30,
+  food_delivery_fee_dzd REAL NOT NULL DEFAULT 150,
   commission_rate REAL NOT NULL DEFAULT 0.15,
   service_cities TEXT NOT NULL DEFAULT '["Algiers","Oran","Constantine"]',
   support_phone TEXT NOT NULL DEFAULT '+21323000000',
   updated_at TEXT NOT NULL, updated_by TEXT REFERENCES users(id)
+);
+-- Food ordering (Phase 9, 2026-12-01): restaurants + menus + food orders.
+-- Food used to exist only as a goods-delivery category; restaurants/menus
+-- are a separate feature now. Delivery is confirmed by PIN only, exactly
+-- like parcels and goods deliveries — NEVER a QR/barcode scan.
+CREATE TABLE IF NOT EXISTS restaurants (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'restaurant',
+  rating REAL NOT NULL DEFAULT 0, reviews_count INTEGER NOT NULL DEFAULT 0,
+  eta_minutes INTEGER NOT NULL DEFAULT 30, image_url TEXT, address TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS menu_items (
+  id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, description TEXT, price_dzd REAL NOT NULL,
+  category TEXT NOT NULL DEFAULT 'main', is_available INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS food_orders (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+  restaurant_id TEXT NOT NULL REFERENCES restaurants(id),
+  driver_id TEXT REFERENCES driver_profiles(id),
+  status TEXT NOT NULL DEFAULT 'placed'
+    CHECK (status IN ('placed','confirmed','preparing','ready','picked_up','delivered','cancelled')),
+  items_total_dzd REAL NOT NULL, delivery_fee_dzd REAL NOT NULL, total_dzd REAL NOT NULL,
+  delivery_address_text TEXT NOT NULL, delivery_lat REAL, delivery_lng REAL,
+  note TEXT, delivery_pin_hash TEXT NOT NULL, delivery_pin_attempts INTEGER NOT NULL DEFAULT 0,
+  payment_method TEXT NOT NULL DEFAULT 'cash' CHECK (payment_method IN ('cash')),
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS food_order_items (
+  id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES food_orders(id) ON DELETE CASCADE,
+  menu_item_id TEXT NOT NULL REFERENCES menu_items(id),
+  name_snapshot TEXT NOT NULL, unit_price_dzd REAL NOT NULL, quantity INTEGER NOT NULL,
+  created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ride_declines (
   id TEXT PRIMARY KEY, ride_id TEXT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
@@ -296,6 +332,13 @@ CREATE INDEX IF NOT EXISTS idx_parcel_events_parcel ON parcel_events(parcel_id);
 CREATE INDEX IF NOT EXISTS idx_payments_ref ON payments(reference_type, reference_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_restaurants_active ON restaurants(is_active);
+CREATE INDEX IF NOT EXISTS idx_menu_restaurant ON menu_items(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_user ON food_orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_restaurant ON food_orders(restaurant_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_driver ON food_orders(driver_id);
+CREATE INDEX IF NOT EXISTS idx_food_orders_status ON food_orders(status);
+CREATE INDEX IF NOT EXISTS idx_food_order_items_order ON food_order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_otp_phone ON otp_codes(phone, purpose);
 CREATE INDEX IF NOT EXISTS idx_refresh_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_bubu_chats_user ON bubu_chats(user_id, created_at);
@@ -341,6 +384,7 @@ function openDb() {
   const db = new DatabaseSync(DB_PATH);
   db.exec(SCHEMA);
   migrate(db);
+  seedFood(db);
   return db;
 }
 
@@ -494,15 +538,18 @@ function pgMigrate(db) {
   const ddlPath = path.join(__dirname, '..', 'migrations', 'postgres.sql');
   const ddl = fs.readFileSync(ddlPath, 'utf8');
   db.exec(ddl);
-  // Columns added after the initial DDL (db.js migrate() steps 3/6/7/8).
+  // Columns added after the initial DDL (db.js migrate() steps 3/6/7/8/10).
   const extraCols = [
     ['rides', 'expires_at', 'TIMESTAMPTZ'],
     ['payments', 'checkout_url', 'TEXT'],
     ['users', 'token_version', 'INTEGER'],
+    ['users', 'email', 'TEXT'],
     ['documents', 'storage_key', 'TEXT'],
     ['documents', 'content_type', 'TEXT'],
     ['documents', 'size_bytes', 'INTEGER'],
     ['documents', 'storage_provider', 'TEXT'],
+    ['platform_config', 'food_delivery_fee_dzd', 'DOUBLE PRECISION'],
+    ['restaurants', 'address', 'TEXT'],
   ];
   for (const [table, col, type] of extraCols) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
@@ -510,6 +557,25 @@ function pgMigrate(db) {
   // Same promotion as sqlite migrate() step 5.
   const promoted = db.prepare("UPDATE users SET role = 'super_admin' WHERE phone = '+213555000000' AND role = 'admin'").run();
   if (promoted.changes > 0) console.log('[kherja] migrated +213555000000 admin -> super_admin (postgres)');
+  // Phase 9: 'courier' role (Postgres CHECK constraints cannot be altered in
+  // place either — recreate the constraint only when it lacks 'courier').
+  const userSql = db.prepare("SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid = 'users'::regclass AND contype = 'c'").all()
+    .map((r) => r.def).join(' ');
+  if (userSql && !userSql.includes('courier')) {
+    db.exec(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`);
+    db.exec(`ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('rider','driver','courier','admin','super_admin'))`);
+    console.log('[kherja] migrated users.role: added courier (postgres)');
+  }
+  seedFood(db);
+  // Fix round (2026-12-01): backfill demo restaurant addresses on PG DBs
+  // migrated from SQLite (same values as sqlite migrate() step 12). Only
+  // fills rows that still have no address — an admin-edited address is
+  // never overwritten. (Without this, restaurants migrated from SQLite
+  // would show address NULL even though the column exists.)
+  db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Pizza House' AND (address IS NULL OR address = '')")
+    .run('12 Rue Didouche Mourad, Alger Centre');
+  db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Burger King' AND (address IS NULL OR address = '')")
+    .run('24 Rue Hassiba Ben Bouali, Alger');
   db.prepare('INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING').run('phase8-pg-driver-001');
 }
 
@@ -568,7 +634,7 @@ function migrate(db) {
       db.exec('BEGIN IMMEDIATE');
       try {
         db.exec(`CREATE TABLE users_new (
-          id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, full_name TEXT NOT NULL,
+          id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
           role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','admin','super_admin')),
           status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
           language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
@@ -625,6 +691,63 @@ function migrate(db) {
       db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
       console.log('[kherja] migrated users: added token_version');
     }
+    // 9) Phase 9 (2026-12-01): users.role gains 'courier' (board: "Become a
+    // driver — Choose your role: Driver / Courier"). Same table-rebuild
+    // pattern as step 4; token_version (step 8) is preserved in the rebuild.
+    if (!tableSql('users').includes("'courier'")) {
+      db.exec('PRAGMA foreign_keys = OFF');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        db.exec(`CREATE TABLE users_new (
+          id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','courier','admin','super_admin')),
+          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
+          language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
+          avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
+          average_rating REAL NOT NULL DEFAULT 0, ratings_count INTEGER NOT NULL DEFAULT 0,
+          token_version INTEGER NOT NULL DEFAULT 0,
+          deleted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        )`);
+        db.exec(`INSERT INTO users_new (id, phone, full_name, role, status, language, avatar_url,
+          notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at)
+          SELECT id, phone, full_name, role, status, language, avatar_url,
+          notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at FROM users`);
+        db.exec('DROP TABLE users');
+        db.exec('ALTER TABLE users_new RENAME TO users');
+        db.exec('COMMIT');
+        db.exec('PRAGMA foreign_keys = ON');
+        console.log('[kherja] migrated users.role: added courier');
+      } catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} db.exec('PRAGMA foreign_keys = ON'); throw e; }
+    }
+    // 10) Phase 9 (2026-12-01): platform_config.food_delivery_fee_dzd — the
+    // flat courier fee added to every food order (admin-editable, super_admin
+    // only, via PATCH /admin/config like the other pricing fields).
+    if (!cols('platform_config').includes('food_delivery_fee_dzd')) {
+      db.exec('ALTER TABLE platform_config ADD COLUMN food_delivery_fee_dzd REAL NOT NULL DEFAULT 150');
+      console.log('[kherja] migrated platform_config: added food_delivery_fee_dzd');
+    }
+    // 11) Fix round (2026-12-01): users.email — optional email stored at
+    // signup (POST /auth/register). Nullable, no verification flow, no
+    // uniqueness constraint. Runs last so the step-4/9 table rebuilds above
+    // (which already carry email in their users_new definition) never drop it.
+    if (!cols('users').includes('email')) {
+      db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+      console.log('[kherja] migrated users: added email');
+    }
+    // 12) Fix round (2026-12-01): restaurants.address — the street address
+    // shown on the restaurant card / food checkout. The backfill values are
+    // demo seed data for the two design-board restaurants (Algiers street
+    // addresses from the board's city) — NOT verified real addresses for
+    // these businesses. Runs on every start but only fills rows that still
+    // have no address, so an admin-edited address is never overwritten.
+    if (!cols('restaurants').includes('address')) {
+      db.exec('ALTER TABLE restaurants ADD COLUMN address TEXT');
+      console.log('[kherja] migrated restaurants: added address');
+    }
+    db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Pizza House' AND (address IS NULL OR address = '')")
+      .run('12 Rue Didouche Mourad, Alger Centre');
+    db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Burger King' AND (address IS NULL OR address = '')")
+      .run('24 Rue Hassiba Ben Bouali, Alger');
   } catch (e) {
     console.error('[kherja] migration warning (non-fatal):', e.message);
   }
@@ -722,8 +845,8 @@ function pinNeedsRehash(stored) {
 
 // OTP codes — Phase 8 (P6): same scrypt hashing as delivery PINs.
 // Previously OTP codes were stored as fast SHA-256 (code + fixed salt):
-// a leaked otp_codes table let anyone brute-force every live 6-digit code
-// offline in seconds (1M values, SHA-256 is ~ns each). scrypt (~60 ms)
+// a leaked otp_codes table let anyone brute-force every live 4-digit code
+// offline in seconds (10,000 values, SHA-256 is ~ns each). scrypt (~60 ms)
 // makes that offline search ~16 hours per code, past the 5-minute expiry.
 // Dual-format verify keeps rows written before this change (and the
 // security suite's direct inserts) working: scrypt rows verify via
@@ -734,6 +857,51 @@ function otpVerify(code, stored) {
   if (!stored || typeof stored !== 'string') return false;
   if (stored.startsWith('scrypt$v1$')) return pinVerify(code, stored);
   return safeEqualHex(sha256(String(code) + '|kherja-otp-salt'), stored);
+}
+
+// Food catalog seed (Phase 9, 2026-12-01) — the two restaurants from the
+// approved design board. Idempotent: runs only when the restaurants table
+// is empty, so it fills both fresh databases AND existing ones (whose
+// seed() already ran long ago) on the next server start. This is catalog
+// data, not demo accounts, so it also runs in production — an admin can
+// deactivate a restaurant via the API; there is no delete-catalog endpoint
+// yet. Runs from openDb() (sqlite) and pgMigrate() (postgres).
+function seedFood(db) {
+  try {
+    const count = db.prepare('SELECT COUNT(*) AS c FROM restaurants').get().c;
+    if (count > 0) return false;
+  } catch (_) { return false; } // table missing (very old DB) — SCHEMA creates it next start
+  const t = nowIso();
+  // Demo seed addresses (Algiers, from the design board's city) — demo
+  // seed data, NOT verified real addresses for these businesses.
+  const restaurants = [
+    { name: 'Pizza House', category: 'pizza', rating: 4.7, reviews_count: 12000, eta_minutes: 30,
+      address: '12 Rue Didouche Mourad, Alger Centre',
+      items: [
+        { name: 'Margherita', description: 'Tomato, mozzarella, fresh basil', price_dzd: 460, category: 'pizza' },
+        { name: 'Pepperoni', description: 'Tomato, mozzarella, pepperoni', price_dzd: 520, category: 'pizza' },
+        { name: 'Coca Cola', description: '33 cl can, chilled', price_dzd: 120, category: 'drinks' },
+      ] },
+    { name: 'Burger King', category: 'burgers', rating: 4.6, reviews_count: 9000, eta_minutes: 25,
+      address: '24 Rue Hassiba Ben Bouali, Alger',
+      items: [
+        { name: 'Whopper', description: 'Flame-grilled beef, salad, sauce', price_dzd: 650, category: 'burgers' },
+        { name: 'Chicken Burger', description: 'Crispy chicken, salad, mayo', price_dzd: 480, category: 'burgers' },
+        { name: 'French Fries', description: 'Golden fries, salted', price_dzd: 180, category: 'sides' },
+        { name: 'Coca Cola', description: '33 cl can, chilled', price_dzd: 120, category: 'drinks' },
+      ] },
+  ];
+  for (const r of restaurants) {
+    const id = uuid();
+    db.prepare('INSERT INTO restaurants (id, name, category, rating, reviews_count, eta_minutes, address, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(id, r.name, r.category, r.rating, r.reviews_count, r.eta_minutes, r.address, 1, t, t);
+    for (const item of r.items) {
+      db.prepare('INSERT INTO menu_items (id, restaurant_id, name, description, price_dzd, category, is_available, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(uuid(), id, item.name, item.description, item.price_dzd, item.category, 1, t, t);
+    }
+  }
+  console.log('[kherja] seeded food catalog: Pizza House + Burger King');
+  return true;
 }
 
 function seed(db) {
@@ -750,8 +918,8 @@ function seed(db) {
   // seed exactly as before.
   if (process.env.NODE_ENV === 'production') {
     db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
-      parcel_base_dzd, parcel_per_km_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-      VALUES (1, 250, 40, 150, 40, 300, 30, 0.15, ?, '+21323000000', ?, NULL)`)
+      parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
+      VALUES (1, 250, 40, 150, 40, 300, 30, 150, 0.15, ?, '+21323000000', ?, NULL)`)
       .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t);
     console.log('[kherja] production database: platform_config only, no demo accounts seeded');
     return false;
@@ -818,10 +986,10 @@ function seed(db) {
     VALUES (?,?,?,?,?,?,?)`).run(uuid(), samiraId, 'trip_completed', 'Trip completed',
     'Your ride with Karim B. (Dacia Logan) is complete. Fare 850 DA.', JSON.stringify({ ride_id: rideId }), t);
   db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
-    parcel_base_dzd, parcel_per_km_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-    VALUES (1, 250, 40, 150, 40, 300, 30, 0.15, ?, '+21323000000', ?, ?)`)
+    parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
+    VALUES (1, 250, 40, 150, 40, 300, 30, 150, 0.15, ?, '+21323000000', ?, ?)`)
     .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t, adminId);
   return true;
 }
 
-module.exports = { openDb, seed, uuid, nowIso, sha256, DB_PATH, withTransaction, pinHash, pinVerify, pinNeedsRehash, otpHash, otpVerify, PgHandle, pgMigrate };
+module.exports = { openDb, seed, seedFood, uuid, nowIso, sha256, DB_PATH, withTransaction, pinHash, pinVerify, pinNeedsRehash, otpHash, otpVerify, PgHandle, pgMigrate };

@@ -2,7 +2,9 @@ import Foundation
 
 /// Goods delivery flow (new concept): category picker (food, parcel,
 /// clothes, documents), pickup/dropoff, fare, PIN confirmation.
-/// Food is a goods category — there is no restaurant/menu feature.
+/// Food is a goods category on the server; the restaurant/menu/cart UI
+/// (Views/Passenger/FoodViews.swift) checks out through this same
+/// endpoint with category `food`.
 /// The server generates the 4-digit delivery PIN at creation and returns
 /// it once, to the sender; delivery confirmation is PIN-only.
 @MainActor

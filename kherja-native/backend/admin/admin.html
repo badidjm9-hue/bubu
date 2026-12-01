@@ -6,23 +6,28 @@
 <title>BUBU Admin — لوحة الإدارة</title>
 <style>
   /*
-   * BUBU Admin — minimal flat console (visual only, no logic change).
+   * BUBU Admin — soft-realism polish (visual only, no logic change).
    * Brand colours: #075BFF / #85003F / #FFFFFF / #F7F8FC. Data readability
-   * comes first; no gradients, no decoration over text.
+   * comes first; no gradients, no decoration over text. Shadows are
+   * soft, blue-tinted and multi-layer; liquid glass is chips/badges only.
    */
   :root {
     --blue: #075BFF; --burgundy: #85003F; --bg: #F7F8FC; --card: #FFFFFF;
     --text: #1a1d29; --muted: #6b7280; --line: #e5e7eb;
     --radius-card: 12px; --radius-kpi: 12px; --radius-btn: 8px; --radius-input: 8px;
-    --shadow-sm: 0 1px 3px rgba(16,24,40,.08);
-    --shadow-md: 0 1px 3px rgba(16,24,40,.08), 0 4px 12px rgba(16,24,40,.06);
+    --shadow-sm: 0 1px 2px rgba(7,91,255,.06), 0 2px 6px rgba(7,91,255,.08), 0 4px 12px rgba(17,24,39,.05);
+    --shadow-md: 0 2px 6px rgba(7,91,255,.08), 0 8px 24px rgba(17,24,39,.08);
+    --shadow-btn: 0 2px 6px rgba(7,91,255,.20), 0 6px 16px rgba(7,91,255,.14);
+    --shadow-btn-hover: 0 4px 10px rgba(7,91,255,.24), 0 10px 24px rgba(7,91,255,.18);
+    --shadow-btn-danger: 0 2px 6px rgba(133,0,63,.20), 0 6px 16px rgba(133,0,63,.14);
+    --shadow-btn-danger-hover: 0 4px 10px rgba(133,0,63,.24), 0 10px 24px rgba(133,0,63,.18);
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
   header { background: var(--blue); color: #fff; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
   header h1 { font-size: 20px; margin: 0; }
   header span { opacity: .88; font-size: 13px; }
-  .logo-badge { flex: none; height: 44px; border-radius: 12px; background: #fff; padding: 4px 10px; display: flex; align-items: center; }
+  .logo-badge { flex: none; height: 44px; border-radius: 12px; background: #fff; padding: 4px 10px; display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 2px 8px rgba(17,24,39,0.12); }
   .logo-badge img { height: 36px; width: auto; display: block; }
   main { max-width: 1100px; margin: 0 auto; padding: 20px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow-md); }
@@ -32,23 +37,26 @@
   .kpi b { display: block; font-size: 26px; color: var(--blue); }
   .kpi span { font-size: 12px; color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid rgba(229,231,235,.6); }
   th { color: var(--muted); font-size: 12px; font-weight: 600; }
   tbody tr:hover { background: #fafbff; }
-  button { background: var(--blue); color: #fff; border: 0; border-radius: var(--radius-btn); padding: 9px 16px; cursor: pointer; font-size: 14px; }
-  button.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
-  button.danger { background: var(--burgundy); }
+  button { background: var(--blue); color: #fff; border: 0; border-radius: var(--radius-btn); padding: 9px 16px; cursor: pointer; font-size: 14px; box-shadow: var(--shadow-btn); transition: box-shadow .15s ease; }
+  button:hover:not(:disabled) { box-shadow: var(--shadow-btn-hover); }
+  button.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 1px 3px rgba(7,91,255,.10); }
+  button.ghost:hover:not(:disabled) { box-shadow: 0 2px 6px rgba(7,91,255,.16), 0 6px 16px rgba(7,91,255,.10); }
+  button.danger { background: var(--burgundy); box-shadow: var(--shadow-btn-danger); }
+  button.danger:hover:not(:disabled) { box-shadow: var(--shadow-btn-danger-hover); }
   button.small { padding: 5px 10px; font-size: 13px; }
-  button:disabled { opacity: .5; cursor: default; }
+  button:disabled { opacity: .5; cursor: default; box-shadow: none; }
   input, select, textarea { padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; background: #fff; }
   input:focus, select:focus, textarea:focus { outline: 2px solid rgba(7,91,255,.35); outline-offset: 1px; border-color: var(--blue); }
   textarea { width: 100%; min-height: 70px; resize: vertical; }
   label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 2px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .tabs button { background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-btn); }
-  .tabs button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: #e8efff; color: var(--blue); }
+  .tabs button { background: rgba(255,255,255,0.85); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-btn); box-shadow: 0 1px 3px rgba(7,91,255,.06); backdrop-filter: blur(8px); }
+  .tabs button.active { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: var(--shadow-btn); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: #e8efff; color: var(--blue); border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 1px 4px rgba(7,91,255,.10); backdrop-filter: blur(8px); }
   .badge.warn { background: #fff3e0; color: #9a6a00; }
   .badge.ok { background: #e6f7ec; color: #157347; }
   .badge.bad { background: #fde8ec; color: var(--burgundy); }
@@ -58,15 +66,42 @@
   .perm-grid label { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; font-size: 13px; }
   .perm-grid input { padding: 0; }
   #roleBadge { margin-inline-start: auto; }
+  #roleBadge .badge { background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.6); }
+  #roleBadge .badge.super { background: rgba(133,0,63,0.85); color: #fff; }
   .muted { color: var(--muted); font-size: 13px; }
   .warnbox { background: #fff3e0; border: 1px solid #f0d9a0; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
   #msg { min-height: 20px; font-size: 13px; color: var(--burgundy); }
-  pre { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 12px; overflow: auto; font-size: 12px; max-height: 300px; }
+  pre { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 12px; overflow: auto; font-size: 12px; max-height: 300px; box-shadow: var(--shadow-sm); }
   .timeline { list-style: none; padding: 0; margin: 8px 0; }
   .timeline li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .timeline li.done { color: #157347; }
   .timeline li.current { font-weight: 700; color: var(--blue); }
   .timeline li.todo { color: var(--muted); }
+  /*
+   * Reference-dashboard shell (CSS-only, 2026-12-01): on desktop the
+   * header becomes the dark navy sidebar from the design board
+   * (same navy as admin-site: #0A1F5C -> #071647) and main is the
+   * content area. No HTML/JS touched: the header keeps logo + title +
+   * subtitle as the sidebar brand block, the tabs stay in main as the
+   * section switcher, and the KPI grid/cards are unchanged. In RTL
+   * (this console is dir=rtl) the sidebar sits on the inline-start
+   * (right) side, mirroring the reference. Below 720px the original
+   * stacked layout is kept.
+   */
+  @media (min-width: 721px) {
+    body { display: flex; align-items: stretch; min-height: 100vh; }
+    header {
+      flex: 0 0 248px; width: 248px; min-height: 100vh;
+      position: sticky; top: 0; height: 100vh;
+      flex-direction: column; align-items: flex-start; gap: 10px;
+      background: linear-gradient(180deg, #0A1F5C 0%, #071647 100%);
+      padding: 20px 14px;
+    }
+    header h1 { font-size: 22px; }
+    header span { font-size: 12px; }
+    #roleBadge { margin-inline-start: 0; margin-top: auto; }
+    main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 22px 26px 40px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .kpi, button { transition: none; }
   }
@@ -82,7 +117,7 @@
 <main>
   <div class="card" id="loginCard">
     <h2>تسجيل دخول المسؤول</h2>
-    <p class="muted">Admin seed phone: <b dir="ltr">+213555000000</b> — demo OTP <b dir="ltr">123456</b> (only when the server runs with DEMO_OTP=true).</p>
+    <p class="muted">Admin seed phone: <b dir="ltr">+213555000000</b> — demo OTP <b dir="ltr">1234</b> (only when the server runs with DEMO_OTP=true).</p>
     <div class="row">
       <input id="phone" dir="ltr" value="+213555000000" size="16">
       <button onclick="sendOtp()">إرسال OTP</button>

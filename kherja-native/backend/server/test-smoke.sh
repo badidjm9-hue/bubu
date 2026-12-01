@@ -8,7 +8,7 @@ HDR() { echo "--- $1"; }
 login() {
   local phone="$1"
   curl -s -X POST $B/auth/phone/send-otp -H 'Content-Type: application/json' -d "{\"phone\":\"$phone\",\"purpose\":\"login\"}" > /dev/null
-  curl -s -X POST $B/auth/phone/verify-otp -H 'Content-Type: application/json' -d "{\"phone\":\"$phone\",\"otp\":\"123456\"}" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"
+  curl -s -X POST $B/auth/phone/verify-otp -H 'Content-Type: application/json' -d "{\"phone\":\"$phone\",\"otp\":\"1234\"}" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"
 }
 
 HDR "TEST 1a: send OTP for new test phone +213555111222"
@@ -55,7 +55,7 @@ curl -s -o /dev/null -w 'unauthenticated offline intake HTTP %{http_code} (expec
 HDR "TEST 5: create test user then DELETE /users/me with OTP"
 DEL_TOKEN=$(login +213555777888)
 curl -s -X POST $B/auth/phone/send-otp -H 'Content-Type: application/json' -d '{"phone":"+213555777888","purpose":"login"}' > /dev/null
-curl -s -w '\nHTTP %{http_code}\n' -X DELETE $B/users/me -H "Authorization: Bearer $DEL_TOKEN" -H 'Content-Type: application/json' -d '{"otp":"123456"}'
+curl -s -w '\nHTTP %{http_code}\n' -X DELETE $B/users/me -H "Authorization: Bearer $DEL_TOKEN" -H 'Content-Type: application/json' -d '{"otp":"1234"}'
 echo "after delete, GET /users/me with old token:"
 curl -s -w '\nHTTP %{http_code}\n' $B/users/me -H "Authorization: Bearer $DEL_TOKEN" | head -c 200; echo
 

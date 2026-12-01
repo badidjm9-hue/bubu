@@ -53,11 +53,11 @@ class RideRepository(
     ): List<FareEstimate> {
         if (!networkMonitor.isOnline.value) {
             // Offline estimate from the reference fare table only, labelled as such.
-            // Hay Hydra -> Grande Poste is the 850 DA car reference; moto is 400 DA.
+            // Hay Hydra -> Grande Poste is the 470 DA car reference; moto is 250 DA.
             return listOf(
                 FareEstimate(
                     vehicleType = vehicleType,
-                    fareDzd = if (vehicleType == VehicleType.CAR) 850.0 else 400.0,
+                    fareDzd = if (vehicleType == VehicleType.CAR) 470.0 else 250.0,
                     distanceKm = 5.2, etaMinutes = 4
                 )
             )

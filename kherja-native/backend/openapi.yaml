@@ -14,10 +14,10 @@ info:
       payment, or delivery for a request it has not durably recorded online.
       Honest states: `available_offline`, `pending_sync`, `confirmed_online`,
       `sync_failed`.
-    * Goods delivery includes food, parcels, clothes and documents (food is a goods category; there is no restaurant/menu feature).
+    * Goods delivery includes food, parcels, clothes and documents. Food ordering (Phase 9): restaurants, menus and food orders live under `/restaurants` and `/food-orders` (cash on delivery, PIN-only confirmation).
     * SMS provider, maps/geocoding, and digital payments are PLACEHOLDERS in V1
       (see README.md). Cash is the primary payment method.
-    * Roles & staff permissions (Phase 3): roles are `rider`, `driver`, `admin`,
+    * Roles & staff permissions (Phase 3): roles are `rider`, `driver`, `courier` (Phase 9: delivers parcels/food, never passenger rides), `admin`,
       `super_admin`. `super_admin` bypasses all permission checks. `admin` with
       no `staff_permissions` rows is a legacy full admin (all powers except
       super-admin-only powers); `admin` WITH rows is restricted staff, limited
@@ -101,7 +101,7 @@ paths:
                 type: object
                 properties:
                   expires_in_seconds: { type: integer, example: 300 }
-                  demo_otp: { type: string, example: '123456', description: 'Demo only. Absent in production.' }
+                  demo_otp: { type: string, example: '1234', description: 'Demo only. Absent in production.' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403':
           description: 'Suspended, banned or deleted account (Phase 4): error code is ACCOUNT_SUSPENDED, ACCOUNT_BANNED or ACCOUNT_DELETED; no OTP is sent and no token is issued. Suspending/banning also revokes all refresh tokens.'
@@ -124,7 +124,7 @@ paths:
               required: [phone, otp]
               properties:
                 phone: { type: string, example: '+213555123456' }
-                otp: { type: string, pattern: '^\d{6}$', example: '123456' }
+                otp: { type: string, pattern: '^\d{4}$', example: '1234' }
                 role: { type: string, enum: [rider, driver], example: rider }
                 full_name: { type: string, example: Samira }
                 language: { $ref: '#/components/schemas/Language' }
@@ -150,7 +150,8 @@ paths:
     post:
       operationId: registerUser
       tags: [Auth]
-      summary: Register a new account (phone must already be OTP-verified)
+      summary: Register a new account (phone must already be OTP-verified) — completes the placeholder account verify-otp auto-created
+      description: 'Documented signup flow: POST /auth/phone/send-otp with purpose=register, then POST /auth/phone/verify-otp (which auto-creates the account with the placeholder name "BUBU User"), then POST /auth/register to complete the profile. When the phone belongs to that placeholder account, register updates full_name/role/email/language and returns 200 with tokens. When no account exists yet it creates one (201). When the phone belongs to a genuinely completed account (a real full_name) it still returns 409 — an existing user signs in instead (POST /auth/login, or verify-otp with purpose=login).'
       security: []
       requestBody:
         required: true
@@ -164,15 +165,25 @@ paths:
                 full_name: { type: string, example: Samira }
                 role: { type: string, enum: [rider, driver] }
                 language: { $ref: '#/components/schemas/Language' }
+                email: { type: string, example: 'samira@example.dz', description: 'Optional, stored only, no verification flow.' }
                 verification_token: { type: string, description: 'Token returned by a verified OTP step, if the client uses the two-step flow.' }
       responses:
+        '200':
+          description: Placeholder account completed (profile updated, tokens issued)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
         '201':
           description: Account created
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthTokens' }
         '400': { $ref: '#/components/responses/BadRequest' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '409':
+          description: 'An account already exists for this phone with a completed profile (register only completes a placeholder account created by verify-otp).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /auth/login:
     post:
       operationId: login
@@ -188,7 +199,7 @@ paths:
               required: [phone, otp]
               properties:
                 phone: { type: string, example: '+213555123456' }
-                otp: { type: string, example: '123456' }
+                otp: { type: string, example: '1234' }
       responses:
         '200':
           description: Logged in
@@ -254,7 +265,7 @@ paths:
               type: object
               required: [otp]
               properties:
-                otp: { type: string, pattern: '^\d{6}$', example: '123456' }
+                otp: { type: string, pattern: '^\d{4}$', example: '1234' }
       responses:
         '200':
           description: Account deleted
@@ -290,7 +301,7 @@ paths:
               type: object
               required: [otp]
               properties:
-                otp: { type: string, pattern: '^\d{6}$', example: '123456' }
+                otp: { type: string, pattern: '^\d{4}$', example: '1234' }
       responses:
         '200':
           description: Account deleted
@@ -2681,6 +2692,293 @@ paths:
                   title: { type: string }
                   updated_at: { type: string, format: date }
                   body: { type: string }
+  /restaurants:
+    get:
+      operationId: listRestaurants
+      tags: [Food]
+      summary: 'List active restaurants (Phase 9).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: category
+          in: query
+          schema: { type: string, example: pizza }
+        - name: q
+          in: query
+          schema: { type: string, description: 'Name search.' }
+      responses:
+        '200':
+          description: Paginated restaurants, highest rated first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Restaurant' } }
+                  page: { type: integer, example: 1 }
+                  page_size: { type: integer, example: 20 }
+                  total: { type: integer, example: 2 }
+  /restaurants/{id}:
+    get:
+      operationId: getRestaurant
+      tags: [Food]
+      summary: 'Get one restaurant, with its available menu (Phase 9).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Restaurant with `menu` array.
+          content:
+            application/json:
+              schema:
+                allOf: [{ $ref: '#/components/schemas/Restaurant' }, { type: object, properties: { menu: { type: array, items: { $ref: '#/components/schemas/MenuItem' } } } }]
+        '404': { $ref: '#/components/responses/NotFound' }
+  /restaurants/{id}/menu:
+    get:
+      operationId: getRestaurantMenu
+      tags: [Food]
+      summary: 'List the available menu of a restaurant (Phase 9).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Menu items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/MenuItem' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /food-orders:
+    post:
+      operationId: createFoodOrder
+      tags: [Food]
+      summary: 'Place a food order (Phase 9). Prices come from the server menu; total = items + flat food_delivery_fee_dzd. Returns a 4-digit delivery PIN ONLY at creation.'
+      description: 'Payment is cash on delivery for V1 (payment_method must be cash or omitted). The delivery PIN is returned ONLY in this response — the courier confirms delivery with it; there is no QR/barcode scan.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [restaurant_id, items, delivery_address]
+              properties:
+                restaurant_id: { type: string, format: uuid }
+                items:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [menu_item_id, quantity]
+                    properties:
+                      menu_item_id: { type: string, format: uuid }
+                      quantity: { type: integer, minimum: 1, maximum: 99, example: 2 }
+                delivery_address: { type: string, example: 'Hay Hydra, Algiers' }
+                delivery_latitude: { type: number, example: 36.745 }
+                delivery_longitude: { type: number, example: 3.05 }
+                note: { type: string, example: 'No onions, please' }
+                payment_method: { type: string, enum: [cash], example: cash }
+      responses:
+        '201':
+          description: Food order created (status placed), with delivery_pin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      operationId: listFoodOrders
+      tags: [Food]
+      summary: 'List food orders (Phase 9). Riders see their own; drivers/couriers see their own + assigned; scope=queue lists unassigned orders awaiting a courier.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: scope
+          in: query
+          schema: { type: string, enum: [mine, queue], example: queue }
+        - name: status
+          in: query
+          schema: { type: string, enum: [placed, confirmed, preparing, ready, picked_up, delivered, cancelled] }
+        - name: restaurant_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Paginated food orders.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/FoodOrder' } }
+                  page: { type: integer, example: 1 }
+                  page_size: { type: integer, example: 20 }
+                  total: { type: integer, example: 1 }
+  /food-orders/{id}:
+    get:
+      operationId: getFoodOrder
+      tags: [Food]
+      summary: 'Get one food order (Phase 9).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Food order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /food-orders/{id}/accept:
+    post:
+      operationId: acceptFoodOrder
+      tags: [Food]
+      summary: 'Courier/driver accepts a food order (Phase 9). Requires an approved, online driver profile; moves placed -> confirmed, atomically (one courier wins).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Food order confirmed with courier assigned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /food-orders/{id}/status:
+    patch:
+      operationId: updateFoodOrderStatus
+      tags: [Food]
+      summary: 'Courier moves a food order along confirmed -> preparing -> ready -> picked_up (Phase 9). `delivered` is forbidden here — PIN-only.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [confirmed, preparing, ready, picked_up, cancelled] }
+      responses:
+        '200':
+          description: Food order with new status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /food-orders/{id}/confirm-delivery:
+    post:
+      operationId: confirmFoodDelivery
+      tags: [Food]
+      summary: 'Confirm food delivery with the 4-digit PIN (Phase 9). PIN-only — never QR/barcode. 5 failed attempts lock the PIN.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { type: string, example: '4821' }
+      responses:
+        '200':
+          description: Food order delivered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /food-orders/{id}/cancel:
+    post:
+      operationId: cancelFoodOrder
+      tags: [Food]
+      summary: 'Cancel a food order (Phase 9). Not allowed once delivered or cancelled.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Food order cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodOrder' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/food-orders:
+    get:
+      operationId: adminListFoodOrders
+      tags: [Admin, Food]
+      summary: 'Admin food-order list (Phase 9). Permission: goods.view.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: status
+          in: query
+          schema: { type: string, enum: [placed, confirmed, preparing, ready, picked_up, delivered, cancelled] }
+        - name: restaurant_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Paginated food orders.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/FoodOrder' } }
+                  page: { type: integer, example: 1 }
+                  page_size: { type: integer, example: 20 }
+                  total: { type: integer, example: 1 }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
@@ -3296,7 +3594,7 @@ components:
     GoodsCategory:
       type: string
       enum: [food, parcel, clothes, documents]
-      description: 'Food is a goods-delivery category. There is no restaurant/menu feature.'
+      description: 'Food is also a goods-delivery category; the restaurant/menu food-ordering feature (Phase 9) lives under /restaurants and /food-orders.'
       example: food
     GoodsDelivery:
       type: object
@@ -3314,6 +3612,66 @@ components:
         status: { type: string, enum: [created, searching, matched, picked_up, in_transit, delivered, cancelled, failed] }
         delivery_pin: { type: string, description: '4-digit PIN, returned ONLY at creation to the sender.' }
         payment_method: { $ref: '#/components/schemas/PaymentMethod' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Restaurant:
+      type: object
+      description: 'Phase 9 food ordering.'
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: 'Pizza House' }
+        category: { type: string, example: pizza }
+        rating: { type: number, example: 4.7 }
+        reviews_count: { type: integer, example: 12000 }
+        eta_minutes: { type: integer, example: 30 }
+        address: { type: ['string', 'null'], example: '12 Rue Didouche Mourad, Alger Centre', description: 'Street address (demo seed data for the seeded restaurants, not a verified real address).' }
+        delivery_fee_dzd: { type: number, example: 150, description: 'Flat food delivery fee from platform config, shown before checkout (same value added to every food order total).' }
+        image_url: { type: ['string', 'null'] }
+        is_active: { type: boolean, example: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MenuItem:
+      type: object
+      description: 'Phase 9 food ordering. Prices are server-side; clients never send prices.'
+      properties:
+        id: { type: string, format: uuid }
+        restaurant_id: { type: string, format: uuid }
+        name: { type: string, example: 'Margherita' }
+        description: { type: ['string', 'null'], example: 'Tomato, mozzarella, fresh basil' }
+        price_dzd: { type: number, example: 460 }
+        category: { type: string, example: pizza }
+        is_available: { type: boolean, example: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FoodOrder:
+      type: object
+      description: 'Phase 9 food ordering. Delivery confirmed by PIN only (never QR/barcode).'
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        restaurant_id: { type: string, format: uuid }
+        restaurant: { $ref: '#/components/schemas/Restaurant' }
+        driver_id: { type: ['string', 'null'], format: uuid }
+        status: { type: string, enum: [placed, confirmed, preparing, ready, picked_up, delivered, cancelled] }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              menu_item_id: { type: string, format: uuid }
+              name: { type: string, example: 'Margherita' }
+              unit_price_dzd: { type: number, example: 460 }
+              quantity: { type: integer, example: 2 }
+              line_total_dzd: { type: number, example: 920 }
+        items_total_dzd: { type: number, example: 1040 }
+        delivery_fee_dzd: { type: number, example: 150 }
+        total_dzd: { type: number, example: 1190 }
+        delivery_address: { type: string, example: 'Hay Hydra, Algiers' }
+        delivery_location: { type: ['object', 'null'], properties: { latitude: { type: number }, longitude: { type: number } } }
+        note: { type: ['string', 'null'] }
+        delivery_pin: { type: string, description: '4-digit PIN, returned ONLY at creation to the customer.' }
+        payment_method: { type: string, enum: [cash], example: cash }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     OfflineRequest:

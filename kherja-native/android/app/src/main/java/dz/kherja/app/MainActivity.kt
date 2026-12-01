@@ -1,5 +1,6 @@
 package dz.kherja.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,10 +23,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -44,8 +47,10 @@ import dz.kherja.app.ui.screens.auth.AuthFlowScreen
 import dz.kherja.app.ui.screens.driver.DriverDocumentsScreen
 import dz.kherja.app.ui.screens.driver.DriverFlow
 import dz.kherja.app.ui.screens.driver.DriverRegisterScreen
+import dz.kherja.app.ui.screens.driver.DriverRoleScreen
 import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.shared.BubuCompanion
+import dz.kherja.app.ui.screens.shared.OnboardingScreen
 import dz.kherja.app.ui.screens.shared.SplashIntroScreen
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
 import dz.kherja.app.ui.shared.LegalScreen
@@ -59,6 +64,7 @@ import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
 import dz.kherja.app.ui.viewmodel.DriverViewModel
+import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.GoodsViewModel
 import dz.kherja.app.ui.viewmodel.LegalViewModel
 import dz.kherja.app.ui.viewmodel.NegotiationViewModel
@@ -77,8 +83,10 @@ fun <T : ViewModel> viewModelFactory(create: () -> T): ViewModelProvider.Factory
 
 /**
  * BUBU entry point (mirrors iOS KHERJAApp / RootView).
- * Flow: Auth → Passenger tabs / Driver tabs, with the small dismissible
- * BUBU companion overlaid bottom-end (never covering navigation/buttons).
+ * Flow: splash intro → onboarding (first launch only) → Auth
+ * (role choice → phone → OTP → profile) → Passenger tabs / Driver tabs,
+ * with the small dismissible BUBU companion overlaid bottom-end (never
+ * covering navigation/buttons).
  */
 class MainActivity : ComponentActivity() {
     /**
@@ -133,6 +141,9 @@ class MainActivity : ComponentActivity() {
                 val goodsVm: GoodsViewModel = viewModel(
                     factory = viewModelFactory { GoodsViewModel(container.goodsRepository) }
                 )
+                val foodVm: FoodViewModel = viewModel(
+                    factory = viewModelFactory { FoodViewModel(container.api) }
+                )
                 val offlineVm: OfflineViewModel = viewModel(
                     factory = viewModelFactory { OfflineViewModel(container.rideRepository, container.database) }
                 )
@@ -147,7 +158,7 @@ class MainActivity : ComponentActivity() {
                         BubuChatViewModel(container.api, container.networkMonitor, settingsVm.language)
                     }
                 )
-                RootScreen(container.authService, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm)
+                RootScreen(container.authService, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm, foodVm)
             }
         }
     }
@@ -178,7 +189,8 @@ private fun RootScreen(
     offlineVm: OfflineViewModel,
     legalVm: LegalViewModel,
     savedPlacesVm: SavedPlacesViewModel,
-    bubuChatVm: BubuChatViewModel
+    bubuChatVm: BubuChatViewModel,
+    foodVm: FoodViewModel
 ) {
     // Route every UI sign-out through AuthService.signOut() (server logout
     // with the refresh token + local token clear).
@@ -220,6 +232,24 @@ private fun RootScreen(
     var showIntro by rememberSaveable { mutableStateOf(true) }
     if (showIntro) {
         SplashIntroScreen(onFinished = { showIntro = false })
+        return
+    }
+    // W-02 Onboarding — shown once after the splash on first launch
+    // (flow: splash → onboarding → role choice → phone entry). The
+    // "seen" flag lives in plain SharedPreferences so it survives
+    // process death; finishing or skipping both mark it seen.
+    val onboardingPrefs = remember {
+        LocalContext.current.getSharedPreferences("bubu_prefs", Context.MODE_PRIVATE)
+    }
+    var showOnboarding by rememberSaveable {
+        mutableStateOf(!onboardingPrefs.getBoolean("onboarding_seen", false))
+    }
+    if (showOnboarding) {
+        val markSeenAndContinue = {
+            onboardingPrefs.edit().putBoolean("onboarding_seen", true).apply()
+            showOnboarding = false
+        }
+        OnboardingScreen(onFinished = markSeenAndContinue, onSkip = markSeenAndContinue)
         return
     }
     Scaffold(
@@ -302,6 +332,8 @@ private fun RootScreen(
                         offlineVm = offlineVm,
                         settingsVm = settingsVm,
                         bubuChatVm = bubuChatVm,
+                        foodVm = foodVm,
+                        savedPlacesVm = savedPlacesVm,
                         navController = navController
                     )
                 }
@@ -316,11 +348,19 @@ private fun RootScreen(
                         appState = appState,
                         driverVm = driverVm,
                         settingsVm = settingsVm,
+                        foodVm = foodVm,
                         navController = navController
                     )
                 }
+                composable(Routes.DRIVER_ROLE) {
+                    DriverRoleScreen(vm = driverVm, navController = navController)
+                }
                 composable(Routes.DRIVER_REGISTER) {
-                    DriverRegisterScreen(vm = driverVm, navController = navController)
+                    DriverRegisterScreen(
+                        vm = driverVm,
+                        navController = navController,
+                        userName = appState.currentUser?.fullName
+                    )
                 }
                 composable(Routes.DRIVER_DOCUMENTS) {
                     DriverDocumentsScreen(vm = driverVm)

@@ -1,8 +1,11 @@
 import SwiftUI
+import Charts
 
 /// Earnings: period summary (gross / commission / net) + trip breakdown
 /// from `GET /drivers/earnings?period=today|week|month|all`, plus a link to
 /// withdrawals. Offline: shows the last cached summary, labelled Available Offline.
+/// The board's bar chart ("48,720 DZD This Month") is drawn from the
+/// server trip list, grouped by day — never invented figures.
 struct EarningsView: View {
     @EnvironmentObject private var vm: DriverViewModel
     @State private var period = "week"
@@ -24,6 +27,24 @@ struct EarningsView: View {
                 EarningRow(label: L("earnings.net"), amount: e.netDZD, trips: nil)
                 Text("\(L("earnings.online_hours")): \(String(format: "%.1f", e.onlineHours))")
                     .font(.subheadline).foregroundStyle(.secondary)
+                // Bar chart (board: "48,720 DZD This Month"): daily totals
+                // from the server trip list.
+                if !e.trips.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L("earnings.chart.title")).font(.headline)
+                        Chart(dailyTotals(e.trips)) { day in
+                            BarMark(
+                                x: .value(L("earnings.chart.day"), day.label),
+                                y: .value(L("earnings.chart.amount"), day.total)
+                            )
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                        }
+                        .frame(height: 160)
+                        .chartYAxis { AxisMarks(position: .leading) }
+                    }
+                    .padding().background(.white, in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(radius: 2)
+                }
                 List(e.trips) { trip in
                     HStack {
                         Text(formatServerDateString(trip.date)).font(.subheadline)
@@ -64,5 +85,25 @@ struct EarningRow: View {
             Text(formatDZD(amount)).bold()
         }
         .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// One bar of the earnings chart: total fares for one day.
+struct EarningDayTotal: Identifiable {
+    var id: String { label }
+    var label: String
+    var total: Int
+}
+
+extension EarningsView {
+    /// Groups the server trip list by day (yyyy-MM-dd sorts
+    /// chronologically) and sums fares — the bar chart's data.
+    func dailyTotals(_ trips: [EarningTrip]) -> [EarningDayTotal] {
+        let grouped = Dictionary(grouping: trips, by: \.date)
+        return grouped.keys.sorted().map { day in
+            EarningDayTotal(
+                label: formatServerDateString(day),
+                total: grouped[day, default: []].reduce(0) { $0 + $1.fareDZD })
+        }
     }
 }

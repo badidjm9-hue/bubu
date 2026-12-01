@@ -30,7 +30,7 @@ final class AccountViewModel: ObservableObject {
     /// Deletes the account server-side. Returns true only on a confirmed
     /// server response; the caller signs out on success.
     func deleteAccount() async -> Bool {
-        guard otpCode.count == 6 else {
+        guard otpCode.count == 4 else {
             errorMessage = L("auth.otp.invalid")
             return false
         }

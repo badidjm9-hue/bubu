@@ -42,6 +42,9 @@ fun LegalScreen(kind: String, language: Language, legalVm: LegalViewModel) {
     Column(
         modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())
     ) {
+        // The cached-copy notice below only makes sense with the offline
+        // state visible: the banner sits above the title.
+        OfflineBanner()
         Text(
             stringResource(if (kind == "privacy") R.string.legal_privacy_title else R.string.legal_terms_title),
             style = MaterialTheme.typography.headlineSmall

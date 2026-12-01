@@ -3,9 +3,11 @@ package dz.kherja.app.ui.theme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +31,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -40,10 +44,16 @@ import dz.kherja.app.R
 
 /**
  * BUBU design system — single source of truth for shared visuals.
- * Mirrors the approved prototype (white cards on a light-grey page,
- * 12 dp corners, soft shadows, one primary action per screen).
+ * Premium 3D Soft Realism finish on the approved prototype (white cards
+ * on a light-grey page, 12 dp corners, one primary action per screen):
+ * cards lift with a soft, blue-tinted realistic shadow; chips and
+ * map overlays use SUBTLE Liquid Glass (translucent white, text stays
+ * fully legible); the primary button lifts further; the car hero gets
+ * a soft ground shadow and sky glow for 3D depth.
  * Visual only: every component keeps the caller's behaviour (click
- * handlers, enabled logic, semantics / content-descriptions).
+ * handlers, enabled logic, semantics / content-descriptions). All
+ * colours are tints of the official identity (Royal Blue, Burgundy,
+ * White, Light Gray, BUBU sky blue) — no new hues.
  */
 
 // Spacing tokens (replace the ad-hoc Spacer(8/12/16.dp) scatter).
@@ -54,6 +64,14 @@ val InnerGap: Dp = 8.dp
 val ButtonCorner: Dp = 14.dp
 val CardCorner: Dp = 12.dp
 
+/** Soft-realism shadow depths: cards rest at 4 dp, hero art at 12 dp. */
+val SoftCardShadow: Dp = 4.dp
+val HeroShadow: Dp = 12.dp
+
+/** Subtle Liquid Glass: translucent white, never below 0.85 alpha so
+ * text on top stays fully legible. */
+val GlassAlpha: Float = 0.85f
+
 /** Solid page background for every screen root (belt-and-braces fix for
  * the transition ghosting: the outgoing screen can never show through). */
 @Composable
@@ -61,9 +79,36 @@ fun Modifier.screenBackground(): Modifier =
     this.background(MaterialTheme.colorScheme.background)
 
 /**
+ * Multi-layer soft realistic shadow for cards: a blue-tinted spot
+ * shadow (the light comes from the brand blue) over a faint black
+ * ambient shadow. Apply outside a Card whose own elevation is 0 dp so
+ * the two shadows never double up.
+ */
+@Composable
+fun Modifier.softCardShadow(elevation: Dp = SoftCardShadow): Modifier =
+    this.shadow(
+        elevation = elevation,
+        shape = RoundedCornerShape(CardCorner),
+        clip = false,
+        ambientColor = Color.Black.copy(alpha = 0.08f),
+        spotColor = RoyalBlue.copy(alpha = 0.10f)
+    )
+
+/**
+ * Subtle Liquid Glass surface: translucent white with a faint white
+ * rim. Use ONLY for small floating surfaces — chips, badges, pills and
+ * map overlays — never for full screens or large cards.
+ */
+@Composable
+fun Modifier.liquidGlassBackground(corner: Dp = 16.dp): Modifier =
+    this
+        .background(Color.White.copy(alpha = GlassAlpha), RoundedCornerShape(corner))
+        .border(1.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(corner))
+
+/**
  * THE card for every list row, fare, driver, place, parcel, request,
  * earning and ticket row: white surface, 12 dp corners, 1 dp border,
- * 2 dp elevation, 16 dp inner padding.
+ * soft blue-tinted realistic shadow, 16 dp inner padding.
  */
 @Composable
 fun KherjaCard(
@@ -74,11 +119,12 @@ fun KherjaCard(
     val shape = RoundedCornerShape(CardCorner)
     val colors = CardDefaults.cardColors(containerColor = Color.White)
     val border = BorderStroke(1.dp, CardBorderGray)
-    val elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    // Elevation 0 dp: the realistic shadow comes from softCardShadow.
+    val elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     if (onClick != null) {
         Card(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.softCardShadow(),
             shape = shape,
             colors = colors,
             border = border,
@@ -86,11 +132,48 @@ fun KherjaCard(
         ) { Column(Modifier.padding(16.dp)) { content() } }
     } else {
         Card(
-            modifier = modifier,
+            modifier = modifier.softCardShadow(),
             shape = shape,
             colors = colors,
             border = border,
             elevation = elevation
+        ) { Column(Modifier.padding(16.dp)) { content() } }
+    }
+}
+
+/**
+ * Liquid Glass card for floating overlays (map chips, driver ETA pill,
+ * offline badge): translucent white, 16 dp corners, white rim, soft
+ * shadow. Text inside stays fully opaque.
+ */
+@Composable
+fun KherjaGlassCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val glass = Modifier
+        .liquidGlassBackground(corner = 16.dp)
+        .shadow(
+            elevation = SoftCardShadow,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.08f),
+            spotColor = RoyalBlue.copy(alpha = 0.10f)
+        )
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.then(glass),
+            shape = shape,
+            color = Color.Transparent
+        ) { Column(Modifier.padding(16.dp)) { content() } }
+    } else {
+        Surface(
+            modifier = modifier.then(glass),
+            shape = shape,
+            color = Color.Transparent
         ) { Column(Modifier.padding(16.dp)) { content() } }
     }
 }
@@ -105,7 +188,9 @@ private fun ButtonLabel(text: String) {
 
 /**
  * Primary button — royal blue fill, white text. Exactly ONE per screen
- * (the main action). Min 48 dp high, 14 dp corners.
+ * (the main action). Min 48 dp high, 14 dp corners. Lifts off the page
+ * with a soft realistic shadow (4 dp resting, 8 dp when pressed);
+ * 24 dp side padding gives the label room to breathe.
  */
 @Composable
 fun KherjaPrimaryButton(
@@ -122,7 +207,13 @@ fun KherjaPrimaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = RoyalBlue,
             contentColor = Color.White
-        )
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 4.dp,
+            pressedElevation = 8.dp,
+            disabledElevation = 0.dp
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp)
     ) { ButtonLabel(text) }
 }
 
@@ -150,13 +241,15 @@ fun KherjaSecondaryButton(
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
             contentColor = textColor
-        )
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp)
     ) { ButtonLabel(text) }
 }
 
 /**
  * Destructive filled button — burgundy fill, white text. Only for
  * genuinely destructive confirms (Sign out, Delete account, Cancel ride).
+ * Same soft realistic lift as the primary button.
  */
 @Composable
 fun KherjaDestructiveButton(
@@ -173,7 +266,13 @@ fun KherjaDestructiveButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = Burgundy,
             contentColor = Color.White
-        )
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 4.dp,
+            pressedElevation = 8.dp,
+            disabledElevation = 0.dp
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp)
     ) { ButtonLabel(text) }
 }
 
@@ -189,7 +288,8 @@ fun KherjaTextButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = RoyalBlue)
+        colors = ButtonDefaults.textButtonColors(contentColor = RoyalBlue),
+        contentPadding = PaddingValues(horizontal = 12.dp)
     ) { ButtonLabel(text) }
 }
 
@@ -205,7 +305,8 @@ fun KherjaDestructiveTextButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = Burgundy)
+        colors = ButtonDefaults.textButtonColors(contentColor = Burgundy),
+        contentPadding = PaddingValues(horizontal = 12.dp)
     ) { ButtonLabel(text) }
 }
 
@@ -327,6 +428,35 @@ fun KherjaStatusPill(text: String, color: Color, modifier: Modifier = Modifier) 
 }
 
 /**
+ * Small Liquid Glass pill for floating labels over maps and hero art
+ * (e.g. ETA, "Offline", price tag): translucent white, royal-blue text,
+ * soft shadow. Text stays fully opaque.
+ */
+@Composable
+fun KherjaGlassPill(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .liquidGlassBackground(corner = 20.dp)
+            .shadow(
+                elevation = 2.dp,
+                shape = RoundedCornerShape(20.dp),
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = RoyalBlue.copy(alpha = 0.10f)
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = RoyalBlue,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/**
  * Selection chip (vehicle / category / size pickers): selected = royal-blue
  * tint background + royal-blue text + royal-blue border; unselected =
  * light-grey background + dark text. Same selection logic as before.
@@ -376,4 +506,43 @@ fun BubuCarHero(modifier: Modifier = Modifier) {
         contentScale = ContentScale.Crop,
         modifier = modifier
     )
+}
+
+/**
+ * 3D hero treatment: the car art floats on a soft sky glow (a radial
+ * BUBU-blue halo fading to transparent) with a realistic ground shadow
+ * under the rounded frame, so the illustration reads as a physical
+ * object with depth rather than a flat picture.
+ */
+@Composable
+fun BubuCarHeroCard(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        // Sky glow behind the art (matchParentSize so the halo fills the frame).
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            BubuFur.copy(alpha = 0.35f),
+                            BubuFur.copy(alpha = 0.0f)
+                        )
+                    )
+                )
+        )
+        BubuCarHero(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = HeroShadow,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                    spotColor = BubuFur.copy(alpha = 0.35f)
+                )
+                .background(Color.White, shape)
+                .clip(shape)
+        )
+    }
 }

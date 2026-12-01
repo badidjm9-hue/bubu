@@ -36,7 +36,7 @@ function requireStorage() {
 
 const PORT = Number(process.env.PORT || 8080);
 // B6: DEMO_OTP defaults to FALSE. Only an explicit DEMO_OTP=true enables the
-// demo path (fixed code 123456 returned in the response) for local dev.
+// demo path (fixed code 1234 returned in the response) for local dev.
 const DEMO_OTP = process.env.DEMO_OTP === 'true';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 // B7: in production a TOKEN_SECRET must be configured; a forgeable default
@@ -46,7 +46,7 @@ if (!process.env.TOKEN_SECRET && NODE_ENV === 'production') {
   process.exit(1);
 }
 // P-H1 (Phase 7): DEMO_OTP=true in production refuses to start — the demo
-// code (123456) would let anyone log in as anyone. deploy.sh also checks
+// code (1234) would let anyone log in as anyone. deploy.sh also checks
 // this, but a manual start / PM2 / any other host must not bypass it.
 if (DEMO_OTP && NODE_ENV === 'production') {
   console.error('[kherja] FATAL: DEMO_OTP=true and NODE_ENV=production — refusing to start. Demo OTP is local-dev only; production must use a real SMS provider and DEMO_OTP unset/false.');
@@ -158,7 +158,7 @@ const PERMISSIONS = ['stats.view', 'users.view', 'users.manage', 'drivers.view',
   'staff.manage', 'audit.view', 'offline.view', 'offline.manage', 'payments.confirm'];
 // Pricing/commission config fields: super_admin ONLY (never via config.edit).
 const PRICING_CONFIG_FIELDS = ['base_fare_car_dzd', 'per_km_car_dzd', 'base_fare_motorcycle_dzd',
-  'per_km_motorcycle_dzd', 'parcel_base_dzd', 'parcel_per_km_dzd', 'commission_rate'];
+  'per_km_motorcycle_dzd', 'parcel_base_dzd', 'parcel_per_km_dzd', 'food_delivery_fee_dzd', 'commission_rate'];
 function isSuperAdmin(u) { return !!u && u.role === 'super_admin'; }
 function isAdminUser(u) { return !!u && (u.role === 'admin' || u.role === 'super_admin'); }
 function staffPermissions(userId) {
@@ -227,13 +227,14 @@ function getConfig() {
   // fare/estimate call — fall back to the documented defaults.
   if (!row) {
     return { base_fare_car_dzd: 250, per_km_car_dzd: 40, base_fare_motorcycle_dzd: 150, per_km_motorcycle_dzd: 40,
-      parcel_base_dzd: 300, parcel_per_km_dzd: 30, commission_rate: 0.15,
+      parcel_base_dzd: 300, parcel_per_km_dzd: 30, food_delivery_fee_dzd: 150, commission_rate: 0.15,
       service_cities: ['Algiers', 'Oran', 'Constantine'], support_phone: '+21323000000', updated_at: null };
   }
   return {
     base_fare_car_dzd: row.base_fare_car_dzd, per_km_car_dzd: row.per_km_car_dzd,
     base_fare_motorcycle_dzd: row.base_fare_motorcycle_dzd, per_km_motorcycle_dzd: row.per_km_motorcycle_dzd,
     parcel_base_dzd: row.parcel_base_dzd, parcel_per_km_dzd: row.parcel_per_km_dzd,
+    food_delivery_fee_dzd: row.food_delivery_fee_dzd != null ? row.food_delivery_fee_dzd : 150,
     commission_rate: row.commission_rate,
     service_cities: JSON.parse(row.service_cities), support_phone: row.support_phone, updated_at: row.updated_at,
   };
@@ -252,7 +253,7 @@ function estimateParcelPrice(distanceKm) {
 // ------------------------------------------------------------- serialisers
 function userOut(u) {
   if (!u) return null;
-  return { id: u.id, phone: u.phone, full_name: u.full_name, role: u.role, status: u.status,
+  return { id: u.id, phone: u.phone, email: u.email || null, full_name: u.full_name, role: u.role, status: u.status,
     language: u.language, avatar_url: u.avatar_url || null, average_rating: u.average_rating,
     ratings_count: u.ratings_count, notifications_enabled: !!u.notifications_enabled,
     // Phase 3: effective permissions for admin/super_admin staff (empty for
@@ -493,7 +494,7 @@ function sendOtpCode(phone, purpose) {
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const sent = db.prepare('SELECT COUNT(*) AS c FROM otp_codes WHERE phone = ? AND created_at > ?').get(phone, hourAgo).c;
   if (sent >= 5) throw new ApiError(429, 'RATE_LIMITED', 'Too many OTP sends for this phone; try again later');
-  const code = DEMO_OTP ? '123456' : String(Math.floor(100000 + Math.random() * 900000));
+  const code = DEMO_OTP ? '1234' : String(Math.floor(1000 + Math.random() * 9000));
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   // Phase 8 (P6): OTP codes are scrypt-hashed (otpHash), not fast SHA-256 —
   // a leaked otp_codes table no longer gives up live codes to an offline
@@ -712,6 +713,14 @@ function requireApprovedOnlineDriver(profile, vehicleType) {
   }
   return profile;
 }
+// Rides only (Phase 9, 2026-12-01): a Courier delivers parcels/food — they
+// never take passenger rides. Food/parcel accept paths use
+// requireApprovedOnlineDriver directly, so couriers keep working there.
+function requireRideDriver(profile, vehicleType) {
+  const u = getUser(profile.user_id);
+  if (u && u.role === 'courier') throw forbidden('Couriers deliver orders and parcels — they cannot accept passenger rides');
+  return requireApprovedOnlineDriver(profile, vehicleType);
+}
 
 // Core dispatcher used by HTTP and by POST /sync/queue replay.
 // Async (Phase 7): fare handlers and document uploads await provider calls.
@@ -767,7 +776,7 @@ route('POST', '/auth/phone/send-otp', 'none', (ctx) => {
 route('POST', '/auth/phone/verify-otp', 'none', (ctx) => {
   const { phone, otp, role, full_name, language, purpose } = ctx.body;
   if (!isPhone(phone)) throw badRequest('phone must match +213XXXXXXXXX', { field: 'phone' });
-  if (!/^\d{6}$/.test(String(otp || ''))) throw badRequest('otp must be 6 digits', { field: 'otp' });
+  if (!/^\d{4}$/.test(String(otp || ''))) throw badRequest('otp must be 4 digits', { field: 'otp' });
   if (purpose !== undefined && !['login', 'register', 'reset'].includes(purpose)) throw badRequest('purpose must be login, register or reset');
   // When the client states the purpose, the code must match it.
   const check = verifyOtpCode(phone, otp, purpose || undefined);
@@ -795,16 +804,48 @@ route('POST', '/auth/phone/verify-otp', 'none', (ctx) => {
   return { status: 200, body: issueTokens(user) };
 });
 route('POST', '/auth/register', 'none', (ctx) => {
-  const { phone, full_name, role, language } = ctx.body;
+  const { phone, full_name, role, language, email } = ctx.body;
   if (!isPhone(phone)) throw badRequest('phone must match +213XXXXXXXXX', { field: 'phone' });
   if (!full_name || String(full_name).trim().length < 2) throw badRequest('full_name is required', { field: 'full_name' });
   checkTextLen(String(full_name), 100, 'full_name');
   if (!role || !['rider', 'driver'].includes(role)) throw badRequest('role must be rider or driver', { field: 'role' });
-  if (db.prepare('SELECT 1 FROM users WHERE phone = ?').get(phone)) throw conflict('An account already exists for this phone');
+  if (language !== undefined && !['ar', 'fr', 'en'].includes(language)) throw badRequest('language must be ar, fr or en', { field: 'language' });
+  // Email is optional and stored only (no verification flow). Empty = null.
+  let emailNorm = null;
+  if (email !== undefined && email !== null && String(email).trim() !== '') {
+    emailNorm = String(email).trim();
+    if (emailNorm.length > 100) throw badRequest('email must be at most 100 characters', { field: 'email' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) throw badRequest('email must be a valid email address', { field: 'email' });
+  }
+  // Fix round (2026-12-01) — register 409 bug: the documented signup flow
+  // is send-otp (purpose=register) -> verify-otp -> register, but verify-otp
+  // auto-creates the account (placeholder name 'BUBU User') the first time
+  // it sees a phone, so by the time register ran the phone ALWAYS existed
+  // and the old conflict-first check 409'd every legitimate signup. The
+  // register-purpose OTP is therefore checked FIRST: a verified code is the
+  // proof this call is completing a signup, not taking over an account.
   if (!requireVerifiedOtp(phone, 10, 'register')) throw badRequest('Phone must be OTP-verified for registration first (POST /auth/phone/send-otp with purpose=register, then verify-otp)');
+  const existing = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+  if (existing) {
+    // A blocked account never gets tokens via register either (same guard
+    // as send-otp / verify-otp / login).
+    throwIfAccountBlocked(existing);
+    // SEMANTICS (2026-12-01): register only COMPLETES a placeholder
+    // account created by verify-otp (full_name still 'BUBU User') — it
+    // fills in the real profile and returns 200 with tokens. A genuinely
+    // completed account (a real full_name) still gets 409, even with a
+    // fresh register OTP: re-registering must never silently overwrite a
+    // real profile or flip its role. An existing user signs in instead
+    // (POST /auth/login, or verify-otp with purpose=login).
+    if (existing.full_name !== 'BUBU User') throw conflict('An account already exists for this phone');
+    const t = nowIso();
+    db.prepare('UPDATE users SET full_name = ?, role = ?, email = ?, language = ?, updated_at = ? WHERE id = ?')
+      .run(String(full_name).trim(), role, emailNorm, language || existing.language || 'ar', t, existing.id);
+    return { status: 200, body: issueTokens(getUser(existing.id)), resourceId: existing.id };
+  }
   const id = uuid(), t = nowIso();
-  db.prepare('INSERT INTO users (id, phone, full_name, role, status, language, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-    .run(id, phone, String(full_name).trim(), role, 'active', language || 'ar', t, t);
+  db.prepare('INSERT INTO users (id, phone, email, full_name, role, status, language, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(id, phone, emailNorm, String(full_name).trim(), role, 'active', language || 'ar', t, t);
   return { status: 201, body: issueTokens(getUser(id)), resourceId: id };
 });
 route('POST', '/auth/login', 'none', (ctx) => {
@@ -1086,7 +1127,7 @@ route('POST', '/rides/:rideId/offers/:offerId/accept', 'required', (ctx) => {
     driverProfile = getDriverProfile(driverId);
     if (!driverProfile) throw conflict('Counter-offer has no driver');
   }
-  requireApprovedOnlineDriver(driverProfile, r.vehicle_type);
+  requireRideDriver(driverProfile, r.vehicle_type);
   const t = nowIso();
   // B10/B11: atomic — conditional offer claim (loses a race safely), decline
   // the rest, update the ride, and create the trip in one transaction.
@@ -1189,9 +1230,17 @@ route('POST', '/drivers/register', 'required', (ctx) => {
   if (getDriverProfileByUser(ctx.user.id)) throw conflict('Driver profile already exists');
   const v = ctx.body.vehicle || {};
   if (!v.type || !v.make || !v.model) throw badRequest('vehicle.type, make and model are required');
+  // Phase 9: reject an invalid vehicle type with a 400 instead of letting
+  // the DB CHECK constraint fail with a 500. Board: Car OR Moto.
+  if (!['car', 'motorcycle'].includes(v.type)) throw badRequest('vehicle.type must be car or motorcycle', { field: 'vehicle.type' });
+  // Phase 9: role choice from the board — Driver (Ride & Delivery) or
+  // Courier (Deliver Packages). Defaults to driver; a courier account can
+  // never accept passenger rides (requireRideDriver + queue filter).
+  const requestedRole = ctx.body.role === undefined ? 'driver' : ctx.body.role;
+  if (!['driver', 'courier'].includes(requestedRole)) throw badRequest('role must be driver or courier', { field: 'role' });
   checkTextLen(ctx.body.city, 100, 'city');
   checkTextLen(ctx.body.wilaya, 100, 'wilaya');
-  if (ctx.user.role === 'rider') db.prepare("UPDATE users SET role = 'driver' WHERE id = ?").run(ctx.user.id);
+  if (ctx.user.role === 'rider') db.prepare('UPDATE users SET role = ? WHERE id = ?').run(requestedRole, ctx.user.id);
   const id = uuid(), t = nowIso();
   withTransaction(db, () => {
     db.prepare('INSERT INTO driver_profiles (id, user_id, approval_status, city, wilaya, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
@@ -1391,8 +1440,11 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
     const km = haversineKm(driverLoc, { latitude: lat, longitude: lng });
     return km == null ? null : round2(km);
   };
-  const rideRows = db.prepare("SELECT * FROM rides WHERE status IN ('searching','offered','counter_offered') AND (driver_id IS NULL OR driver_id = ?) ORDER BY created_at DESC")
-    .all(profile.id);
+  // Phase 9: couriers deliver parcels/food, never passenger rides — their
+  // queue shows parcels only (food orders have their own queue: GET /food-orders).
+  const rideRows = ctx.user.role === 'courier' ? []
+    : db.prepare("SELECT * FROM rides WHERE status IN ('searching','offered','counter_offered') AND (driver_id IS NULL OR driver_id = ?) ORDER BY created_at DESC")
+      .all(profile.id);
   const parcelRows = db.prepare("SELECT * FROM parcels WHERE status IN ('created','searching') AND driver_id IS NULL ORDER BY created_at DESC").all();
   const items = [
     ...rideRows.map((r) => ({ id: r.id, kind: 'ride', ride: rideOut(r), parcel: null, offered_at: r.created_at,
@@ -1408,13 +1460,14 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
 route('POST', '/drivers/requests/:requestId/accept', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   // B9: approved + online + matching vehicle type, claimed atomically so two
-  // drivers cannot both win the same request.
-  requireApprovedOnlineDriver(profile);
+  // drivers cannot both win the same request. Couriers never see rides here
+  // (see GET /drivers/requests) and requireRideDriver refuses them anyway.
+  requireRideDriver(profile);
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.requestId);
   if (!r) throw notFound('Request');
   if (r.expires_at && r.expires_at <= nowIso() && ['searching', 'offered', 'counter_offered'].includes(r.status)) throw conflict('Request has expired');
   if (!['searching', 'offered', 'counter_offered', 'accepted'].includes(r.status)) throw conflict('Request is no longer available (status: ' + r.status + ')');
-  requireApprovedOnlineDriver(profile, r.vehicle_type);
+  requireRideDriver(profile, r.vehicle_type);
   const t = nowIso();
   const trip = withTransaction(db, () => {
     // Conditional claim: only one driver can flip the ride out of a
@@ -1725,6 +1778,218 @@ route('POST', '/goods-deliveries/:id/cancel', 'required', (ctx) => {
   if (['delivered', 'cancelled'].includes(g.status)) throw conflict('Goods delivery is already ' + g.status);
   db.prepare("UPDATE goods_deliveries SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), g.id);
   return { status: 200, body: goodsOut(db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(g.id)) };
+}, { idem: true });
+
+// ---------------------------------------------------------------------- Food
+// Phase 9 (2026-12-01): restaurant / menu / food-order feature. Food used
+// to exist ONLY as a goods-delivery category — restaurants and menus are new.
+// Lifecycle: placed -> confirmed (courier accepts) -> preparing -> ready ->
+// picked_up -> delivered (PIN ONLY, never via the status endpoint, never a
+// QR/barcode scan). Payment is cash on delivery for V1 (no digital food
+// payments yet — POST /payments does not accept reference_type food_order).
+// Totals: items sum + flat food_delivery_fee_dzd from platform_config.
+function restaurantOut(r) {
+  if (!r) return null;
+  // Fix round (2026-12-01): address + delivery_fee_dzd are shown BEFORE
+  // checkout (restaurant list/detail and the nested restaurant in a food
+  // order). The fee is the flat platform-config value (150 DZD), read live
+  // here — never a client-supplied or hardcoded number.
+  return { id: r.id, name: r.name, category: r.category, rating: r.rating,
+    reviews_count: r.reviews_count, eta_minutes: r.eta_minutes,
+    address: r.address || null, delivery_fee_dzd: getConfig().food_delivery_fee_dzd,
+    image_url: r.image_url || null, is_active: !!r.is_active,
+    created_at: r.created_at, updated_at: r.updated_at };
+}
+function menuItemOut(m) {
+  if (!m) return null;
+  return { id: m.id, restaurant_id: m.restaurant_id, name: m.name,
+    description: m.description || null, price_dzd: m.price_dzd, category: m.category,
+    is_available: !!m.is_available, created_at: m.created_at, updated_at: m.updated_at };
+}
+function foodOrderItems(orderId) {
+  return db.prepare('SELECT * FROM food_order_items WHERE order_id = ? ORDER BY created_at ASC').all(orderId)
+    .map((i) => ({ id: i.id, menu_item_id: i.menu_item_id, name: i.name_snapshot,
+      unit_price_dzd: i.unit_price_dzd, quantity: i.quantity, line_total_dzd: round2(i.unit_price_dzd * i.quantity) }));
+}
+function foodOrderOut(o, includePin) {
+  if (!o) return null;
+  const out = { id: o.id, user_id: o.user_id, user: userOut(getUser(o.user_id)),
+    restaurant_id: o.restaurant_id, restaurant: restaurantOut(db.prepare('SELECT * FROM restaurants WHERE id = ?').get(o.restaurant_id)),
+    driver_id: o.driver_id || null,
+    status: o.status, items: foodOrderItems(o.id),
+    items_total_dzd: o.items_total_dzd, delivery_fee_dzd: o.delivery_fee_dzd, total_dzd: o.total_dzd,
+    delivery_address: o.delivery_address_text,
+    delivery_location: o.delivery_lat != null ? { latitude: o.delivery_lat, longitude: o.delivery_lng } : null,
+    note: o.note || null, payment_method: o.payment_method,
+    created_at: o.created_at, updated_at: o.updated_at };
+  if (includePin) out.delivery_pin = includePin;
+  return out;
+}
+function getRestaurant(id) { return db.prepare('SELECT * FROM restaurants WHERE id = ?').get(id) || null; }
+function getFoodOrder(id) { return db.prepare('SELECT * FROM food_orders WHERE id = ?').get(id) || null; }
+function canAccessFoodOrder(user, o) {
+  if (isAdmin(user)) return null;
+  if (o.user_id === user.id) return null;
+  const prof = getDriverProfileByUser(user.id);
+  if (prof && o.driver_id === prof.id) return prof;
+  throw forbidden('Not your food order');
+}
+const FOOD_NEXT = { placed: ['confirmed', 'cancelled'], confirmed: ['preparing', 'cancelled'],
+  preparing: ['ready', 'cancelled'], ready: ['picked_up', 'cancelled'], picked_up: [] };
+route('GET', '/restaurants', 'required', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const where = ['is_active = 1']; const vals = [];
+  if (ctx.query.category) { where.push('category = ?'); vals.push(ctx.query.category); }
+  if (ctx.query.q) { where.push('name LIKE ?'); vals.push('%' + ctx.query.q + '%'); }
+  const total = db.prepare('SELECT COUNT(*) AS c FROM restaurants WHERE ' + where.join(' AND ')).get(...vals).c;
+  const rows = db.prepare('SELECT * FROM restaurants WHERE ' + where.join(' AND ') + ' ORDER BY rating DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
+  return { status: 200, body: pageWrap(rows.map(restaurantOut), total, p) };
+});
+route('GET', '/restaurants/:id', 'required', (ctx) => {
+  const r = getRestaurant(ctx.params.id);
+  if (!r) throw notFound('Restaurant');
+  const out = restaurantOut(r);
+  out.menu = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND is_available = 1 ORDER BY category, name').all(r.id).map(menuItemOut);
+  return { status: 200, body: out };
+});
+route('GET', '/restaurants/:id/menu', 'required', (ctx) => {
+  const r = getRestaurant(ctx.params.id);
+  if (!r) throw notFound('Restaurant');
+  const rows = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND is_available = 1 ORDER BY category, name').all(r.id);
+  return { status: 200, body: { data: rows.map(menuItemOut) } };
+});
+route('POST', '/food-orders', 'required', (ctx) => {
+  const b = ctx.body;
+  const r = getRestaurant(b.restaurant_id);
+  if (!r) throw notFound('Restaurant');
+  if (!r.is_active) throw conflict('Restaurant is not active');
+  if (!Array.isArray(b.items) || b.items.length === 0) throw badRequest('items must be a non-empty array', { field: 'items' });
+  if (b.items.length > 20) throw badRequest('items must contain at most 20 lines', { field: 'items' });
+  const addr = (b.delivery_address || b.delivery_address_text || '').trim();
+  if (!addr) throw badRequest('delivery_address is required', { field: 'delivery_address' });
+  checkTextLen(addr, 500, 'delivery_address');
+  checkTextLen(b.note, 500, 'note');
+  if (b.payment_method !== undefined && b.payment_method !== 'cash') throw badRequest('Food orders are cash on delivery for now (payment_method must be cash)', { field: 'payment_method' });
+  // Validate every line BEFORE writing anything: item exists, belongs to
+  // this restaurant, is available, quantity 1-99. Prices always come from
+  // the server menu — a client-supplied price is ignored.
+  const lines = [];
+  let itemsTotal = 0;
+  for (const line of b.items) {
+    if (!line || !line.menu_item_id) throw badRequest('each item needs menu_item_id', { field: 'items' });
+    const q = Number(line.quantity);
+    if (!Number.isInteger(q) || q < 1 || q > 99) throw badRequest('quantity must be an integer 1-99', { field: 'items' });
+    const m = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(line.menu_item_id);
+    if (!m) throw notFound('Menu item ' + line.menu_item_id);
+    if (m.restaurant_id !== r.id) throw badRequest('Menu item ' + m.name + ' does not belong to ' + r.name, { field: 'items' });
+    if (!m.is_available) throw conflict('Menu item ' + m.name + ' is not available');
+    lines.push({ menu: m, quantity: q });
+    itemsTotal = round2(itemsTotal + round2(m.price_dzd * q));
+  }
+  const cfg = getConfig();
+  const deliveryFee = cfg.food_delivery_fee_dzd;
+  const total = round2(itemsTotal + deliveryFee);
+  const pin = String(Math.floor(1000 + Math.random() * 9000));
+  const id = uuid(), t = nowIso();
+  withTransaction(db, () => {
+    db.prepare(`INSERT INTO food_orders (id, user_id, restaurant_id, status, items_total_dzd, delivery_fee_dzd, total_dzd,
+      delivery_address_text, delivery_lat, delivery_lng, note, delivery_pin_hash, payment_method, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      id, ctx.user.id, r.id, 'placed', itemsTotal, deliveryFee, total, addr,
+      b.delivery_latitude ?? b.delivery_lat ?? null, b.delivery_longitude ?? b.delivery_lng ?? null,
+      b.note || null, pinHash(pin), 'cash', t, t);
+    for (const line of lines) {
+      db.prepare('INSERT INTO food_order_items (id, order_id, menu_item_id, name_snapshot, unit_price_dzd, quantity, created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(uuid(), id, line.menu.id, line.menu.name, line.menu.price_dzd, line.quantity, t);
+    }
+  });
+  const o = getFoodOrder(id);
+  notify(ctx.user.id, 'food_order_placed', 'Food order placed', 'Your order from ' + r.name + ' is placed. Total ' + total + ' DA.', { food_order_id: id });
+  return { status: 201, body: foodOrderOut(o, pin), resourceId: id };
+}, { idem: true });
+route('GET', '/food-orders', 'required', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const prof = getDriverProfileByUser(ctx.user.id);
+  // scope=queue (drivers/couriers only): unassigned orders awaiting a
+  // courier, plus the caller's own assigned orders. Riders always see only
+  // their own orders, whatever scope they ask for.
+  const scope = ctx.query.scope || 'mine';
+  let where = [], vals = [];
+  if (prof && scope === 'queue') {
+    where = ['(driver_id IS NULL AND status IN (\'placed\',\'confirmed\',\'preparing\',\'ready\')) OR driver_id = ?'];
+    vals = [prof.id];
+  } else {
+    where = ['user_id = ?']; vals = [ctx.user.id];
+    if (prof) { where = ['(user_id = ? OR driver_id = ?)']; vals = [ctx.user.id, prof.id]; }
+  }
+  if (ctx.query.status) { where.push('status = ?'); vals.push(ctx.query.status); }
+  if (ctx.query.restaurant_id) { where.push('restaurant_id = ?'); vals.push(ctx.query.restaurant_id); }
+  const w = ' WHERE ' + where.join(' AND ');
+  const total = db.prepare('SELECT COUNT(*) AS c FROM food_orders' + w).get(...vals).c;
+  const rows = db.prepare('SELECT * FROM food_orders' + w + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
+  return { status: 200, body: pageWrap(rows.map((o) => foodOrderOut(o)), total, p) };
+});
+route('GET', '/food-orders/:id', 'required', (ctx) => {
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  canAccessFoodOrder(ctx.user, o);
+  return { status: 200, body: foodOrderOut(o) };
+});
+route('POST', '/food-orders/:id/accept', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  // Approved + online courier/driver claims the order atomically; the claim
+  // moves it placed -> confirmed. Riders cannot accept (no driver profile).
+  requireApprovedOnlineDriver(profile);
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  if (o.status !== 'placed') throw conflict('Food order cannot be accepted in status ' + o.status);
+  const t = nowIso();
+  const claimed = db.prepare("UPDATE food_orders SET driver_id = ?, status = 'confirmed', updated_at = ? WHERE id = ? AND status = 'placed' AND driver_id IS NULL").run(profile.id, t, o.id);
+  if (claimed.changes !== 1) throw conflict('Food order was just taken by another courier');
+  notify(o.user_id, 'food_order_accepted', 'Courier on the way', 'Your food order from ' + (getRestaurant(o.restaurant_id) || {}).name + ' was accepted.', { food_order_id: o.id });
+  return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
+}, { idem: true });
+route('PATCH', '/food-orders/:id/status', 'required', (ctx) => {
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  const prof = canAccessFoodOrder(ctx.user, o);
+  if (!isAdmin(ctx.user) && !(prof && o.driver_id === prof.id)) throw forbidden('Only the assigned courier can update this order');
+  const next = ctx.body.status;
+  if (next === 'delivered') throw badRequest("status 'delivered' is forbidden here — delivery is confirmed only with the PIN via POST /food-orders/:id/confirm-delivery", { field: 'status' });
+  if (!FOOD_NEXT[o.status] || !FOOD_NEXT[o.status].includes(next)) throw conflict('Illegal food-order transition ' + o.status + ' -> ' + next);
+  db.prepare('UPDATE food_orders SET status = ?, updated_at = ? WHERE id = ?').run(next, nowIso(), o.id);
+  return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
+}, { idem: true });
+route('POST', '/food-orders/:id/confirm-delivery', 'required', (ctx) => {
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  const prof = canAccessFoodOrder(ctx.user, o);
+  if (!isAdmin(ctx.user) && !(prof && o.driver_id === prof.id)) throw forbidden('Only the assigned courier can confirm delivery');
+  if (o.status === 'delivered') throw conflict('Food order is already delivered');
+  if (o.delivery_pin_attempts >= 5) throw conflict('PIN locked after 5 failed attempts; contact support');
+  if (!/^\d{4}$/.test(String(ctx.body.pin || ''))) throw badRequest('pin must be 4 digits');
+  if (!pinVerify(String(ctx.body.pin), o.delivery_pin_hash)) {
+    db.prepare('UPDATE food_orders SET delivery_pin_attempts = delivery_pin_attempts + 1 WHERE id = ?').run(o.id);
+    throw unauthorized('Wrong PIN');
+  }
+  const t = nowIso();
+  withTransaction(db, () => {
+    db.prepare("UPDATE food_orders SET status = 'delivered', updated_at = ? WHERE id = ?").run(t, o.id);
+    if (pinNeedsRehash(o.delivery_pin_hash)) {
+      db.prepare('UPDATE food_orders SET delivery_pin_hash = ? WHERE id = ?').run(pinHash(String(ctx.body.pin)), o.id);
+    }
+  });
+  audit(ctx.user.id, ctx.user.role, 'food_delivered_pin', 'food_order', o.id, {});
+  notify(o.user_id, 'food_order_delivered', 'Order delivered', 'Your food order was delivered. Enjoy!', { food_order_id: o.id });
+  return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
+}, { idem: true });
+route('POST', '/food-orders/:id/cancel', 'required', (ctx) => {
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  canAccessFoodOrder(ctx.user, o);
+  if (['delivered', 'cancelled'].includes(o.status)) throw conflict('Food order is already ' + o.status);
+  db.prepare("UPDATE food_orders SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), o.id);
+  return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
 }, { idem: true });
 
 // ----------------------------------------------------------------- Payments
@@ -2198,6 +2463,13 @@ route('GET', '/admin/stats', 'perm:stats.view', (ctx) => {
     revenue_today_dzd: round2(revenueToday),
     open_support_tickets: db.prepare("SELECT COUNT(*) AS c FROM support_tickets WHERE status = 'open'").get().c,
     parcels_in_transit: db.prepare("SELECT COUNT(*) AS c FROM parcels WHERE status IN ('picked_up','in_transit','out_for_delivery')").get().c,
+    // Phase 9 (food): additive fields only — older consoles ignore them.
+    food_orders_today: db.prepare('SELECT COUNT(*) AS c FROM food_orders WHERE date(created_at) = ?').get(today).c,
+    total_food_orders: db.prepare('SELECT COUNT(*) AS c FROM food_orders').get().c,
+    total_orders: db.prepare('SELECT COUNT(*) AS c FROM rides').get().c
+      + db.prepare('SELECT COUNT(*) AS c FROM parcels').get().c
+      + db.prepare('SELECT COUNT(*) AS c FROM goods_deliveries').get().c
+      + db.prepare('SELECT COUNT(*) AS c FROM food_orders').get().c,
   } };
 });
 route('GET', '/admin/users', 'perm:users.view', (ctx) => {
@@ -2219,7 +2491,7 @@ route('PATCH', '/admin/users/:userId', 'perm:users.manage', (ctx) => {
   if (!u) throw notFound('User');
   // Invalid enum values are a 400 — never silently ignored.
   if (ctx.body.status !== undefined && !['active', 'suspended', 'banned'].includes(ctx.body.status)) throw badRequest('status must be active, suspended or banned', { field: 'status' });
-  if (ctx.body.role !== undefined && !['rider', 'driver', 'admin', 'super_admin'].includes(ctx.body.role)) throw badRequest('role must be rider, driver, admin or super_admin', { field: 'role' });
+  if (ctx.body.role !== undefined && !['rider', 'driver', 'courier', 'admin', 'super_admin'].includes(ctx.body.role)) throw badRequest('role must be rider, driver, courier, admin or super_admin', { field: 'role' });
   // Phase 3 — super-admin-only powers, enforced here (not just in the
   // staff endpoints): changing ANY user's role, and suspending/banning a
   // staff member (role admin/super_admin). A staff user can therefore never
@@ -2417,6 +2689,18 @@ route('GET', '/admin/goods-deliveries', 'perm:goods.view', (ctx) => {
   const total = db.prepare('SELECT COUNT(*) AS c FROM goods_deliveries' + w).get(...vals).c;
   const rows = db.prepare('SELECT * FROM goods_deliveries' + w + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
   return { status: 200, body: pageWrap(rows.map((g) => goodsOut(g)), total, p) };
+});
+// Phase 9 (food): admin food-order list. Permission goods.view (food is the
+// goods family) — no new permission is invented, so existing staff keep access.
+route('GET', '/admin/food-orders', 'perm:goods.view', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const where = []; const vals = [];
+  if (ctx.query.status) { where.push('status = ?'); vals.push(ctx.query.status); }
+  if (ctx.query.restaurant_id) { where.push('restaurant_id = ?'); vals.push(ctx.query.restaurant_id); }
+  const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const total = db.prepare('SELECT COUNT(*) AS c FROM food_orders' + w).get(...vals).c;
+  const rows = db.prepare('SELECT * FROM food_orders' + w + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
+  return { status: 200, body: pageWrap(rows.map((o) => foodOrderOut(o)), total, p) };
 });
 route('GET', '/admin/offline-requests', 'perm:offline.view', (ctx) => {
   const p = parsePagination(ctx.query);
@@ -2663,12 +2947,12 @@ route('POST', '/offline-requests/:id/dispatch', 'perm:offline.manage', (ctx) => 
 });
 route('POST', '/offline-requests/:id/accept', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
-  requireApprovedOnlineDriver(profile);
+  requireRideDriver(profile);
   let r = db.prepare('SELECT * FROM offline_requests WHERE id = ?').get(ctx.params.id);
   if (!r) throw notFound('Offline request');
   r = expireOfflineIfStale(r);
   if (!['pending_sms', 'dispatched'].includes(r.status)) throw conflict('Offline request cannot be accepted in status ' + r.status);
-  requireApprovedOnlineDriver(profile, r.vehicle_type);
+  requireRideDriver(profile, r.vehicle_type);
   const t = nowIso();
   const out = withTransaction(db, () => {
     // The offline rider may not have an account yet: create a rider row for

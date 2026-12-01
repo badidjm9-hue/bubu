@@ -8,7 +8,7 @@
     <string name="activity_title">Activity</string>
     <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
-    <string name="auth_otp_prompt">Enter the 6-digit code sent to you.</string>
+    <string name="auth_otp_prompt">Enter the 4-digit code sent to you.</string>
     <!-- ios: auth.otp.title -->
     <string name="auth_otp_title">Verification code</string>
     <!-- ios: auth.otp.verify -->
@@ -23,12 +23,18 @@
     <string name="auth_profile_continue">Continue</string>
     <!-- ios: auth.profile.name -->
     <string name="auth_profile_name">Full name</string>
+    <string name="auth_profile_email">Email (optional)</string>
     <!-- ios: auth.profile.prompt -->
     <string name="auth_profile_prompt">What is your name?</string>
     <!-- ios: auth.role -->
     <string name="auth_role">I am…</string>
     <string name="auth_role_driver">Driver</string>
     <string name="auth_role_rider">Rider</string>
+    <string name="auth_role_rider_desc">Book a car or a motorcycle, send parcels and track them with a PIN.</string>
+    <string name="auth_role_driver_desc">Receive requests, complete rides and parcels, and track your earnings.</string>
+    <string name="splash_welcome_title">Welcome to BUBU</string>
+    <string name="splash_welcome_subtitle">Rides and parcel delivery in Algeria — fast and safe</string>
+    <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
     <!-- ios: bubu.dismiss -->
     <string name="bubu_dismiss">Hide BUBU</string>
     <!-- ios: bubu.tip -->
@@ -304,7 +310,7 @@
     <string name="delete_account_confirm_delete">Delete my account</string>
     <string name="delete_account_failed">Could not delete the account. Check the code and try again.</string>
     <string name="delete_account_otp_hint">This is a final step — deletion cannot be undone.</string>
-    <string name="delete_account_otp_prompt">Enter the 6-digit code sent to %1$s to confirm deletion.</string>
+    <string name="delete_account_otp_prompt">Enter the 4-digit code sent to %1$s to confirm deletion.</string>
     <string name="delete_account_send_code">Send confirmation code</string>
     <string name="delete_account_title">Delete account</string>
     <string name="delete_account_what_erased">What is erased: your name, phone number, saved addresses, devices and login codes. Anonymised financial records are kept, as required by law.</string>
@@ -477,4 +483,89 @@
     <string name="goods_status_failed">Failed</string>
     <string name="driver_go_online">Go online</string>
     <string name="driver_go_offline">Go offline</string>
+    <!-- Board 2026-12-01: food ordering, driver role/approval, location access -->
+    <string name="common_back">Back</string>
+    <string name="common_done">Done</string>
+    <string name="common_continue">Continue</string>
+    <string name="food_restaurants_title">Restaurants</string>
+    <string name="food_search_hint">Search restaurant…</string>
+    <string name="food_category_all">All</string>
+    <string name="food_no_restaurants">No restaurants match. Try another search or category.</string>
+    <string name="food_view_cart">View cart · %1$d items</string>
+    <string name="food_tab_menu">Menu</string>
+    <string name="food_tab_reviews">Reviews</string>
+    <string name="food_reviews">reviews</string>
+    <string name="food_reviews_empty">Reviews appear here after orders are delivered.</string>
+    <string name="food_add_to_cart">Add to Cart</string>
+    <string name="food_cart_title">Your Cart</string>
+    <string name="food_cart_empty">Your cart is empty.</string>
+    <string name="food_total">Total</string>
+    <string name="food_checkout">Checkout</string>
+    <string name="food_order_summary">Order summary</string>
+    <string name="food_deliver_to">Deliver to</string>
+    <string name="food_payment_cash">Cash on delivery</string>
+    <string name="food_place_order">Place order</string>
+    <string name="food_checkout_note">Your order is sent to the restaurant as a food delivery. A courier is dispatched and confirms delivery with your PIN.</string>
+    <string name="food_order_placed">Order placed!</string>
+    <string name="food_order_status">Status: %1$s</string>
+    <string name="food_delivery_pin">Delivery PIN</string>
+    <string name="food_pin_note">Give this PIN to the courier at the door — it is the only way the delivery is confirmed.</string>
+    <string name="food_track_delivery">Track delivery</string>
+    <string name="food_order_failed">The order could not be placed. Check your connection and try again.</string>
+    <string name="food_subtotal">Items subtotal</string>
+    <string name="food_delivery_fee">Delivery fee</string>
+    <string name="food_delivery_address">Delivery address</string>
+    <string name="food_address_required">Enter a delivery address before placing the order.</string>
+    <string name="food_saved_places">Saved places</string>
+    <string name="food_courier_title">Food deliveries</string>
+    <string name="food_courier_empty">No food deliveries assigned right now.</string>
+    <string name="food_courier_confirm">Confirm delivery</string>
+    <string name="food_courier_pin_title">Enter the delivery PIN</string>
+    <string name="food_courier_pin_hint">4-digit PIN from the customer</string>
+    <string name="food_courier_confirm_failed">Could not confirm delivery. Check the PIN and try again.</string>
+    <string name="food_courier_delivered">Delivered</string>
+    <string name="home_quick_delivery">Delivery</string>
+    <string name="home_special_offer">Special Offer</string>
+    <string name="home_special_offer_sub">50% OFF · Order food now</string>
+    <string name="home_popular_places">Popular places</string>
+    <string name="driver_role_title">Become a driver</string>
+    <string name="driver_role_subtitle">Choose your role</string>
+    <string name="driver_role_ride">Driver</string>
+    <string name="driver_role_ride_sub">Ride &amp; Delivery</string>
+    <string name="driver_role_courier">Courier</string>
+    <string name="driver_role_courier_sub">Deliver Packages</string>
+    <string name="driver_role_courier_note">As a courier you deliver parcels and food orders with your car or moto.</string>
+    <string name="driver_vehicle_type">Vehicle type</string>
+    <string name="driver_register_personal">Personal information</string>
+    <string name="driver_register_vehicle">Vehicle information</string>
+    <string name="driver_step_personal">Personal</string>
+    <string name="driver_step_licence">Licence</string>
+    <string name="driver_step_vehicle">Vehicle</string>
+    <string name="driver_licence_number">Driving licence number</string>
+    <string name="driver_moto_docs_note">For a moto, upload your moto registration card in Documents — no car insurance is needed.</string>
+    <string name="driver_approval_upload_first">Upload your documents to send your application for manual review.</string>
+    <string name="driver_approval_review_note">A human admin is reviewing your documents. You will be notified when the decision is made.</string>
+    <string name="driver_find_requests">Find Requests</string>
+    <string name="driver_your_earnings">Your earnings</string>
+    <string name="driver_documents_for_car">Documents for your car</string>
+    <string name="driver_documents_for_moto">Documents for your moto</string>
+    <string name="driver_documents_required">Required documents</string>
+    <string name="driver_documents_optional">Optional documents</string>
+    <string name="driver_documents_camera">Take photo</string>
+    <string name="driver_documents_gallery">Choose from gallery</string>
+    <string name="driver_documents_submit">Submit for review</string>
+    <string name="driver_documents_submitted">Submitted — your documents are waiting for manual review.</string>
+    <string name="driver_documents_missing_note">Upload all required documents to submit for review.</string>
+    <string name="driver_documents_reupload_note">Fix the documents above and submit again.</string>
+    <string name="driver_doc_missing">Missing</string>
+    <string name="driver_doc_moto_registration">Moto Card</string>
+    <string name="driver_trip_navigate">Navigate</string>
+    <string name="earnings_chart_title">Earnings chart</string>
+    <string name="earnings_view_details">View Details</string>
+    <string name="earnings_show_less">Show less</string>
+    <string name="auth_location_title">Allow location access</string>
+    <string name="auth_location_subtitle">To find nearby services</string>
+    <string name="auth_location_allow">Allow</string>
+    <string name="auth_location_not_now">Not now</string>
+    <string name="auth_otp_resend_in">Resend code (00:%1$02d)</string>
 </resources>

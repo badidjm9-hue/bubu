@@ -31,9 +31,12 @@
 //     * bare `rowid` -> `ctid` (one call site orders by rowid)
 //     * `LIKE` -> `ILIKE` (SQLite LIKE is case-insensitive for ASCII)
 //     * boolean-column literals `is_online = 1` / `is_active = 0` /
-//       `notifications_enabled = 1` -> TRUE / FALSE (PG booleans reject
-//       `= 1`). Bound params need no rewrite: PG accepts '1'/'0' as
-//       boolean input.
+//       `notifications_enabled = 1` / `is_available = 1` -> TRUE / FALSE
+//       (PG booleans reject `= 1`). Every INTEGER 0/1 flag column in the
+//       schema must be listed in BOOL_COLUMNS below — `is_available`
+//       (menu_items, Phase 9) was missing and 500'd GET /restaurants/:id
+//       on Postgres until the 2026-12-01 live PG test caught it. Bound
+//       params need no rewrite: PG accepts '1'/'0' as boolean input.
 // - Error normalisation to SQLite-style messages, because server.js matches
 //   on them (ratings insert + sync_records insert check
 //   `e.message.includes('UNIQUE')` to return 409):
@@ -148,7 +151,7 @@ function redactUrl(url) {
 // SQL rewriting (SQLite dialect -> Postgres)
 // ---------------------------------------------------------------------------
 
-const BOOL_COLUMNS = ['is_online', 'is_active', 'notifications_enabled'];
+const BOOL_COLUMNS = ['is_online', 'is_active', 'notifications_enabled', 'is_available'];
 
 // Split SQL into code / non-code (string literal, quoted identifier,
 // comment) segments so rewrites never touch text inside quotes.

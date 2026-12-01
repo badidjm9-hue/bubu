@@ -8,7 +8,7 @@
     <string name="activity_title">Activité</string>
     <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
-    <string name="auth_otp_prompt">Entrez le code à 6 chiffres reçu.</string>
+    <string name="auth_otp_prompt">Entrez le code à 4 chiffres reçu.</string>
     <!-- ios: auth.otp.title -->
     <string name="auth_otp_title">Code de vérification</string>
     <!-- ios: auth.otp.verify -->
@@ -23,12 +23,18 @@
     <string name="auth_profile_continue">Continuer</string>
     <!-- ios: auth.profile.name -->
     <string name="auth_profile_name">Nom complet</string>
+    <string name="auth_profile_email">E-mail (facultatif)</string>
     <!-- ios: auth.profile.prompt -->
     <string name="auth_profile_prompt">Quel est votre nom ?</string>
     <!-- ios: auth.role -->
     <string name="auth_role">Je suis…</string>
     <string name="auth_role_driver">Chauffeur</string>
     <string name="auth_role_rider">Passager</string>
+    <string name="auth_role_rider_desc">Réservez une voiture ou une moto, envoyez des colis et suivez-les avec un code PIN.</string>
+    <string name="auth_role_driver_desc">Recevez des demandes, effectuez des courses et des livraisons, et suivez vos gains.</string>
+    <string name="splash_welcome_title">Bienvenue sur BUBU</string>
+    <string name="splash_welcome_subtitle">Courses et livraison de colis en Algérie — rapide et sûr</string>
+    <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
     <!-- ios: bubu.dismiss -->
     <string name="bubu_dismiss">Masquer BUBU</string>
     <!-- ios: bubu.tip -->
@@ -304,7 +310,7 @@
     <string name="delete_account_confirm_delete">Supprimer mon compte</string>
     <string name="delete_account_failed">Impossible de supprimer le compte. Vérifiez le code et réessayez.</string>
     <string name="delete_account_otp_hint">C’est une étape finale — la suppression est irréversible.</string>
-    <string name="delete_account_otp_prompt">Entrez le code à 6 chiffres envoyé au %1$s pour confirmer la suppression.</string>
+    <string name="delete_account_otp_prompt">Entrez le code à 4 chiffres envoyé au %1$s pour confirmer la suppression.</string>
     <string name="delete_account_send_code">Envoyer le code de confirmation</string>
     <string name="delete_account_title">Supprimer le compte</string>
     <string name="delete_account_what_erased">Ce qui est effacé : votre nom, votre numéro de téléphone, vos adresses enregistrées, vos appareils et vos codes de connexion. Les relevés financiers anonymisés sont conservés, comme l’exige la loi.</string>
@@ -477,4 +483,89 @@
     <string name="goods_status_failed">Échec</string>
     <string name="driver_go_online">Passer en ligne</string>
     <string name="driver_go_offline">Passer hors ligne</string>
+    <!-- Board 2026-12-01: food ordering, driver role/approval, location access -->
+    <string name="common_back">Retour</string>
+    <string name="common_done">Terminé</string>
+    <string name="common_continue">Continuer</string>
+    <string name="food_restaurants_title">Restaurants</string>
+    <string name="food_search_hint">Rechercher un restaurant…</string>
+    <string name="food_category_all">Tout</string>
+    <string name="food_no_restaurants">Aucun restaurant ne correspond. Essayez une autre recherche ou catégorie.</string>
+    <string name="food_view_cart">Voir le panier · %1$d articles</string>
+    <string name="food_tab_menu">Menu</string>
+    <string name="food_tab_reviews">Avis</string>
+    <string name="food_reviews">avis</string>
+    <string name="food_reviews_empty">Les avis apparaissent ici après la livraison des commandes.</string>
+    <string name="food_add_to_cart">Ajouter au panier</string>
+    <string name="food_cart_title">Votre panier</string>
+    <string name="food_cart_empty">Votre panier est vide.</string>
+    <string name="food_total">Total</string>
+    <string name="food_checkout">Commander</string>
+    <string name="food_order_summary">Récapitulatif</string>
+    <string name="food_deliver_to">Livrer à</string>
+    <string name="food_payment_cash">Paiement en espèces à la livraison</string>
+    <string name="food_place_order">Passer la commande</string>
+    <string name="food_checkout_note">Votre commande est envoyée au restaurant comme une livraison de repas. Un coursier est dépêché et confirme la livraison avec votre code PIN.</string>
+    <string name="food_order_placed">Commande passée !</string>
+    <string name="food_order_status">Statut : %1$s</string>
+    <string name="food_delivery_pin">Code PIN de livraison</string>
+    <string name="food_pin_note">Donnez ce code au coursier à la porte — c\'est le seul moyen de confirmer la livraison.</string>
+    <string name="food_track_delivery">Suivre la livraison</string>
+    <string name="food_order_failed">La commande n\'a pas pu être passée. Vérifiez votre connexion et réessayez.</string>
+    <string name="food_subtotal">Sous-total des articles</string>
+    <string name="food_delivery_fee">Frais de livraison</string>
+    <string name="food_delivery_address">Adresse de livraison</string>
+    <string name="food_address_required">Saisissez une adresse de livraison avant de commander.</string>
+    <string name="food_saved_places">Lieux enregistrés</string>
+    <string name="food_courier_title">Livraisons de repas</string>
+    <string name="food_courier_empty">Aucune livraison de repas assignée pour le moment.</string>
+    <string name="food_courier_confirm">Confirmer la livraison</string>
+    <string name="food_courier_pin_title">Saisissez le code PIN de livraison</string>
+    <string name="food_courier_pin_hint">Code PIN à 4 chiffres du client</string>
+    <string name="food_courier_confirm_failed">Impossible de confirmer la livraison. Vérifiez le code et réessayez.</string>
+    <string name="food_courier_delivered">Livrée</string>
+    <string name="home_quick_delivery">Livraison</string>
+    <string name="home_special_offer">Offre spéciale</string>
+    <string name="home_special_offer_sub">50 % de réduction · Commandez maintenant</string>
+    <string name="home_popular_places">Lieux populaires</string>
+    <string name="driver_role_title">Devenir chauffeur</string>
+    <string name="driver_role_subtitle">Choisissez votre rôle</string>
+    <string name="driver_role_ride">Chauffeur</string>
+    <string name="driver_role_ride_sub">Courses et livraisons</string>
+    <string name="driver_role_courier">Coursier</string>
+    <string name="driver_role_courier_sub">Livrer des colis</string>
+    <string name="driver_role_courier_note">En tant que coursier, vous livrez colis et repas avec votre voiture ou votre moto.</string>
+    <string name="driver_vehicle_type">Type de véhicule</string>
+    <string name="driver_register_personal">Informations personnelles</string>
+    <string name="driver_register_vehicle">Informations du véhicule</string>
+    <string name="driver_step_personal">Personnel</string>
+    <string name="driver_step_licence">Permis</string>
+    <string name="driver_step_vehicle">Véhicule</string>
+    <string name="driver_licence_number">Numéro du permis de conduire</string>
+    <string name="driver_moto_docs_note">Pour une moto, envoyez la carte d\'immatriculation de la moto dans Documents — aucune assurance auto n\'est requise.</string>
+    <string name="driver_approval_upload_first">Envoyez vos documents pour les faire examiner manuellement.</string>
+    <string name="driver_approval_review_note">Un administrateur examine vos documents manuellement. Vous serez informé de la décision.</string>
+    <string name="driver_find_requests">Trouver des demandes</string>
+    <string name="driver_your_earnings">Vos gains</string>
+    <string name="driver_documents_for_car">Documents de votre voiture</string>
+    <string name="driver_documents_for_moto">Documents de votre moto</string>
+    <string name="driver_documents_required">Documents requis</string>
+    <string name="driver_documents_optional">Documents facultatifs</string>
+    <string name="driver_documents_camera">Prendre une photo</string>
+    <string name="driver_documents_gallery">Choisir dans la galerie</string>
+    <string name="driver_documents_submit">Envoyer pour examen</string>
+    <string name="driver_documents_submitted">Envoyé — vos documents attendent l\'examen manuel.</string>
+    <string name="driver_documents_missing_note">Envoyez tous les documents requis pour soumettre le dossier.</string>
+    <string name="driver_documents_reupload_note">Corrigez les documents ci-dessus et renvoyez.</string>
+    <string name="driver_doc_missing">Manquant</string>
+    <string name="driver_doc_moto_registration">Carte moto</string>
+    <string name="driver_trip_navigate">Naviguer</string>
+    <string name="earnings_chart_title">Graphique des gains</string>
+    <string name="earnings_view_details">Voir les détails</string>
+    <string name="earnings_show_less">Réduire</string>
+    <string name="auth_location_title">Autoriser l\'accès à la localisation</string>
+    <string name="auth_location_subtitle">Pour trouver les services à proximité</string>
+    <string name="auth_location_allow">Autoriser</string>
+    <string name="auth_location_not_now">Pas maintenant</string>
+    <string name="auth_otp_resend_in">Renvoyer le code (00:%1$02d)</string>
 </resources>

@@ -17,7 +17,7 @@ Health check: `curl http://localhost:8080/health`
 
 Minimal admin client (same data as the apps): open
 `http://localhost:8080/admin` and log in as `+213555000000` (demo OTP
-`123456`). Source: `../admin/admin.html`; wiring notes for the hosted
+`1234`). Source: `../admin/admin.html`; wiring notes for the hosted
 `kherja-admin` dashboard: `../admin/README.md`.
 
 ## Environment variables
@@ -30,7 +30,7 @@ Minimal admin client (same data as the apps): open
 | `DATABASE_URL` | *(unset)* | **Phase 8.** Postgres connection URL, e.g. `postgres://user:pass@127.0.0.1:5432/bubu`. Append `?sslmode=require` for managed Postgres that enforces TLS. Wins over the `PG*` parts below when both are set. |
 | `PGDATABASE`, `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` | *(unset)* | **Phase 8.** libpq-style Postgres connection parts (alternative to `DATABASE_URL`). `PGDATABASE` is required; `PGHOST` defaults to `127.0.0.1`, `PGPORT` to `5432`. |
 | `TOKEN_SECRET` | `dev-secret-change-me-do-not-use-in-production` | HMAC secret for access tokens. **Set a real random secret in production — the server refuses to start when `NODE_ENV=production` and `TOKEN_SECRET` is unset.** |
-| `DEMO_OTP` | `false` (since Phase 2) | Demo OTP is opt-in local-dev only: set `DEMO_OTP=true` explicitly and `POST /auth/phone/send-otp` returns `demo_otp: "123456"` and logs it. With the default (`false`/unset) the code is never returned and never logged. **Never enable it in production — wire a real SMS provider.** |
+| `DEMO_OTP` | `false` (since Phase 2) | Demo OTP is opt-in local-dev only: set `DEMO_OTP=true` explicitly and `POST /auth/phone/send-otp` returns `demo_otp: "1234"` and logs it. With the default (`false`/unset) the code is never returned and never logged. **Never enable it in production — wire a real SMS provider.** |
 | `SMS_GATEWAY_SECRET` | *(unset)* | Shared secret the SMS gateway uses to submit offline requests (`X-SMS-Gateway-Secret` header). Unset = gateway intake disabled; logged-in users can still submit their own requests. |
 | `CORS_ORIGINS` | *(unset = same-origin only)* | **Phase 4.** Comma-separated allow-list of origins that may call the API cross-origin (e.g. `https://app.kherja.dz,https://admin.kherja.dz`). Unset/empty = no cross-origin access: no `Access-Control-Allow-Origin` is ever sent and preflights get no CORS headers. The admin console is same-origin and needs no entry. |
 | `OTP_PURGE_INTERVAL_MS` | `600000` (10 min) | **Phase 4.** How often the OTP cleanup job purges expired/spent OTP codes (see "OTP cleanup job" below). Tests use a short value to observe the purge. |
@@ -86,15 +86,15 @@ curl -s -X POST http://localhost:8080/api/v1/auth/phone/send-otp \
 # 2. Verify OTP -> tokens
 curl -s -X POST http://localhost:8080/api/v1/auth/phone/verify-otp \
   -H 'Content-Type: application/json' \
-  -d '{"phone":"+213555123456","otp":"123456"}'
+  -d '{"phone":"+213555123456","otp":"1234"}'
 
 # 3. Use the token
 curl -s http://localhost:8080/api/v1/users/me \
   -H 'Authorization: Bearer <access_token>'
 ```
 
-OTP rules: 6 digits, 5-minute expiry, 5 attempts, max 5 sends per
-phone per hour. Demo OTP `123456` only when `DEMO_OTP=true` is set
+OTP rules: 4 digits, 5-minute expiry, 5 attempts, max 5 sends per
+phone per hour. Demo OTP `1234` only when `DEMO_OTP=true` is set
 explicitly (default off since Phase 2). The OTP purpose is stored and
 verified: a code sent for `login` cannot verify a `register` flow, etc.
 Expired OTP codes are purged on send (see "OTP cleanup job" below).
@@ -166,7 +166,7 @@ on both engines, so no handler code changes between them.
 - `platform_config`: car base 250 DA, per_km 40 DA, moto base 150 DA,
   commission 0.15 (15%)
 
-Log in as any seeded user with the demo OTP `123456`
+Log in as any seeded user with the demo OTP `1234`
 (`send-otp` then `verify-otp`).
 
 ## Price negotiation (inDrive-style)
@@ -246,7 +246,7 @@ logged-in user or from a gateway presenting `SMS_GATEWAY_SECRET`.
 - `GET /privacy?lang=ar|fr|en|dz` (or `Accept-Language`), default `ar`
   (`dz` falls back to Arabic content with `lang: "ar"`)
 - `GET /terms?lang=ar|fr|en|dz`, default `ar` (same `dz` fallback)
-- `DELETE /users/me` with body `{"otp":"123456"}` (OTP re-check):
+- `DELETE /users/me` with body `{"otp":"1234"}` (OTP re-check):
   anonymises the user row (name/phone replaced, `deleted_at` set),
   revokes tokens, deletes addresses/devices/OTP codes, keeps
   anonymised financial records. Returns `200 {"deleted": true}`.
@@ -368,6 +368,64 @@ in_transit -> delivered` (PIN-only). Endpoints:
 `POST /goods-deliveries/:id/cancel`. Goods deliveries can be paid for
 like parcels (`reference_type: goods_delivery`) and appear in the ledger.
 
+## Food ordering (Phase 9, 2026-12-01)
+
+Food used to exist only as a `goods-deliveries` category. Restaurants, menus
+and food orders are now a separate feature (tables `restaurants`,
+`menu_items`, `food_orders`, `food_order_items` in `db.js`; seed: Pizza House
+4.7★ 30 min — Margherita 460 DZD, Pepperoni 520 DZD, Coca Cola 120 DZD;
+Burger King 4.6★ 25 min — Whopper 650 DZD, Chicken Burger 480 DZD, French
+Fries 180 DZD, Coca Cola 120 DZD).
+
+Lifecycle: `placed -> confirmed` (courier/driver accepts) `-> preparing ->
+ready -> picked_up -> delivered` (PIN-only). `delivered` can never be set via
+the status endpoint, and there is NO QR/barcode scan anywhere — delivery is
+confirmed only with the 4-digit PIN via
+`POST /food-orders/:id/confirm-delivery` (5 failed attempts lock the PIN,
+same scrypt hashing + lazy re-hash as parcels/goods).
+
+Endpoints: `GET /restaurants`, `GET /restaurants/:id` (with menu),
+`GET /restaurants/:id/menu`, `POST /food-orders` (prices always come from the
+server menu — client prices are ignored; total = items + flat
+`food_delivery_fee_dzd` from `platform_config`, default 150 DZD, editable by
+super_admin via `PATCH /admin/config`), `GET /food-orders`
+(`scope=queue` = unassigned orders awaiting a courier, drivers/couriers
+only), `GET /food-orders/:id`, `POST /food-orders/:id/accept` (approved +
+online driver/courier only, atomic claim), `PATCH /food-orders/:id/status`,
+`POST /food-orders/:id/confirm-delivery`, `POST /food-orders/:id/cancel`,
+`GET /admin/food-orders` (permission `goods.view`). Payment is cash on
+delivery for V1 — `POST /payments` does NOT accept `reference_type:
+food_order` yet. `GET /admin/stats` also returns `food_orders_today`,
+`total_food_orders` and `total_orders` (rides + parcels + goods + food).
+
+## Courier role (Phase 9, 2026-12-01)
+
+Board flow "Become a driver — Choose your role": `POST /drivers/register`
+accepts `role: driver | courier` (default `driver`) and `vehicle.type: car |
+motorcycle` (invalid type is now a 400, not a DB 500). A courier delivers
+parcels and food only: they can never accept passenger rides
+(`requireRideDriver` refuses them on offer accept, request accept and
+offline-request accept), and `GET /drivers/requests` shows them parcels only
+(food has its own queue: `GET /food-orders?scope=queue`). Couriers still need
+the same 5 approved documents and the same manual admin approval before they
+can go online. `PATCH /admin/users/:userId` accepts role `courier`.
+
+## Driver approval — manual, locked until all documents verified
+
+Unchanged in Phase 9, restated because the admin site depends on it:
+`driver_profiles.approval_status` is `pending_documents -> under_review ->
+approved | rejected` (plus `suspended`). Uploading the 5th document
+(`driving_licence`, `vehicle_registration`, `insurance`, `national_id`,
+`profile_photo`) moves a driver to `under_review`. An admin approves each
+document individually
+(`POST /admin/drivers/:driverId/documents/:documentId/review`), then approves
+the driver (`POST /admin/drivers/:driverId/approve`) — the endpoint refuses
+(409) unless ALL 5 documents are `approved`; there is no bulk auto-approve.
+Reject needs a reason (`POST /admin/drivers/:driverId/reject`); the reason is
+visible to the driver via `GET /drivers/approval-status` (`status`,
+`missing_documents`, `rejection_reason`). `POST /drivers/online` refuses
+(403) until `approved`, so a pending driver can never receive requests.
+
 ## Digital payments — completion path (Phase 2, provider interface Phase 5)
 
 No payment provider is integrated by default, so no real charge ever happens.
@@ -392,7 +450,7 @@ after 30 minutes). A request is never a booking before a driver accepts.
 
 ## Roles & staff permissions (Phase 3)
 
-Roles: `rider` | `driver` | `admin` | `super_admin`.
+Roles: `rider` | `driver` | `courier` (Phase 9: parcels/food only, never passenger rides) | `admin` | `super_admin`.
 
 - **`super_admin`** bypasses every permission check. The seeded account
   `+213555000000` was migrated from `admin` to `super_admin` on first

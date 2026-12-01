@@ -11,6 +11,8 @@ struct SupportView: View {
     var body: some View {
         VStack(spacing: 16) {
             OfflineBanner()
+            NavigationLink(L("support.chat.title")) { SupportChatView() }
+                .buttonStyle(.bordered)
             VStack(spacing: 12) {
                 TextField(L("support.subject"), text: $vm.subject)
                     .textFieldStyle(.roundedBorder)
@@ -55,6 +57,83 @@ struct SupportView: View {
     }
 }
 
+/// Support chat (board, row 4): ticket messages as chat bubbles.
+/// The backend has no live-chat endpoint — sending a message opens a
+/// support ticket (`POST /support/tickets`) and the admin's replies
+/// appear in this thread. Nothing here is faked as instant chat.
+struct SupportChatView: View {
+    @StateObject private var vm = SupportViewModel()
+    @State private var draft = ""
+    @State private var sending = false
+
+    /// All ticket messages, oldest first, across the user's tickets.
+    private var messages: [SupportMessage] {
+        vm.tickets.flatMap { $0.messages }
+            .sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            OfflineBanner()
+            if messages.isEmpty {
+                Text(L("support.chat.empty")).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).padding()
+                Spacer()
+            } else {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(messages) { message in
+                            let isAdmin = message.author == "admin"
+                            HStack {
+                                if !isAdmin { Spacer() }
+                                Text(message.message)
+                                    .font(.subheadline)
+                                    .padding(10)
+                                    .background(isAdmin ? KHERJAColor.lightGray
+                                                        : KHERJAColor.royalBlue,
+                                                in: RoundedRectangle(cornerRadius: 14))
+                                    .foregroundStyle(isAdmin ? .primary : .white)
+                                if isAdmin { Spacer() }
+                            }
+                        }
+                    }
+                    .padding()
+                }
+            }
+            Text(L("support.chat.hint")).font(.footnote)
+                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .padding(.horizontal)
+            HStack(spacing: 8) {
+                TextField(L("support.chat.placeholder"), text: $draft, axis: .vertical)
+                    .lineLimit(1...4).textFieldStyle(.roundedBorder)
+                    .disabled(sending || !NetworkMonitor.shared.isOnline)
+                // Paper Plane Send port (UI Moments): the plane flies off
+                // when the message sends.
+                BubuPaperPlaneSendButton {
+                    let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !text.isEmpty else { return }
+                    sending = true
+                    draft = ""
+                    Task {
+                        vm.subject = String(text.prefix(40))
+                        vm.category = .other
+                        vm.message = text
+                        _ = await vm.submitTicket()
+                        vm.subject = ""; vm.message = ""
+                        sending = false
+                        await vm.refreshTickets()
+                    }
+                }
+                .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding()
+        }
+        .navigationTitle(L("support.chat.title"))
+        .task { await vm.refreshTickets() }
+    }
+}
+
 /// Notifications list + settings toggles. In-app notifications come from
 /// `GET /notifications`; tapping one marks it read (`POST
 /// /notifications/{id}/read`). Push delivery is a server-side placeholder
@@ -69,9 +148,13 @@ struct NotificationsView: View {
             Form {
                 Section(L("settings.notifications")) {
                     Toggle(L("settings.notifications.enabled"), isOn: $settings.notificationsEnabled)
+                    // Bell Toggle port (UI Moments): the bell rings on change.
                     Toggle(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
+                        .toggleStyle(BubuBellToggleStyle())
                     Toggle(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
+                    // Bloom Toggle port (UI Moments): petals bloom on enable.
                     Toggle(L("notifications.promo"), isOn: $settings.promoNotificationsEnabled)
+                        .toggleStyle(BubuBloomToggleStyle())
                 }
                 Section(header: HStack {
                     Text(L("notifications.title"))

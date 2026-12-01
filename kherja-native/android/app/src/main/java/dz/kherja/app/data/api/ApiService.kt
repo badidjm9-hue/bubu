@@ -20,8 +20,8 @@ import retrofit2.http.Query
  * backend/openapi.yaml exactly. Every mutating call that the OpenAPI spec
  * marks idempotent takes an `Idempotency-Key` header (a fresh UUID per
  * client mutation, reused verbatim on retries — see OfflineSyncService).
- * Goods delivery includes food, parcels, clothes and documents (food is a
- * goods-delivery category; there is no restaurant/menu feature).
+ * Goods delivery includes food, parcels, clothes and documents; food
+ * ordering ALSO has its own restaurant/menu endpoints (Food section below).
  */
 interface ApiService {
 
@@ -432,6 +432,56 @@ interface ApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: ConfirmDeliveryRequest
     ): GoodsDelivery
+
+    // ---------------------------------------------------------------- Food ordering
+    // Backend Phase 9 (server.js): restaurants + menus + food orders.
+    // Lifecycle: placed -> confirmed -> preparing -> ready -> picked_up ->
+    // delivered (PIN ONLY — never via a status update, never a QR/barcode
+    // scan). Payment is cash on delivery for V1. The 4-digit delivery PIN
+    // is returned ONLY in the POST /food-orders response (FoodOrder.delivery_pin).
+    @GET("restaurants")
+    suspend fun listRestaurants(
+        @Query("page") page: Int = 1,
+        @Query("page_size") pageSize: Int = 50,
+        @Query("category") category: String? = null,
+        @Query("q") query: String? = null
+    ): DataList<Restaurant>
+
+    @GET("restaurants/{restaurantId}")
+    suspend fun getRestaurant(@Path("restaurantId") restaurantId: String): Restaurant
+
+    @GET("restaurants/{restaurantId}/menu")
+    suspend fun getRestaurantMenu(@Path("restaurantId") restaurantId: String): DataList<MenuItem>
+
+    @POST("food-orders")
+    suspend fun createFoodOrder(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: CreateFoodOrderRequest
+    ): FoodOrder
+
+    @GET("food-orders")
+    suspend fun listFoodOrders(
+        @Query("page") page: Int = 1,
+        @Query("status") status: String? = null,
+        /** Courier queue: "queue" returns the food orders assigned to the caller. */
+        @Query("scope") scope: String? = null
+    ): DataList<FoodOrder>
+
+    @GET("food-orders/{orderId}")
+    suspend fun getFoodOrder(@Path("orderId") orderId: String): FoodOrder
+
+    /**
+     * Food-delivery PIN confirmation — courier-side only (the server
+     * allows only the assigned courier, or an admin, to confirm). The
+     * passenger receives the PIN at order creation and gives it to the
+     * courier at the door; the courier confirms with it here.
+     */
+    @POST("food-orders/{orderId}/confirm-delivery")
+    suspend fun confirmFoodDelivery(
+        @Path("orderId") orderId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: ConfirmFoodDeliveryRequest
+    ): FoodOrder
 
     // ---------------------------------------------------------------- BUBU Offline (SMS)
     // POST stores the request as `pending_sms` — NOT a booking. It only

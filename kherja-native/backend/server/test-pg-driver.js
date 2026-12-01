@@ -47,8 +47,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // =====================================================================
   await resetPgDatabase(DATABASE_URL);
   let db = openDb();
-  check('fresh DB: openDb creates schema (33 tables incl. schema_migrations)',
-    db.prepare("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = 'public'").get().c === 33);
+  check('fresh DB: openDb creates schema (37 tables incl. schema_migrations: 33 Phase 8 + 4 Phase 9 food tables)',
+    db.prepare("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = 'public'").get().c === 37);
   check('fresh DB: schema_migrations has postgres.sql + phase8 rows',
     db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c >= 2);
   check('fresh DB: seed inserts demo data', seed(db) === true);
@@ -82,6 +82,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     db.prepare('SELECT notifications_enabled FROM users WHERE id = ?').get(uid).notifications_enabled === 0);
   check('round-trip: boolean literal in WHERE (is_online = 1) works',
     db.prepare('SELECT COUNT(*) AS c FROM driver_profiles WHERE is_online = 1').get().c === 1);
+  check('round-trip: boolean literal in WHERE (menu_items.is_available = 1) works (regression: is_available was missing from BOOL_COLUMNS and 500\'d GET /restaurants/:id on Postgres)',
+    db.prepare('SELECT COUNT(*) AS c FROM menu_items WHERE is_available = 1').get().c >= 1);
   db.prepare('INSERT INTO payments (id, reference_type, reference_id, payer_id, amount_dzd, currency, method, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
     .run('00000000-0000-4000-8000-000000000002', 'ride', 'x', uid, 722.5, 'DZD', 'cash', 'paid', '2026-11-29T16:25:17.305Z', '2026-11-29T16:25:17.305Z');
   const money = db.prepare('SELECT amount_dzd, COALESCE(SUM(amount_dzd),0) AS s FROM payments WHERE payer_id = ? GROUP BY amount_dzd').get(uid);

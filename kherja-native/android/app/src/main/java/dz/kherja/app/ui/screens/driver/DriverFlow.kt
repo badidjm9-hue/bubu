@@ -1,7 +1,10 @@
 package dz.kherja.app.ui.screens.driver
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,11 +13,13 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,7 +56,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,16 +85,22 @@ import androidx.navigation.compose.rememberNavController
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverApprovalStatus
+import dz.kherja.app.data.model.EarningTrip
+import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.TripStatus
 import dz.kherja.app.data.model.VehicleInput
 import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.ui.navigation.AppState
 import dz.kherja.app.ui.navigation.DeepLink
 import dz.kherja.app.ui.navigation.Routes
+import dz.kherja.app.ui.screens.passenger.CourierFoodOrdersScreen
 import dz.kherja.app.ui.shared.KherjaButton
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.ui.shared.KherjaMap
 import dz.kherja.app.ui.shared.OfflineBanner
+import dz.kherja.app.ui.theme.BubuInkToggle
+import dz.kherja.app.ui.theme.BubuLikeBurstButton
+import dz.kherja.app.ui.theme.BubuStepTrack
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.CardGap
@@ -106,7 +116,9 @@ import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.ScreenPadding
 import dz.kherja.app.ui.theme.SecondaryGray
 import dz.kherja.app.ui.theme.screenBackground
+import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.viewmodel.DriverViewModel
+import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 
@@ -120,6 +132,7 @@ fun DriverFlow(
     appState: AppState,
     driverVm: DriverViewModel,
     settingsVm: SettingsViewModel,
+    foodVm: FoodViewModel? = null,
     navController: NavController
 ) {
     val innerNav = rememberNavController()
@@ -221,10 +234,13 @@ fun DriverFlow(
             popExitTransition = noTransitionExit
         ) {
             composable(Routes.DRIVER_DASHBOARD) {
-                DriverDashboardScreen(appState, driverVm, navController)
+                DriverDashboardScreen(appState, driverVm, navController, innerNav)
             }
             composable(Routes.DRIVER_REQUESTS) {
-                DriverRequestsScreen(driverVm)
+                DriverRequestsScreen(driverVm, navController, foodVm, innerNav)
+            }
+            composable(Routes.DRIVER_FOOD_DELIVERIES) {
+                foodVm?.let { CourierFoodOrdersScreen(it, innerNav) }
             }
             composable(Routes.DRIVER_ACTIVE_TRIP) {
                 DriverActiveTripScreen(driverVm)
@@ -250,8 +266,11 @@ private fun OptionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Phase 3: soft realistic shadow (same 12 dp corners as the box shape);
+    // selected tint / border / click behaviour unchanged.
     Box(
         modifier = modifier
+            .softCardShadow()
             .background(
                 color = if (selected) RoyalBlue.copy(alpha = 0.08f) else Color.White,
                 shape = RoundedCornerShape(12.dp)
@@ -270,11 +289,17 @@ private fun OptionCard(
 }
 
 @Composable
-private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outerNav: NavController) {
+internal fun DriverDashboardScreen(
+    appState: AppState,
+    vm: DriverViewModel,
+    outerNav: NavController,
+    tabNav: NavController = outerNav
+) {
     val context = LocalContext.current
     val isOnline by vm.isOnline.collectAsState()
     val driver by vm.driver.collectAsState()
     val approval by vm.approvalStatus.collectAsState()
+    val rejectionReason by vm.rejectionReason.collectAsState()
     val earnings by vm.earnings.collectAsState()
     val onlineError by vm.onlineError.collectAsState()
 
@@ -350,14 +375,17 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f).padding(start = 12.dp)
                     )
+                    // Ink Switch moment (UI Moments): the knob slides with
+                    // the ink fill. Behaviour unchanged — going online needs
+                    // location permission first; the approval gate itself
+                    // lives in DriverViewModel (unapproved drivers stay
+                    // offline and see the approval error below).
                     val onlineToggleLabel = stringResource(
                         if (isOnline) R.string.driver_go_offline else R.string.driver_go_online
                     )
-                    Switch(
+                    BubuInkToggle(
                         checked = isOnline,
                         onCheckedChange = {
-                            // Going online needs location permission first; the
-                            // approval gate itself lives in DriverViewModel.
                             if (!isOnline && !hasLocationPermission()) {
                                 locationPermissionLauncher.launch(
                                     arrayOf(
@@ -391,6 +419,69 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                 }
             }
             Spacer(modifier = Modifier.height(CardGap))
+            // Manual admin review (user 2026-12-01): the driver sees the
+            // real status here — PENDING while a human reviews the
+            // documents, and the rejection reason when rejected.
+            when (approval) {
+                DriverApprovalStatus.PENDING_DOCUMENTS -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_pending_documents),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.driver_approval_upload_first),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        KherjaSecondaryButton(
+                            text = stringResource(R.string.driver_documents_title),
+                            onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                DriverApprovalStatus.UNDER_REVIEW -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_under_review),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.driver_approval_review_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                DriverApprovalStatus.REJECTED -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_rejected),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Burgundy
+                        )
+                        if (!rejectionReason.isNullOrBlank()) {
+                            Text(
+                                rejectionReason,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        KherjaSecondaryButton(
+                            text = stringResource(R.string.driver_documents_title),
+                            onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                else -> Unit
+            }
             KherjaMap()
             Spacer(modifier = Modifier.height(CardGap))
             // "Today" earnings card.
@@ -413,6 +504,20 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
                 )
             }
             Spacer(modifier = Modifier.height(CardGap))
+            // Board Row 3 driver home: Find Requests + Your earnings.
+            Row {
+                KherjaButton(
+                    text = stringResource(R.string.driver_find_requests),
+                    onClick = { tabNav.navigate(Routes.DRIVER_REQUESTS) },
+                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                )
+                KherjaSecondaryButton(
+                    text = stringResource(R.string.driver_your_earnings),
+                    onClick = { tabNav.navigate(Routes.DRIVER_EARNINGS) },
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(CardGap))
             KherjaSecondaryButton(
                 text = stringResource(R.string.driver_documents_title),
                 // DRIVER_DOCUMENTS lives in the OUTER NavHost (MainActivity),
@@ -425,18 +530,77 @@ private fun DriverDashboardScreen(appState: AppState, vm: DriverViewModel, outer
 }
 
 @Composable
-private fun DriverRequestsScreen(vm: DriverViewModel) {
+internal fun DriverRequestsScreen(
+    vm: DriverViewModel,
+    outerNav: NavController? = null,
+    foodVm: FoodViewModel? = null,
+    innerNav: NavController? = null
+) {
     val requests by vm.requests.collectAsState()
+    val approval by vm.approvalStatus.collectAsState()
+    val rejectionReason by vm.rejectionReason.collectAsState()
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.driver_requests_title), style = MaterialTheme.typography.headlineSmall)
+            // Approval lock (user 2026-12-01): no requests until a human
+            // admin approves the documents. The list stays hidden — the
+            // driver must never be offered a ride they cannot take.
+            if (approval != DriverApprovalStatus.APPROVED) {
+                Spacer(modifier = Modifier.height(CardGap))
+                KherjaCard {
+                    Text(
+                        stringResource(
+                            when (approval) {
+                                DriverApprovalStatus.UNDER_REVIEW -> R.string.driver_approval_under_review
+                                DriverApprovalStatus.REJECTED -> R.string.driver_approval_rejected
+                                DriverApprovalStatus.SUSPENDED -> R.string.driver_approval_suspended
+                                else -> R.string.driver_approval_pending_documents
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (approval == DriverApprovalStatus.REJECTED && !rejectionReason.isNullOrBlank()) {
+                        Text(
+                            rejectionReason,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    if (approval == DriverApprovalStatus.UNDER_REVIEW) {
+                        Text(
+                            stringResource(R.string.driver_approval_review_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    KherjaSecondaryButton(
+                        text = stringResource(R.string.driver_documents_title),
+                        onClick = { outerNav?.navigate(Routes.DRIVER_DOCUMENTS) }
+                    )
+                }
+                return@item
+            }
             if (requests.isEmpty()) {
                 Text(
                     stringResource(R.string.driver_requests_empty),
                     color = Color.Gray,
                     modifier = Modifier.padding(top = 8.dp)
                 )
+            }
+            // Courier food deliveries (GET /food-orders?scope=queue):
+            // approved drivers only — the entry sits behind the same
+            // approval lock as the ride/parcel requests above.
+            if (foodVm != null) {
+                Spacer(modifier = Modifier.height(CardGap))
+                KherjaCard(onClick = { innerNav?.navigate(Routes.DRIVER_FOOD_DELIVERIES) }) {
+                    Text(
+                        stringResource(R.string.food_courier_title),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
             }
         }
         items(requests) { request ->
@@ -477,7 +641,10 @@ private fun DriverRequestsScreen(vm: DriverViewModel) {
                     )
                 }
                 Row(modifier = Modifier.padding(top = 12.dp)) {
-                    KherjaButton(
+                    // Like Burst moment (UI Moments): the accept bursts
+                    // with a ring + sparks. The accept itself fires
+                    // immediately — the burst never gates it.
+                    BubuLikeBurstButton(
                         text = stringResource(R.string.driver_requests_accept),
                         onClick = { vm.accept(request) },
                         modifier = Modifier.weight(1f).padding(end = 4.dp)
@@ -534,7 +701,8 @@ private fun DriverRequestsScreen(vm: DriverViewModel) {
 }
 
 @Composable
-private fun DriverActiveTripScreen(vm: DriverViewModel) {
+internal fun DriverActiveTripScreen(vm: DriverViewModel) {
+    val context = LocalContext.current
     val trip by vm.activeTrip.collectAsState()
     val ride by vm.activeRide.collectAsState()
     val tripError by vm.tripError.collectAsState()
@@ -603,15 +771,34 @@ private fun DriverActiveTripScreen(vm: DriverViewModel) {
             )
             else -> Unit
         }
+        Spacer(modifier = Modifier.height(CardGap))
+        // Board Row 4 "Deliver to customer": open the system maps app
+        // with the drop-off (real navigation, not a placeholder).
+        KherjaSecondaryButton(
+            text = stringResource(R.string.driver_trip_navigate),
+            onClick = { navigateToDropoff(context, ride) }
+        )
     }
 }
 
+/** Opens the drop-off in the system maps app (geo: intent, no hard dependency on Google Maps). */
+private fun navigateToDropoff(context: Context, ride: RideRequest?) {
+    val dest = ride?.dropoff ?: return
+    val uri = if (dest.latitude != null && dest.longitude != null) {
+        Uri.parse("geo:${dest.latitude},${dest.longitude}?q=${dest.latitude},${dest.longitude}(${Uri.encode(dest.displayName)})")
+    } else {
+        Uri.parse("geo:0,0?q=${Uri.encode(dest.addressText)}")
+    }
+    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+}
+
 @Composable
-private fun DriverEarningsScreen(vm: DriverViewModel) {
+internal fun DriverEarningsScreen(vm: DriverViewModel) {
     val earnings by vm.earnings.collectAsState()
     val scope = rememberCoroutineScope()
     var withdrawAmount by remember { mutableStateOf("") }
     var withdrawDone by remember { mutableStateOf(false) }
+    var showAllTrips by remember { mutableStateOf(false) }
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
@@ -670,12 +857,79 @@ private fun DriverEarningsScreen(vm: DriverViewModel) {
                     )
                 }
             }
+            // Board Row 4 "Your Earnings": bar chart of the real trips
+            // behind the summary (no invented month total — the server
+            // summary here is the week; a month total needs a separate
+            // month-period flow, see report).
+            val trips = earnings?.trips.orEmpty()
+            if (trips.isNotEmpty()) {
+                KherjaSectionHeader(stringResource(R.string.earnings_chart_title))
+                EarningsBarChart(trips)
+            }
             KherjaSectionHeader(stringResource(R.string.earnings_week))
-            earnings?.trips?.forEach { trip ->
+            val shownTrips = if (showAllTrips) trips else trips.take(3)
+            shownTrips.forEach { trip ->
                 KherjaCard(modifier = Modifier.padding(bottom = 8.dp)) {
                     Text(
                         "${trip.date} — ${formatDzd(trip.fareDzd)}",
                         style = MaterialTheme.typography.titleSmall
+                    )
+                }
+            }
+            if (trips.size > 3) {
+                KherjaSecondaryButton(
+                    text = stringResource(
+                        if (showAllTrips) R.string.earnings_show_less
+                        else R.string.earnings_view_details
+                    ),
+                    onClick = { showAllTrips = !showAllTrips }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Earnings bar chart (board Row 4): one bar per recent trip, height
+ * relative to the biggest fare. Real trips only — never invented data.
+ */
+@Composable
+private fun EarningsBarChart(trips: List<EarningTrip>) {
+    val shown = trips.takeLast(7)
+    val maxFare = shown.maxOfOrNull { it.fareDzd }?.takeIf { it > 0 } ?: 1.0
+    val maxTrip = shown.maxByOrNull { it.fareDzd }
+    KherjaCard {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(120.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            shown.forEach { trip ->
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(
+                                    (110.0 * (trip.fareDzd / maxFare)).dp.coerceAtLeast(4.dp)
+                                )
+                                .background(
+                                    if (trip == maxTrip) Burgundy else RoyalBlue,
+                                    RoundedCornerShape(4.dp, 4.dp, 2.dp, 2.dp)
+                                )
+                        )
+                    }
+                    Text(
+                        trip.date.takeLast(5),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -684,7 +938,7 @@ private fun DriverEarningsScreen(vm: DriverViewModel) {
 }
 
 @Composable
-private fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNav: NavController) {
+internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNav: NavController) {
     val driver by vm.driver.collectAsState()
     val ratings by vm.driverRatings.collectAsState()
     LaunchedEffect(driver?.id, driver?.userId) {
@@ -782,9 +1036,80 @@ private fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNa
     }
 }
 
+/**
+ * Board Row 3 "Become a driver — Choose your role": Driver (Ride &
+ * Delivery) or Courier (Deliver Packages). The choice is stored on the
+ * ViewModel and shown in registration; couriers get parcel/food
+ * delivery requests in the Requests tab.
+ */
+@Composable
+fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
+    val role by vm.driverRole.collectAsState()
+    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
+        OfflineBanner()
+        Text(stringResource(R.string.driver_role_title), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(R.string.driver_role_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.Gray,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Spacer(modifier = Modifier.height(CardGap))
+        OptionCard(
+            selected = role == DriverViewModel.DriverRole.RIDE_DELIVERY,
+            onClick = { vm.setDriverRole(DriverViewModel.DriverRole.RIDE_DELIVERY) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.DirectionsCar,
+                contentDescription = null,
+                tint = if (role == DriverViewModel.DriverRole.RIDE_DELIVERY) RoyalBlue else Color.Gray,
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                stringResource(R.string.driver_role_ride),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                stringResource(R.string.driver_role_ride_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
+        }
+        OptionCard(
+            selected = role == DriverViewModel.DriverRole.COURIER,
+            onClick = { vm.setDriverRole(DriverViewModel.DriverRole.COURIER) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Inventory,
+                contentDescription = null,
+                tint = if (role == DriverViewModel.DriverRole.COURIER) RoyalBlue else Color.Gray,
+                modifier = Modifier.size(28.dp)
+            )
+            Text(
+                stringResource(R.string.driver_role_courier),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                stringResource(R.string.driver_role_courier_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
+        }
+        Spacer(modifier = Modifier.height(CardGap))
+        KherjaButton(
+            text = stringResource(R.string.common_continue),
+            onClick = { navController.navigate(Routes.DRIVER_REGISTER) }
+        )
+    }
+}
+
 /** Driver registration (mirrors iOS DriverRegisterView). */
 @Composable
-fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
+fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, userName: String? = null) {
     val done by vm.registrationDone.collectAsState()
     // Blank by default: no invented demo vehicle is ever prefilled.
     var make by remember { mutableStateOf("") }
@@ -793,10 +1118,26 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
     var color by remember { mutableStateOf("") }
     var plate by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(VehicleType.CAR) }
+    var licence by remember { mutableStateOf(vm.licenceNumber.value) }
+    val role by vm.driverRole.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         Text(stringResource(R.string.driver_register_title), style = MaterialTheme.typography.headlineSmall)
+        // Step Track moment (UI Moments): Personal → Licence → Vehicle.
+        val completedSteps = listOf(
+            !userName.isNullOrBlank(), licence.isNotBlank(),
+            make.isNotBlank() && model.isNotBlank()
+        ).count { it }
+        Spacer(modifier = Modifier.height(CardGap))
+        BubuStepTrack(
+            currentStep = (completedSteps - 1).coerceIn(0, 2),
+            labels = listOf(
+                stringResource(R.string.driver_step_personal),
+                stringResource(R.string.driver_step_licence),
+                stringResource(R.string.driver_step_vehicle)
+            )
+        )
         if (done) {
             Spacer(modifier = Modifier.height(CardGap))
             Text(stringResource(R.string.driver_register_done))
@@ -808,6 +1149,18 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
             return
         }
         Spacer(modifier = Modifier.height(CardGap))
+        // Vehicle type FIRST (user 2026-12-01): the document list adapts
+        // to the type chosen here.
+        Text(stringResource(R.string.driver_vehicle_type), style = MaterialTheme.typography.titleMedium)
+        if (role == DriverViewModel.DriverRole.COURIER) {
+            Text(
+                stringResource(R.string.driver_role_courier_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         Row {
             OptionCard(
                 selected = type == VehicleType.CAR,
@@ -845,6 +1198,33 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
             }
         }
         Spacer(modifier = Modifier.height(CardGap))
+        // Personal information (board Row 3): the name comes from the
+        // signed-up account and is shown read-only; the licence number
+        // is stored on the ViewModel — the admin reviews the uploaded
+        // licence photo, not this typed number.
+        KherjaSectionHeader(stringResource(R.string.driver_register_personal))
+        KherjaCard {
+            Text(
+                userName ?: "—",
+                style = MaterialTheme.typography.titleSmall
+            )
+            OutlinedTextField(
+                value = licence,
+                onValueChange = { licence = it },
+                label = { Text(stringResource(R.string.driver_licence_number)) },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(CardGap))
+        KherjaSectionHeader(stringResource(R.string.driver_register_vehicle))
+        if (type == VehicleType.MOTORCYCLE) {
+            Text(
+                stringResource(R.string.driver_moto_docs_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
         // Form fields inside a white card.
         KherjaCard {
             OutlinedTextField(value = make, onValueChange = { make = it }, label = { Text(stringResource(R.string.driver_vehicle_make)) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
@@ -857,6 +1237,7 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
         KherjaButton(
             text = stringResource(R.string.driver_register_submit),
             onClick = {
+                vm.setLicenceNumber(licence)
                 vm.register(
                     VehicleInput(
                         type = type, make = make, model = model,
@@ -870,15 +1251,43 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController) {
     }
 }
 
-/** Document upload (mirrors iOS DriverDocumentsView). */
+/** Document upload (mirrors iOS DriverDocumentsView).
+ *
+ * Approval flow (user 2026-12-01): the vehicle type was chosen FIRST in
+ * registration, so the required list adapts to it — car: ID Card,
+ * Driving Licence, Vehicle Card/registration, insurance; moto: ID Card,
+ * Driving Licence, Moto registration/card. Upload from camera or
+ * gallery, one state per document (not uploaded / pending / approved /
+ * rejected). "Submit for review" unlocks only when ALL required
+ * documents are uploaded; a human admin then reviews them in the Admin
+ * site (ACCEPT / REJECT with a reason). Until approval the driver stays
+ * PENDING and cannot go online or receive requests. A rejected driver
+ * sees the reason here and can re-upload.
+ */
 @Composable
 fun DriverDocumentsScreen(vm: DriverViewModel) {
     val scope = rememberCoroutineScope()
+    val vehicleType by vm.registrationVehicleType.collectAsState()
+    val approval by vm.approvalStatus.collectAsState()
+    val rejectionReason by vm.rejectionReason.collectAsState()
+    val submitted by vm.submittedForReview.collectAsState()
+    val required = remember(vehicleType) { vm.requiredDocuments(vehicleType) }
+    val optional = remember(vehicleType) { vm.optionalDocuments(vehicleType) }
     var selectedType by remember { mutableStateOf(DocumentType.NATIONAL_ID) }
     var uploadResult by remember { mutableStateOf<String?>(null) }
     var documents by remember { mutableStateOf<List<dz.kherja.app.data.model.Document>>(emptyList()) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    fun docLabel(type: DocumentType): Int = when (type) {
+        DocumentType.NATIONAL_ID -> R.string.driver_doc_national_id
+        DocumentType.DRIVING_LICENCE -> R.string.driver_doc_driving_licence
+        DocumentType.VEHICLE_REGISTRATION ->
+            if (vehicleType == VehicleType.MOTORCYCLE) R.string.driver_doc_moto_registration
+            else R.string.driver_doc_vehicle_registration
+        DocumentType.INSURANCE -> R.string.driver_doc_insurance
+        DocumentType.PROFILE_PHOTO -> R.string.driver_doc_profile_photo
+    }
+
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
                 val ok = vm.uploadDocument(selectedType, uri)
@@ -887,45 +1296,164 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             }
         }
     }
+    // Camera: TakePicturePreview returns a Bitmap — no FileProvider or
+    // CAMERA permission needed (the system camera app takes the photo).
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
+        if (bitmap != null) {
+            scope.launch {
+                val ok = vm.uploadDocumentBitmap(selectedType, bitmap)
+                uploadResult = if (ok) "uploaded" else "failed"
+                documents = vm.listDocuments()
+            }
+        }
+    }
 
     // Load previously uploaded documents on entry — previously the list was
     // only filled after a new upload, so existing documents were invisible.
-    LaunchedEffect(Unit) { documents = vm.listDocuments() }
+    LaunchedEffect(Unit) {
+        documents = vm.listDocuments()
+        vm.refreshApproval()
+    }
+
+    val allRequiredUploaded = vm.requiredDocumentsUploaded(documents, vehicleType)
 
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.driver_documents_title), style = MaterialTheme.typography.headlineSmall)
             Text(
-                stringResource(R.string.driver_documents_offline),
+                stringResource(
+                    if (vehicleType == VehicleType.MOTORCYCLE) R.string.driver_documents_for_moto
+                    else R.string.driver_documents_for_car
+                ),
                 style = MaterialTheme.typography.bodySmall, color = Color.Gray,
                 modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaCard {
-                Text(stringResource(R.string.driver_documents_kind), style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
-                DocumentType.entries.forEach { type ->
-                    val labelRes = when (type) {
-                        DocumentType.NATIONAL_ID -> R.string.driver_doc_national_id
-                        DocumentType.DRIVING_LICENCE -> R.string.driver_doc_driving_licence
-                        DocumentType.VEHICLE_REGISTRATION -> R.string.driver_doc_vehicle_registration
-                        DocumentType.INSURANCE -> R.string.driver_doc_insurance
-                        DocumentType.PROFILE_PHOTO -> R.string.driver_doc_profile_photo
+            // Review status: PENDING while a human reviews; the rejection
+            // reason when rejected (re-upload to try again).
+            when (approval) {
+                DriverApprovalStatus.UNDER_REVIEW -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_under_review),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.driver_approval_review_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
-                    KherjaChip(
-                        selected = selectedType == type,
-                        onClick = { selectedType = type },
-                        label = stringResource(labelRes),
-                        modifier = Modifier.padding(bottom = 8.dp).fillMaxWidth()
-                    )
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                DriverApprovalStatus.REJECTED -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_rejected),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Burgundy
+                        )
+                        if (!rejectionReason.isNullOrBlank()) {
+                            Text(
+                                rejectionReason,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.driver_documents_reupload_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                DriverApprovalStatus.APPROVED -> {
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.driver_approval_approved),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color(0xFF15803D)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
+                else -> Unit
+            }
+            // Required documents for this vehicle.
+            KherjaCard {
+                Text(stringResource(R.string.driver_documents_required), style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                required.forEach { type ->
+                    val uploaded = documents.firstOrNull { it.type == type }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) {
+                        KherjaChip(
+                            selected = selectedType == type,
+                            onClick = { selectedType = type },
+                            label = stringResource(docLabel(type)),
+                            modifier = Modifier.weight(1f)
+                        )
+                        val statusColor = when (uploaded?.status?.lowercase()) {
+                            "approved", "verified" -> Color(0xFF15803D)
+                            "rejected" -> Burgundy
+                            "pending", "under_review" -> Color(0xFFB45309)
+                            else -> Color.Gray
+                        }
+                        KherjaStatusPill(
+                            text = uploaded?.status ?: stringResource(R.string.driver_doc_missing),
+                            color = statusColor,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaButton(
-                text = stringResource(R.string.driver_documents_upload),
-                onClick = { picker.launch("image/*") }
-            )
+            // Optional documents (never block review).
+            KherjaCard {
+                Text(stringResource(R.string.driver_documents_optional), style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                optional.forEach { type ->
+                    val uploaded = documents.firstOrNull { it.type == type }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) {
+                        KherjaChip(
+                            selected = selectedType == type,
+                            onClick = { selectedType = type },
+                            label = stringResource(docLabel(type)),
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (uploaded != null) {
+                            KherjaStatusPill(
+                                text = uploaded.status,
+                                color = Color(0xFF15803D),
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            // Upload the selected document: camera or gallery.
+            Row {
+                KherjaSecondaryButton(
+                    text = stringResource(R.string.driver_documents_camera),
+                    onClick = { cameraLauncher.launch(null) },
+                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                )
+                KherjaSecondaryButton(
+                    text = stringResource(R.string.driver_documents_gallery),
+                    onClick = { galleryPicker.launch("image/*") },
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                )
+            }
             when (uploadResult) {
                 "uploaded" -> Text(
                     stringResource(R.string.driver_documents_uploaded),
@@ -939,30 +1467,33 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                 else -> Unit
             }
             Spacer(modifier = Modifier.height(CardGap))
-            documents.forEach { doc ->
-                KherjaCard(modifier = Modifier.padding(bottom = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Description,
-                            contentDescription = null,
-                            tint = RoyalBlue,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            doc.type.toString(),
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f).padding(start = 12.dp)
-                        )
-                        val statusColor = when (doc.status.lowercase()) {
-                            "approved", "verified" -> Color(0xFF15803D)
-                            "pending", "under_review" -> Color(0xFFB45309)
-                            "rejected" -> Burgundy
-                            else -> Color.Gray
-                        }
-                        KherjaStatusPill(text = doc.status, color = statusColor)
-                    }
-                }
+            // Submit for manual review — locked until ALL required
+            // documents are uploaded (the admin lock, not a fake gate).
+            KherjaButton(
+                text = stringResource(R.string.driver_documents_submit),
+                onClick = { vm.submitForReview() },
+                enabled = allRequiredUploaded && approval != DriverApprovalStatus.UNDER_REVIEW
+            )
+            if (!allRequiredUploaded) {
+                Text(
+                    stringResource(R.string.driver_documents_missing_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
+            if (submitted && approval != DriverApprovalStatus.APPROVED) {
+                Text(
+                    stringResource(R.string.driver_documents_submitted),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            Text(
+                stringResource(R.string.driver_documents_offline),
+                style = MaterialTheme.typography.bodySmall, color = Color.Gray
+            )
         }
     }
 }

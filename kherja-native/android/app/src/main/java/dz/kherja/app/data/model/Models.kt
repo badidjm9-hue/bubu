@@ -654,6 +654,8 @@ data class VerifyOtpRequest(
     val otp: String,
     val role: UserRole? = null,
     @SerialName("full_name") val fullName: String? = null,
+    /** Optional email (signup form, board Row 1). Omitted (null) when blank. */
+    val email: String? = null,
     val language: Language? = null
 )
 
@@ -662,6 +664,8 @@ data class RegisterRequest(
     val phone: String,
     @SerialName("full_name") val fullName: String,
     val role: UserRole,
+    /** Optional email (signup form, board Row 1). Omitted (null) when blank. */
+    val email: String? = null,
     val language: Language? = null,
     @SerialName("verification_token") val verificationToken: String? = null
 )
@@ -686,6 +690,8 @@ data class LogoutRequest(
 @Serializable
 data class UpdateProfileRequest(
     @SerialName("full_name") val fullName: String? = null,
+    /** Optional email (signup form, board Row 1). Omitted (null) when blank. */
+    val email: String? = null,
     val language: Language? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("notifications_enabled") val notificationsEnabled: Boolean? = null
@@ -941,9 +947,11 @@ data class CounterOfferRequest(
 
 // ---------------------------------------------------------------------------
 // Goods delivery — categories food | parcel | clothes | documents.
-// Food is a goods-delivery category; there is no restaurant/menu feature.
-// The 4-digit delivery PIN is returned ONLY at creation (delivery_pin);
-// the server stores only a hash afterwards. Confirmation is PIN-only.
+// Food orders ALSO have their own restaurant/menu endpoints below
+// (GET /restaurants, POST /food-orders); the goods-delivery FOOD category
+// remains for generic food pickups. The 4-digit delivery PIN is returned
+// ONLY at creation (GoodsDelivery.delivery_pin); the server stores only a
+// hash afterwards. Confirmation is PIN-only.
 // ---------------------------------------------------------------------------
 
 @Serializable
@@ -995,6 +1003,110 @@ data class CreateGoodsDeliveryRequest(
     val fare: Double? = null,
     @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH
 )
+
+// ---------------------------------------------------------------------------
+// Food ordering — restaurants / menus / food orders (backend Phase 9).
+// Field names follow server.js foodOrderOut / restaurantOut / menuItemOut
+// exactly. Lifecycle: placed -> confirmed -> preparing -> ready ->
+// picked_up -> delivered (PIN ONLY, via POST /food-orders/:id/confirm-delivery
+// — never via a status update, never a QR/barcode scan). Payment is cash
+// on delivery for V1. Totals: items sum + flat food_delivery_fee_dzd.
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class Restaurant(
+    val id: String,
+    val name: String,
+    val category: String,
+    val rating: Double = 0.0,
+    @SerialName("reviews_count") val reviewsCount: Int = 0,
+    @SerialName("eta_minutes") val etaMinutes: Int = 0,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("is_active") val isActive: Boolean = true,
+    /** Street address — null when the server has none for this restaurant. */
+    val address: String? = null,
+    /** Flat delivery fee for this restaurant (server: 150 DZD). */
+    @SerialName("delivery_fee_dzd") val deliveryFeeDzd: Double = 0.0,
+    /** Menu items — present only on GET /restaurants/:id. */
+    val menu: List<MenuItem> = emptyList(),
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class MenuItem(
+    val id: String,
+    @SerialName("restaurant_id") val restaurantId: String,
+    val name: String,
+    val description: String? = null,
+    /** DZD price (server may return a whole or decimal number). */
+    @SerialName("price_dzd") val priceDzd: Double,
+    val category: String = "",
+    @SerialName("is_available") val isAvailable: Boolean = true,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class FoodOrderItem(
+    val id: String,
+    @SerialName("menu_item_id") val menuItemId: String,
+    val name: String,
+    @SerialName("unit_price_dzd") val unitPriceDzd: Double,
+    val quantity: Int,
+    @SerialName("line_total_dzd") val lineTotalDzd: Double
+)
+
+@Serializable
+data class FoodDeliveryLocation(
+    val latitude: Double,
+    val longitude: Double
+)
+
+@Serializable
+data class FoodOrder(
+    val id: String,
+    @SerialName("user_id") val userId: String? = null,
+    val user: User? = null,
+    @SerialName("restaurant_id") val restaurantId: String,
+    val restaurant: Restaurant? = null,
+    @SerialName("driver_id") val driverId: String? = null,
+    /** placed | confirmed | preparing | ready | picked_up | delivered | cancelled */
+    val status: String = "placed",
+    val items: List<FoodOrderItem> = emptyList(),
+    @SerialName("items_total_dzd") val itemsTotalDzd: Double = 0.0,
+    @SerialName("delivery_fee_dzd") val deliveryFeeDzd: Double = 0.0,
+    @SerialName("total_dzd") val totalDzd: Double = 0.0,
+    @SerialName("delivery_address") val deliveryAddress: String = "",
+    @SerialName("delivery_location") val deliveryLocation: FoodDeliveryLocation? = null,
+    val note: String? = null,
+    @SerialName("payment_method") val paymentMethod: String = "cash",
+    /** The 4-digit delivery PIN — present ONLY in the POST /food-orders response. */
+    @SerialName("delivery_pin") val deliveryPin: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class FoodOrderLine(
+    @SerialName("menu_item_id") val menuItemId: String,
+    val quantity: Int
+)
+
+@Serializable
+data class CreateFoodOrderRequest(
+    @SerialName("restaurant_id") val restaurantId: String,
+    val items: List<FoodOrderLine>,
+    @SerialName("delivery_address") val deliveryAddress: String,
+    @SerialName("delivery_latitude") val deliveryLatitude: Double? = null,
+    @SerialName("delivery_longitude") val deliveryLongitude: Double? = null,
+    val note: String? = null,
+    /** Food orders are cash on delivery for V1 (the server rejects anything else). */
+    @SerialName("payment_method") val paymentMethod: String = "cash"
+)
+
+@Serializable
+data class ConfirmFoodDeliveryRequest(val pin: String)
 
 // ---------------------------------------------------------------------------
 // BUBU Offline — SMS ride requests. A request is stored as `pending_sms`

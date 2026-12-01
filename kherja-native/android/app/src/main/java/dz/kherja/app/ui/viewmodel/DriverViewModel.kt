@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.api.LocationService
 import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverApprovalStatus
+import dz.kherja.app.data.model.Document
+import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverProfile
 import dz.kherja.app.data.model.DriverRequest
 import dz.kherja.app.data.model.Rating
@@ -12,6 +14,7 @@ import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.Trip
 import dz.kherja.app.data.model.TripStatus
 import dz.kherja.app.data.model.VehicleInput
+import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.data.repository.DriverRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +69,87 @@ class DriverViewModel(
     private val _registrationDone = MutableStateFlow(false)
     val registrationDone: StateFlow<Boolean> = _registrationDone.asStateFlow()
 
+    /**
+     * Driver approval flow (user 2026-12-01): vehicle type is chosen FIRST
+     * in registration, the document list adapts to it, and a human admin
+     * reviews the documents manually (ACCEPT / REJECT with a reason).
+     * The driver stays PENDING and cannot go online or receive requests
+     * until approved; the rejection reason is shown in the app.
+     */
+    enum class DriverRole { RIDE_DELIVERY, COURIER }
+
+    private val _driverRole = MutableStateFlow(DriverRole.RIDE_DELIVERY)
+    val driverRole: StateFlow<DriverRole> = _driverRole.asStateFlow()
+    fun setDriverRole(role: DriverRole) { _driverRole.value = role }
+
+    /** Vehicle type picked FIRST in registration; documents adapt to it. */
+    private val _registrationVehicleType = MutableStateFlow(VehicleType.CAR)
+    val registrationVehicleType: StateFlow<VehicleType> = _registrationVehicleType.asStateFlow()
+
+    /** Driving licence number entered in registration. */
+    private val _licenceNumber = MutableStateFlow("")
+    val licenceNumber: StateFlow<String> = _licenceNumber.asStateFlow()
+    fun setLicenceNumber(value: String) { _licenceNumber.value = value }
+
+    /** Rejection reason from the manual admin review (approval-status). */
+    private val _rejectionReason = MutableStateFlow<String?>(null)
+    val rejectionReason: StateFlow<String?> = _rejectionReason.asStateFlow()
+
+    /** True once the driver pressed "Submit for review" with all required documents uploaded. */
+    private val _submittedForReview = MutableStateFlow(false)
+    val submittedForReview: StateFlow<Boolean> = _submittedForReview.asStateFlow()
+
+    /**
+     * Required documents for the chosen vehicle (manual admin review).
+     * Car: ID + driving licence + vehicle card/registration + insurance.
+     * Moto: ID + driving licence + moto registration/card (no car-style
+     * insurance requirement). The admin lock is "ALL *required* documents
+     * verified" — optional documents never block review.
+     */
+    fun requiredDocuments(vehicleType: VehicleType): List<DocumentType> = when (vehicleType) {
+        VehicleType.CAR -> listOf(
+            DocumentType.NATIONAL_ID,
+            DocumentType.DRIVING_LICENCE,
+            DocumentType.VEHICLE_REGISTRATION,
+            DocumentType.INSURANCE
+        )
+        VehicleType.MOTORCYCLE -> listOf(
+            DocumentType.NATIONAL_ID,
+            DocumentType.DRIVING_LICENCE,
+            DocumentType.VEHICLE_REGISTRATION
+        )
+    }
+
+    fun optionalDocuments(vehicleType: VehicleType): List<DocumentType> = when (vehicleType) {
+        VehicleType.CAR -> listOf(DocumentType.PROFILE_PHOTO)
+        VehicleType.MOTORCYCLE -> listOf(DocumentType.INSURANCE, DocumentType.PROFILE_PHOTO)
+    }
+
+    fun requiredDocumentsUploaded(documents: List<Document>, vehicleType: VehicleType): Boolean {
+        val uploaded = documents.map { it.type }.toSet()
+        return requiredDocuments(vehicleType).all { it in uploaded }
+    }
+
+    /** Marks the file submitted for manual review and re-reads the status. */
+    fun submitForReview() {
+        _submittedForReview.value = true
+        refreshApproval()
+    }
+
+    /** Re-reads GET /drivers/approval-status (status + rejection reason). */
+    fun refreshApproval() {
+        viewModelScope.launch {
+            repository.getApprovalStatus()?.let {
+                _approvalStatus.value = it.status
+                _rejectionReason.value = it.rejectionReason
+            }
+            repository.getProfile()?.let {
+                _driver.value = it
+                if (it.rejectionReason != null) _rejectionReason.value = it.rejectionReason
+            }
+        }
+    }
+
     val requests = repository.requests
     val earnings = repository.earnings
 
@@ -84,6 +168,7 @@ class DriverViewModel(
                 val approval = repository.getApprovalStatus()
                 if (approval != null && approval.status != DriverApprovalStatus.APPROVED) {
                     _approvalStatus.value = approval.status
+                    _rejectionReason.value = approval.rejectionReason
                     _onlineError.value = "approval_blocked"
                     return@launch
                 }
@@ -127,8 +212,14 @@ class DriverViewModel(
         viewModelScope.launch {
             repository.refreshRequests()
             repository.refreshEarnings()
-            repository.getApprovalStatus()?.let { _approvalStatus.value = it.status }
-            repository.getProfile()?.let { _driver.value = it }
+            repository.getApprovalStatus()?.let {
+                _approvalStatus.value = it.status
+                _rejectionReason.value = it.rejectionReason
+            }
+            repository.getProfile()?.let {
+                _driver.value = it
+                if (it.rejectionReason != null) _rejectionReason.value = it.rejectionReason
+            }
         }
     }
 
@@ -168,6 +259,7 @@ class DriverViewModel(
     }
 
     fun register(vehicle: VehicleInput) {
+        _registrationVehicleType.value = vehicle.type
         viewModelScope.launch {
             val profile = repository.registerDriver(vehicle)
             if (profile != null) {
@@ -225,6 +317,17 @@ class DriverViewModel(
         TripStatus.ARRIVED -> TripStatus.IN_PROGRESS
         TripStatus.IN_PROGRESS -> TripStatus.COMPLETED
         TripStatus.COMPLETED, TripStatus.CANCELLED -> null
+    }
+
+    /** Camera upload: the TakePicturePreview bitmap is compressed to JPEG and uploaded like a gallery file. */
+    suspend fun uploadDocumentBitmap(type: DocumentType, bitmap: android.graphics.Bitmap): Boolean {
+        return try {
+            val stream = java.io.ByteArrayOutputStream()
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, stream)
+            repository.uploadDocumentBytes(type, stream.toByteArray()) != null
+        } catch (e: Exception) {
+            false
+        }
     }
 
     suspend fun uploadDocument(type: DocumentType, uri: android.net.Uri): Boolean =

@@ -5,6 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
     id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21" apply false
     id("org.jetbrains.kotlin.kapt") version "2.0.21" apply false
+    // Paparazzi screenshot tests (see app/src/test/.../ScreenshotTest):
+    // renders Compose screens on the JVM with no emulator and saves PNGs
+    // as build artifacts, so the design can be checked visually without
+    // a human taking screenshots. 1.3.5 is the latest stable line that
+    // supports AGP 8.5.2 / Gradle 8.7 / Kotlin 2.0.21 (verified on Maven
+    // Central 2026-11-30); the 2.0.0 line is alpha-only, so it is NOT used.
+    id("app.cash.paparazzi") version "1.3.5" apply false
     // NOTE: the Google Services plugin (com.google.gms.google-services)
     // is deliberately NOT declared here yet: it fails the build without
     // app/google-services.json, which does not exist (see README.md

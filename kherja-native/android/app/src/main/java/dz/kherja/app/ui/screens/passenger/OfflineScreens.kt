@@ -38,25 +38,47 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.OfflineRequestStatus
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.ui.shared.KherjaMap
 import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.shared.SyncStateBadge
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.ui.theme.KherjaCard
+import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.KherjaChip
 import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaStatusPill
+import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.OfflineViewModel
 
 /**
  * BUBU Offline request UI (POST /offline-requests).
+ *
+ * The passenger can request a ride without internet: the request goes by
+ * SMS, the driver must be online, and confirmation returns by SMS. The
+ * screen shows honest states and NEVER shows the ride as booked before
+ * the server confirms it (status `matched` + ride_id).
+ *
+ * When the phone itself is offline, the request is queued on the phone
+ * (Pending Synchronization) and the SMS text is shown so the passenger
+ * can also send it from their own SMS app. The SMS gateway is a
+ * server-side placeholder — see backend/server/README.md.
+ */
+/**
+ * BUBU Offline request UI (POST /offline-requests) — P-12 layout,
+ * prototype order: amber "You are offline" warning (nothing below is
+ * shown as booked or paid), cached map, Available-offline list, BUBU
+ * SMS explainer, request form, prepared-request summary, SMS preview,
+ * Submit / Send-by-SMS, auto-sync note, confirmation card, saved
+ * requests.
  *
  * The passenger can request a ride without internet: the request goes by
  * SMS, the driver must be online, and confirmation returns by SMS. The
@@ -88,6 +110,61 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.offline_title), style = MaterialTheme.typography.headlineSmall)
+            Spacer(modifier = Modifier.height(12.dp))
+            // Amber warning (prototype P-12): nothing below is booked/paid.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFB45309).copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                    .padding(16.dp)
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "⚠ You are offline",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        KherjaStatusPill(text = "Cached map", color = RoyalBlue)
+                    }
+                    Text(
+                        "Live matching, tracking and digital payment need internet. Nothing below is shown as booked or paid.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFB45309),
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            // Cached map (placeholder map while offline / without a key).
+            KherjaMap(pickup = pickup, dropoff = dropoff)
+            Spacer(modifier = Modifier.height(12.dp))
+            // Available offline (prototype P-12).
+            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                listOf(
+                    "Cached profile",
+                    "Saved addresses",
+                    "Recent trips",
+                    "Emergency & support info"
+                ).forEach { label ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        KherjaStatusPill(text = "Available offline", color = Color(0xFF15803D))
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
             KherjaCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -157,6 +234,42 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
+            // Prepared request (prototype P-12): live form summary. The
+            // chip reads "Pending sync" only once the request is actually
+            // queued offline; before that it is "Not sent yet". The
+            // prototype's "KH-OFF-8412" idempotency key has no model
+            // field — the real request id is shown once one exists.
+            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Prepared request",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    KherjaStatusPill(
+                        text = if (queuedOffline) "Pending sync" else "Not sent yet",
+                        color = if (queuedOffline) Color(0xFFB45309) else Color.Gray
+                    )
+                }
+                val vehicleLabel =
+                    if (vehicleType == VehicleType.CAR) "Comfort" else "Moto"
+                Text(
+                    "${pickup.displayName} → ${dropoff.displayName} · $vehicleLabel · est. ${formatDzd(proposedFare)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 5.dp)
+                )
+                request?.let {
+                    Text(
+                        "Request ${it.id.take(8)} — will send once, no duplicates, when connection returns.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Text(stringResource(R.string.offline_sms_preview), style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
             KherjaCard(modifier = Modifier.fillMaxWidth()) {
@@ -190,6 +303,13 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                     context.startActivity(intent)
                 }
             )
+            Text(
+                "Auto-sync + retry with backoff on reconnect",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            )
             // Error sentinels are mapped to user-facing text, never shown raw.
             error?.let {
                 Text(
@@ -218,7 +338,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
         }
         item {
             Spacer(modifier = Modifier.height(16.dp))
-            Text(stringResource(R.string.offline_title), style = MaterialTheme.typography.titleMedium)
+            Text("Saved requests", style = MaterialTheme.typography.titleMedium)
         }
         items(savedRequests) { saved ->
             val (statusTextRes, statusColor) = when {
@@ -261,6 +381,7 @@ fun SmsConfirmationCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .softCardShadow()
             .background(tint, RoundedCornerShape(12.dp))
             .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
             .padding(16.dp)

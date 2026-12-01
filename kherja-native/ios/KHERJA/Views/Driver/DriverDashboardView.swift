@@ -8,7 +8,7 @@ struct DriverTabView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { DriverDashboardView() }
+            NavigationStack { DriverDashboardView(onSelectTab: { selectedTab = $0 }) }
                 .tabItem { Label(L("tab.dashboard"), systemImage: "gauge") }
                 .tag(0)
             NavigationStack { DriverRequestsView() }
@@ -46,7 +46,12 @@ struct DriverTabView: View {
 }
 
 /// DriverDashboard: online/offline toggle, approval status, today's summary.
+/// APPROVAL GATE: the Online toggle is disabled until the admin approves
+/// the driver — the server also refuses `POST /drivers/online` with 403
+/// before approval, so a pending driver can never receive requests.
+/// A rejected driver sees the admin's reason here.
 struct DriverDashboardView: View {
+    var onSelectTab: (Int) -> Void = { _ in }
     @EnvironmentObject private var vm: DriverViewModel
 
     var body: some View {
@@ -55,21 +60,63 @@ struct DriverDashboardView: View {
         ScrollView {
             VStack(spacing: 16) {
                 OfflineBanner()
-                Toggle(L("driver.online"), isOn: Binding(
-                get: { vm.isOnline },
-                set: { _ in Task { await vm.toggleOnline() } }))
+                // Approval banner: PENDING / under review / rejected reason.
+                VStack(spacing: 6) {
+                    Text(L("driver.approval.\(vm.approvalStatus.rawValue)"))
+                        .font(.headline)
+                        .foregroundStyle(vm.approvalStatus == .approved ? .green : .orange)
+                    switch vm.approvalStatus {
+                    case .pendingDocuments:
+                        Text(L("driver.approval.pending_documents_hint"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        NavigationLink(L("driver.documents.upload")) { DriverDocumentsView() }
+                            .buttonStyle(.bordered)
+                    case .underReview:
+                        Text(L("driver.approval.under_review_hint"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    case .rejected:
+                        if let reason = vm.driver?.rejectionReason ?? vm.repository.rejectionReason {
+                            Text("\(L("driver.approval.rejected_reason")): \(reason)")
+                                .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                                .multilineTextAlignment(.center)
+                        }
+                        NavigationLink(L("driver.documents.upload")) { DriverDocumentsView() }
+                            .buttonStyle(.bordered)
+                    case .approved:
+                        Text(L("driver.approval.approved_hint"))
+                            .font(.subheadline).foregroundStyle(.green)
+                            .multilineTextAlignment(.center)
+                    case .suspended:
+                        Text(L("driver.approval.suspended_hint"))
+                            .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                            .multilineTextAlignment(.center)
+                    }
+                }
                 .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                HStack {
+                    Text(L("driver.online")).font(.headline)
+                    Spacer()
+                    // Ink Switch port (UI Moments): the toggle is DISABLED
+                    // until approved — pending drivers cannot go online.
+                    Toggle("", isOn: Binding(
+                        get: { vm.isOnline },
+                        set: { _ in Task { await vm.toggleOnline() } }))
+                        .toggleStyle(BubuInkToggleStyle())
+                        .disabled(vm.approvalStatus != .approved)
+                        .labelsHidden()
+                }
+                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                if vm.approvalStatus != .approved {
+                    Text(L("driver.online.not_approved"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 if let onlineError = vm.onlineError {
                     Text(onlineError).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
                         .multilineTextAlignment(.center)
                 }
-            HStack {
-                Text(L("driver.approval.title")).font(.headline)
-                Spacer()
-                Text(L("driver.approval.\(vm.approvalStatus.rawValue)"))
-                    .foregroundStyle(vm.approvalStatus == .approved ? .green : .orange)
-            }
-            .padding().background(.white, in: RoundedRectangle(cornerRadius: 12)).shadow(radius: 2)
             if let driver = vm.driver {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("driver.today")).font(.headline)
@@ -88,6 +135,12 @@ struct DriverDashboardView: View {
                 Text(L("driver.offline_note")).font(.subheadline)
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
+            // Board: "Find Requests" + "Your earnings" — real tab switches.
+            Button(L("driver.dashboard.find_requests")) { onSelectTab(1) }
+                .kherjaPrimaryButton()
+                .disabled(vm.approvalStatus != .approved)
+            Button(L("driver.dashboard.your_earnings")) { onSelectTab(3) }
+                .buttonStyle(.bordered)
             Spacer()
             }
         }

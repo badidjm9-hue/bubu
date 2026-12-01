@@ -53,11 +53,15 @@ struct PassengerTabView: View {
 }
 
 /// Home: live map + saved places (from the server) + Book Ride entry.
+/// Board tabs (Ride / Food / Delivery) use the Leaf Tabs port
+/// (UI Moments): a royal-blue pill glides between tabs.
 struct PassengerHomeView: View {
     @EnvironmentObject private var passengerVM: PassengerViewModel
     @EnvironmentObject private var appState: AppState
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @State private var showBookRide = false
+    /// 0 Ride, 1 Food, 2 Delivery.
+    @State private var homeTab = 0
 
     /// Saved places from the server (`GET /users/me/addresses`); the
     /// reference places are only a fallback before the first load.
@@ -84,28 +88,79 @@ struct PassengerHomeView: View {
                 // "home.hello" ("Hello") with a %@ placeholder (Phase 2).
                 Text(String(format: L("home.hello"), appState.currentUser?.fullName ?? ""))
                     .font(.title2).bold()
-                Text(L("home.saved_places")).font(.headline)
-                ForEach(savedPlaces) { place in
-                    Button {
-                        passengerVM.destination = place
-                        showBookRide = true
+                Text(L("home.where_to")).font(.headline)
+                BubuLeafTabs(tabs: [L("home.tabs.ride"), L("home.tabs.food"), L("home.tabs.delivery")],
+                             selected: $homeTab)
+                // Special Offer card (board: "Special Offer — Get 50% OFF").
+                Button { showBookRide = true } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("home.offer.title")).font(.headline).foregroundStyle(.white)
+                            Text(L("home.offer.discount")).font(.subheadline).foregroundStyle(.white)
+                        }
+                        Spacer()
+                        Image("BUBU").resizable().scaledToFit().frame(height: 44)
+                            .accessibilityHidden(true)
+                    }
+                    .padding()
+                    .background(KHERJAColor.royalBlue, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                switch homeTab {
+                case 1:
+                    // Food tab: featured restaurants + full list.
+                    Text(L("home.food.featured")).font(.headline)
+                    NavigationLink {
+                        RestaurantsView()
                     } label: {
-                        Label(place.name, systemImage: "mappin.circle.fill")
+                        Label(L("food.title"), systemImage: "fork.knife")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.bordered)
-                }
-                Button(L("home.book_ride")) { showBookRide = true }
-                    .kherjaPrimaryButton().frame(maxWidth: .infinity)
-                HStack(spacing: 12) {
+                    NavigationLink {
+                        RestaurantsView()
+                    } label: {
+                        HStack {
+                            Text("Pizza House").font(.headline)
+                            Spacer()
+                            Text("★ 4.7 · 30 min").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                case 2:
+                    // Delivery tab: parcel booking + goods delivery.
+                    Text(L("home.delivery.title")).font(.headline)
                     NavigationLink(L("goods.title")) { GoodsDeliveryView() }
                         .buttonStyle(.bordered).frame(maxWidth: .infinity)
-                    NavigationLink(L("offline.title")) { OfflineRequestView() }
+                    NavigationLink(L("tab.parcel")) { ParcelBookingView() }
                         .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                default:
+                    // Ride tab: saved places + Book Ride (existing flow).
+                    Text(L("home.saved_places")).font(.headline)
+                    ForEach(savedPlaces) { place in
+                        Button {
+                            passengerVM.destination = place
+                            showBookRide = true
+                        } label: {
+                            Label(place.name, systemImage: "mappin.circle.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    Button(L("home.book_ride")) { showBookRide = true }
+                        .kherjaPrimaryButton().frame(maxWidth: .infinity)
+                    HStack(spacing: 12) {
+                        NavigationLink(L("goods.title")) { GoodsDeliveryView() }
+                            .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                        NavigationLink(L("offline.title")) { OfflineRequestView() }
+                            .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                    }
                 }
             }
             .padding()
-        }
+            }
+            .animation(BubuMotion.animationsEnabled ? BubuMotion.screen : nil, value: homeTab)
         }
         .navigationTitle("BUBU")
         .toolbar {

@@ -226,17 +226,29 @@ final class APIClient {
                           body: ["phone": phone, "purpose": purpose])
     }
     func verifyOTP(phone: String, code: String, role: UserRole? = nil,
-                   fullName: String? = nil, language: Language? = nil) async throws -> AuthResponse {
+                   fullName: String? = nil, email: String? = nil,
+                   language: Language? = nil) async throws -> AuthResponse {
         var body: [String: String] = ["phone": phone, "otp": code]
         if let role { body["role"] = role.rawValue }
         if let fullName { body["full_name"] = fullName }
+        // Optional email (signup form): omitted when blank — never sent as "".
+        // NOTE: the server does not store `email` yet (no users.email
+        // column); it is ignored server-side until the backend adds it.
+        if let email, !email.trimmingCharacters(in: .whitespaces).isEmpty {
+            body["email"] = email.trimmingCharacters(in: .whitespaces)
+        }
         if let language { body["language"] = language.rawValue }
         return try await request("auth/phone/verify-otp", method: "POST", body: body)
     }
-    func register(phone: String, fullName: String, role: UserRole, language: Language) async throws -> AuthResponse {
-        try await request("auth/register", method: "POST",
-                          body: ["phone": phone, "full_name": fullName,
-                                 "role": role.rawValue, "language": language.rawValue])
+    func register(phone: String, fullName: String, role: UserRole, language: Language,
+                  email: String? = nil) async throws -> AuthResponse {
+        var body: [String: String] = ["phone": phone, "full_name": fullName,
+                                      "role": role.rawValue, "language": language.rawValue]
+        // Optional email (signup form): omitted when blank — never sent as "".
+        if let email, !email.trimmingCharacters(in: .whitespaces).isEmpty {
+            body["email"] = email.trimmingCharacters(in: .whitespaces)
+        }
+        return try await request("auth/register", method: "POST", body: body)
     }
     func refreshAccessToken() async throws -> AuthResponse {
         guard let refresh = refreshToken else { throw APIError.unauthorized }
@@ -271,7 +283,8 @@ final class APIClient {
     func updateProfile(_ user: User) async throws -> User {
         try await request("users/me", method: "PATCH",
                           body: ProfileUpdateRequest(
-                            fullName: user.fullName, language: user.language,
+                            fullName: user.fullName, email: user.email,
+                            language: user.language,
                             avatarURL: user.avatarURL?.absoluteString,
                             notificationsEnabled: user.notificationsEnabled))
     }
@@ -520,8 +533,10 @@ final class APIClient {
 
     // MARK: - Goods delivery (`/goods-deliveries`)
 
-    /// Categories: food, parcel, clothes, documents. Food is a goods
-    /// category — there is no restaurant/menu feature.
+    /// Categories: food, parcel, clothes, documents. Food orders from
+    /// the restaurant UI (Views/Passenger/FoodViews.swift) are NO LONGER
+    /// goods deliveries — they use the real food endpoints below
+    /// (`GET /restaurants`, `POST /food-orders`).
     func createGoodsDelivery(category: GoodsCategory, pickupAddress: String, dropoffAddress: String,
                              description: String?, weightKg: Double?, fare: Int?,
                              paymentMethod: Payment.Method) async throws -> GoodsDelivery {
@@ -537,6 +552,55 @@ final class APIClient {
     }
     func goodsDelivery(id: UUID) async throws -> GoodsDelivery {
         try await request("goods-deliveries/\(id.uuidString)")
+    }
+
+    // MARK: - Food (`/restaurants`, `/food-orders`)
+    //
+    // Real food flow (Phase 9 server): list restaurants, load a menu,
+    // place a food order (the server validates every menu_item_id and
+    // prices the order: items sum + flat food_delivery_fee_dzd), track it,
+    // confirm delivery with the 4-digit PIN. Cash on delivery only —
+    // `POST /payments` does not accept reference_type food_order.
+
+    func restaurants(category: String? = nil, query: String? = nil) async throws -> [Restaurant] {
+        var q: [String: String] = [:]
+        if let category { q["category"] = category }
+        if let query { q["q"] = query }
+        let page: RestaurantListResponse = try await request("restaurants", query: q)
+        return page.data
+    }
+    func restaurantMenu(restaurantId: String) async throws -> [MenuItem] {
+        let page: MenuListResponse = try await request("restaurants/\(restaurantId)/menu")
+        return page.data
+    }
+    /// Places a food order. `items` are (server menu_item_id, quantity)
+    /// pairs; the server prices everything and returns the order with the
+    /// 4-digit delivery PIN included once.
+    func createFoodOrder(restaurantId: String, items: [(menuItemId: String, quantity: Int)],
+                         deliveryAddress: String, note: String? = nil) async throws -> FoodOrder {
+        try await request("food-orders", method: "POST",
+                          body: FoodOrderRequest(
+                            restaurantId: restaurantId,
+                            items: items.map { FoodOrderItemRequest(menuItemId: $0.menuItemId, quantity: $0.quantity) },
+                            deliveryAddress: deliveryAddress, note: note,
+                            paymentMethod: "cash"),
+                          idempotencyKey: UUID().uuidString)
+    }
+    func foodOrder(id: UUID) async throws -> FoodOrder {
+        try await request("food-orders/\(id.uuidString)")
+    }
+    /// The courier's assigned food orders (`GET /food-orders?scope=queue`).
+    /// Only orders the logged-in courier is assigned to are returned.
+    func foodOrdersQueue() async throws -> [FoodOrder] {
+        let page: FoodOrderListResponse = try await request("food-orders", query: ["scope": "queue"])
+        return page.data
+    }
+    /// PIN-only delivery confirmation (`POST /food-orders/:id/confirm-delivery`).
+    /// Server-side this is courier-only (the assigned courier enters the
+    /// PIN the customer reads out); the rider side never calls it.
+    func confirmFoodOrderDelivery(id: UUID, pin: String) async throws -> FoodOrder {
+        try await request("food-orders/\(id.uuidString)/confirm-delivery", method: "POST",
+                          body: ["pin": pin], idempotencyKey: UUID().uuidString)
     }
 
     // MARK: - Payments (`/payments/...`)
@@ -714,14 +778,45 @@ struct DeleteAccountResponse: Codable { var deleted: Bool }
 
 struct ProfileUpdateRequest: Encodable {
     var fullName: String
+    /// Optional email (signup form): nil is omitted by the synthesized
+    /// encoder — never sent as "" and never wipes a stored value.
+    /// NOTE: the server does not store `email` yet; it is ignored
+    /// server-side until the backend adds a users.email column.
+    var email: String?
     var language: Language
     var avatarURL: String?
     var notificationsEnabled: Bool
     enum CodingKeys: String, CodingKey {
         case language
         case fullName = "full_name"
+        case email
         case avatarURL = "avatar_url"
         case notificationsEnabled = "notifications_enabled"
+    }
+}
+
+struct RestaurantListResponse: Decodable { var data: [Restaurant] }
+struct MenuListResponse: Decodable { var data: [MenuItem] }
+struct FoodOrderListResponse: Decodable { var data: [FoodOrder] }
+struct FoodOrderItemRequest: Encodable {
+    var menuItemId: String
+    var quantity: Int
+    enum CodingKeys: String, CodingKey {
+        case quantity
+        case menuItemId = "menu_item_id"
+    }
+}
+struct FoodOrderRequest: Encodable {
+    var restaurantId: String
+    var items: [FoodOrderItemRequest]
+    var deliveryAddress: String
+    var note: String?
+    var paymentMethod: String
+    enum CodingKeys: String, CodingKey {
+        case items, note
+        case restaurantId = "restaurant_id"
+        case deliveryAddress = "delivery_address"
+        case paymentMethod = "payment_method"
     }
 }
 
