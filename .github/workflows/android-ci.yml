@@ -1,0 +1,100 @@
+# BUBU Android CI: unit tests + debug APK. Never deploys or publishes.
+name: Android CI
+
+on:
+  push:
+    branches: [redesign/bubu-premium]
+  pull_request:
+    branches: [redesign/bubu-premium]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Unit tests and debug build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: kherja-native/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      # Caches Gradle downloads and build cache; also validates the wrapper jar.
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        id: tests
+        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Debug build
+        id: build
+        if: ${{ !cancelled() }}
+        run: ./gradlew assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # Puts compiler errors and test totals into run annotations and the summary.
+      - name: Report results
+        if: ${{ !cancelled() }}
+        run: |
+          cat "$RUNNER_TEMP"/*.log 2>/dev/null \
+            | grep -E "^e: |^error:|^ERROR:|AAPT: error|^\* What went wrong| FAILED$" -A1 \
+            | grep -v '^--$' | awk '!seen[$0]++' > "$RUNNER_TEMP/errors.txt" || true
+          if [ -s "$RUNNER_TEMP/errors.txt" ] && { [ "${{ steps.tests.outcome }}" != success ] || [ "${{ steps.build.outcome }}" != success ]; }; then
+            # One annotation holds many lines (%0A), so GitHub's annotation limit does not truncate.
+            body=$(head -c 60000 "$RUNNER_TEMP/errors.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Build errors::$body"
+          fi
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          total = failed = errors = skipped = 0
+          rows = []
+          for f in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
+              r = ET.parse(f).getroot()
+              t, fa, er, sk = (int(r.get(k, 0)) for k in ('tests', 'failures', 'errors', 'skipped'))
+              total += t; failed += fa; errors += er; skipped += sk
+              rows.append(f"| {r.get('name')} | {t} | {fa + er} | {sk} |")
+          line = f"tests={total} failures={failed} errors={errors} skipped={skipped} suites={len(rows)}"
+          print(f"::notice title=Unit test report::{line}")
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write("## Unit tests\n" + line + "\n\n| Suite | Tests | Failed | Skipped |\n|---|---|---|---|\n" + "\n".join(rows) + "\n")
+          PY
+
+      - name: Upload debug APK
+        if: ${{ steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-debug-apk
+          path: kherja-native/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test reports and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-test-reports
+          path: |
+            kherja-native/android/app/build/reports/
+            kherja-native/android/app/build/test-results/
+            ${{ runner.temp }}/*.log
+          if-no-files-found: warn
+          retention-days: 14
