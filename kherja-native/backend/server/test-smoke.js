@@ -246,6 +246,23 @@ async function adminLogin() {
   check('stranger rating without participation -> 403', ratingStranger.status === 403, 'HTTP ' + ratingStranger.status);
   const ratingGhost = await req('POST', '/ratings', { target_type: 'driver', target_id: '00000000-0000-0000-0000-000000000000', stars: 5 }, samira);
   check('rating unknown driver -> 404', ratingGhost.status === 404, 'HTTP ' + ratingGhost.status);
+  // Trip rating reliability: accepted once, duplicate and invalid ratings rejected by the server.
+  const tripRateBad = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 0 }, samira);
+  check('rating: stars 0 rejected -> 400', tripRateBad.status === 400, 'HTTP ' + tripRateBad.status);
+  const tripRateStranger = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 5 }, stranger);
+  check('rating: non-participant cannot rate trip -> 403', tripRateStranger.status === 403, 'HTTP ' + tripRateStranger.status);
+  const tripRateGhost = await req('POST', '/ratings', { target_type: 'trip', target_id: '00000000-0000-0000-0000-000000000000', stars: 5 }, samira);
+  check('rating: unknown trip -> 404', tripRateGhost.status === 404, 'HTTP ' + tripRateGhost.status);
+  const mineBefore = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, samira);
+  check('rating: mine=true is empty before rating', mineBefore.status === 200 && mineBefore.json.total === 0, 'HTTP ' + mineBefore.status);
+  const tripRate = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 4, comment: 'ok' }, samira);
+  check('rating: trip rating accepted -> 201 with stars echoed', tripRate.status === 201 && tripRate.json.stars === 4 && tripRate.json.target_id === tripId && !!tripRate.json.id, 'HTTP ' + tripRate.status);
+  const tripRateDup = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 5 }, samira);
+  check('rating: duplicate trip rating -> 409', tripRateDup.status === 409, 'HTTP ' + tripRateDup.status);
+  const mineAfter = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, samira);
+  check('rating: mine=true shows exactly the caller rating, stars unchanged by duplicate', mineAfter.status === 200 && mineAfter.json.total === 1 && mineAfter.json.data[0].stars === 4, 'HTTP ' + mineAfter.status);
+  const mineOther = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, stranger);
+  check('rating: mine=true is per-caller (stranger sees none)', mineOther.status === 200 && mineOther.json.total === 0, 'HTTP ' + mineOther.status);
 
   // ---- BUBU chat + history
   const bubu = await req('POST', '/bubu/chat', { message: 'I want to book a ride please', language: 'en' }, samira);

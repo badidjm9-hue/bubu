@@ -2052,9 +2052,14 @@ route('POST', '/ratings', 'required', (ctx) => {
 route('GET', '/ratings', 'required', (ctx) => {
   if (!ctx.query.target_type || !ctx.query.target_id) throw badRequest('target_type and target_id query params are required');
   const p = parsePagination(ctx.query);
-  const total = db.prepare('SELECT COUNT(*) AS c FROM ratings WHERE target_type = ? AND target_id = ?').get(ctx.query.target_type, ctx.query.target_id).c;
-  const avg = db.prepare('SELECT AVG(stars) AS a FROM ratings WHERE target_type = ? AND target_id = ?').get(ctx.query.target_type, ctx.query.target_id).a;
-  const rows = db.prepare('SELECT * FROM ratings WHERE target_type = ? AND target_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?').all(ctx.query.target_type, ctx.query.target_id, p.page_size, p.offset);
+  // mine=true restricts to the caller's own ratings (lets a client check
+  // "did I already rate this trip?" without reading other people's ratings).
+  const mine = ctx.query.mine === 'true';
+  const extra = mine ? ' AND rater_id = ?' : '';
+  const qv = mine ? [ctx.query.target_type, ctx.query.target_id, ctx.user.id] : [ctx.query.target_type, ctx.query.target_id];
+  const total = db.prepare('SELECT COUNT(*) AS c FROM ratings WHERE target_type = ? AND target_id = ?' + extra).get(...qv).c;
+  const avg = db.prepare('SELECT AVG(stars) AS a FROM ratings WHERE target_type = ? AND target_id = ?' + extra).get(...qv).a;
+  const rows = db.prepare('SELECT * FROM ratings WHERE target_type = ? AND target_id = ?' + extra + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...qv, p.page_size, p.offset);
   return { status: 200, body: { data: rows.map((r) => ({ id: r.id, rater_id: r.rater_id, target_type: r.target_type, target_id: r.target_id, stars: r.stars, comment: r.comment || null, created_at: r.created_at })), average_stars: avg == null ? null : round2(avg), page: p.page, page_size: p.page_size, total } };
 });
 
