@@ -3036,7 +3036,7 @@ const server = http.createServer(async (req, res) => {
   // origins in CORS_ORIGINS get Access-Control-Allow-Origin (default:
   // none — same-origin only). /admin additionally gets a strict CSP
   // (same-origin scripts/styles only, no plugins/objects).
-  const securityHeaders = (isAdminPage) => {
+  const securityHeaders = (isAdminPage, scriptNonce) => {
     const h = {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
@@ -3053,7 +3053,12 @@ const server = http.createServer(async (req, res) => {
       h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, Idempotency-Key, X-SMS-Gateway-Secret';
       h['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
     }
-    if (isAdminPage) h['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+    // Admin console: its one inline <script> is allowed by a per-response
+    // nonce (injected <script> tags stay blocked). The console uses inline
+    // event-handler attributes (onclick=…), which CSP governs separately via
+    // script-src-attr; they are allowed for this same-origin page only, and
+    // all dynamic values are HTML-escaped (esc()) before they reach markup.
+    if (isAdminPage) h['Content-Security-Policy'] = "default-src 'self'; script-src " + (scriptNonce ? "'nonce-" + scriptNonce + "'" : "'self'") + "; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
     return h;
   };
   const send = (status, body, extraHeaders) => {
@@ -3116,8 +3121,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/admin' || pathname === '/admin/') {
       // Minimal admin client (backend/admin/admin.html) — same origin, talks to /api/v1.
-      const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true) });
+      const nonce = crypto.randomBytes(16).toString('base64');
+      const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8').replace(/<script>/g, '<script nonce="' + nonce + '">');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true, nonce) });
       res.end(html); return;
     }
     if (pathname === '/' || pathname === '/api/v1' || pathname === '/api/v1/') {

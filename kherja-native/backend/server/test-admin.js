@@ -55,6 +55,16 @@ async function completedCashRide(samira, karim) {
     const karimProfile = (await req('GET', '/drivers/me', null, karim)).json;
     const driverId = karimProfile.id;
 
+    // ---- admin console page: CSP nonce must match the inline script (page was blank without it)
+    const page = await fetch('http://localhost:' + PORT + '/admin');
+    const csp = page.headers.get('content-security-policy') || '';
+    const html = await page.text();
+    const nonce = (csp.match(/'nonce-([^']+)'/) || [])[1];
+    check('admin page: CSP carries a nonce and every <script> uses it', page.status === 200 && !!nonce && /<script nonce="/.test(html) && !/<script>/.test(html) && html.includes('nonce="' + nonce + '"'), csp.slice(0, 80));
+    check('admin page: no unsafe-inline for script elements', !/script-src [^;]*'unsafe-inline'/.test(csp));
+    const page2 = await fetch('http://localhost:' + PORT + '/admin');
+    check('admin page: nonce changes per response', (page2.headers.get('content-security-policy') || '').match(/'nonce-([^']+)'/)[1] !== nonce);
+
     // ---- staff with limited permissions (backend enforcement)
     const mkStaff = async (perms) => {
       const phone = freshPhone();
