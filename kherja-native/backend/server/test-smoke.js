@@ -89,6 +89,10 @@ async function adminLogin() {
   }, samira);
   check('negotiated ride created as offered/700', ride.status === 201 && ride.json.status === 'offered' && ride.json.fare_dzd === 700, 'HTTP ' + ride.status);
   const rideId = ride.json.id;
+  const privReqOpen = await req('GET', '/drivers/requests', null, karim);
+  const openItem = privReqOpen.json && (privReqOpen.json.data || []).find((x) => x.ride && x.ride.id === rideId);
+  check('privacy: open ride IS listed in driver requests (test is meaningful)', !!openItem, 'HTTP ' + privReqOpen.status);
+  check('privacy: driver requests hide rider phone but keep rider name', !!openItem && openItem.ride.rider.phone === '' && !JSON.stringify(privReqOpen.json).includes(riderPhone), 'HTTP ' + privReqOpen.status);
   const counterByRider = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 650 }, samira);
   check('B2 non-driver counter-offer -> 403', counterByRider.status === 403, 'HTTP ' + counterByRider.status);
   const counter = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 750, driver_id: '00000000-0000-0000-0000-000000000000' }, karim);
@@ -107,6 +111,23 @@ async function adminLogin() {
   check('privacy: rider ride list hides driver phone', privList.status === 200 && privList.json.data.every((r) => !r.driver || r.driver.user.phone === ''), 'HTTP ' + privList.status);
   const privAdmin = await req('GET', '/rides/' + rideId, null, admin);
   check('privacy: admin still sees driver phone', privAdmin.status === 200 && privAdmin.json.driver.user.phone === '+213555987654', 'HTTP ' + privAdmin.status);
+  // Rider contact privacy: drivers never receive the rider's personal number; rider and admin do.
+  const ridePhoneOf = (j) => j && j.rider && j.rider.phone;
+  check('privacy: create-ride response keeps rider phone for the rider', ridePhoneOf(ride.json) === riderPhone, String(ridePhoneOf(ride.json)));
+  check('privacy: accept response shows rider their own phone', ridePhoneOf(accept.json) === riderPhone, String(ridePhoneOf(accept.json)));
+  const privDrvOne = await req('GET', '/rides/' + rideId, null, karim);
+  check('privacy: driver ride detail hides rider phone', privDrvOne.status === 200 && ridePhoneOf(privDrvOne.json) === '', 'HTTP ' + privDrvOne.status + ' ' + ridePhoneOf(privDrvOne.json));
+  const privDrvList = await req('GET', '/rides', null, karim);
+  check('privacy: driver ride list hides rider phone', privDrvList.status === 200 && privDrvList.json.data.every((r) => ridePhoneOf(r) !== riderPhone), 'HTTP ' + privDrvList.status);
+  const privRiderOne = await req('GET', '/rides/' + rideId, null, samira);
+  check('privacy: rider ride detail shows own phone', ridePhoneOf(privRiderOne.json) === riderPhone, String(ridePhoneOf(privRiderOne.json)));
+  check('privacy: admin ride detail sees rider phone', ridePhoneOf(privAdmin.json) === riderPhone, String(ridePhoneOf(privAdmin.json)));
+  const privTripDrv = await req('GET', '/trips/' + tripId, null, karim);
+  check('privacy: trip detail (driver) carries no phone numbers', privTripDrv.status === 200 && !JSON.stringify(privTripDrv.json).includes(riderPhone), 'HTTP ' + privTripDrv.status);
+  const privTripRider = await req('GET', '/trips/' + tripId, null, samira);
+  check('privacy: trip detail (rider) carries no driver phone', privTripRider.status === 200 && !JSON.stringify(privTripRider.json).includes('+213555987654'), 'HTTP ' + privTripRider.status);
+  const privOffers = await req('GET', '/rides/' + rideId + '/offers', null, samira);
+  check('privacy: offers list (rider) carries no driver phone', privOffers.status === 200 && !JSON.stringify(privOffers.json).includes('+213555987654'), 'HTTP ' + privOffers.status);
   const cancelByStranger = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'other' }, stranger);
   check('B4 stranger cannot cancel ride -> 403', cancelByStranger.status === 403, 'HTTP ' + cancelByStranger.status);
   const cancelBadReason = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'nope' }, samira);
@@ -135,6 +156,7 @@ async function adminLogin() {
   check('ride cancelled with trip', ride3After.json.status === 'cancelled', ride3After.json.status);
   // Driver requests list: real distance, expiry, correct total.
   const reqs = await req('GET', '/drivers/requests', null, karim);
+  check('privacy: driver requests never carry rider phone', reqs.status === 200 && !JSON.stringify(reqs.json).includes(riderPhone), 'HTTP ' + reqs.status);
   check('driver requests list has expiry + total', reqs.status === 200 && reqs.json.total === reqs.json.data.length && reqs.json.data.every((d) => d.expires_at), 'HTTP ' + reqs.status + ' total=' + (reqs.json && reqs.json.total));
   // Decline records the decline.
   const ride4 = await req('POST', '/rides', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'car', payment_method: 'cash' }, samira);

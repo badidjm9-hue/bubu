@@ -302,10 +302,17 @@ function rideDriverOut(driverId, viewer) {
   if (d && d.user && !isAdminUser(viewer)) d.user.phone = '';
   return d;
 }
+// Rider contact privacy: the rider's personal phone is visible only to the
+// rider themself and to admins. Drivers (and any missing viewer) get ''.
+function rideRiderOut(r, viewer) {
+  const u = userOut(getUser(r.rider_id));
+  if (u && !isAdminUser(viewer) && !(viewer && viewer.id === r.rider_id)) u.phone = '';
+  return u;
+}
 function rideOut(r, viewer) {
   if (!r) return null;
   const trip = db.prepare('SELECT * FROM trips WHERE ride_id = ?').get(r.id);
-  return { id: r.id, rider_id: r.rider_id, rider: userOut(getUser(r.rider_id)),
+  return { id: r.id, rider_id: r.rider_id, rider: rideRiderOut(r, viewer),
     driver_id: r.driver_id || null, driver: r.driver_id ? rideDriverOut(r.driver_id, viewer) : null,
     pickup: placeOut(r.pickup_text, r.pickup_lat, r.pickup_lng),
     dropoff: placeOut(r.dropoff_text, r.dropoff_lat, r.dropoff_lng),
@@ -998,7 +1005,7 @@ async function createRideCore(user, b) {
 }
 route('POST', '/rides', 'required', async (ctx) => {
   const { ride } = await createRideCore(ctx.user, ctx.body);
-  return { status: 201, body: rideOut(ride), resourceId: ride.id };
+  return { status: 201, body: rideOut(ride, ctx.user), resourceId: ride.id };
 }, { idem: true });
 route('GET', '/rides', 'required', (ctx) => {
   const p = parsePagination(ctx.query);
@@ -1006,7 +1013,7 @@ route('GET', '/rides', 'required', (ctx) => {
   if (ctx.query.status) { where.push('status = ?'); vals.push(ctx.query.status); }
   const total = db.prepare('SELECT COUNT(*) AS c FROM rides WHERE ' + where.join(' AND ')).get(...vals).c;
   const rows = db.prepare('SELECT * FROM rides WHERE ' + where.join(' AND ') + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...vals, p.page_size, p.offset);
-  return { status: 200, body: pageWrap(rows.map((r) => rideOut(r)), total, p) };
+  return { status: 200, body: pageWrap(rows.map((r) => rideOut(r, ctx.user)), total, p) };
 });
 route('GET', '/rides/:rideId', 'required', (ctx) => {
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
@@ -1029,7 +1036,7 @@ route('POST', '/rides/:rideId/cancel', 'required', (ctx) => {
   if (trip && trip.status !== 'completed') {
     db.prepare("UPDATE trips SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), trip.id);
   }
-  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id)) };
+  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id), ctx.user) };
 }, { idem: true });
 function offerOut(o) {
   return { id: o.id, ride_id: o.ride_id, offered_by_user_id: o.offered_by_user_id, driver_id: o.driver_id || null,
@@ -1112,7 +1119,7 @@ route('POST', '/rides/:rideId/offers/:offerId/accept', 'required', (ctx) => {
     return db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id);
   });
   notify(ride.rider_id, 'ride_matched', 'Offer accepted', 'Fare agreed at ' + o.fare_dzd + ' DA.', { ride_id: ride.id });
-  return { status: 200, body: rideOut(ride) };
+  return { status: 200, body: rideOut(ride, ctx.user) };
 }, { idem: true });
 route('POST', '/rides/:rideId/offers/:offerId/decline', 'required', (ctx) => {
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
@@ -1129,7 +1136,7 @@ route('POST', '/rides/:rideId/offers/:offerId/decline', 'required', (ctx) => {
   db.prepare("UPDATE ride_offers SET status = 'declined', updated_at = ? WHERE id = ?").run(nowIso(), o.id);
   const remaining = db.prepare("SELECT COUNT(*) AS c FROM ride_offers WHERE ride_id = ? AND status = 'pending'").get(r.id).c;
   if (remaining === 0) db.prepare("UPDATE rides SET status = 'searching', updated_at = ? WHERE id = ?").run(nowIso(), r.id);
-  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id)) };
+  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id), ctx.user) };
 });
 
 // -------------------------------------------------------------------- Trips
@@ -1403,7 +1410,7 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
     .all(profile.id);
   const parcelRows = db.prepare("SELECT * FROM parcels WHERE status IN ('created','searching') AND driver_id IS NULL ORDER BY created_at DESC").all();
   const items = [
-    ...rideRows.map((r) => ({ id: r.id, kind: 'ride', ride: rideOut(r), parcel: null, offered_at: r.created_at,
+    ...rideRows.map((r) => ({ id: r.id, kind: 'ride', ride: rideOut(r, ctx.user), parcel: null, offered_at: r.created_at,
       expires_at: r.expires_at || new Date(new Date(r.created_at).getTime() + 120 * 1000).toISOString(),
       distance_to_pickup_km: distTo(r.pickup_lat, r.pickup_lng) })),
     ...parcelRows.map((x) => ({ id: x.id, kind: 'parcel', ride: null, parcel: parcelOut(x), offered_at: x.created_at,
