@@ -7,8 +7,11 @@
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
 
 const PORT = 8093;
+const WEBHOOK_SECRET = 'bubu-admin-test-webhook-secret';
 const DB = '/tmp/bubu-admin-test.db';
 const B = 'http://localhost:' + PORT + '/api/v1';
 let passes = 0, failures = 0;
@@ -41,7 +44,7 @@ async function completedCashRide(samira, karim) {
 
 (async () => {
   try { fs.rmSync(DB, { force: true }); fs.rmSync(DB + '-wal', { force: true }); fs.rmSync(DB + '-shm', { force: true }); } catch (_) {}
-  const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(PORT), KHERJA_DB: DB, DEMO_OTP: 'true', TOKEN_SECRET: 'bubu-admin-test-secret-only' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: String(PORT), KHERJA_DB: DB, DEMO_OTP: 'true', TOKEN_SECRET: 'bubu-admin-test-secret-only', PAYMENTS_WEBHOOK_SECRET: WEBHOOK_SECRET }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; srv.stdout.on('data', (d) => log += d); srv.stderr.on('data', (d) => log += d);
   try {
     let up = false;
@@ -174,6 +177,103 @@ async function completedCashRide(samira, karim) {
     check('parcel cancel: staff without parcels.manage -> 403', (await req('POST', '/admin/parcels/nope/cancel', { reason: 'x' }, ridesMgr.token)).status === 403);
     check('goods cancel: staff without goods.manage -> 403', (await req('POST', '/admin/goods-deliveries/nope/cancel', { reason: 'x' }, ridesMgr.token)).status === 403);
     check('goods cancel: unknown -> 404', (await req('POST', '/admin/goods-deliveries/nope/cancel', { reason: 'x' }, admin)).status === 404);
+
+    // ---- refund consistency with per-driver overrides (digital job + webhook refund)
+    {
+      const ledger = (paymentId) => { const d = new DatabaseSync(DB); try { return d.prepare('SELECT user_id, kind, amount_dzd FROM transactions WHERE payment_id = ?').all(paymentId); } finally { d.close(); } };
+      const sum = (rows) => Math.round(rows.reduce((a, r) => a + r.amount_dzd, 0) * 100) / 100;
+      const commBefore = (await req('GET', '/admin/commissions', null, admin)).json.data.find((x) => x.driver_id === driverId);
+      await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: 0.25 }, admin);
+      const ride = await req('POST', '/rides', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'car', payment_method: 'digital' }, samira);
+      const acc = await req('POST', '/drivers/requests/' + ride.json.id + '/accept', {}, karim);
+      for (const to of ['driver_en_route', 'arrived', 'in_progress', 'completed']) await req('POST', '/trips/' + acc.json.id + '/status', { status: to }, karim);
+      const pay = await req('GET', '/rides/' + ride.json.id + '/payment', null, samira);
+      check('digital ride has a pending digital payment', pay.status === 200 && pay.json.method === 'digital' && pay.json.status === 'pending', 'HTTP ' + pay.status + ' ' + JSON.stringify(pay.json).slice(0, 120));
+      const conf = await req('POST', '/admin/payments/' + pay.json.id + '/confirm', { provider_reference: 'prov-admin-1' }, admin);
+      check('admin confirms digital payment -> paid', conf.status === 200 && conf.json.status === 'paid', 'HTTP ' + conf.status);
+      const confAgain = await req('POST', '/admin/payments/' + pay.json.id + '/confirm', { provider_reference: 'prov-admin-1' }, admin);
+      check('admin confirm twice -> 409, ledger not doubled', confAgain.status === 409 && ledger(pay.json.id).length === 3, 'HTTP ' + confAgain.status + ' rows ' + ledger(pay.json.id).length);
+      const fare = pay.json.amount_dzd;
+      const posted = ledger(pay.json.id).find((r) => r.kind === 'commission');
+      check('driver commission on the digital job = fare x 25% override', posted && Math.abs(-posted.amount_dzd - fare * 0.25) < 0.01, JSON.stringify(posted));
+      // the override changes BEFORE the refund: reversal must still use what was posted
+      await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: 0.1 }, admin);
+      const sign = (raw) => 'sha256=' + crypto.createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex');
+      const hook = async (event) => { const raw = JSON.stringify(event); const r = await fetch(B.replace('/api/v1', '') + '/api/v1/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Payment-Signature': sign(raw) }, body: raw }); return { status: r.status, json: await r.json().catch(() => null) }; };
+      const refund = await hook({ event_id: 'evt_adm_refund_1', provider_reference: 'prov-admin-1', status: 'refunded', amount: 0, currency: 'DZD' });
+      check('refund webhook accepted', refund.status === 200 && refund.json && refund.json.received === true, JSON.stringify(refund.json));
+      check('refund: payment ledger nets to exactly 0 although the override changed', sum(ledger(pay.json.id)) === 0, 'sum ' + sum(ledger(pay.json.id)));
+      const rows1 = ledger(pay.json.id).length;
+      const refund2 = await hook({ event_id: 'evt_adm_refund_1', provider_reference: 'prov-admin-1', status: 'refunded', amount: 0, currency: 'DZD' });
+      check('refund webhook replay is idempotent (no new ledger rows)', refund2.status === 200 && ledger(pay.json.id).length === rows1, 'rows ' + rows1 + '->' + ledger(pay.json.id).length);
+      const lateConfirm = await req('POST', '/admin/payments/' + pay.json.id + '/confirm', { provider_reference: 'x' }, admin);
+      check('refunded payment cannot be re-confirmed into the ledger', lateConfirm.status === 409 || ledger(pay.json.id).length === rows1, 'HTTP ' + lateConfirm.status + ' rows ' + ledger(pay.json.id).length);
+      const commAfter = (await req('GET', '/admin/commissions', null, admin)).json.data.find((x) => x.driver_id === driverId);
+      check('cash commission owed / settled unchanged by a digital job + refund', commAfter.cash_commission_dzd === commBefore.cash_commission_dzd && commAfter.settled_dzd === commBefore.settled_dzd && commAfter.outstanding_dzd === commBefore.outstanding_dzd, JSON.stringify([commBefore.outstanding_dzd, commAfter.outstanding_dzd]));
+      check('driver total commission returns to its pre-job value', Math.abs(commAfter.commission_total_dzd - commBefore.commission_total_dzd) < 0.01, commBefore.commission_total_dzd + ' -> ' + commAfter.commission_total_dzd);
+      await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: null }, admin);
+      // override is stable across repeats (idempotent PATCH)
+      const o1 = await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: 0.2 }, admin);
+      const o2 = await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: 0.2 }, admin);
+      check('commission override PATCH is idempotent', o1.status === 200 && o2.status === 200 && JSON.stringify(o1.json) === JSON.stringify(o2.json));
+      await req('PATCH', '/admin/drivers/' + driverId + '/commission', { commission_rate: null }, admin);
+      // settlement void then re-record keeps the books consistent
+      const cur = (await req('GET', '/admin/commissions', null, admin)).json.data.find((x) => x.driver_id === driverId);
+      if (cur.outstanding_dzd > 0) {
+        const sA = await req('POST', '/admin/commissions/settlements', { driver_id: driverId, amount_dzd: cur.outstanding_dzd }, admin);
+        const vA = await req('POST', '/admin/commissions/settlements/' + sA.json.id + '/void', { reason: 'typo' }, admin);
+        const sB = await req('POST', '/admin/commissions/settlements', { driver_id: driverId, amount_dzd: cur.outstanding_dzd }, admin);
+        const fin2 = (await req('GET', '/admin/commissions', null, admin)).json.data.find((x) => x.driver_id === driverId);
+        check('record -> void -> re-record full amount: outstanding ends at 0, no double count', sA.status === 201 && vA.status === 200 && sB.status === 201 && Math.abs(fin2.outstanding_dzd) < 0.01, JSON.stringify(fin2.outstanding_dzd));
+      }
+    }
+
+    // ---- EXHAUSTIVE authorization matrix, derived from the live route table in server.js
+    // so a newly added /admin route cannot be forgotten.
+    const src = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+    const routes = [...src.matchAll(/^route\('([A-Z]+)', '(\/(?:admin|offline-requests)[^']*)', '([^']*)'/gm)]
+      .map((m) => ({ method: m[1], pattern: m[2], auth: m[3] }))
+      .filter((r) => r.pattern.startsWith('/admin') || r.auth.startsWith('perm:'));
+    check('route table parsed (>= 37 admin/perm routes)', routes.length >= 37, 'n=' + routes.length);
+    const permStaff = {};
+    const staffFor = async (perm) => permStaff[perm] || (permStaff[perm] = (await mkStaff([perm])).token);
+    const otherStaff = (await mkStaff(['audit.view'])).token;       // has a permission, but never the one under test
+    const otherStaff2 = (await mkStaff(['stats.view'])).token;      // for routes that need audit.view
+    const fill = (p) => p.replace(/:[A-Za-z]+/g, 'x');
+    const call = (r, tok) => req(r.method, fill(r.pattern), r.method === 'GET' ? null : {}, tok);
+    let matrixRows = 0, matrixBad = [];
+    for (const r of routes) {
+      const need = r.auth.startsWith('perm:') ? r.auth.slice(5) : null;
+      const label = r.method + ' ' + r.pattern + ' [' + r.auth + ']';
+      const out = {
+        anon: (await call(r, null)).status,
+        rider: (await call(r, samira)).status,
+        driver: (await call(r, karim)).status,
+        wrongStaff: (await call(r, need === 'audit.view' ? otherStaff2 : otherStaff)).status,
+        superAdmin: (await call(r, admin)).status,
+      };
+      if (need) out.rightStaff = (await call(r, await staffFor(need))).status;
+      matrixRows++;
+      const denied = (st) => st === 403;
+      let ok = out.anon === 401 && denied(out.rider) && denied(out.driver) && ![401, 403].includes(out.superAdmin);
+      if (need) ok = ok && denied(out.wrongStaff) && ![401, 403].includes(out.rightStaff);
+      else if (r.auth === 'super_admin') ok = ok && denied(out.wrongStaff);
+      // r.auth === 'admin' (PATCH /admin/config) is covered by the dedicated pricing checks below
+      else if (r.auth === 'admin') ok = out.anon === 401 && denied(out.rider) && denied(out.driver) && denied(out.wrongStaff) && ![401, 403].includes(out.superAdmin);
+      if (!ok) matrixBad.push(label + ' => ' + JSON.stringify(out));
+    }
+    check('authz matrix: ' + matrixRows + ' routes x (anon/rider/driver/wrong-staff/right-staff/super_admin) all correct', matrixBad.length === 0, matrixBad.join(' || ').slice(0, 600));
+    // staff can never use super_admin-only routes even with every permission
+    const allPerms = (await req('GET', '/admin/permissions', null, admin)).json.permissions;
+    const full = await mkStaff(allPerms.filter((p) => p !== 'staff.manage'));
+    const superOnly = routes.filter((r) => r.auth === 'super_admin');
+    const leaks = [];
+    for (const r of superOnly) { const st = (await call(r, full.token)).status; if (st !== 403) leaks.push(r.method + ' ' + r.pattern + ' -> ' + st); }
+    check('staff holding EVERY permission still gets 403 on all ' + superOnly.length + ' super_admin-only routes', leaks.length === 0, leaks.join(', '));
+    check('staff cannot grant themselves permissions', (await req('PATCH', '/admin/staff/' + full.id + '/permissions', { permissions: allPerms }, full.token)).status === 403);
+    const susp = await mkStaff(['finance.view']);
+    await req('PATCH', '/admin/staff/' + susp.id + '/suspend', {}, admin);
+    check('suspended staff token is rejected on admin routes', [401, 403].includes((await req('GET', '/admin/commissions', null, susp.token)).status));
 
     // ---- stats overview
     const ov = await req('GET', '/admin/stats/overview', null, admin);

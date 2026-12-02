@@ -2723,6 +2723,9 @@ route('POST', '/admin/payments/:paymentId/confirm', 'super_admin', (ctx) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(ctx.params.paymentId);
   if (!p) throw notFound('Payment');
   if (p.status === 'paid') throw conflict('Payment is already paid');
+  // Terminal states never flip back (same rule as the provider webhook): a
+  // refunded/failed payment must not be re-paid, which would re-post the ledger.
+  if (p.status === 'refunded' || p.status === 'failed') throw conflict('Payment is ' + p.status + ' and cannot be confirmed');
   if (p.method !== 'digital') throw conflict('Only digital payments use manual admin confirmation (cash uses confirm-cash)');
   const now = nowIso();
   // Phase 8 (P6): status flip + ledger post in ONE transaction (see the

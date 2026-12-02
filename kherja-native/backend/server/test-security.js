@@ -121,10 +121,25 @@ function countAudit(action, targetId) {
   finally { db.close(); }
 }
 
+// Fixture: the original pre-Phase-3 backup DB is git-ignored
+// (.gitignore: backend/server/kherja.db.bak-*) and is not in the repository.
+// When it is absent we do NOT skip or fake anything: we build the fixture from
+// the project's own seed() on an empty DB (exactly what a fresh install
+// gets). Checks that need pre-Phase-3 legacy state (if any) then fail loudly.
+function makeFixture(dest) {
+  if (fs.existsSync(BACKUP_DB)) { fs.copyFileSync(BACKUP_DB, dest); return 'backup'; }
+  for (const suffix of ['', '-wal', '-shm']) { try { fs.unlinkSync(dest + suffix); } catch (_) { /* absent */ } }
+  const r = require('node:child_process').spawnSync(process.execPath, ['-e',
+    "const { openDb, seed } = require('./db'); const d = openDb(); seed(d); d.close();"],
+  { cwd: SERVER_DIR, env: { ...process.env, KHERJA_DB: dest }, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('fixture seed failed: ' + (r.stderr || r.stdout));
+  return 'seed()';
+}
+
 let serverProc = null;
 async function startServer() {
   if (fs.existsSync(SCRATCH_DB)) fs.unlinkSync(SCRATCH_DB);
-  fs.copyFileSync(BACKUP_DB, SCRATCH_DB);
+  console.log('fixture source: ' + makeFixture(SCRATCH_DB));
   // OTP-purge setup rows (must be gone after the server's startup purge):
   // one expired code, one spent code verified 2 h ago.
   // NOTE (Phase 8): this deliberately opens the SQLite FILE directly,
@@ -564,7 +579,7 @@ async function startServer() {
     {
       const prodDb = '/tmp/kherja-p4-security-prod.db';
       if (fs.existsSync(prodDb)) fs.unlinkSync(prodDb);
-      fs.copyFileSync(BACKUP_DB, prodDb);
+      makeFixture(prodDb);
       const prodLog = '/tmp/kherja-p4-security-prod.log';
       const prodFd = fs.openSync(prodLog, 'w');
       const prodProc = spawn('node', ['server.js'], {

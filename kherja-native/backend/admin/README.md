@@ -234,3 +234,34 @@ inside `answerBubu`.
   default is only for local development).
 - Parcel delivery confirmation is PIN-only. There is no QR/barcode scan
   anywhere in the API, the apps, or this admin client.
+
+## Content-Security-Policy of `/admin` (security note, 2026-12-01)
+
+`GET /admin` is served with:
+
+```
+default-src 'self'; script-src 'nonce-<per response>'; script-src-attr 'unsafe-inline';
+style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none';
+base-uri 'self'; frame-ancestors 'none'
+```
+
+* The earlier policy (`script-src 'self'`) blocked the console's inline `<script>`
+  and every `onclick`, so the page rendered blank in a real browser. The inline
+  script now carries a per-response nonce (`crypto.randomBytes(16)`), so any
+  injected `<script>` element stays blocked.
+* **Temporary compromise:** `script-src-attr 'unsafe-inline'` still lets inline
+  event-handler *attributes* run. Risk: if an attacker ever gets unescaped HTML
+  into the page (stored XSS through a user/driver name, ticket text, address…),
+  an `onerror=`/`onclick=` attribute would execute with the admin token in
+  `localStorage`. Mitigations in place: every dynamic value goes through `esc()`;
+  the page is same-origin only, not framable, no `eval`, no external scripts.
+* **Removal plan (assessed, not yet done):** the console has 28 inline handler
+  sites calling 22 distinct top-level functions, all with string/number literal
+  arguments (plus one `onchange` that reads `this.value`). Migration is
+  mechanical: render `data-act="fn" data-args='["id","x"]'` (JSON, attribute-
+  escaped) instead of `onclick="fn('id','x')"`, register ONE delegated
+  `click`/`change` listener on `document` that looks `fn` up in an explicit
+  allow-list object (not `window[...]`), and then drop `script-src-attr`
+  (`script-src-attr 'none'`). Estimated effort ≈ 1–2 h; verify with the same
+  Chromium click-through used for the tabs. Also move the inline `<script>` to a
+  static `/admin/admin.js` so `script-src 'self'` works without a nonce.
