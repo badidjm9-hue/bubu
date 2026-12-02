@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BUBU glass redesign strings (Passenger home). One file per language; parity is checked by design/tools/check_strings.py -->
+<resources>
+    <string name="glass_search_placeholder">ابحث في BUBU…</string>
+    <string name="glass_home_hero_title">سافر بذكاء</string>
+    <string name="glass_home_hero_sub">أنت تحدد السعر</string>
+    <string name="glass_service_rides">رحلات</string>
+    <string name="glass_service_delivery">توصيل</string>
+    <string name="glass_service_parcels">طرود</string>
+    <string name="glass_service_business">أعمال</string>
+    <string name="glass_popular_services">خدمات شائعة</string>
+    <string name="glass_see_all">عرض الكل</string>
+    <string name="glass_popular_rides_caption">سيارة أو دراجة نارية بالسعر الذي تقترحه</string>
+    <string name="glass_popular_delivery_caption">طعام وبضائع إلى باب بيتك</string>
+</resources>

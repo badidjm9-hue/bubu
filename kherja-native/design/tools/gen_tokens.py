@@ -92,7 +92,7 @@ sw.append('enum BubuElevation {')
 for k, v in T['elevation'].items():
     sw.append(f'    static let {k}Y: CGFloat = {v["y"]}'); sw.append(f'    static let {k}Blur: CGFloat = {v["blur"]}'); sw.append(f'    static let {k}Alpha: Double = {v["alpha"]}')
 sw.append('}\n')
-sw.append('enum BubuMotion {')
+sw.append('enum BubuMotionTokens {')
 for k, v in T['motion'].items(): sw.append(f'    static let {k}: Double = {v}')
 sw.append('}\n')
 sw.append('struct BubuTextSpec { let size: CGFloat; let weight: Int; let lineHeight: CGFloat }')

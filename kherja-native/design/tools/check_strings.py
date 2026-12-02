@@ -4,9 +4,13 @@ Usage (from kherja-native/): python3 design/tools/check_strings.py   -> exit 1 i
 import re, sys, os
 base = os.path.join(os.path.dirname(__file__), '..', '..', 'android', 'app', 'src', 'main', 'res')
 def keys(d):
-    p = os.path.join(base, d, 'strings.xml')
-    if not os.path.exists(p): return set()
-    return set(re.findall(r'<(?:string|plurals|string-array)\s+name="([^"]+)"', open(p, encoding='utf-8').read()))
+    dd = os.path.join(base, d)
+    out = set()
+    if not os.path.isdir(dd): return out
+    for f in os.listdir(dd):  # every values*/*.xml string file (strings.xml, glass_*.xml, ...)
+        if f.endswith('.xml'):
+            out |= set(re.findall(r'<(?:string|plurals|string-array)\s+name="([^"]+)"', open(os.path.join(dd, f), encoding='utf-8').read()))
+    return out
 en, ar, fr = keys('values'), keys('values-ar'), keys('values-fr')
 bad = False
 for name, other in (('ar', ar), ('fr', fr)):

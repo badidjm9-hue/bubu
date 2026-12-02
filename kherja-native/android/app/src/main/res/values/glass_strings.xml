@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BUBU glass redesign strings (Passenger home). One file per language; parity is checked by design/tools/check_strings.py -->
+<resources>
+    <string name="glass_search_placeholder">Search in BUBU…</string>
+    <string name="glass_home_hero_title">Ride Smart</string>
+    <string name="glass_home_hero_sub">You set the fare</string>
+    <string name="glass_service_rides">Rides</string>
+    <string name="glass_service_delivery">Delivery</string>
+    <string name="glass_service_parcels">Parcels</string>
+    <string name="glass_service_business">Business</string>
+    <string name="glass_popular_services">Popular Services</string>
+    <string name="glass_see_all">See all</string>
+    <string name="glass_popular_rides_caption">Car or motorcycle at the fare you propose</string>
+    <string name="glass_popular_delivery_caption">Food and goods to your door</string>
+</resources>

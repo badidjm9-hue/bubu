@@ -5,7 +5,7 @@ const A = path.join(__dirname, '..', 'assets');
 const which = process.argv[2] || 'all';
 const subset = process.argv[3] || ''; // optional name filter (comma separated) for review sheets
 const tile = (inner, name, size, glass) => `<div class="c" style="width:${size + 24}px"><div class="t${glass ? ' g' : ''}" style="width:${size}px;height:${size}px">${inner}</div><div class="n">${name}</div></div>`;
-const inline = (f, size) => fs.readFileSync(f, 'utf8').replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1').replace('<svg ', `<svg style="width:${size}px;height:${size}px;display:block" `);
+const inline = (f, size) => `<img style="width:${size}px;height:${size}px;display:block" src="data:image/svg+xml;base64,${fs.readFileSync(f).toString('base64')}">`;
 function page(items, cols, out, W) {
   return `<!doctype html><html><head><style>
 body{margin:0;background:#E6EBFD;font-family:Inter,Helvetica,Arial,sans-serif;width:${W}px;padding:20px;box-sizing:border-box}
@@ -37,7 +37,7 @@ h2{margin:18px 0 8px;color:#101A3C;font-size:15px}
     const size = filt && filt.length <= 4 ? 460 : 280;
     const scenes = filt ? [] : fs.readdirSync(dir).filter(f => f.startsWith('scene_')).sort();
     let html = `<div class="grid">${files.map(f => tile(inline(path.join(dir, f), size), f.replace(/^ill_|\.svg$/g, ''), size, true)).join('')}</div>`;
-    if (scenes.length) html += `<h2>Scenes</h2><div class="grid">${scenes.map(f => { const s = fs.readFileSync(path.join(dir, f), 'utf8'); const m = s.match(/viewBox="0 0 (\d+) (\d+)"/); const h = 420, w = Math.round(h * m[1] / m[2]); return `<div class="c"><div class="t g" style="width:${w}px;height:${h}px;overflow:hidden">${inline(path.join(dir, f), 1).replace('width:1px;height:1px', `width:${w}px;height:${h}px`)}</div><div class="n">${f}</div></div>`; }).join('')}</div>`;
+    if (scenes.length) html += `<h2>Scenes</h2><div class="grid">${scenes.map(f => { const s = fs.readFileSync(path.join(dir, f), 'utf8'); const m = s.match(/viewBox="0 0 (\d+) (\d+)"/); const h = 420, w = Math.round(h * m[1] / m[2]); return `<div class="c"><div class="t g" style="width:${w}px;height:${h}px;overflow:hidden">${inline(path.join(dir, f), 1).replace('width:1px;height:1px', `width:${w}px;height:${h}px;object-fit:cover`)}</div><div class="n">${f}</div></div>`; }).join('')}</div>`;
     const W = size === 460 ? 2000 : 1560;
     await p.setViewportSize({ width: W, height: 800 });
     await p.setContent(page(html, 0, '', W));

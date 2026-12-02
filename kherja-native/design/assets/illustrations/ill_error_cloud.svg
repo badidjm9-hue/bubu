@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<filter id="b1" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1"/></filter><filter id="b2" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter><filter id="b4" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter><filter id="b8" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter><filter id="b12" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12"/></filter><filter id="b20" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="20"/></filter>
+<linearGradient id="ecCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#E3ECFF"/><stop offset="1" stop-color="#B7CAF5"/></linearGradient><linearGradient id="ecShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8EA6E6" stop-opacity="0"/><stop offset="1" stop-color="#5F7BCB" stop-opacity="0.55"/></linearGradient><radialGradient id="ecBadge" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#FF6E9A"/><stop offset="0.5" stop-color="#B30F52"/><stop offset="1" stop-color="#5E002E"/></radialGradient>
+</defs>
+<ellipse cx="250" cy="428" rx="170" ry="16" fill="#16245F" opacity="0.35" filter="url(#b12)"/>
+<g id="ecShape">
+<circle cx="180" cy="270" r="68" fill="url(#ecCloud)"/><circle cx="262" cy="204" r="92" fill="url(#ecCloud)"/><circle cx="352" cy="262" r="74" fill="url(#ecCloud)"/>
+<rect x="118" y="254" width="308" height="92" rx="46" fill="url(#ecCloud)"/>
+</g>
+<path d="M118 300C118 340 140 346 164 346H382C410 346 426 326 426 300C426 300 400 330 360 336H190C150 336 124 320 118 300Z" fill="url(#ecShade)"/>
+<path d="M126 246C130 206 150 190 178 192M232 150C250 128 290 118 322 134" stroke="#fff" stroke-width="9" opacity=".9" fill="none" stroke-linecap="round"/>
+<path d="M240.79 296.79A30 30 0 0 1 283.21 296.79" stroke="#1B6BFF" stroke-width="13" stroke-linecap="round" fill="none"/>
+<path d="M218.16 274.16A62 62 0 0 1 305.84 274.16" stroke="#1B6BFF" stroke-width="13" stroke-linecap="round" fill="none" stroke-dasharray="30 22" opacity=".85"/>
+<path d="M195.53 251.53A94 94 0 0 1 328.47 251.53" stroke="#9DB8F5" stroke-width="13" stroke-linecap="round" fill="none" stroke-dasharray="6 26"/>
+<circle cx="262" cy="318" r="12" fill="#1B6BFF"/>
+<circle cx="392" cy="372" r="58" fill="#10205F" opacity=".3" filter="url(#b4)" transform="translate(2 8)"/>
+<circle cx="392" cy="372" r="58" fill="url(#ecBadge)" stroke="#fff" stroke-width="6"/>
+<path d="M392 346V380" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="392" cy="400" r="7" fill="#fff"/>
+<path d="M358 350A40 40 0 0 1 392 330" stroke="#fff" stroke-width="5" opacity=".45" fill="none" stroke-linecap="round"/>
+
+</svg>

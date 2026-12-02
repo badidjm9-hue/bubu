@@ -314,15 +314,14 @@ fun Text(
 )
 
 /**
- * Looks a BUBU 3D/duotone icon up by name: drawable `bubu_ic_<name>`. Missing asset → a neutral dot
+ * Looks a BUBU duotone icon up by name in the generated BubuAssetIds map (drawable `bubu_ic_<name>`). Missing asset → a neutral dot
  * (never crashes; the asset audit test lists every missing name).
  */
 @Composable
 fun BubuIcon(
     name: String, modifier: Modifier = Modifier, size: Dp = BubuSize.Icon, tint: Color? = null, mirror: Boolean = false,
 ) {
-    val ctx = LocalContext.current
-    val id = remember(name) { ctx.resources.getIdentifier("bubu_ic_$name", "drawable", ctx.packageName) }
+    val id = BubuAssetIds.icons[name] ?: 0
     val m = modifier.size(size).let { if (mirror) it.mirrorInRtl() else it }
     if (id == 0) {
         Box(m.padding(size * 0.3f).clip(CircleShape).background(BubuColor.TextTertiary.copy(alpha = 0.5f)))
@@ -337,8 +336,7 @@ fun BubuIcon(
 /** Soft-3D illustration drawable `bubu_ill_<name>` (cars, scooter, parcels, …). */
 @Composable
 fun BubuIllustration(name: String, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit) {
-    val ctx = LocalContext.current
-    val id = remember(name) { ctx.resources.getIdentifier("bubu_ill_$name", "drawable", ctx.packageName) }
+    val id = BubuAssetIds.illustrations[name] ?: 0
     if (id != 0) Image(painterResource(id), contentDescription = null, modifier = modifier, contentScale = contentScale)
     else Box(modifier.background(BubuColor.LightBlue.copy(alpha = 0.6f), RoundedCornerShape(BubuRadius.Md)))
 }

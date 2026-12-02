@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<filter id="b1" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1"/></filter><filter id="b2" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2"/></filter><filter id="b4" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter><filter id="b8" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter><filter id="b12" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12"/></filter><filter id="b20" filterUnits="userSpaceOnUse" x="-1500" y="-1500" width="5000" height="5000" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="20"/></filter>
+<linearGradient id="dwRing" gradientUnits="userSpaceOnUse" x1="80" y1="60" x2="400" y2="420"><stop offset="0" stop-color="#4A5680"/><stop offset="0.5" stop-color="#1A2140"/><stop offset="1" stop-color="#080C20"/></linearGradient><radialGradient id="dwHub" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#5F9BFF"/><stop offset="0.55" stop-color="#075BFF"/><stop offset="1" stop-color="#032A86"/></radialGradient><linearGradient id="dwKey" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#CFD7EA"/><stop offset="1" stop-color="#7D89AA"/></linearGradient><linearGradient id="dwFob" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8366F"/><stop offset="1" stop-color="#6A0032"/></linearGradient>
+</defs>
+<ellipse cx="250" cy="452" rx="190" ry="17" fill="#16245F" opacity="0.4" filter="url(#b12)"/>
+<g transform="translate(-6 -22) rotate(-8 256 256)">
+<ellipse cx="256" cy="272" rx="190" ry="168" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="48" filter="url(#b8)" transform="translate(6 18)"/>
+<path d="M256 272L90 244M256 272L422 244M256 272V430" stroke="#05081A" stroke-width="46" stroke-linecap="round"/>
+<path d="M256 272L90 244M256 272L422 244M256 272V430" stroke="url(#dwRing)" stroke-width="40" stroke-linecap="round"/>
+<ellipse cx="256" cy="260" rx="186" ry="162" fill="none" stroke="#05081A" stroke-width="52"/>
+<ellipse cx="256" cy="260" rx="186" ry="162" fill="none" stroke="url(#dwRing)" stroke-width="44"/>
+<path d="M92 240A188 164 0 0 1 250 100" stroke="#fff" stroke-width="7" opacity=".4" fill="none" stroke-linecap="round" filter="url(#b1)"/>
+<ellipse cx="256" cy="272" rx="72" ry="62" fill="#02051A"/>
+<ellipse cx="256" cy="268" rx="68" ry="58" fill="url(#dwHub)"/>
+<ellipse cx="256" cy="268" rx="68" ry="58" fill="none" stroke="#9DC2FF" stroke-opacity=".6" stroke-width="3"/>
+<path d="M214 252A44 36 0 0 1 266 226" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".75"/>
+<circle cx="256" cy="272" r="12" fill="#fff" opacity=".9"/>
+</g>
+<g transform="rotate(28 410 400)">
+<rect x="372" y="372" width="76" height="104" rx="26" fill="#000" opacity=".28" filter="url(#b4)" transform="translate(4 6)"/>
+<rect x="372" y="372" width="76" height="104" rx="26" fill="url(#dwFob)"/>
+<rect x="372" y="372" width="76" height="104" rx="26" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+<circle cx="410" cy="422" r="16" fill="#fff" opacity=".9"/><circle cx="410" cy="422" r="7" fill="#85003F"/>
+<path d="M386 388C398 382 424 382 436 388" stroke="#fff" stroke-width="5" opacity=".55" fill="none" stroke-linecap="round"/>
+<path d="M410 372V316" stroke="#7D89AA" stroke-width="10" stroke-linecap="round"/>
+<path d="M410 372V322" stroke="url(#dwKey)" stroke-width="7" stroke-linecap="round"/>
+<path d="M410 330h14M410 342h10" stroke="#7D89AA" stroke-width="5" stroke-linecap="round"/>
+</g>
+
+</svg>
