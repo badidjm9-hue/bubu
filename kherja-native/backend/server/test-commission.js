@@ -196,6 +196,21 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   const goodsCourier = await req('POST', '/goods-deliveries', { category: 'documents', pickup_address: 'A', dropoff_address: 'B', description: 'x', payment_method: 'cash' }, rider);
   check('courier/goods delivery = 60 DZD/km (5.2 km default = 312)', goodsCourier.status === 201 && goodsCourier.json.fare_dzd === 312, 'fare=' + (goodsCourier.json && goodsCourier.json.fare_dzd));
 
+  // ---------- driver history + admin vehicle management
+  const hist2 = await req('GET', '/drivers/history?kind=parcels', null, drv.token);
+  check('driver history lists the delivered parcel with the commission taken', hist2.status === 200 && hist2.json.data.some((x) => x.id === parcel.json.id && x.status === 'delivered' && x.commission && x.commission.commission_dzd > 0), JSON.stringify(hist2.json && hist2.json.total));
+  const badKind = await req('GET', '/drivers/history?kind=nope', null, drv.token);
+  check('history rejects an unknown kind (400)', badKind.status === 400);
+  const riderHist = await req('GET', '/drivers/history', null, rider);
+  check('a rider (no driver profile) cannot read driver history', riderHist.status >= 400 && riderHist.status < 500);
+  const vehNo = await req('PATCH', '/admin/drivers/' + drv.pid + '/vehicle', { color: 'Blue' }, staffCancel.token);
+  check('vehicle edit needs drivers.manage (403)', vehNo.status === 403);
+  const staffDrivers = await makeStaff(['drivers.view', 'drivers.manage']);
+  const vehOk = await req('PATCH', '/admin/drivers/' + drv.pid + '/vehicle', { color: 'Blue', year: 2020 }, staffDrivers.token);
+  check('staff with drivers.manage edits the vehicle', vehOk.status === 200 && vehOk.json.color === 'Blue' && vehOk.json.year === 2020);
+  const vehBad = await req('PATCH', '/admin/drivers/' + drv.pid + '/vehicle', { year: 1900 }, staffDrivers.token);
+  check('invalid vehicle year rejected (400)', vehBad.status === 400);
+
   raw.close();
   console.log('\nCOMMISSION HTTP TESTS: ' + pass + ' passed, ' + fail + ' failed' + (fail ? '' : ' — ALL PASS'));
   process.exit(fail ? 1 : 0);

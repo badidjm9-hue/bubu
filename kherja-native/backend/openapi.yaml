@@ -2979,6 +2979,482 @@ paths:
                   page_size: { type: integer, example: 20 }
                   total: { type: integer, example: 1 }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission:
+    get:
+      operationId: getDriverCommission
+      tags: [Drivers]
+      summary: 'Driver commission summary: effective rate, current-week accrual, outstanding/overdue, blocked flag, payment methods and instructions. Rolls finished weeks into settlements first.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/settlements:
+    get:
+      operationId: listDriverCommissionSettlements
+      tags: [Drivers]
+      summary: 'Driver''s weekly commission settlements (filter by status).'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/settlements/{id}:
+    get:
+      operationId: getDriverCommissionSettlement
+      tags: [Drivers]
+      summary: 'One settlement with its accruals and payments. 404 for another driver''s settlement.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/payments:
+    get:
+      operationId: listDriverCommissionPayments
+      tags: [Drivers]
+      summary: 'Driver''s commission payment history with review status.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/settlements/{id}/payments:
+    post:
+      operationId: submitDriverCommissionPayment
+      tags: [Drivers]
+      summary: 'Submit a commission payment (flexy | baridimob | chargily). Proof (multipart file `proof` or `proof_url`) is required for flexy/baridimob; Chargily needs a reference or proof. Amount may not exceed the outstanding balance (pending payments reserve it). Idempotent.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/overview:
+    get:
+      operationId: getAdminCommissionOverview
+      tags: [Admin]
+      summary: 'Platform commission totals: accrued, due, paid, outstanding, overdue, blocked drivers, pending payments. Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payment-info:
+    get:
+      operationId: getAdminCommissionPaymentInfo
+      tags: [Admin]
+      summary: 'Flexy / BaridiMob / Chargily instructions shown to drivers. Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      operationId: updateAdminCommissionPaymentInfo
+      tags: [Admin]
+      summary: 'Update the payment instructions. Requires commissions.manage.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/settlements:
+    get:
+      operationId: listAdminCommissionSettlements
+      tags: [Admin]
+      summary: 'All weekly settlements (filter by status, driver_id). Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/settlements/{id}:
+    get:
+      operationId: getAdminCommissionSettlement
+      tags: [Admin]
+      summary: 'Settlement detail: driver, accruals, payments with proof download URLs. Requires commissions.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/unpaid:
+    get:
+      operationId: listAdminUnpaidCommissions
+      tags: [Admin]
+      summary: 'Drivers with an outstanding balance, overdue amounts and blocked state. Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments:
+    get:
+      operationId: listAdminCommissionPayments
+      tags: [Admin]
+      summary: 'Commission payments to verify (filter by status=pending). Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments/{id}/approve:
+    post:
+      operationId: approveAdminCommissionPayment
+      tags: [Admin]
+      summary: 'Approve a commission payment; settles the settlement when covered and automatically re-enables the driver. Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments/{id}/reject:
+    post:
+      operationId: rejectAdminCommissionPayment
+      tags: [Admin]
+      summary: 'Reject a commission payment (reason required). Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/settlements/{id}/waive:
+    post:
+      operationId: waiveAdminCommissionSettlement
+      tags: [Admin]
+      summary: 'Waive a settlement (reason required, audited). Requires commissions.manage.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/run-settlement:
+    post:
+      operationId: runAdminCommissionSettlement
+      tags: [Admin]
+      summary: 'Force the weekly roll-up + overdue/blocked refresh now. Requires commissions.manage.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/rate-history:
+    get:
+      operationId: getAdminCommissionRateHistory
+      tags: [Admin]
+      summary: 'Global and per-driver commission-rate change history. Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/pricing/history:
+    get:
+      operationId: getAdminPricingHistory
+      tags: [Admin]
+      summary: 'Pricing and commission change history (old value, new value, actor). Requires config.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/drivers/{driverId}/commission-rate:
+    patch:
+      operationId: setAdminDriverCommissionRate
+      tags: [Admin]
+      summary: 'Set (or clear with null) a per-driver commission rate override; history kept. Requires pricing.edit.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/drivers/{driverId}/commission:
+    get:
+      operationId: getAdminDriverCommission
+      tags: [Admin]
+      summary: 'A driver''s commission summary, settlements and rate history. Requires commissions.view.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/drivers/{driverId}:
+    get:
+      operationId: getAdminDriver
+      tags: [Admin]
+      summary: 'Full driver detail: profile, user, vehicle, documents, job counts, commission. Requires drivers.view.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/rides/{id}:
+    get:
+      operationId: getAdminRide
+      tags: [Admin]
+      summary: 'Full ride detail by ID: trip, status events, offers, payment, commission, rider, driver. Requires rides.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/parcels/{id}:
+    get:
+      operationId: getAdminParcel
+      tags: [Admin]
+      summary: 'Full parcel detail by ID with events and PIN status (the PIN is never returned). Requires parcels.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/goods-deliveries/{id}:
+    get:
+      operationId: getAdminGoodsDelivery
+      tags: [Admin]
+      summary: 'Full goods-delivery detail by ID with PIN status. Requires goods.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/food-orders/{id}:
+    get:
+      operationId: getAdminFoodOrder
+      tags: [Admin]
+      summary: 'Full food-order detail by ID with items and PIN status. Requires goods.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/rides/{id}/cancel:
+    post:
+      operationId: adminCancelRide
+      tags: [Admin]
+      summary: 'Cancel a ride (reason required, audited, rider and driver notified). Requires rides.cancel.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/parcels/{id}/cancel:
+    post:
+      operationId: adminCancelParcel
+      tags: [Admin]
+      summary: 'Cancel a parcel (reason required, audited, notified). Requires parcels.cancel.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/goods-deliveries/{id}/cancel:
+    post:
+      operationId: adminCancelGoodsDelivery
+      tags: [Admin]
+      summary: 'Cancel a goods delivery (reason required, audited, notified). Requires goods.cancel.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/food-orders/{id}/cancel:
+    post:
+      operationId: adminCancelFoodOrder
+      tags: [Admin]
+      summary: 'Cancel a food order (reason required, audited, notified). Requires goods.cancel.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /food-orders/estimate:
+    post:
+      operationId: estimateFoodOrderDelivery
+      tags: [Food]
+      summary: 'Server-computed food delivery quote: restaurant-to-address distance x food_delivery_per_km_dzd (90 DZD/km by default). Falls back to a 5.2 km default and flags distance_unknown.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/history:
+    get:
+      operationId: getDriverHistory
+      tags: [Drivers]
+      summary: 'Driver''s finished work (rides, parcels, goods, food) with the commission taken on each. kind = all | rides | deliveries | parcels.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/drivers/{driverId}/vehicle:
+    patch:
+      operationId: updateAdminDriverVehicle
+      tags: [Admin]
+      summary: 'Correct or deactivate a driver''s vehicle (audited). Requires drivers.manage.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:

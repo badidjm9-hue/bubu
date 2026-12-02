@@ -14,7 +14,19 @@ const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 
 const SERVER_DIR = __dirname;
-const BACKUP_DB = path.join(SERVER_DIR, 'kherja.db.bak-phase3-cleanup');
+// The historical pre-Phase-3 backup is a dev artefact that is not committed. When it is absent
+// (CI, fresh clone) build an equivalent pristine baseline: schema + migrations + demo seed.
+const LEGACY_BACKUP_DB = path.join(SERVER_DIR, 'kherja.db.bak-phase3-cleanup');
+const BACKUP_DB = (() => {
+  if (fs.existsSync(LEGACY_BACKUP_DB)) return LEGACY_BACKUP_DB;
+  const baseline = '/tmp/kherja-security-baseline.db';
+  for (const f of [baseline, baseline + '-wal', baseline + '-shm']) { try { fs.unlinkSync(f); } catch (_) { /* absent */ } }
+  const r = require('node:child_process').spawnSync(process.execPath, ['-e',
+    "const d=require('./db.js');const db=d.openDb();d.seed(db);db.close&&db.close();"],
+    { cwd: SERVER_DIR, env: { ...process.env, KHERJA_DB: baseline, NODE_ENV: 'development' }, encoding: 'utf8' });
+  if (r.status !== 0) { console.error('SETUP FAIL: could not build baseline DB: ' + (r.stderr || r.stdout)); process.exit(2); }
+  return baseline;
+})();
 const SCRATCH_DB = '/tmp/kherja-p4-security.db';
 const PORT = 8091;
 const B = 'http://localhost:' + PORT + '/api/v1';

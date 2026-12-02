@@ -3417,6 +3417,55 @@ route('POST', '/admin/food-orders/:id/cancel', 'perm:goods.cancel', (ctx) => {
   return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
 }, { idem: true });
 
+// ================================================================ Driver work history (My Trips / Deliveries / Parcels)
+// One endpoint for the driver's finished work, filterable by kind. Scoped to the caller only.
+route('GET', '/drivers/history', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const p = parsePagination(ctx.query);
+  const kind = ctx.query.kind || 'all';
+  if (!['all', 'rides', 'deliveries', 'parcels'].includes(kind)) throw badRequest('kind must be all, rides, deliveries or parcels', { field: 'kind' });
+  const items = [];
+  const acc = (type, id) => db.prepare('SELECT commission_dzd, rate FROM commission_accruals WHERE source_type = ? AND source_id = ?').get(type, id) || null;
+  if (kind === 'all' || kind === 'rides') {
+    for (const r of db.prepare("SELECT * FROM rides WHERE driver_id = ? AND status IN ('completed','cancelled') ORDER BY updated_at DESC LIMIT 200").all(profile.id))
+      items.push({ kind: 'ride', id: r.id, status: r.status, amount_dzd: r.fare_dzd, pickup: r.pickup_text || null, dropoff: r.dropoff_text || null, at: r.updated_at, commission: acc('ride', r.id) });
+  }
+  if (kind === 'all' || kind === 'parcels') {
+    for (const x of db.prepare("SELECT * FROM parcels WHERE driver_id = ? AND status IN ('delivered','cancelled') ORDER BY updated_at DESC LIMIT 200").all(profile.id))
+      items.push({ kind: 'parcel', id: x.id, status: x.status, amount_dzd: x.price_dzd, pickup: x.pickup_text || null, dropoff: x.dropoff_text || null, at: x.updated_at, commission: acc('parcel', x.id) });
+  }
+  if (kind === 'all' || kind === 'deliveries') {
+    for (const g of db.prepare("SELECT * FROM goods_deliveries WHERE driver_id = ? AND status IN ('delivered','cancelled') ORDER BY updated_at DESC LIMIT 200").all(profile.id))
+      items.push({ kind: 'goods', id: g.id, status: g.status, amount_dzd: g.fare_dzd, pickup: g.pickup_text || null, dropoff: g.dropoff_text || null, at: g.updated_at, commission: acc('goods_delivery', g.id) });
+    for (const o of db.prepare("SELECT * FROM food_orders WHERE driver_id = ? AND status IN ('delivered','cancelled') ORDER BY updated_at DESC LIMIT 200").all(profile.id))
+      items.push({ kind: 'food', id: o.id, status: o.status, amount_dzd: o.delivery_fee_dzd, pickup: (getRestaurant(o.restaurant_id) || {}).name || null, dropoff: o.delivery_address_text || null, at: o.updated_at, commission: acc('food_order', o.id) });
+  }
+  items.sort((a, b) => (a.at < b.at ? 1 : -1));
+  return { status: 200, body: { data: items.slice(p.offset, p.offset + p.page_size), page: p.page, page_size: p.page_size, total: items.length } };
+});
+// Admin vehicle management (drivers.manage): correct details or deactivate a vehicle; audited.
+route('PATCH', '/admin/drivers/:driverId/vehicle', 'perm:drivers.manage', (ctx) => {
+  const prof = getDriverProfile(ctx.params.driverId);
+  if (!prof) throw notFound('Driver');
+  const v = db.prepare('SELECT * FROM vehicles WHERE driver_id = ? ORDER BY is_active DESC, created_at DESC LIMIT 1').get(prof.id);
+  if (!v) throw notFound('Vehicle');
+  const b = ctx.body || {};
+  const sets = [], vals = [];
+  for (const [f, max] of [['make', 60], ['model', 60], ['color', 40], ['plate_number', 30]]) {
+    if (b[f] === undefined) continue;
+    const x = String(b[f] || '').trim();
+    if (!x && f !== 'color') throw badRequest(f + ' cannot be empty', { field: f });
+    checkTextLen(x, max, f); sets.push(f + ' = ?'); vals.push(x || null);
+  }
+  if (b.year !== undefined) { const y = Number(b.year); if (!Number.isInteger(y) || y < 1980 || y > new Date().getFullYear() + 1) throw badRequest('year out of range', { field: 'year' }); sets.push('year = ?'); vals.push(y); }
+  if (b.is_active !== undefined) { sets.push('is_active = ?'); vals.push(b.is_active ? 1 : 0); }
+  if (!sets.length) throw badRequest('nothing to update');
+  sets.push('updated_at = ?'); vals.push(nowIso());
+  db.prepare('UPDATE vehicles SET ' + sets.join(', ') + ' WHERE id = ?').run(...vals, v.id);
+  audit(ctx.user.id, ctx.user.role, 'admin_vehicle_updated', 'vehicle', v.id, b);
+  return { status: 200, body: db.prepare('SELECT * FROM vehicles WHERE id = ?').get(v.id) };
+});
+
 route('GET', '/privacy', 'none', (ctx) => {
   const lang = pickLang(ctx.req);
   const doc = LEGAL.privacy[lang];
