@@ -1131,6 +1131,7 @@ route('POST', '/rides/:rideId/counter-offer', 'required', (ctx) => {
   const driverId = prof.id;
   const driver = getDriverProfile(driverId);
   if (driver.approval_status !== 'approved') throw forbidden('Driver is not approved');
+  assertNotCommissionBlocked(driver); // an overdue weekly commission blocks new negotiations too
   // Phase 4 — counter-offers are bounded like the initial proposal.
   const fare = assertFareInRange(ctx.body.counter_fare, estimateFare(r.vehicle_type, r.distance_km ?? 5.2), 'counter_fare');
   const id = uuid(), t = nowIso();
@@ -3693,11 +3694,35 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Request-Id': requestId, ...securityHeaders(true) });
       res.end(png); return;
     }
-    if (pathname === '/admin' || pathname === '/admin/') {
-      // Minimal admin client (backend/admin/admin.html) — same origin, talks to /api/v1.
+    if (pathname === '/admin-legacy' || pathname === '/admin-legacy/') {
+      // Legacy single-file console (backend/admin/admin.html), kept reachable as a fallback. It uses an inline
+      // <script>, so it gets a CSP that allows inline script (the redesigned /admin does not need that).
       const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true) });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true),
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" });
       res.end(html); return;
+    }
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      // Redesigned admin dashboard = static files from admin-site/ (plain HTML/CSS/ES modules, same origin, talks to
+      // /api/v1). If admin-site/ is not deployed next to the server, fall back to the legacy console.
+      const siteRoot = path.resolve(__dirname, '..', '..', 'admin-site');
+      if (!fs.existsSync(path.join(siteRoot, 'index.html'))) {
+        const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true) });
+        res.end(html); return;
+      }
+      let rel = pathname === '/admin' ? '/' : pathname.slice('/admin'.length);
+      try { rel = decodeURIComponent(rel); } catch (_) { sendError(notFound('Route')); return; }
+      if (rel.endsWith('/')) rel += 'index.html';
+      const file = path.resolve(siteRoot, '.' + rel);
+      const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+        '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+        '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+      const ext = path.extname(file).toLowerCase();
+      if (!file.startsWith(siteRoot + path.sep) || !MIME[ext] || !fs.existsSync(file) || !fs.statSync(file).isFile()) { sendError(notFound('Route')); return; }
+      const data = fs.readFileSync(file);
+      res.writeHead(200, { 'Content-Type': MIME[ext], 'Content-Length': data.length, 'Cache-Control': 'no-cache', 'X-Request-Id': requestId, ...securityHeaders(true) });
+      res.end(data); return;
     }
     if (pathname === '/' || pathname === '/api/v1' || pathname === '/api/v1/') {
       send(200, { name: 'BUBU API', version: '1.0.0', base: '/api/v1', health: '/health', docs: 'See backend/openapi.yaml' }); return;

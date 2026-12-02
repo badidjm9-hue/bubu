@@ -98,6 +98,10 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   check('driver sees his own effective rate', drv2.json.rate === 0.1 && drv2.json.rate_is_override === true);
   await req('PATCH', '/admin/drivers/' + drv.pid + '/commission-rate', { rate: null }, admin); // back to global
 
+  // ---------- a counter-offer made BEFORE the block (must not become a bypass later)
+  const rideX = await req('POST', '/rides', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'car', payment_method: 'cash', proposed_fare: 700 }, rider);
+  const coX = await req('POST', '/rides/' + rideX.json.id + '/counter-offer', { counter_fare: 650 }, drv.token);
+  check('unblocked driver can counter-offer', coX.status === 201, 'HTTP ' + coX.status);
   // ---------- simulate last week: back-date the accrual, then settle
   const raw = new DatabaseSync(DB_PATH);
   raw.exec('PRAGMA busy_timeout = 5000');
@@ -121,6 +125,15 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   check('blocked driver cannot accept work (403)', blockedAccept.status === 403, 'HTTP ' + blockedAccept.status);
   const blockedQueue = await req('GET', '/drivers/requests', null, drv.token);
   check('blocked driver queue is empty and flagged', blockedQueue.json.commission_blocked === true && blockedQueue.json.data.length === 0);
+  const rideY = await req('POST', '/rides', { pickup: { address_text: 'A' }, dropoff: { address_text: 'B' }, vehicle_type: 'car', payment_method: 'cash', proposed_fare: 700 }, rider);
+  const coBlocked = await req('POST', '/rides/' + rideY.json.id + '/counter-offer', { counter_fare: 650 }, drv.token);
+  check('BYPASS CLOSED: blocked driver cannot counter-offer (403 COMMISSION_OVERDUE)', coBlocked.status === 403 && coBlocked.json.code === 'COMMISSION_OVERDUE', 'HTTP ' + coBlocked.status + ' ' + JSON.stringify(coBlocked.json));
+  const offersX = await req('GET', '/rides/' + rideX.json.id + '/offers', null, rider);
+  const pendingCo = (offersX.json.data || offersX.json || []).find((o) => o.kind === 'counter_offer' && o.status === 'pending');
+  const riderAcceptsOld = await req('POST', '/rides/' + rideX.json.id + '/offers/' + pendingCo.id + '/accept', {}, rider);
+  check('BYPASS CLOSED: rider cannot accept an old counter-offer of a now-blocked driver (403)', riderAcceptsOld.status === 403, 'HTTP ' + riderAcceptsOld.status);
+  const tripsBlocked = await req('GET', '/trips/active', null, drv.token);
+  check('no trip was created for the blocked driver by that attempt', tripsBlocked.status !== 200 || !tripsBlocked.json || !tripsBlocked.json.id || tripsBlocked.json.ride_id !== rideX.json.id);
   const adminAssign = await req('POST', '/parcels/' + p2.json.id + '/assign', { driver_id: drv.pid }, admin);
   check('admin cannot assign work to a blocked driver either (403)', adminAssign.status === 403);
 
