@@ -34,6 +34,7 @@ function requireStorage() {
   return storageClient;
 }
 
+const commissionEngine = require('./commission');
 const PORT = Number(process.env.PORT || 8080);
 // B6: DEMO_OTP defaults to FALSE. Only an explicit DEMO_OTP=true enables the
 // demo path (fixed code 1234 returned in the response) for local dev.
@@ -152,13 +153,18 @@ function audit(actorId, actorRole, action, targetType, targetId, details) {
 // Phase 3 — roles & staff permissions.
 // Roles: rider | driver | admin | super_admin.
 // Permissions (staff_permissions table, one row per staff user + permission):
-const PERMISSIONS = ['stats.view', 'users.view', 'users.manage', 'drivers.view', 'drivers.approve',
-  'rides.view', 'rides.manage', 'parcels.view', 'parcels.manage', 'goods.view', 'goods.manage',
-  'finance.view', 'finance.manage', 'config.view', 'config.edit', 'tickets.view', 'tickets.manage',
-  'staff.manage', 'audit.view', 'offline.view', 'offline.manage', 'payments.confirm'];
+const PERMISSIONS = ['stats.view', 'users.view', 'users.manage', 'drivers.view', 'drivers.approve', 'drivers.manage',
+  'rides.view', 'rides.manage', 'rides.cancel', 'parcels.view', 'parcels.manage', 'parcels.cancel',
+  'goods.view', 'goods.manage', 'goods.cancel',
+  'finance.view', 'finance.manage', 'config.view', 'config.edit', 'pricing.edit', 'tickets.view', 'tickets.manage',
+  'staff.manage', 'audit.view', 'offline.view', 'offline.manage', 'payments.confirm',
+  'commissions.view', 'commissions.manage', 'commissions.review'];
+// Legacy admins (role='admin' with NO staff_permissions rows) keep their historical power:
+// everything except the money-setting permission, which stays super_admin (or explicitly granted).
+const LEGACY_ADMIN_EXCLUDED = ['pricing.edit'];
 // Pricing/commission config fields: super_admin ONLY (never via config.edit).
 const PRICING_CONFIG_FIELDS = ['base_fare_car_dzd', 'per_km_car_dzd', 'base_fare_motorcycle_dzd',
-  'per_km_motorcycle_dzd', 'parcel_base_dzd', 'parcel_per_km_dzd', 'food_delivery_fee_dzd', 'commission_rate'];
+  'per_km_motorcycle_dzd', 'parcel_base_dzd', 'parcel_per_km_dzd', 'food_delivery_fee_dzd', 'food_delivery_per_km_dzd', 'commission_rate'];
 function isSuperAdmin(u) { return !!u && u.role === 'super_admin'; }
 function isAdminUser(u) { return !!u && (u.role === 'admin' || u.role === 'super_admin'); }
 function staffPermissions(userId) {
@@ -171,7 +177,7 @@ function effectivePermissions(user) {
   if (isSuperAdmin(user)) return [...PERMISSIONS];
   if (!user || user.role !== 'admin') return [];
   const rows = staffPermissions(user.id);
-  return rows.length ? rows : [...PERMISSIONS];
+  return rows.length ? rows : PERMISSIONS.filter((p) => !LEGACY_ADMIN_EXCLUDED.includes(p));
 }
 function hasPermission(user, perm) { return effectivePermissions(user).includes(perm); }
 function countActiveSuperAdmins() {
@@ -227,14 +233,16 @@ function getConfig() {
   // fare/estimate call — fall back to the documented defaults.
   if (!row) {
     return { base_fare_car_dzd: 250, per_km_car_dzd: 40, base_fare_motorcycle_dzd: 150, per_km_motorcycle_dzd: 40,
-      parcel_base_dzd: 300, parcel_per_km_dzd: 30, food_delivery_fee_dzd: 150, commission_rate: 0.15,
+      parcel_base_dzd: 0, parcel_per_km_dzd: 60, food_delivery_fee_dzd: 0, food_delivery_per_km_dzd: 90, commission_grace_days: 3, commission_rate: 0.15,
       service_cities: ['Algiers', 'Oran', 'Constantine'], support_phone: '+21323000000', updated_at: null };
   }
   return {
     base_fare_car_dzd: row.base_fare_car_dzd, per_km_car_dzd: row.per_km_car_dzd,
     base_fare_motorcycle_dzd: row.base_fare_motorcycle_dzd, per_km_motorcycle_dzd: row.per_km_motorcycle_dzd,
     parcel_base_dzd: row.parcel_base_dzd, parcel_per_km_dzd: row.parcel_per_km_dzd,
-    food_delivery_fee_dzd: row.food_delivery_fee_dzd != null ? row.food_delivery_fee_dzd : 150,
+    food_delivery_fee_dzd: row.food_delivery_fee_dzd != null ? row.food_delivery_fee_dzd : 0,
+    food_delivery_per_km_dzd: row.food_delivery_per_km_dzd != null ? row.food_delivery_per_km_dzd : 90,
+    commission_grace_days: row.commission_grace_days != null ? row.commission_grace_days : 3,
     commission_rate: row.commission_rate,
     service_cities: JSON.parse(row.service_cities), support_phone: row.support_phone, updated_at: row.updated_at,
   };
@@ -249,6 +257,17 @@ function estimateParcelPrice(distanceKm) {
   const c = getConfig();
   return round2(c.parcel_base_dzd + c.parcel_per_km_dzd * distanceKm);
 }
+// Food delivery by motorcycle: base (food_delivery_fee_dzd, default 0) + 90 DZD/km (admin-configurable).
+function estimateFoodDeliveryFee(distanceKm) {
+  const c = getConfig();
+  return round2(c.food_delivery_fee_dzd + c.food_delivery_per_km_dzd * distanceKm);
+}
+// Goods deliveries: the 'food' category is priced like food delivery, every other
+// category like courier/parcel (60 DZD/km by default). Always server-side.
+function estimateGoodsPrice(category, distanceKm) {
+  return category === 'food' ? estimateFoodDeliveryFee(distanceKm) : estimateParcelPrice(distanceKm);
+}
+const DEFAULT_DELIVERY_KM = 5.2; // used only when no route distance can be computed
 
 // ------------------------------------------------------------- serialisers
 function userOut(u) {
@@ -703,8 +722,27 @@ function canAccessPayment(user, payment) {
 }
 // B9/B11: a driver may only take work when approved AND online, and (when a
 // vehicle type is required) their active vehicle matches it.
+// Weekly commission enforcement (2026-12-02): rolls finished weeks into settlements
+// (throttled) and refuses driver work while an overdue balance exists.
+let lastSettlementRoll = 0;
+function maybeRollSettlements(force) {
+  const now = Date.now();
+  if (!force && now - lastSettlementRoll < 30000) return;
+  lastSettlementRoll = now;
+  try { commissionEngine.rollSettlements(db); } catch (e) { console.error('[commission] settlement roll failed: ' + e.message); }
+}
+function assertNotCommissionBlocked(profile) {
+  maybeRollSettlements();
+  const b = commissionEngine.blockState(db, profile.id);
+  if (b.blocked) {
+    throw new ApiError(403, 'COMMISSION_OVERDUE',
+      'Weekly commission is overdue (' + b.overdue_dzd + ' DZD). Settle it to receive requests again.',
+      { overdue_dzd: b.overdue_dzd, oldest_due_date: b.oldest_due_date });
+  }
+}
 function requireApprovedOnlineDriver(profile, vehicleType) {
   if (profile.approval_status !== 'approved') throw forbidden('Driver is not approved (status: ' + profile.approval_status + ')');
+  assertNotCommissionBlocked(profile);
   if (!profile.is_online) throw conflict('Driver must be online to accept work');
   if (vehicleType) {
     const v = vehicleOut(profile.id);
@@ -1214,6 +1252,7 @@ route('POST', '/trips/:tripId/status', 'required', (ctx) => {
       }
       notify(ride.rider_id, 'trip_completed', 'Trip completed', 'Your ride is complete. Fare ' + ride.fare_dzd + ' DA.', { ride_id: t.ride_id });
       db.prepare('UPDATE driver_profiles SET total_trips = total_trips + 1 WHERE id = ?').run(profile.id);
+      commissionEngine.accrueCommission(db, { driverProfileId: profile.id, sourceType: 'ride', sourceId: t.ride_id, grossDzd: ride.fare_dzd, at: now });
     }
     if (next === 'cancelled') {
       const ride = db.prepare('SELECT * FROM rides WHERE id = ?').get(t.ride_id);
@@ -1411,6 +1450,7 @@ route('GET', '/drivers/approval-status', 'required', (ctx) => {
 route('POST', '/drivers/online', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   if (profile.approval_status !== 'approved') throw forbidden('Driver profile is not approved (status: ' + profile.approval_status + ')');
+  assertNotCommissionBlocked(profile);
   db.prepare('UPDATE driver_profiles SET is_online = 1, current_latitude = ?, current_longitude = ?, last_location_at = ?, updated_at = ? WHERE id = ?')
     .run(ctx.body.latitude ?? profile.current_latitude, ctx.body.longitude ?? profile.current_longitude, nowIso(), nowIso(), profile.id);
   return { status: 200, body: driverOut(getDriverProfile(profile.id)) };
@@ -1454,11 +1494,49 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
       expires_at: new Date(new Date(x.created_at).getTime() + 120 * 1000).toISOString(),
       distance_to_pickup_km: distTo(x.pickup_lat, x.pickup_lng) })),
   ].sort((a, b) => (a.offered_at < b.offered_at ? 1 : -1));
+  maybeRollSettlements();
+  const cb = commissionEngine.blockState(db, profile.id);
+  if (cb.blocked) {
+    // Commission overdue: the queue is empty and the client is told why.
+    return { status: 200, body: { data: [], page: p.page, page_size: p.page_size, total: 0, commission_blocked: true, overdue_dzd: cb.overdue_dzd, oldest_due_date: cb.oldest_due_date } };
+  }
+  const goodsRows = db.prepare("SELECT * FROM goods_deliveries WHERE status IN ('created','searching') AND driver_id IS NULL ORDER BY created_at DESC").all();
+  for (const gd of goodsRows) {
+    items.push({ id: gd.id, kind: 'goods', ride: null, parcel: null, goods: goodsOut(gd), offered_at: gd.created_at,
+      expires_at: new Date(new Date(gd.created_at).getTime() + 120 * 1000).toISOString(),
+      distance_to_pickup_km: distTo(gd.pickup_lat, gd.pickup_lng) });
+  }
+  items.sort((a, b) => (a.offered_at < b.offered_at ? 1 : -1));
   const total = items.length;
-  return { status: 200, body: { data: items.slice(p.offset, p.offset + p.page_size), page: p.page, page_size: p.page_size, total } };
+  return { status: 200, body: { data: items.slice(p.offset, p.offset + p.page_size), page: p.page, page_size: p.page_size, total, commission_blocked: false } };
 });
+// A driver/courier claims a queued parcel or goods delivery atomically (same race-safe claim as rides).
+function acceptQueuedDelivery(profile, kind, row) {
+  requireApprovedOnlineDriver(profile);
+  const t = nowIso();
+  if (kind === 'parcel') {
+    const claimed = withTransaction(db, () => {
+      const c = db.prepare("UPDATE parcels SET driver_id = ?, status = 'matched', current_stage = 'driver_assigned', updated_at = ? WHERE id = ? AND status IN ('created','searching') AND driver_id IS NULL").run(profile.id, t, row.id);
+      if (c.changes !== 1) throw conflict('Parcel was just taken by another driver');
+      db.prepare('INSERT INTO parcel_events (id, parcel_id, stage, note, recorded_by, created_at) VALUES (?,?,?,?,?,?)').run(uuid(), row.id, 'driver_assigned', 'Driver accepted', 'driver', t);
+      return true;
+    });
+    if (claimed) notify(row.sender_id, 'parcel_matched', 'Courier found', 'A courier accepted your parcel.', { parcel_id: row.id });
+    return { status: 200, body: parcelOut(db.prepare('SELECT * FROM parcels WHERE id = ?').get(row.id)) };
+  }
+  const c = db.prepare("UPDATE goods_deliveries SET driver_id = ?, status = 'matched', updated_at = ? WHERE id = ? AND status IN ('created','searching') AND driver_id IS NULL").run(profile.id, t, row.id);
+  if (c.changes !== 1) throw conflict('Goods delivery was just taken by another driver');
+  notify(row.sender_id, 'goods_matched', 'Courier found', 'A courier accepted your delivery.', { goods_delivery_id: row.id });
+  return { status: 200, body: goodsOut(db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(row.id)) };
+}
 route('POST', '/drivers/requests/:requestId/accept', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
+  if (!db.prepare('SELECT 1 FROM rides WHERE id = ?').get(ctx.params.requestId)) {
+    const pr = db.prepare('SELECT * FROM parcels WHERE id = ?').get(ctx.params.requestId);
+    if (pr) return acceptQueuedDelivery(profile, 'parcel', pr);
+    const gd = db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(ctx.params.requestId);
+    if (gd) return acceptQueuedDelivery(profile, 'goods', gd);
+  }
   // B9: approved + online + matching vehicle type, claimed atomically so two
   // drivers cannot both win the same request. Couriers never see rides here
   // (see GET /drivers/requests) and requireRideDriver refuses them anyway.
@@ -1608,6 +1686,7 @@ route('POST', '/parcels/:parcelId/assign', 'required', (ctx) => {
   const driver = getDriverProfile(ctx.body.driver_id);
   if (!driver) throw notFound('Driver');
   if (driver.approval_status !== 'approved') throw forbidden('Driver is not approved');
+  assertNotCommissionBlocked(driver);
   const already = db.prepare("SELECT 1 FROM parcel_events WHERE parcel_id = ? AND stage = 'driver_assigned'").get(p.id);
   if (already) throw conflict('Parcel already has a driver assigned');
   const t = nowIso();
@@ -1667,6 +1746,7 @@ route('POST', '/parcels/:parcelId/confirm-delivery', 'required', (ctx) => {
     db.prepare("UPDATE parcels SET status = 'delivered', current_stage = 'delivered', delivered_at = ?, updated_at = ? WHERE id = ?").run(t, t, p.id);
     db.prepare('INSERT INTO parcel_events (id, parcel_id, stage, note, recorded_by, created_at) VALUES (?,?,?,?,?,?)')
       .run(uuid(), p.id, 'delivered', 'Delivery confirmed with PIN', 'driver', t);
+    if (p.driver_id) commissionEngine.accrueCommission(db, { driverProfileId: p.driver_id, sourceType: 'parcel', sourceId: p.id, grossDzd: p.price_dzd, at: t });
     // Phase 7 (BUBU): lazy PIN-hash upgrade — a PIN verified against an
     // old (salted-SHA-256 / legacy) hash is re-hashed with scrypt and
     // stored, atomically with the delivery. Wrong PINs never reach here.
@@ -1694,7 +1774,7 @@ route('POST', '/goods-deliveries', 'required', async (ctx) => {
   // Phase 4 — a client-supplied goods fare is bounded against the server
   // parcel estimate (same 50%–300% rule as rides); without a fare the
   // server prices the delivery. `fare_dzd` in the body is ignored.
-  const fare = b.fare != null ? assertFareInRange(b.fare, estimateParcelPrice(distanceKm), 'fare') : estimateParcelPrice(distanceKm);
+  const fare = b.fare != null ? assertFareInRange(b.fare, estimateGoodsPrice(b.category, distanceKm), 'fare') : estimateGoodsPrice(b.category, distanceKm);
   const pin = String(Math.floor(1000 + Math.random() * 9000));
   const id = uuid(), t = nowIso();
   db.prepare(`INSERT INTO goods_deliveries (id, sender_id, category, pickup_text, pickup_lat, pickup_lng, dropoff_text, dropoff_lat, dropoff_lng,
@@ -1732,6 +1812,7 @@ route('POST', '/goods-deliveries/:id/assign', 'required', (ctx) => {
   const driver = getDriverProfile(ctx.body.driver_id);
   if (!driver) throw notFound('Driver');
   if (driver.approval_status !== 'approved') throw forbidden('Driver is not approved');
+  assertNotCommissionBlocked(driver);
   const t = nowIso();
   db.prepare("UPDATE goods_deliveries SET driver_id = ?, status = 'matched', updated_at = ? WHERE id = ?").run(driver.id, t, g.id);
   audit(assignUser.id, assignUser.role, 'goods_assigned', 'goods_delivery', g.id, { driver_id: driver.id });
@@ -1763,6 +1844,7 @@ route('POST', '/goods-deliveries/:id/confirm-delivery', 'required', (ctx) => {
   const t = nowIso();
   withTransaction(db, () => {
     db.prepare("UPDATE goods_deliveries SET status = 'delivered', updated_at = ? WHERE id = ?").run(t, g.id);
+    if (g.driver_id) commissionEngine.accrueCommission(db, { driverProfileId: g.driver_id, sourceType: 'goods_delivery', sourceId: g.id, grossDzd: g.fare_dzd, at: t });
     // Phase 7 (BUBU): lazy PIN-hash upgrade — see parcel confirm above.
     if (pinNeedsRehash(g.delivery_pin_hash)) {
       db.prepare('UPDATE goods_deliveries SET delivery_pin_hash = ? WHERE id = ?').run(pinHash(String(ctx.body.pin)), g.id);
@@ -1796,7 +1878,9 @@ function restaurantOut(r) {
   // here — never a client-supplied or hardcoded number.
   return { id: r.id, name: r.name, category: r.category, rating: r.rating,
     reviews_count: r.reviews_count, eta_minutes: r.eta_minutes,
-    address: r.address || null, delivery_fee_dzd: getConfig().food_delivery_fee_dzd,
+    address: r.address || null, delivery_fee_dzd: estimateFoodDeliveryFee(DEFAULT_DELIVERY_KM),
+    delivery_per_km_dzd: getConfig().food_delivery_per_km_dzd, delivery_fee_is_estimate: true,
+    latitude: r.latitude ?? null, longitude: r.longitude ?? null,
     image_url: r.image_url || null, is_active: !!r.is_active,
     created_at: r.created_at, updated_at: r.updated_at };
 }
@@ -1858,7 +1942,29 @@ route('GET', '/restaurants/:id/menu', 'required', (ctx) => {
   const rows = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND is_available = 1 ORDER BY category, name').all(r.id);
   return { status: 200, body: { data: rows.map(menuItemOut) } };
 });
-route('POST', '/food-orders', 'required', (ctx) => {
+// Server-authoritative food delivery pricing: restaurant -> delivery address distance
+// (maps interface, haversine fallback) x food_delivery_per_km_dzd. Never client-supplied.
+async function foodDeliveryQuote(restaurant, dLat, dLng, addr) {
+  const hasR = restaurant.latitude != null && restaurant.longitude != null;
+  const hasD = dLat != null && dLng != null;
+  let km = null, source = 'default';
+  if (hasR && hasD) {
+    const d = await maps.routeDistanceForFare(
+      { latitude: restaurant.latitude, longitude: restaurant.longitude, address_text: restaurant.address || restaurant.name },
+      { latitude: Number(dLat), longitude: Number(dLng), address_text: addr || 'delivery' });
+    if (d && d.distance_km != null) { km = round2(d.distance_km); source = d.source || 'maps'; }
+  }
+  const distanceKm = km != null ? km : DEFAULT_DELIVERY_KM;
+  return { distance_km: distanceKm, distance_unknown: km == null, source, per_km_dzd: getConfig().food_delivery_per_km_dzd,
+    base_dzd: getConfig().food_delivery_fee_dzd, delivery_fee_dzd: estimateFoodDeliveryFee(distanceKm) };
+}
+route('POST', '/food-orders/estimate', 'required', async (ctx) => {
+  const r = getRestaurant(ctx.body.restaurant_id);
+  if (!r) throw notFound('Restaurant');
+  const q = await foodDeliveryQuote(r, ctx.body.delivery_latitude ?? ctx.body.delivery_lat, ctx.body.delivery_longitude ?? ctx.body.delivery_lng, ctx.body.delivery_address);
+  return { status: 200, body: { restaurant_id: r.id, currency: 'DZD', ...q } };
+});
+route('POST', '/food-orders', 'required', async (ctx) => {
   const b = ctx.body;
   const r = getRestaurant(b.restaurant_id);
   if (!r) throw notFound('Restaurant');
@@ -1886,8 +1992,8 @@ route('POST', '/food-orders', 'required', (ctx) => {
     lines.push({ menu: m, quantity: q });
     itemsTotal = round2(itemsTotal + round2(m.price_dzd * q));
   }
-  const cfg = getConfig();
-  const deliveryFee = cfg.food_delivery_fee_dzd;
+  const quote = await foodDeliveryQuote(r, b.delivery_latitude ?? b.delivery_lat, b.delivery_longitude ?? b.delivery_lng, addr);
+  const deliveryFee = quote.delivery_fee_dzd; // server-priced: base + per-km; a client fee is ignored
   const total = round2(itemsTotal + deliveryFee);
   const pin = String(Math.floor(1000 + Math.random() * 9000));
   const id = uuid(), t = nowIso();
@@ -1975,6 +2081,8 @@ route('POST', '/food-orders/:id/confirm-delivery', 'required', (ctx) => {
   const t = nowIso();
   withTransaction(db, () => {
     db.prepare("UPDATE food_orders SET status = 'delivered', updated_at = ? WHERE id = ?").run(t, o.id);
+    // The courier's income is the delivery fee only (food itself is paid to the restaurant).
+    if (o.driver_id) commissionEngine.accrueCommission(db, { driverProfileId: o.driver_id, sourceType: 'food_order', sourceId: o.id, grossDzd: o.delivery_fee_dzd, at: t });
     if (pinNeedsRehash(o.delivery_pin_hash)) {
       db.prepare('UPDATE food_orders SET delivery_pin_hash = ? WHERE id = ?').run(pinHash(String(ctx.body.pin)), o.id);
     }
@@ -2629,30 +2737,45 @@ route('POST', '/admin/push-devices/cleanup', 'perm:config.edit', (ctx) => {
   return { status: 200, body: push.cleanupStaleDevices(db, days) };
 });
 route('PATCH', '/admin/config', 'admin', (ctx) => {
-  // Phase 3 — split config edit: pricing/commission/fee fields require
-  // super_admin (a staff user with config.edit gets 403 on them, even when
-  // mixed into an otherwise-allowed request — the whole request is refused
-  // so no partial pricing change can slip through). Non-pricing fields
-  // (service_cities, support_phone) require config.edit.
-  const b = ctx.body;
+  // Pricing / fees / commission need permission pricing.edit (super_admin always has it; a staff
+  // member only when the super_admin granted it; legacy admins never — unchanged from Phase 3).
+  // Everything else (service_cities, support_phone, grace days) needs config.edit. A mixed request is
+  // refused as a whole so no partial pricing change can slip through.
+  const b = ctx.body || {};
   const pricingTouched = PRICING_CONFIG_FIELDS.some((f) => b[f] !== undefined);
-  if (pricingTouched && !isSuperAdmin(ctx.user)) throw forbidden('Pricing, fees and commission changes require super_admin');
-  if (!isSuperAdmin(ctx.user) && !hasPermission(ctx.user, 'config.edit')) throw forbidden('Requires permission config.edit');
+  if (pricingTouched && !hasPermission(ctx.user, 'pricing.edit')) throw forbidden('Pricing, fees and commission changes require permission pricing.edit (super_admin)');
+  const otherTouched = ['service_cities', 'support_phone', 'commission_grace_days'].some((f) => b[f] !== undefined);
+  if ((otherTouched || !pricingTouched) && !hasPermission(ctx.user, 'config.edit')) throw forbidden('Requires permission config.edit');
+  const before = getConfig();
   const sets = [], vals = [];
-  const numFields = PRICING_CONFIG_FIELDS;
-  for (const f of numFields) if (b[f] !== undefined) {
+  let newRate;
+  for (const f of PRICING_CONFIG_FIELDS) if (b[f] !== undefined) {
     const v = Number(b[f]);
     if (!(v >= 0)) throw badRequest(f + ' must be >= 0');
-    if (f === 'commission_rate' && v > 0.5) throw badRequest('commission_rate must be 0-0.5');
+    if (f === 'commission_rate') { if (v > 0.5) throw badRequest('commission_rate must be 0-0.5'); newRate = v; continue; }
     sets.push(f + ' = ?'); vals.push(v);
+  }
+  if (b.commission_grace_days !== undefined) {
+    const g = Number(b.commission_grace_days);
+    if (!Number.isInteger(g) || g < 0 || g > 30) throw badRequest('commission_grace_days must be an integer 0-30');
+    sets.push('commission_grace_days = ?'); vals.push(g);
   }
   if (b.service_cities !== undefined) { sets.push('service_cities = ?'); vals.push(JSON.stringify(b.service_cities)); }
   if (b.support_phone !== undefined) { sets.push('support_phone = ?'); vals.push(b.support_phone); }
-  if (sets.length) {
-    sets.push('updated_at = ?'); vals.push(nowIso());
-    sets.push('updated_by = ?'); vals.push(ctx.user.id);
-    db.prepare('UPDATE platform_config SET ' + sets.join(', ') + ' WHERE id = 1').run(...vals);
-  }
+  const t = nowIso();
+  withTransaction(db, () => {
+    if (sets.length) {
+      sets.push('updated_at = ?'); vals.push(t);
+      sets.push('updated_by = ?'); vals.push(ctx.user.id);
+      db.prepare('UPDATE platform_config SET ' + sets.join(', ') + ' WHERE id = 1').run(...vals);
+    }
+    if (newRate !== undefined && newRate !== before.commission_rate) commissionEngine.setGlobalRate(db, { rate: newRate, by: ctx.user.id, note: b.note || null });
+    for (const f of PRICING_CONFIG_FIELDS) {
+      if (f === 'commission_rate' || b[f] === undefined || Number(b[f]) === before[f]) continue;
+      db.prepare('INSERT INTO pricing_history (id, field, old_value, new_value, changed_by, changed_at) VALUES (?,?,?,?,?,?)')
+        .run(uuid(), f, String(before[f]), String(Number(b[f])), ctx.user.id, t);
+    }
+  });
   audit(ctx.user.id, ctx.user.role, 'config_updated', 'platform_config', '1', b);
   return { status: 200, body: getConfig() };
 });
@@ -2994,6 +3117,306 @@ route('POST', '/offline-requests/:id/expire', 'perm:offline.manage', (ctx) => {
 });
 
 // ------------------------------------------------------------- Legal + sync
+// ================================================================ Weekly commission (2026-12-02)
+// Passengers still pay the driver in CASH. The platform share is accrued per completed
+// job (see commissionEngine.accrueCommission hooks), rolled into one settlement per
+// driver per week, and paid by the driver (Flexy / BaridiMob / Chargily + proof).
+// Staff review each payment. An overdue settlement blocks the driver (see
+// assertNotCommissionBlocked). All of it is enforced here, never only in a client.
+function cm(fn) {
+  try { return fn(); } catch (e) {
+    if (e instanceof commissionEngine.CommissionError) {
+      const code = e.status === 404 ? 'NOT_FOUND' : e.status === 409 ? 'CONFLICT' : 'VALIDATION_ERROR';
+      throw new ApiError(e.status, code, e.message, { reason: e.code });
+    }
+    throw e;
+  }
+}
+function driverBrief(profileId) {
+  const p = getDriverProfile(profileId);
+  if (!p) return null;
+  const u = getUser(p.user_id) || {};
+  return { profile_id: p.id, user_id: p.user_id, full_name: u.full_name || null, phone: u.phone || null, approval_status: p.approval_status,
+    is_online: !!p.is_online, role: u.role || null };
+}
+function userBrief(id) {
+  const u = id ? getUser(id) : null;
+  return u ? { id: u.id, full_name: u.full_name, phone: u.phone, status: u.status } : null;
+}
+function paymentWithProof(p) {
+  const out = commissionEngine.paymentOut(p);
+  out.proof_download_url = null;
+  if (p.proof_storage_key && storageClient) { try { out.proof_download_url = storageClient.presignedGetUrl(p.proof_storage_key, 900); } catch (_) { /* keep null */ } }
+  else if (p.proof_url) out.proof_download_url = p.proof_url;
+  return out;
+}
+function settlementWithDriver(s) {
+  return { ...commissionEngine.settlementOut(s), driver: driverBrief(s.driver_id) };
+}
+function notifyDriverUser(profileId, type, title, body, data) {
+  const p = getDriverProfile(profileId);
+  if (p) notify(p.user_id, type, title, body, data);
+}
+
+setInterval(() => maybeRollSettlements(true), 60 * 60 * 1000).unref();
+maybeRollSettlements(true);
+
+// ---- driver side
+route('GET', '/drivers/commission', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: commissionEngine.driverSummary(db, profile.id) };
+});
+route('GET', '/drivers/commission/settlements', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  maybeRollSettlements();
+  const p = parsePagination(ctx.query);
+  const r = commissionEngine.listSettlements(db, { driverProfileId: profile.id, status: ctx.query.status || null, limit: p.page_size, offset: p.offset });
+  return { status: 200, body: { data: r.rows, page: p.page, page_size: p.page_size, total: r.total } };
+});
+route('GET', '/drivers/commission/settlements/:id', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const d = commissionEngine.settlementDetail(db, ctx.params.id);
+  if (!d || d.driver_id !== profile.id) throw notFound('Settlement');
+  return { status: 200, body: d };
+});
+route('GET', '/drivers/commission/payments', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const p = parsePagination(ctx.query);
+  const total = db.prepare('SELECT COUNT(*) AS c FROM commission_payments WHERE driver_id = ?').get(profile.id).c;
+  const rows = db.prepare('SELECT * FROM commission_payments WHERE driver_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?').all(profile.id, p.page_size, p.offset);
+  return { status: 200, body: { data: rows.map(commissionEngine.paymentOut), page: p.page, page_size: p.page_size, total } };
+});
+route('POST', '/drivers/commission/settlements/:id/payments', 'required', async (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const b = ctx.multipart ? ctx.multipart.fields : (ctx.body || {});
+  let proof = null;
+  if (ctx.multipart && ctx.multipart.file && ctx.multipart.file.size > 0) {
+    const client = requireStorage();
+    const validated = storage.validateUpload(ctx.multipart.file.data, ctx.multipart.file.content_type);
+    const key = storage.buildObjectKey(profile.id, 'commission_proof', validated.ext);
+    await client.put(key, ctx.multipart.file.data, validated.mime);
+    proof = { url: client.presignedGetUrl(key, 900), storageKey: key };
+  } else if (b.proof_url) {
+    if (!/^https?:\/\/\S+$/.test(String(b.proof_url))) throw badRequest('proof_url must be a valid http(s) URL', { field: 'proof_url' });
+    proof = { url: String(b.proof_url) };
+  }
+  const pay = cm(() => commissionEngine.submitPayment(db, {
+    settlementId: ctx.params.id, driverProfileId: profile.id, method: String(b.method || ''), amountDzd: Number(b.amount_dzd),
+    reference: b.reference ? String(b.reference) : null, proof }));
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_submitted', 'commission_payment', pay.id, { method: pay.method, amount_dzd: pay.amount_dzd });
+  return { status: 201, body: commissionEngine.paymentOut(pay), resourceId: pay.id };
+}, { idem: true });
+
+// ---- admin side
+route('GET', '/admin/commissions/overview', 'perm:commissions.view', () => ({ status: 200, body: commissionEngine.adminOverview(db) }));
+route('GET', '/admin/commissions/payment-info', 'perm:commissions.view', () => ({ status: 200, body: commissionEngine.globalConfig(db).payment_info }));
+route('PATCH', '/admin/commissions/payment-info', 'perm:commissions.manage', (ctx) => {
+  const b = ctx.body || {};
+  const cur = commissionEngine.globalConfig(db).payment_info;
+  const str = (v, f, max) => { if (v === undefined) return undefined; const x = String(v == null ? '' : v).trim(); if (x.length > max) throw badRequest(f + ' too long', { field: f }); return x; };
+  const next = {
+    flexy: { number: str(b.flexy && b.flexy.number, 'flexy.number', 40) ?? (cur.flexy || {}).number ?? '', holder: str(b.flexy && b.flexy.holder, 'flexy.holder', 80) ?? (cur.flexy || {}).holder ?? '' },
+    baridimob: { rip: str(b.baridimob && b.baridimob.rip, 'baridimob.rip', 40) ?? (cur.baridimob || {}).rip ?? '', holder: str(b.baridimob && b.baridimob.holder, 'baridimob.holder', 80) ?? (cur.baridimob || {}).holder ?? '' },
+    chargily: { enabled: b.chargily && b.chargily.enabled !== undefined ? !!b.chargily.enabled : !!(cur.chargily || {}).enabled },
+  };
+  db.prepare('UPDATE platform_config SET commission_payment_info = ?, updated_at = ?, updated_by = ? WHERE id = 1').run(JSON.stringify(next), nowIso(), ctx.user.id);
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_info_updated', 'platform_config', '1', { methods: Object.keys(next) });
+  return { status: 200, body: next };
+});
+route('GET', '/admin/commissions/settlements', 'perm:commissions.view', (ctx) => {
+  maybeRollSettlements();
+  const p = parsePagination(ctx.query);
+  const r = commissionEngine.listSettlements(db, { driverProfileId: ctx.query.driver_id || null, status: ctx.query.status || null, limit: p.page_size, offset: p.offset });
+  const ids = r.rows.map((x) => x.id);
+  const rows = ids.length ? db.prepare('SELECT * FROM commission_settlements WHERE id IN (' + ids.map(() => '?').join(',') + ') ORDER BY week_start DESC').all(...ids) : [];
+  return { status: 200, body: { data: rows.map(settlementWithDriver), page: p.page, page_size: p.page_size, total: r.total } };
+});
+route('GET', '/admin/commissions/settlements/:id', 'perm:commissions.view', (ctx) => {
+  const d = commissionEngine.settlementDetail(db, ctx.params.id);
+  if (!d) throw notFound('Settlement');
+  d.driver = driverBrief(d.driver_id);
+  d.payments = db.prepare('SELECT * FROM commission_payments WHERE settlement_id = ? ORDER BY created_at DESC').all(d.id).map(paymentWithProof);
+  return { status: 200, body: d };
+});
+route('GET', '/admin/commissions/unpaid', 'perm:commissions.view', () => {
+  maybeRollSettlements();
+  const rows = db.prepare(`SELECT driver_id, COUNT(*) AS settlements, SUM(due_dzd - paid_dzd) AS outstanding,
+      SUM(CASE WHEN status = 'overdue' THEN due_dzd - paid_dzd ELSE 0 END) AS overdue, MIN(due_date) AS oldest_due_date
+    FROM commission_settlements WHERE status IN ('due','partially_paid','overdue') AND (due_dzd - paid_dzd) > 0.005
+    GROUP BY driver_id ORDER BY overdue DESC, outstanding DESC`).all();
+  return { status: 200, body: { data: rows.map((r) => ({ driver: driverBrief(r.driver_id), settlements: r.settlements,
+    outstanding_dzd: Math.round(r.outstanding * 100) / 100, overdue_dzd: Math.round(r.overdue * 100) / 100, oldest_due_date: r.oldest_due_date,
+    blocked: r.overdue > 0.005 })) } };
+});
+route('GET', '/admin/commissions/payments', 'perm:commissions.view', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const where = ctx.query.status ? 'WHERE status = ?' : '';
+  const args = ctx.query.status ? [ctx.query.status] : [];
+  const total = db.prepare('SELECT COUNT(*) AS c FROM commission_payments ' + where).get(...args).c;
+  const rows = db.prepare('SELECT * FROM commission_payments ' + where + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...args, p.page_size, p.offset);
+  return { status: 200, body: { data: rows.map((x) => ({ ...paymentWithProof(x), driver: driverBrief(x.driver_id) })), page: p.page, page_size: p.page_size, total } };
+});
+function reviewCommissionPayment(ctx, approve) {
+  const r = cm(() => commissionEngine.reviewPayment(db, { paymentId: ctx.params.id, reviewerId: ctx.user.id, approve, reason: (ctx.body || {}).reason }));
+  audit(ctx.user.id, ctx.user.role, approve ? 'commission_payment_approved' : 'commission_payment_rejected', 'commission_payment', r.payment.id,
+    { amount_dzd: r.payment.amount_dzd, settlement_id: r.payment.settlement_id, reason: approve ? undefined : r.payment.rejection_reason });
+  if (approve) {
+    notifyDriverUser(r.payment.driver_id, 'commission_payment_approved', 'Payment confirmed', r.payment.amount_dzd + ' DZD commission payment confirmed.', { settlement_id: r.payment.settlement_id });
+    if (r.unblocked) notifyDriverUser(r.payment.driver_id, 'commission_unblocked', 'Account reactivated', 'Your commission is settled — you can receive requests again.', {});
+  } else {
+    notifyDriverUser(r.payment.driver_id, 'commission_payment_rejected', 'Payment rejected', 'Reason: ' + r.payment.rejection_reason, { settlement_id: r.payment.settlement_id });
+  }
+  return { status: 200, body: { payment: paymentWithProof(r.payment), settlement: commissionEngine.settlementOut(r.settlement), driver_unblocked: r.unblocked } };
+}
+route('POST', '/admin/commissions/payments/:id/approve', 'perm:commissions.review', (ctx) => reviewCommissionPayment(ctx, true), { idem: true });
+route('POST', '/admin/commissions/payments/:id/reject', 'perm:commissions.review', (ctx) => reviewCommissionPayment(ctx, false), { idem: true });
+route('POST', '/admin/commissions/settlements/:id/waive', 'perm:commissions.manage', (ctx) => {
+  const r = cm(() => commissionEngine.waiveSettlement(db, { settlementId: ctx.params.id, by: ctx.user.id, reason: (ctx.body || {}).reason }));
+  audit(ctx.user.id, ctx.user.role, 'commission_settlement_waived', 'commission_settlement', r.settlement.id, { reason: r.settlement.waived_reason, due_dzd: r.settlement.due_dzd });
+  if (r.unblocked) notifyDriverUser(r.settlement.driver_id, 'commission_unblocked', 'Account reactivated', 'Your commission is settled — you can receive requests again.', {});
+  return { status: 200, body: { settlement: commissionEngine.settlementOut(r.settlement), driver_unblocked: r.unblocked } };
+});
+route('POST', '/admin/commissions/run-settlement', 'perm:commissions.manage', (ctx) => {
+  const r = commissionEngine.rollSettlements(db);
+  audit(ctx.user.id, ctx.user.role, 'commission_settlement_run', 'commission_settlement', null, r);
+  return { status: 200, body: r };
+});
+route('GET', '/admin/commissions/rate-history', 'perm:commissions.view', (ctx) => {
+  const rows = commissionEngine.rateHistory(db, { driverProfileId: ctx.query.driver_id || null, limit: 200 });
+  return { status: 200, body: { data: rows.map((h) => ({ ...h, changed_by_user: userBrief(h.changed_by) })) } };
+});
+route('GET', '/admin/pricing/history', 'perm:config.view', () => {
+  const pricing = db.prepare('SELECT * FROM pricing_history ORDER BY changed_at DESC LIMIT 200').all().map((h) => ({ ...h, changed_by_user: userBrief(h.changed_by) }));
+  const commission = commissionEngine.rateHistory(db, { limit: 200 }).map((h) => ({ ...h, changed_by_user: userBrief(h.changed_by) }));
+  return { status: 200, body: { pricing, commission } };
+});
+route('PATCH', '/admin/drivers/:driverId/commission-rate', 'perm:pricing.edit', (ctx) => {
+  const p = getDriverProfile(ctx.params.driverId);
+  if (!p) throw notFound('Driver');
+  const r = (ctx.body || {}).rate;
+  const v = cm(() => commissionEngine.setDriverRate(db, { driverProfileId: p.id, rate: r === undefined ? null : r, by: ctx.user.id, note: (ctx.body || {}).note }));
+  audit(ctx.user.id, ctx.user.role, 'driver_commission_rate_set', 'driver_profile', p.id, { rate: v });
+  return { status: 200, body: { driver_id: p.id, commission_rate: commissionEngine.effectiveRate(db, p.id), is_override: v !== null } };
+});
+route('GET', '/admin/drivers/:driverId/commission', 'perm:commissions.view', (ctx) => {
+  const p = getDriverProfile(ctx.params.driverId);
+  if (!p) throw notFound('Driver');
+  const pg = parsePagination(ctx.query);
+  const r = commissionEngine.listSettlements(db, { driverProfileId: p.id, limit: pg.page_size, offset: pg.offset });
+  return { status: 200, body: { driver: driverBrief(p.id), summary: commissionEngine.driverSummary(db, p.id), settlements: r.rows, total: r.total,
+    rate_history: commissionEngine.rateHistory(db, { driverProfileId: p.id, limit: 50 }) } };
+});
+
+// ================================================================ Admin: full detail by ID
+route('GET', '/admin/rides/:id', 'perm:rides.view', (ctx) => {
+  const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.id);
+  if (!r) throw notFound('Ride');
+  const trip = db.prepare('SELECT * FROM trips WHERE ride_id = ?').get(r.id);
+  return { status: 200, body: {
+    ride: rideOut(r), trip: trip ? tripOut(trip) : null,
+    trip_events: trip ? db.prepare('SELECT * FROM trip_status_events WHERE trip_id = ? ORDER BY created_at').all(trip.id) : [],
+    offers: db.prepare('SELECT * FROM ride_offers WHERE ride_id = ? ORDER BY created_at').all(r.id).map(offerOut),
+    payment: (() => { const p = db.prepare('SELECT * FROM payments WHERE reference_type = ? AND reference_id = ?').get('ride', r.id); return p ? paymentOut(p) : null; })(),
+    commission: db.prepare('SELECT source_type, gross_dzd, rate, commission_dzd, status FROM commission_accruals WHERE source_type = ? AND source_id = ?').get('ride', r.id) || null,
+    rider: userBrief(r.rider_id), driver: r.driver_id ? driverBrief(r.driver_id) : null } };
+});
+route('GET', '/admin/parcels/:id', 'perm:parcels.view', (ctx) => {
+  const p = db.prepare('SELECT * FROM parcels WHERE id = ?').get(ctx.params.id);
+  if (!p) throw notFound('Parcel');
+  return { status: 200, body: {
+    parcel: parcelOut(p), // never includes the PIN
+    events: db.prepare('SELECT * FROM parcel_events WHERE parcel_id = ? ORDER BY created_at').all(p.id),
+    pin_status: { attempts: p.delivery_pin_attempts || 0, max_attempts: 5, locked: (p.delivery_pin_attempts || 0) >= 5, confirmed: p.status === 'delivered' },
+    sender: userBrief(p.sender_id), driver: p.driver_id ? driverBrief(p.driver_id) : null,
+    commission: db.prepare('SELECT source_type, gross_dzd, rate, commission_dzd, status FROM commission_accruals WHERE source_type = ? AND source_id = ?').get('parcel', p.id) || null } };
+});
+route('GET', '/admin/goods-deliveries/:id', 'perm:goods.view', (ctx) => {
+  const g = db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(ctx.params.id);
+  if (!g) throw notFound('Goods delivery');
+  return { status: 200, body: {
+    goods_delivery: goodsOut(g),
+    pin_status: { attempts: g.delivery_pin_attempts || 0, max_attempts: 5, locked: (g.delivery_pin_attempts || 0) >= 5, confirmed: g.status === 'delivered' },
+    sender: userBrief(g.sender_id), driver: g.driver_id ? driverBrief(g.driver_id) : null,
+    commission: db.prepare('SELECT source_type, gross_dzd, rate, commission_dzd, status FROM commission_accruals WHERE source_type = ? AND source_id = ?').get('goods_delivery', g.id) || null } };
+});
+route('GET', '/admin/food-orders/:id', 'perm:goods.view', (ctx) => {
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  return { status: 200, body: {
+    food_order: foodOrderOut(o),
+    pin_status: { attempts: o.delivery_pin_attempts || 0, max_attempts: 5, locked: (o.delivery_pin_attempts || 0) >= 5, confirmed: o.status === 'delivered' },
+    customer: userBrief(o.user_id), driver: o.driver_id ? driverBrief(o.driver_id) : null,
+    commission: db.prepare('SELECT source_type, gross_dzd, rate, commission_dzd, status FROM commission_accruals WHERE source_type = ? AND source_id = ?').get('food_order', o.id) || null } };
+});
+route('GET', '/admin/drivers/:driverId', 'perm:drivers.view', (ctx) => {
+  const p = getDriverProfile(ctx.params.driverId);
+  if (!p) throw notFound('Driver');
+  const docs = db.prepare('SELECT type, status FROM documents WHERE driver_id = ?').all(p.id);
+  const counts = {
+    rides: db.prepare('SELECT COUNT(*) AS c FROM rides WHERE driver_id = ?').get(p.id).c,
+    parcels: db.prepare('SELECT COUNT(*) AS c FROM parcels WHERE driver_id = ?').get(p.id).c,
+    goods: db.prepare('SELECT COUNT(*) AS c FROM goods_deliveries WHERE driver_id = ?').get(p.id).c,
+    food_orders: db.prepare('SELECT COUNT(*) AS c FROM food_orders WHERE driver_id = ?').get(p.id).c };
+  return { status: 200, body: { driver: driverOut(p), user: userBrief(p.user_id), vehicle: vehicleOut(p.id), documents: docs, jobs: counts,
+    commission: commissionEngine.driverSummary(db, p.id) } };
+});
+
+// ================================================================ Admin: cancellation (reason + audit + notify)
+function adminCancelReason(body) {
+  const r = String((body && body.reason) || '').trim();
+  if (r.length < 3) throw badRequest('reason is required (min 3 characters)', { field: 'reason' });
+  if (r.length > 500) throw badRequest('reason is too long (max 500)', { field: 'reason' });
+  return r;
+}
+route('POST', '/admin/rides/:id/cancel', 'perm:rides.cancel', (ctx) => {
+  const reason = adminCancelReason(ctx.body);
+  const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.id);
+  if (!r) throw notFound('Ride');
+  if (['completed', 'cancelled'].includes(r.status)) throw conflict('Ride is already ' + r.status);
+  const t = nowIso();
+  withTransaction(db, () => {
+    db.prepare("UPDATE rides SET status = 'cancelled', cancel_reason = 'other', cancel_note = ?, updated_at = ? WHERE id = ?").run('admin: ' + reason, t, r.id);
+    db.prepare("UPDATE trips SET status = 'cancelled', updated_at = ? WHERE ride_id = ? AND status != 'completed'").run(t, r.id);
+  });
+  audit(ctx.user.id, ctx.user.role, 'admin_ride_cancelled', 'ride', r.id, { reason, previous_status: r.status });
+  notify(r.rider_id, 'ride_cancelled_by_admin', 'Ride cancelled', 'Your ride was cancelled by BUBU support.', { ride_id: r.id });
+  if (r.driver_id) notifyDriverUser(r.driver_id, 'ride_cancelled_by_admin', 'Ride cancelled', 'This ride was cancelled by BUBU support.', { ride_id: r.id });
+  return { status: 200, body: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id)) };
+}, { idem: true });
+route('POST', '/admin/parcels/:id/cancel', 'perm:parcels.cancel', (ctx) => {
+  const reason = adminCancelReason(ctx.body);
+  const p = db.prepare('SELECT * FROM parcels WHERE id = ?').get(ctx.params.id);
+  if (!p) throw notFound('Parcel');
+  if (['delivered', 'cancelled'].includes(p.status)) throw conflict('Parcel is already ' + p.status);
+  db.prepare("UPDATE parcels SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), p.id);
+  audit(ctx.user.id, ctx.user.role, 'admin_parcel_cancelled', 'parcel', p.id, { reason, previous_status: p.status });
+  notify(p.sender_id, 'parcel_cancelled_by_admin', 'Parcel cancelled', 'Your parcel was cancelled by BUBU support.', { parcel_id: p.id });
+  if (p.driver_id) notifyDriverUser(p.driver_id, 'parcel_cancelled_by_admin', 'Parcel cancelled', 'This parcel was cancelled by BUBU support.', { parcel_id: p.id });
+  return { status: 200, body: parcelOut(db.prepare('SELECT * FROM parcels WHERE id = ?').get(p.id)) };
+}, { idem: true });
+route('POST', '/admin/goods-deliveries/:id/cancel', 'perm:goods.cancel', (ctx) => {
+  const reason = adminCancelReason(ctx.body);
+  const g = db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(ctx.params.id);
+  if (!g) throw notFound('Goods delivery');
+  if (['delivered', 'cancelled'].includes(g.status)) throw conflict('Goods delivery is already ' + g.status);
+  db.prepare("UPDATE goods_deliveries SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), g.id);
+  audit(ctx.user.id, ctx.user.role, 'admin_goods_cancelled', 'goods_delivery', g.id, { reason, previous_status: g.status });
+  notify(g.sender_id, 'goods_cancelled_by_admin', 'Delivery cancelled', 'Your delivery was cancelled by BUBU support.', { goods_delivery_id: g.id });
+  if (g.driver_id) notifyDriverUser(g.driver_id, 'goods_cancelled_by_admin', 'Delivery cancelled', 'This delivery was cancelled by BUBU support.', { goods_delivery_id: g.id });
+  return { status: 200, body: goodsOut(db.prepare('SELECT * FROM goods_deliveries WHERE id = ?').get(g.id)) };
+}, { idem: true });
+route('POST', '/admin/food-orders/:id/cancel', 'perm:goods.cancel', (ctx) => {
+  const reason = adminCancelReason(ctx.body);
+  const o = getFoodOrder(ctx.params.id);
+  if (!o) throw notFound('Food order');
+  if (['delivered', 'cancelled'].includes(o.status)) throw conflict('Food order is already ' + o.status);
+  db.prepare("UPDATE food_orders SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), o.id);
+  audit(ctx.user.id, ctx.user.role, 'admin_food_order_cancelled', 'food_order', o.id, { reason, previous_status: o.status });
+  notify(o.user_id, 'food_order_cancelled_by_admin', 'Order cancelled', 'Your food order was cancelled by BUBU support.', { food_order_id: o.id });
+  if (o.driver_id) notifyDriverUser(o.driver_id, 'food_order_cancelled_by_admin', 'Order cancelled', 'This order was cancelled by BUBU support.', { food_order_id: o.id });
+  return { status: 200, body: foodOrderOut(getFoodOrder(o.id)) };
+}, { idem: true });
+
 route('GET', '/privacy', 'none', (ctx) => {
   const lang = pickLang(ctx.req);
   const doc = LEGAL.privacy[lang];

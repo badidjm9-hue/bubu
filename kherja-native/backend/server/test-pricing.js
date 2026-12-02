@@ -229,7 +229,7 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const carHi = round2(carEst.fare_dzd * 3);
     const parcelEst = await req('POST', '/parcels/estimate', estBody, samira);
     const parcelPrice = parcelEst.json.price_dzd;
-    check('B6 parcel price = base 300 + 30/km', parcelEst.status === 200 && parcelPrice === round2(300 + 30 * dist), 'price=' + parcelPrice + ' expected=' + round2(300 + 30 * dist));
+    check('B6 parcel/courier price = base 0 + 60 DZD/km (owner-approved 2026-12-02)', parcelEst.status === 200 && parcelPrice === round2(60 * dist), 'price=' + parcelPrice + ' expected=' + round2(60 * dist));
 
     // ---- Bounds: below 50% / above 300% / zero / negative rejected (400)
     const mkRide = (extra) => req('POST', '/rides', { pickup: hydraPlace, dropoff: postePlace, vehicle_type: 'car', payment_method: 'cash', ...extra }, samira, { 'Idempotency-Key': idemKey() });
@@ -255,9 +255,9 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     // Goods take address strings (no coordinates), so the documented 5.2 km
     // default applies: server price = 300 + 30*5.2 = 456, not the 390 of the
     // coordinate-based parcel estimate. The point stands: fare_dzd=1 ignored.
-    check('B15 goods fare_dzd=1 with no fare is IGNORED (server parcel price used, 5.2 km default)', goodsIgnored.status === 201 && goodsIgnored.json.fare_dzd === 456, 'HTTP ' + goodsIgnored.status + ' fare=' + (goodsIgnored.json && goodsIgnored.json.fare_dzd));
+    check('B15 goods fare_dzd=1 with no fare is IGNORED (server price used, 5.2 km default; category food = 90 DZD/km)', goodsIgnored.status === 201 && goodsIgnored.json.fare_dzd === 468, 'HTTP ' + goodsIgnored.status + ' fare=' + (goodsIgnored.json && goodsIgnored.json.fare_dzd));
     const parcelIgnored = await req('POST', '/parcels', { pickup: hydraPlace, dropoff: postePlace, recipient_name: 'Amina', recipient_phone: '+213555111222', size: 'small', price_dzd: 1, payment_method: 'cash' }, samira, { 'Idempotency-Key': idemKey() });
-    check('B16 parcel price_dzd=1 is IGNORED (server parcel price used)', parcelIgnored.status === 201 && parcelIgnored.json.price_dzd === round2(300 + 30 * dist), 'HTTP ' + parcelIgnored.status + ' price=' + (parcelIgnored.json && parcelIgnored.json.price_dzd));
+    check('B16 parcel price_dzd=1 is IGNORED (server parcel price used)', parcelIgnored.status === 201 && parcelIgnored.json.price_dzd === round2(60 * dist), 'HTTP ' + parcelIgnored.status + ' price=' + (parcelIgnored.json && parcelIgnored.json.price_dzd));
     const rideWithCommission = await mkRide({ proposed_fare: 700, commission_rate: 0 });
     check('B17 client commission_rate=0 in ride body is IGNORED (ride still created)', rideWithCommission.status === 201 && rideWithCommission.json.fare_dzd === 700, 'HTTP ' + rideWithCommission.status);
     const cfg = await req('GET', '/admin/config', null, admin);

@@ -242,8 +242,10 @@ CREATE TABLE IF NOT EXISTS platform_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   base_fare_car_dzd REAL NOT NULL DEFAULT 250, per_km_car_dzd REAL NOT NULL DEFAULT 40,
   base_fare_motorcycle_dzd REAL NOT NULL DEFAULT 150, per_km_motorcycle_dzd REAL NOT NULL DEFAULT 40,
-  parcel_base_dzd REAL NOT NULL DEFAULT 300, parcel_per_km_dzd REAL NOT NULL DEFAULT 30,
-  food_delivery_fee_dzd REAL NOT NULL DEFAULT 150,
+  parcel_base_dzd REAL NOT NULL DEFAULT 0, parcel_per_km_dzd REAL NOT NULL DEFAULT 60,
+  food_delivery_fee_dzd REAL NOT NULL DEFAULT 0, food_delivery_per_km_dzd REAL NOT NULL DEFAULT 90,
+  commission_grace_days INTEGER NOT NULL DEFAULT 3,
+  commission_payment_info TEXT NOT NULL DEFAULT '{"flexy":{"number":"","holder":""},"baridimob":{"rip":"","holder":""},"chargily":{"enabled":false}}',
   commission_rate REAL NOT NULL DEFAULT 0.15,
   service_cities TEXT NOT NULL DEFAULT '["Algiers","Oran","Constantine"]',
   support_phone TEXT NOT NULL DEFAULT '+21323000000',
@@ -256,7 +258,7 @@ CREATE TABLE IF NOT EXISTS platform_config (
 CREATE TABLE IF NOT EXISTS restaurants (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'restaurant',
   rating REAL NOT NULL DEFAULT 0, reviews_count INTEGER NOT NULL DEFAULT 0,
-  eta_minutes INTEGER NOT NULL DEFAULT 30, image_url TEXT, address TEXT,
+  eta_minutes INTEGER NOT NULL DEFAULT 30, image_url TEXT, address TEXT, latitude REAL, longitude REAL,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
@@ -306,6 +308,48 @@ CREATE TABLE IF NOT EXISTS revoked_access_tokens (
   jti TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TEXT NOT NULL, created_at TEXT NOT NULL
 );
+-- Weekly commission system (2026-12-02). Cash model: the passenger pays the
+-- driver in cash; the platform share is ACCRUED per completed job and settled
+-- weekly by the driver (Flexy / BaridiMob / Chargily + proof, reviewed by staff).
+CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS commission_settlements (
+  id TEXT PRIMARY KEY, driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
+  week_start TEXT NOT NULL, week_end TEXT NOT NULL,
+  due_dzd REAL NOT NULL DEFAULT 0, paid_dzd REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'due' CHECK (status IN ('due','partially_paid','paid','overdue','waived')),
+  due_date TEXT NOT NULL, waived_reason TEXT, waived_by TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  UNIQUE (driver_id, week_start)
+);
+CREATE TABLE IF NOT EXISTS commission_accruals (
+  id TEXT PRIMARY KEY, driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
+  source_type TEXT NOT NULL CHECK (source_type IN ('ride','parcel','goods_delivery','food_order')),
+  source_id TEXT NOT NULL, gross_dzd REAL NOT NULL, rate REAL NOT NULL, commission_dzd REAL NOT NULL,
+  settlement_id TEXT REFERENCES commission_settlements(id),
+  status TEXT NOT NULL DEFAULT 'accrued' CHECK (status IN ('accrued','reversed')),
+  created_at TEXT NOT NULL,
+  UNIQUE (source_type, source_id)
+);
+CREATE TABLE IF NOT EXISTS commission_payments (
+  id TEXT PRIMARY KEY, settlement_id TEXT NOT NULL REFERENCES commission_settlements(id),
+  driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
+  method TEXT NOT NULL CHECK (method IN ('flexy','baridimob','chargily')),
+  amount_dzd REAL NOT NULL, reference TEXT, proof_url TEXT, proof_storage_key TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  rejection_reason TEXT, reviewed_by TEXT, reviewed_at TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS commission_rate_history (
+  id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK (scope IN ('global','driver')),
+  driver_id TEXT, old_rate REAL, new_rate REAL, changed_by TEXT, note TEXT, changed_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pricing_history (
+  id TEXT PRIMARY KEY, field TEXT NOT NULL, old_value TEXT, new_value TEXT,
+  changed_by TEXT, changed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comm_accr_driver ON commission_accruals(driver_id, settlement_id);
+CREATE INDEX IF NOT EXISTS idx_comm_settle_driver ON commission_settlements(driver_id, status);
+CREATE INDEX IF NOT EXISTS idx_comm_pay_settle ON commission_payments(settlement_id, status);
 CREATE INDEX IF NOT EXISTS idx_rides_rider ON rides(rider_id);
 CREATE INDEX IF NOT EXISTS idx_rides_driver ON rides(driver_id);
 CREATE INDEX IF NOT EXISTS idx_rides_status ON rides(status);
@@ -748,6 +792,44 @@ function migrate(db) {
       .run('12 Rue Didouche Mourad, Alger Centre');
     db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Burger King' AND (address IS NULL OR address = '')")
       .run('24 Rue Hassiba Ben Bouali, Alger');
+    // 13) 2026-12-02 — weekly commission + owner-approved pricing.
+    //  - platform_config: per-km delivery rates (food 90, courier/parcel 60 DZD/km,
+    //    motorcycle), commission grace days + payment instructions.
+    //  - driver_profiles.commission_rate_override: per-driver rate (NULL = global).
+    //  - restaurants.latitude/longitude: needed to price food delivery per km.
+    //  Old defaults are rewritten ONLY when still exactly at the previous seeded
+    //  default (parcel 300 + 30/km, food flat 150) so an admin-edited value is kept.
+    for (const [col, def] of [
+      ['food_delivery_per_km_dzd', 'REAL NOT NULL DEFAULT 90'],
+      ['commission_grace_days', 'INTEGER NOT NULL DEFAULT 3'],
+      ['commission_payment_info', "TEXT NOT NULL DEFAULT '{\"flexy\":{\"number\":\"\",\"holder\":\"\"},\"baridimob\":{\"rip\":\"\",\"holder\":\"\"},\"chargily\":{\"enabled\":false}}'"],
+    ]) {
+      if (!cols('platform_config').includes(col)) {
+        db.exec('ALTER TABLE platform_config ADD COLUMN ' + col + ' ' + def);
+        console.log('[kherja] migrated platform_config: added ' + col);
+      }
+    }
+    if (!cols('driver_profiles').includes('commission_rate_override')) {
+      db.exec('ALTER TABLE driver_profiles ADD COLUMN commission_rate_override REAL');
+      console.log('[kherja] migrated driver_profiles: added commission_rate_override');
+    }
+    for (const col of ['latitude', 'longitude']) {
+      if (!cols('restaurants').includes(col)) {
+        db.exec('ALTER TABLE restaurants ADD COLUMN ' + col + ' REAL');
+        console.log('[kherja] migrated restaurants: added ' + col);
+      }
+    }
+    db.prepare("UPDATE restaurants SET latitude = 36.7708, longitude = 3.0589 WHERE name = 'Pizza House' AND latitude IS NULL").run();
+    db.prepare("UPDATE restaurants SET latitude = 36.7538, longitude = 3.0588 WHERE name = 'Burger King' AND latitude IS NULL").run();
+    // Pricing rewrite (once): marker row in schema_migrations when available.
+    let pricingDone = false;
+    try { pricingDone = !!db.prepare("SELECT 1 FROM schema_migrations WHERE version = 'pricing-90-60-2026-12-02'").get(); } catch (_) { pricingDone = false; }
+    if (!pricingDone) {
+      db.prepare('UPDATE platform_config SET parcel_per_km_dzd = 60 WHERE id = 1 AND parcel_per_km_dzd = 30').run();
+      db.prepare('UPDATE platform_config SET parcel_base_dzd = 0 WHERE id = 1 AND parcel_base_dzd = 300').run();
+      db.prepare('UPDATE platform_config SET food_delivery_fee_dzd = 0 WHERE id = 1 AND food_delivery_fee_dzd = 150').run();
+      try { db.prepare("INSERT INTO schema_migrations (version) VALUES ('pricing-90-60-2026-12-02') ON CONFLICT (version) DO NOTHING").run(); } catch (_) { /* table may not exist on pre-pg DBs */ }
+    }
   } catch (e) {
     console.error('[kherja] migration warning (non-fatal):', e.message);
   }
@@ -876,14 +958,14 @@ function seedFood(db) {
   // seed data, NOT verified real addresses for these businesses.
   const restaurants = [
     { name: 'Pizza House', category: 'pizza', rating: 4.7, reviews_count: 12000, eta_minutes: 30,
-      address: '12 Rue Didouche Mourad, Alger Centre',
+      address: '12 Rue Didouche Mourad, Alger Centre', latitude: 36.7708, longitude: 3.0589,
       items: [
         { name: 'Margherita', description: 'Tomato, mozzarella, fresh basil', price_dzd: 460, category: 'pizza' },
         { name: 'Pepperoni', description: 'Tomato, mozzarella, pepperoni', price_dzd: 520, category: 'pizza' },
         { name: 'Coca Cola', description: '33 cl can, chilled', price_dzd: 120, category: 'drinks' },
       ] },
     { name: 'Burger King', category: 'burgers', rating: 4.6, reviews_count: 9000, eta_minutes: 25,
-      address: '24 Rue Hassiba Ben Bouali, Alger',
+      address: '24 Rue Hassiba Ben Bouali, Alger', latitude: 36.7538, longitude: 3.0588,
       items: [
         { name: 'Whopper', description: 'Flame-grilled beef, salad, sauce', price_dzd: 650, category: 'burgers' },
         { name: 'Chicken Burger', description: 'Crispy chicken, salad, mayo', price_dzd: 480, category: 'burgers' },
@@ -893,8 +975,8 @@ function seedFood(db) {
   ];
   for (const r of restaurants) {
     const id = uuid();
-    db.prepare('INSERT INTO restaurants (id, name, category, rating, reviews_count, eta_minutes, address, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .run(id, r.name, r.category, r.rating, r.reviews_count, r.eta_minutes, r.address, 1, t, t);
+    db.prepare('INSERT INTO restaurants (id, name, category, rating, reviews_count, eta_minutes, address, latitude, longitude, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(id, r.name, r.category, r.rating, r.reviews_count, r.eta_minutes, r.address, r.latitude, r.longitude, 1, t, t);
     for (const item of r.items) {
       db.prepare('INSERT INTO menu_items (id, restaurant_id, name, description, price_dzd, category, is_available, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
         .run(uuid(), id, item.name, item.description, item.price_dzd, item.category, 1, t, t);
@@ -919,7 +1001,7 @@ function seed(db) {
   if (process.env.NODE_ENV === 'production') {
     db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
       parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-      VALUES (1, 250, 40, 150, 40, 300, 30, 150, 0.15, ?, '+21323000000', ?, NULL)`)
+      VALUES (1, 250, 40, 150, 40, 0, 60, 0, 0.15, ?, '+21323000000', ?, NULL)`)
       .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t);
     console.log('[kherja] production database: platform_config only, no demo accounts seeded');
     return false;
@@ -987,7 +1069,7 @@ function seed(db) {
     'Your ride with Ahmed B. (Toyota Corolla) is complete. Fare 850 DA.', JSON.stringify({ ride_id: rideId }), t);
   db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
     parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-    VALUES (1, 250, 40, 150, 40, 300, 30, 150, 0.15, ?, '+21323000000', ?, ?)`)
+    VALUES (1, 250, 40, 150, 40, 0, 60, 0, 0.15, ?, '+21323000000', ?, ?)`)
     .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t, adminId);
   return true;
 }

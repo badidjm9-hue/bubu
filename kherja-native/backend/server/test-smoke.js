@@ -106,12 +106,12 @@ async function adminLogin() {
   const rests = await req('GET', '/restaurants', null, samira);
   const pizza = rests.json && rests.json.data && rests.json.data.find((r) => r.name === 'Pizza House');
   const burger = rests.json && rests.json.data && rests.json.data.find((r) => r.name === 'Burger King');
-  check('restaurants list: both demo restaurants with address + delivery fee 150',
-    rests.status === 200 && pizza && pizza.address === '12 Rue Didouche Mourad, Alger Centre' && pizza.delivery_fee_dzd === 150
-    && burger && burger.address === '24 Rue Hassiba Ben Bouali, Alger' && burger.delivery_fee_dzd === 150,
+  check('restaurants list: both demo restaurants with address + per-km delivery (90 DZD/km x 5.2 km default = 468)',
+    rests.status === 200 && pizza && pizza.address === '12 Rue Didouche Mourad, Alger Centre' && pizza.delivery_fee_dzd === 468 && pizza.delivery_per_km_dzd === 90
+    && burger && burger.address === '24 Rue Hassiba Ben Bouali, Alger' && burger.delivery_fee_dzd === 468 && burger.delivery_per_km_dzd === 90,
     'HTTP ' + rests.status + ' ' + JSON.stringify(rests.json && rests.json.data && rests.json.data.map((r) => [r.name, r.address, r.delivery_fee_dzd])));
   const restOne = await req('GET', '/restaurants/' + (pizza && pizza.id), null, samira);
-  check('restaurant detail has address + delivery fee', restOne.status === 200 && restOne.json.address === '12 Rue Didouche Mourad, Alger Centre' && restOne.json.delivery_fee_dzd === 150, 'HTTP ' + restOne.status);
+  check('restaurant detail has address + delivery fee', restOne.status === 200 && restOne.json.address === '12 Rue Didouche Mourad, Alger Centre' && restOne.json.delivery_fee_dzd === 468 && restOne.json.delivery_per_km_dzd === 90, 'HTTP ' + restOne.status);
 
   // ---- Rides: estimate, create, counter-offer (B2), accept (B11), trip lifecycle
   const estBad = await req('POST', '/rides/estimate', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'truck' }, samira);
