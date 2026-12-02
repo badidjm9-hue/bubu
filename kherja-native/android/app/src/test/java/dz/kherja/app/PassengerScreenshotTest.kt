@@ -194,7 +194,7 @@ class PassengerScreenshotTest {
 
     @Test
     fun book_ride_moto_state() {
-        val vm = passengerVm().also { it.setVehicleType(VehicleType.MOTO) }
+        val vm = passengerVm().also { it.setVehicleType(VehicleType.MOTORCYCLE) }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 BookRideScreen(vm, rememberNavController())
@@ -216,7 +216,7 @@ class PassengerScreenshotTest {
     /** P-14 Moto ride booking: the same choose-ride flow for a motorcycle. */
     @Test
     fun p14_moto_ride_booking() {
-        val vm = passengerVm().also { it.setVehicleType(VehicleType.MOTO) }
+        val vm = passengerVm().also { it.setVehicleType(VehicleType.MOTORCYCLE) }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 MotoRideBookingScreen(vm, rememberNavController(), 400.0, PaymentMethod.CASH)

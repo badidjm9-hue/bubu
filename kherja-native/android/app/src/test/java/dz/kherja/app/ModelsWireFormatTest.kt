@@ -112,7 +112,7 @@ class ModelsWireFormatTest {
         val ride = RideRequest(
             pickup = Place.hayHydra, dropoff = Place.grandePoste, proposedFare = 700.0
         )
-        val encoded = json.encodeToString(ride)
+        val encoded = json.encodeToString(RideRequest.serializer(), ride)
         assertTrue(encoded.contains("\"proposed_fare\":700.0"))
         assertEquals(700.0, json.decodeFromString<RideRequest>(encoded).proposedFare!!, 0.0)
     }
