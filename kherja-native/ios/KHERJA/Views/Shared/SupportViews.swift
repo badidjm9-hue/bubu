@@ -82,7 +82,8 @@ struct SupportChatView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 8) {
-                        ForEach(messages, id: \.id) { message in
+                        ForEach(messages.indices, id: \.self) { index in
+                            let message = messages[index]
                             let isAdmin = message.author == "admin"
                             HStack {
                                 if !isAdmin { Spacer() }

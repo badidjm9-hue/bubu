@@ -24,7 +24,7 @@ enum FoodCategory: String, CaseIterable, Identifiable {
 /// `GET /restaurants/:id` additionally embeds `menu: [menuItemOut]`.
 /// `address` is null when the server has none; `delivery_fee_dzd` is the
 /// flat food delivery fee (150 DZD) the server charges on every order.
-struct Restaurant: Identifiable, Equatable {
+struct Restaurant: Identifiable, Equatable, Decodable {
     var id: String
     var name: String
     var category: FoodCategory
@@ -130,7 +130,7 @@ extension Restaurant {
 /// Server `menuItemOut`: id, restaurant_id, name, description, price_dzd,
 /// category, is_available, created_at, updated_at. `price_dzd` is REAL on
 /// the server, so it is decoded as Double and rounded.
-struct MenuItem: Identifiable, Equatable {
+struct MenuItem: Identifiable, Equatable, Decodable {
     var id: String
     var restaurantId: String?
     var name: String
@@ -177,7 +177,7 @@ struct CartLine: Identifiable, Equatable {
 
 /// One line of a server food order (`foodOrderItems`): id, menu_item_id,
 /// name (snapshot), unit_price_dzd, quantity, line_total_dzd.
-struct FoodOrderItem: Identifiable, Equatable {
+struct FoodOrderItem: Identifiable, Equatable, Decodable {
     var id: UUID
     var menuItemId: UUID?
     var name: String
@@ -215,7 +215,7 @@ extension FoodOrderItem {
 /// delivery_address, delivery_location, note, payment_method (cash),
 /// created_at, updated_at. Totals are REAL on the server, decoded as
 /// Double and rounded.
-struct FoodOrder: Identifiable, Equatable {
+struct FoodOrder: Identifiable, Equatable, Decodable {
     var id: UUID
     var restaurantId: String
     var restaurant: Restaurant?
