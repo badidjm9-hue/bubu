@@ -89,6 +89,19 @@ struct PassengerHomeView: View {
                 Text(String(format: L("home.hello"), appState.currentUser?.fullName ?? ""))
                     .font(.title2).bold()
                 Text(L("home.where_to")).font(.headline)
+                // Board search bar — opens the same Book Ride sheet as
+                // "Where to today?".
+                Button { showBookRide = true } label: {
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        Text(L("home.search")).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .padding()
+                    .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("home.search"))
                 BubuLeafTabs(tabs: [L("home.tabs.ride"), L("home.tabs.food"), L("home.tabs.delivery")],
                              selected: $homeTab)
                 // Special Offer card (board: "Special Offer — Get 50% OFF").
@@ -136,7 +149,53 @@ struct PassengerHomeView: View {
                     NavigationLink(L("tab.parcel")) { ParcelBookingView() }
                         .buttonStyle(.bordered).frame(maxWidth: .infinity)
                 default:
-                    // Ride tab: saved places + Book Ride (existing flow).
+                    // Ride tab: Popular places (board) + Book Ride
+                    // (existing flow). Home = Hay Hydra and Work =
+                    // Grande Poste — the demo rider's places; server
+                    // saved places follow below. There is no "Your week
+                    // at a glance" card on the board, and none here.
+                    HStack {
+                        Text(L("home.popular.places")).font(.headline)
+                        Spacer()
+                        NavigationLink(L("home.popular.see_all")) { SavedPlacesView() }
+                            .font(.subheadline)
+                    }
+                    Button {
+                        passengerVM.destination = .hayHydra
+                        showBookRide = true
+                    } label: {
+                        Label {
+                            HStack {
+                                Text(L("home.popular.home")).font(.headline)
+                                Spacer()
+                                Text(Place.hayHydra.name).font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "house.fill")
+                                .foregroundStyle(KHERJAColor.royalBlue)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        passengerVM.destination = .grandePoste
+                        showBookRide = true
+                    } label: {
+                        Label {
+                            HStack {
+                                Text(L("home.popular.work")).font(.headline)
+                                Spacer()
+                                Text(Place.grandePoste.name).font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "briefcase.fill")
+                                .foregroundStyle(KHERJAColor.royalBlue)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
                     Text(L("home.saved_places")).font(.headline)
                     ForEach(savedPlaces) { place in
                         Button {

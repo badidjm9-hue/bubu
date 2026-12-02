@@ -1,5 +1,8 @@
 package dz.kherja.app.ui.viewmodel
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.api.AuthService
@@ -19,10 +22,30 @@ class AuthViewModel(
     private val auth: AuthService,
     languageFlow: StateFlow<Language>? = null
 ) : ViewModel() {
-    enum class Step { PHONE, OTP, PROFILE_SETUP, LOCATION_ACCESS }
+    enum class Step { CREATE_ACCOUNT, PHONE, OTP, PROFILE_SETUP, LOCATION_ACCESS }
+
+    /** LOGIN = returning user (phone entry); REGISTER = create-account flow (register OTP). */
+    enum class AuthMode { LOGIN, REGISTER }
+
+    /** Which flow the current OTP belongs to — drives back-navigation and the post-OTP routing. */
+    var authMode by mutableStateOf(AuthMode.REGISTER)
+        private set
 
     /** New accounts continue to the location-access screen after profile setup. */
     fun goToLocationStep() { _step.value = Step.LOCATION_ACCESS }
+
+    /** Board Row 1: the create-account form is the first auth screen; returning users reach phone login from its "Log in" link. */
+    fun goToCreateAccount() {
+        authMode = AuthMode.REGISTER
+        _errorMessage.value = null
+        _step.value = Step.CREATE_ACCOUNT
+    }
+
+    fun goToPhoneLogin() {
+        authMode = AuthMode.LOGIN
+        _errorMessage.value = null
+        _step.value = Step.PHONE
+    }
 
     init {
         if (languageFlow != null) {
@@ -50,19 +73,20 @@ class AuthViewModel(
     val email: StateFlow<String> = _email.asStateFlow()
     fun setEmail(value: String) { _email.value = value }
 
-    private val _step = MutableStateFlow(Step.PHONE)
+    private val _step = MutableStateFlow(Step.CREATE_ACCOUNT)
     val step: StateFlow<Step> = _step.asStateFlow()
 
     /**
      * Back to phone entry (wrong number typed, or the code expired): clears
      * the typed code and any OTP error so the user can start over. Without
      * this the OTP screen was a dead end — system-back exits the app
-     * because AUTH_PHONE is the NavHost start destination.
+     * because AUTH_PHONE is the NavHost start destination. Register-flow
+     * users go back to the create-account form instead.
      */
     fun backToPhone() {
         _otpCode.value = ""
         _errorMessage.value = null
-        _step.value = Step.PHONE
+        _step.value = if (authMode == AuthMode.REGISTER) Step.CREATE_ACCOUNT else Step.PHONE
     }
 
     private val _errorMessage = MutableStateFlow<String?>(null)
@@ -73,12 +97,20 @@ class AuthViewModel(
 
     val canRequestOtp: Boolean get() = _phone.value.isNotBlank()
 
-    fun requestOtp(onSent: () -> Unit) {
+    /**
+     * Sends the OTP. [purpose] is "login" for returning users and
+     * "register" for the create-account flow (the server's OTP purposes
+     * are login | register | reset); a null purpose re-sends with the
+     * current flow's purpose (OTP-screen resend).
+     */
+    fun requestOtp(purpose: String? = null, onSent: () -> Unit) {
+        val resolvedPurpose = purpose ?: if (authMode == AuthMode.REGISTER) "register" else "login"
+        authMode = if (resolvedPurpose == "register") AuthMode.REGISTER else AuthMode.LOGIN
         viewModelScope.launch {
             _isLoading.value = true
             auth.phone = _phone.value
             try {
-                if (auth.requestOtp()) {
+                if (auth.requestOtp(resolvedPurpose)) {
                     _step.value = Step.OTP
                     onSent()
                 } else {
@@ -94,6 +126,11 @@ class AuthViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             auth.otpCode = _otpCode.value
+            // The create-account form collects the name up front: send it
+            // with verify-otp so the server creates the account with the
+            // real name (otherwise it falls back to the "BUBU User"
+            // placeholder and profile setup is forced).
+            auth.fullName = _fullName.value
             auth.email = _email.value
             try {
                 val user = auth.verifyOtp()

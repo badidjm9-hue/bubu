@@ -61,12 +61,12 @@ async function adminLogin() {
   const samira = riderAuth.access_token;
   const strangerAuth = await login(strangerPhone);
   const stranger = strangerAuth.access_token;
-  const karimAuth = await login('+213555987654');
-  const karim = karimAuth.access_token;
-  const karimMe = await req('GET', '/users/me', null, karim);
-  const karimUserId = karimMe.json.id;
-  const karimProfile = await req('GET', '/drivers/me', null, karim);
-  const karimProfileId = karimProfile.json.id;
+  const ahmedAuth = await login('+213555987654');
+  const ahmed = ahmedAuth.access_token;
+  const ahmedMe = await req('GET', '/users/me', null, ahmed);
+  const ahmedUserId = ahmedMe.json.id;
+  const ahmedProfile = await req('GET', '/drivers/me', null, ahmed);
+  const ahmedProfileId = ahmedProfile.json.id;
   const admin = await adminLogin();
   const me = await req('GET', '/users/me', null, samira);
   check('GET /users/me as rider', me.status === 200 && me.json.phone === riderPhone, 'HTTP ' + me.status);
@@ -126,13 +126,13 @@ async function adminLogin() {
   const rideId = ride.json.id;
   const counterByRider = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 650 }, samira);
   check('B2 non-driver counter-offer -> 403', counterByRider.status === 403, 'HTTP ' + counterByRider.status);
-  const counter = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 750, driver_id: '00000000-0000-0000-0000-000000000000' }, karim);
-  check('counter-offer ignores body driver_id, uses caller profile', counter.status === 201 && counter.json.driver_id === karimProfileId && counter.json.fare_dzd === 750, 'HTTP ' + counter.status + ' ' + JSON.stringify(counter.json).slice(0, 200));
+  const counter = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 750, driver_id: '00000000-0000-0000-0000-000000000000' }, ahmed);
+  check('counter-offer ignores body driver_id, uses caller profile', counter.status === 201 && counter.json.driver_id === ahmedProfileId && counter.json.fare_dzd === 750, 'HTTP ' + counter.status + ' ' + JSON.stringify(counter.json).slice(0, 200));
   const offerId = counter.json.id;
   const offersForbidden = await req('GET', '/rides/' + rideId + '/offers', null, stranger);
   check('B3 stranger cannot list ride offers -> 403', offersForbidden.status === 403, 'HTTP ' + offersForbidden.status);
   const accept = await req('POST', '/rides/' + rideId + '/offers/' + offerId + '/accept', {}, samira);
-  check('B11 counter-offer accept creates trip', accept.status === 200 && accept.json.status === 'accepted' && accept.json.trip && accept.json.trip.status === 'matched' && accept.json.trip.driver_id === karimProfileId, 'HTTP ' + accept.status + ' ' + JSON.stringify(accept.json).slice(0, 300));
+  check('B11 counter-offer accept creates trip', accept.status === 200 && accept.json.status === 'accepted' && accept.json.trip && accept.json.trip.status === 'matched' && accept.json.trip.driver_id === ahmedProfileId, 'HTTP ' + accept.status + ' ' + JSON.stringify(accept.json).slice(0, 300));
   const tripId = accept.json.trip.id;
   const cancelByStranger = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'other' }, stranger);
   check('B4 stranger cannot cancel ride -> 403', cancelByStranger.status === 403, 'HTTP ' + cancelByStranger.status);
@@ -145,7 +145,7 @@ async function adminLogin() {
   check('B11 admin accept with no driver -> 403', adminAccept.status === 403, 'HTTP ' + adminAccept.status);
   // Trip lifecycle on the accepted ride.
   for (const [from, to] of [['matched', 'driver_en_route'], ['driver_en_route', 'arrived'], ['arrived', 'in_progress'], ['in_progress', 'completed']]) {
-    const s = await req('POST', '/trips/' + tripId + '/status', { status: to }, karim);
+    const s = await req('POST', '/trips/' + tripId + '/status', { status: to }, ahmed);
     check('trip ' + from + ' -> ' + to, s.status === 200 && s.json.status === to, 'HTTP ' + s.status);
   }
   const rideDone = await req('GET', '/rides/' + rideId, null, samira);
@@ -154,18 +154,18 @@ async function adminLogin() {
   check('B3 stranger cannot read trip -> 403', tripForbidden.status === 403, 'HTTP ' + tripForbidden.status);
   // Trip cancel transition on a second trip (driver accepts a plain ride).
   const ride3 = await req('POST', '/rides', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'car', payment_method: 'cash' }, samira);
-  const drvAccept = await req('POST', '/drivers/requests/' + ride3.json.id + '/accept', {}, karim);
+  const drvAccept = await req('POST', '/drivers/requests/' + ride3.json.id + '/accept', {}, ahmed);
   check('driver-request accept creates trip', drvAccept.status === 200 && drvAccept.json.status === 'matched', 'HTTP ' + drvAccept.status);
-  const tripCancel = await req('POST', '/trips/' + drvAccept.json.id + '/status', { status: 'cancelled' }, karim);
+  const tripCancel = await req('POST', '/trips/' + drvAccept.json.id + '/status', { status: 'cancelled' }, ahmed);
   check('trip cancel transition works', tripCancel.status === 200 && tripCancel.json.status === 'cancelled', 'HTTP ' + tripCancel.status);
   const ride3After = await req('GET', '/rides/' + ride3.json.id, null, samira);
   check('ride cancelled with trip', ride3After.json.status === 'cancelled', ride3After.json.status);
   // Driver requests list: real distance, expiry, correct total.
-  const reqs = await req('GET', '/drivers/requests', null, karim);
+  const reqs = await req('GET', '/drivers/requests', null, ahmed);
   check('driver requests list has expiry + total', reqs.status === 200 && reqs.json.total === reqs.json.data.length && reqs.json.data.every((d) => d.expires_at), 'HTTP ' + reqs.status + ' total=' + (reqs.json && reqs.json.total));
   // Decline records the decline.
   const ride4 = await req('POST', '/rides', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, vehicle_type: 'car', payment_method: 'cash' }, samira);
-  const decline = await req('POST', '/drivers/requests/' + ride4.json.id + '/decline', { reason: 'too_far' }, karim);
+  const decline = await req('POST', '/drivers/requests/' + ride4.json.id + '/decline', { reason: 'too_far' }, ahmed);
   check('driver decline recorded (204)', decline.status === 204, 'HTTP ' + decline.status);
 
   // ---- Payments from the completed trip: trip completion auto-creates a
@@ -177,7 +177,7 @@ async function adminLogin() {
   // ---- Parcels: PIN flow + B1 bypass negative + IDOR
   const parcel = await req('POST', '/parcels', {
     pickup: { address_text: 'Hay Hydra, Algiers' }, dropoff: { address_text: 'Grande Poste, Algiers' },
-    recipient_name: 'Karim B.', recipient_phone: '+213555987654', size: 'medium', weight_kg: 2, payment_method: 'cash',
+    recipient_name: 'Ahmed B.', recipient_phone: '+213555987654', size: 'medium', weight_kg: 2, payment_method: 'cash',
   }, samira);
   check('parcel created with PIN returned once', parcel.status === 201 && /^\d{4}$/.test(parcel.json.delivery_pin || ''), 'HTTP ' + parcel.status);
   const parcelId = parcel.json.id;
@@ -186,21 +186,21 @@ async function adminLogin() {
   check('B3 stranger cannot read parcel -> 403', parcelIdor.status === 403, 'HTTP ' + parcelIdor.status);
   const evBySender = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'delivered' }, samira);
   check('B1 sender cannot mark delivered via events -> 403', evBySender.status === 403, 'HTTP ' + evBySender.status);
-  const assignByRider = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: karimProfileId }, samira);
+  const assignByRider = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: ahmedProfileId }, samira);
   check('B5 non-admin cannot assign parcel -> 403', assignByRider.status === 403, 'HTTP ' + assignByRider.status);
-  const assign = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: karimProfileId }, admin);
-  check('B5 admin assigns approved driver', assign.status === 200 && assign.json.driver_id === karimProfileId, 'HTTP ' + assign.status);
-  const assignDup = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: karimProfileId }, admin);
+  const assign = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: ahmedProfileId }, admin);
+  check('B5 admin assigns approved driver', assign.status === 200 && assign.json.driver_id === ahmedProfileId, 'HTTP ' + assign.status);
+  const assignDup = await req('POST', '/parcels/' + parcelId + '/assign', { driver_id: ahmedProfileId }, admin);
   check('B5 duplicate assign -> 409', assignDup.status === 409, 'HTTP ' + assignDup.status);
-  const evDelivered = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'delivered' }, karim);
+  const evDelivered = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'delivered' }, ahmed);
   check('B1 driver cannot mark delivered via events -> 400', evDelivered.status === 400, 'HTTP ' + evDelivered.status);
-  const evOk = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'picked_up' }, karim);
+  const evOk = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'picked_up' }, ahmed);
   check('assigned driver records picked_up', evOk.status === 201 && evOk.json.stage === 'picked_up', 'HTTP ' + evOk.status);
   const evStranger = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'in_transit' }, stranger);
   check('B1 stranger cannot record parcel event -> 403', evStranger.status === 403, 'HTTP ' + evStranger.status);
-  const wrongPin = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: '0000' }, karim);
+  const wrongPin = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: '0000' }, ahmed);
   check('parcel wrong PIN -> 401', wrongPin.status === 401, 'HTTP ' + wrongPin.status);
-  const confirm = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: parcelPin }, karim);
+  const confirm = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: parcelPin }, ahmed);
   check('parcel PIN confirm delivers', confirm.status === 200 && confirm.json.status === 'delivered', 'HTTP ' + confirm.status);
   const tracking = await req('GET', '/parcels/' + parcelId + '/tracking', null, samira);
   check('parcel tracking lists stages incl delivered', tracking.status === 200 && tracking.json.events.some((e) => e.stage === 'delivered'), 'HTTP ' + tracking.status);
@@ -225,17 +225,17 @@ async function adminLogin() {
   check('goods delivery created with PIN', goods.status === 201 && /^\d{4}$/.test(goods.json.delivery_pin || ''), 'HTTP ' + goods.status);
   const goodsId = goods.json.id;
   const goodsPin = goods.json.delivery_pin;
-  const goodsAssign = await req('POST', '/goods-deliveries/' + goodsId + '/assign', { driver_id: karimProfileId }, admin);
+  const goodsAssign = await req('POST', '/goods-deliveries/' + goodsId + '/assign', { driver_id: ahmedProfileId }, admin);
   check('goods assign (admin)', goodsAssign.status === 200 && goodsAssign.json.status === 'matched', 'HTTP ' + goodsAssign.status);
-  const goodsPicked = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'picked_up' }, karim);
+  const goodsPicked = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'picked_up' }, ahmed);
   check('goods picked_up', goodsPicked.status === 200 && goodsPicked.json.status === 'picked_up', 'HTTP ' + goodsPicked.status);
-  const goodsInTransit = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'in_transit' }, karim);
+  const goodsInTransit = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'in_transit' }, ahmed);
   check('goods in_transit', goodsInTransit.status === 200, 'HTTP ' + goodsInTransit.status);
-  const goodsDeliveredViaStatus = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'delivered' }, karim);
+  const goodsDeliveredViaStatus = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'delivered' }, ahmed);
   check('goods delivered via status -> 400 (PIN only)', goodsDeliveredViaStatus.status === 400, 'HTTP ' + goodsDeliveredViaStatus.status);
-  const goodsWrongPin = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: '0000' }, karim);
+  const goodsWrongPin = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: '0000' }, ahmed);
   check('goods wrong PIN -> 401', goodsWrongPin.status === 401, 'HTTP ' + goodsWrongPin.status);
-  const goodsConfirm = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: goodsPin }, karim);
+  const goodsConfirm = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: goodsPin }, ahmed);
   check('goods PIN confirm delivers', goodsConfirm.status === 200 && goodsConfirm.json.status === 'delivered', 'HTTP ' + goodsConfirm.status);
   const goodsPay = await req('POST', '/payments', { reference_type: 'goods_delivery', reference_id: goodsId, amount_dzd: 500, method: 'digital' }, samira);
   check('goods digital payment recorded pending', goodsPay.status === 201 && goodsPay.json.status === 'pending', 'HTTP ' + goodsPay.status);
@@ -243,11 +243,11 @@ async function adminLogin() {
   check('digital payment completes via admin manual confirm', digitalConfirm.status === 200 && digitalConfirm.json.status === 'paid', 'HTTP ' + digitalConfirm.status);
 
   // ---- Ratings
-  const rating = await req('POST', '/ratings', { target_type: 'driver', target_id: karimUserId, stars: 5, comment: 'Great ride' }, samira);
+  const rating = await req('POST', '/ratings', { target_type: 'driver', target_id: ahmedUserId, stars: 5, comment: 'Great ride' }, samira);
   check('rider rates driver after completed trip', rating.status === 201 && rating.json.stars === 5, 'HTTP ' + rating.status);
-  const ratingDup = await req('POST', '/ratings', { target_type: 'driver', target_id: karimUserId, stars: 4 }, samira);
+  const ratingDup = await req('POST', '/ratings', { target_type: 'driver', target_id: ahmedUserId, stars: 4 }, samira);
   check('duplicate rating -> 409', ratingDup.status === 409, 'HTTP ' + ratingDup.status);
-  const ratingStranger = await req('POST', '/ratings', { target_type: 'driver', target_id: karimUserId, stars: 1 }, stranger);
+  const ratingStranger = await req('POST', '/ratings', { target_type: 'driver', target_id: ahmedUserId, stars: 1 }, stranger);
   check('stranger rating without participation -> 403', ratingStranger.status === 403, 'HTTP ' + ratingStranger.status);
   const ratingGhost = await req('POST', '/ratings', { target_type: 'driver', target_id: '00000000-0000-0000-0000-000000000000', stars: 5 }, samira);
   check('rating unknown driver -> 404', ratingGhost.status === 404, 'HTTP ' + ratingGhost.status);
@@ -308,7 +308,7 @@ async function adminLogin() {
   const offId = offline.json.id;
   const offDispatch = await req('POST', '/offline-requests/' + offId + '/dispatch', {}, admin);
   check('offline dispatch -> dispatched', offDispatch.status === 200 && offDispatch.json.status === 'dispatched', 'HTTP ' + offDispatch.status);
-  const offAccept = await req('POST', '/offline-requests/' + offId + '/accept', {}, karim);
+  const offAccept = await req('POST', '/offline-requests/' + offId + '/accept', {}, ahmed);
   check('offline accept -> matched with ride_id', offAccept.status === 200 && offAccept.json.status === 'matched' && !!offAccept.json.ride_id, 'HTTP ' + offAccept.status + ' ' + JSON.stringify(offAccept.json).slice(0, 200));
 
   // ---- Admin: stats, finance (fixed filter + net), new endpoints, user patch
@@ -322,7 +322,7 @@ async function adminLogin() {
   check('GET /admin/goods-deliveries', adminGoods.status === 200 && adminGoods.json.total >= 1, 'HTTP ' + adminGoods.status);
   const adminOffline = await req('GET', '/admin/offline-requests', null, admin);
   check('GET /admin/offline-requests', adminOffline.status === 200 && adminOffline.json.total >= 1, 'HTTP ' + adminOffline.status);
-  const adminDocs = await req('GET', '/admin/drivers/' + karimProfileId + '/documents', null, admin);
+  const adminDocs = await req('GET', '/admin/drivers/' + ahmedProfileId + '/documents', null, admin);
   check('GET /admin/drivers/:id/documents', adminDocs.status === 200 && adminDocs.json.data.length === 5, 'HTTP ' + adminDocs.status + ' n=' + (adminDocs.json.data && adminDocs.json.data.length));
   const adminAudit = await req('GET', '/admin/audit', null, admin);
   check('GET /admin/audit', adminAudit.status === 200 && Array.isArray(adminAudit.json.data), 'HTTP ' + adminAudit.status);
@@ -330,9 +330,9 @@ async function adminLogin() {
   check('admin user patch invalid enum -> 400', adminUserBad.status === 400, 'HTTP ' + adminUserBad.status);
   const userPatchBad = await req('PATCH', '/users/me', { language: 'xx' }, samira);
   check('PATCH /users/me invalid language -> 400', userPatchBad.status === 400, 'HTTP ' + userPatchBad.status);
-  const docReupload = await req('POST', '/drivers/documents', { type: 'driving_licence', file_url: 'https://example.com/licence2.pdf' }, karim);
+  const docReupload = await req('POST', '/drivers/documents', { type: 'driving_licence', file_url: 'https://example.com/licence2.pdf' }, ahmed);
   check('document re-upload supersedes old row (same id)', docReupload.status === 201 && docReupload.json.id === adminDocs.json.data.find((d) => d.type === 'driving_licence').id, 'HTTP ' + docReupload.status);
-  const docBadUrl = await req('POST', '/drivers/documents', { type: 'insurance', file_url: 'not-a-url' }, karim);
+  const docBadUrl = await req('POST', '/drivers/documents', { type: 'insurance', file_url: 'not-a-url' }, ahmed);
   check('document upload rejects invalid file_url', docBadUrl.status === 400, 'HTTP ' + docBadUrl.status);
   const privacy = await req('GET', '/privacy?lang=en');
   check('GET /privacy (en)', privacy.status === 200 && privacy.json.lang === 'en' && privacy.json.body.length > 500, 'HTTP ' + privacy.status);
@@ -343,7 +343,7 @@ async function adminLogin() {
   const driverPhone = freshPhone();
   const driverAuth = await login(driverPhone);
   const newDriver = driverAuth.access_token;
-  const reg = await req('POST', '/drivers/register', { vehicle: { type: 'car', make: 'Dacia', model: 'Logan', plate_number: 'TEST 123' }, city: 'Algiers', wilaya: 'Alger' }, newDriver);
+  const reg = await req('POST', '/drivers/register', { vehicle: { type: 'car', make: 'Toyota', model: 'Corolla', plate_number: 'TEST 123' }, city: 'Algiers', wilaya: 'Alger' }, newDriver);
   check('new driver registers (pending_documents)', reg.status === 201 && reg.json.approval_status === 'pending_documents', 'HTTP ' + reg.status);
   const newProfileId = reg.json.id;
   const approveEarly = await req('POST', '/admin/drivers/' + newProfileId + '/approve', {}, admin);

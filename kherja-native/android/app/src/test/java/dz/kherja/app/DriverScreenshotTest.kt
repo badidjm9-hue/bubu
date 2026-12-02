@@ -37,12 +37,12 @@ class DriverScreenshotTest {
 
     private fun driverVm() = DriverViewModel(ScreenshotFakes.mockDriverRepository())
 
-    private fun signedInAsKarim() = AppState().also { it.signIn(ScreenshotFakes.karimUser) }
+    private fun signedInAsAhmed() = AppState().also { it.signIn(ScreenshotFakes.ahmedUser) }
 
     /** D-01 Driver home — online toggle, greeting, earnings summary. */
     @Test
     fun d01_driver_dashboard() {
-        val appState = signedInAsKarim()
+        val appState = signedInAsAhmed()
         val vm = driverVm()
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
@@ -96,10 +96,10 @@ class DriverScreenshotTest {
         }
     }
 
-    /** D-05/D-08 Driver profile (signed in as Karim B.). */
+    /** D-05/D-08 Driver profile (signed in as Ahmed B.). */
     @Test
     fun d05_driver_profile() {
-        val appState = signedInAsKarim()
+        val appState = signedInAsAhmed()
         val vm = driverVm()
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {

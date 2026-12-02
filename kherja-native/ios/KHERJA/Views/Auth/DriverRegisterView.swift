@@ -11,8 +11,8 @@ struct DriverRegisterView: View {
     @ObservedObject var viewModel: AuthViewModel
     var onRegistered: (VehicleType) -> Void
     @StateObject private var driverVM = DriverViewModel()
-    @State private var make = "Dacia"
-    @State private var model = "Logan"
+    @State private var make = "Toyota"
+    @State private var model = "Corolla"
     @State private var year = "2021"
     @State private var color = "White"
     @State private var plate = ""

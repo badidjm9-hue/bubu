@@ -118,9 +118,15 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
         _restaurants.value = restaurants
     }
 
-    /** Category chips: "All" + the distinct server categories. */
+    /**
+     * Category chips: the board's All / Pizza / Burgers / Sushi, plus any
+     * extra server category not on the board. The board chips stay even
+     * when the catalogue has no Sushi restaurant (the board lists only
+     * Pizza House and Burger King).
+     */
     fun categories(): List<String> =
-        listOf("All") + _restaurants.value.map { it.category }.distinct().sorted()
+        (listOf("All", "Pizza", "Burgers", "Sushi") + _restaurants.value.map { it.category })
+            .distinct()
 
     fun visibleRestaurants(): List<FoodRestaurant> =
         _restaurants.value.filter { r ->
@@ -155,7 +161,7 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
     // -- Cart (local) --------------------------------------------------------
 
     private val _cart = MutableStateFlow<Map<String, FoodCartLine>>(emptyMap())
-    /** Cart lines keyed by menu-item id (ids are unique per restaurant except Coca Cola / Frites, which share price + name, so sharing a line is correct). */
+    /** Cart lines keyed by menu-item id (ids are unique per restaurant except Coca Cola, which is shared across restaurants, so sharing a line is correct). */
     val cart: StateFlow<Map<String, FoodCartLine>> = _cart.asStateFlow()
 
     fun quantityOf(itemId: String): Int = _cart.value[itemId]?.quantity ?: 0

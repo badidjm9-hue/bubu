@@ -1,79 +1,66 @@
 import SwiftUI
 
-/// Onboarding (design board, row 1): Welcome to BuBu → Move freely →
-/// Delicious food → Send anything, then Allow location access.
-/// Shown once, before phone entry, on first launch (`hasSeenOnboarding`
-/// in SettingsViewModel). Uses the BUBU hero art + BU logo already in
-/// the asset catalog; pages slide with BubuMotion screen transitions.
+/// Onboarding (design board, row 1 screen 2): blue car on a sky visual +
+/// "Welcome to BuBu" + "Ride, order and deliver with ease" + Get Started,
+/// then Allow location access. Shown once, before sign-up, on first launch
+/// (`hasSeenOnboarding` in SettingsViewModel). The car visual is
+/// `bubu_car_hero` (BUBU driving the blue car, same art as Android's
+/// `bubu_car_hero.webp`). No pager: the board's first onboarding screen is
+/// the whole flow, and the large empty gap of the old 4-page pager is gone.
 struct OnboardingView: View {
     var onFinished: () -> Void
-    @State private var page = 0
     @State private var showLocation = false
     @StateObject private var location = LocationService()
 
-    private var pages: [(titleKey: String, subtitleKey: String, systemImage: String)] {
-        [
-            ("onboarding.welcome.title", "onboarding.welcome.subtitle", "car.fill"),
-            ("onboarding.move.title", "onboarding.move.subtitle", "bicycle"),
-            ("onboarding.food.title", "onboarding.food.subtitle", "fork.knife"),
-            ("onboarding.parcel.title", "onboarding.parcel.subtitle", "shippingbox.fill"),
-        ]
-    }
-
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0xEAF6FF), Color(hex: 0xBFE0F7)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
                 if showLocation {
                     // Allow location access (board, row 1 last screen).
-                    Spacer()
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 64))
-                        .foregroundStyle(KHERJAColor.royalBlue)
-                    Text(L("onboarding.location.title")).font(.title2).bold()
-                    Text(L("onboarding.location.subtitle"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Spacer()
-                    Button(L("onboarding.location.allow")) {
-                        location.requestPermission()
-                        onFinished()
-                    }
-                    .kherjaPrimaryButton()
-                    Button(L("onboarding.location.not_now")) { onFinished() }
-                        .buttonStyle(.bordered)
-                    Spacer()
-                } else {
-                    Spacer()
-                    Image("BUBUHero").resizable().scaledToFit().frame(height: 180)
-                        .accessibilityLabel("BUBU")
-                    Image("BUBULogo").resizable().scaledToFit().frame(width: 160)
-                        .accessibilityLabel("BUBU")
-                    VStack(spacing: 8) {
-                        Image(systemName: pages[page].systemImage)
-                            .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
-                        Text(L(pages[page].titleKey)).font(.title2).bold()
+                    VStack(spacing: 16) {
+                        Spacer()
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 64))
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                        Text(L("onboarding.location.title")).font(.title2).bold()
+                        Text(L("onboarding.location.subtitle"))
+                            .font(.subheadline).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                        Text(L(pages[page].subtitleKey)).font(.subheadline)
-                            .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    }
-                    .transition(BubuMotion.fadeScale)
-                    .id(page)
-                    BubuStepTrack(steps: pages.map { L($0.titleKey) }, current: page)
-                    Spacer()
-                    Button(page == pages.count - 1
-                           ? L("onboarding.get_started") : L("onboarding.next")) {
-                        if page == pages.count - 1 {
-                            BubuMotion.animate { showLocation = true }
-                        } else {
-                            BubuMotion.animate { page += 1 }
+                        Spacer()
+                        Button(L("onboarding.location.allow")) {
+                            location.requestPermission()
+                            onFinished()
                         }
+                        .kherjaPrimaryButton()
+                        .frame(maxWidth: .infinity)
+                        Button(L("onboarding.location.not_now")) { onFinished() }
+                            .buttonStyle(.bordered)
                     }
-                    .kherjaPrimaryButton()
-                    Spacer()
+                    .padding()
+                } else {
+                    VStack(spacing: 12) {
+                        Spacer()
+                        Image("bubu_car_hero").resizable().scaledToFit().frame(maxWidth: 340)
+                            .accessibilityLabel("BUBU")
+                        Text(L("onboarding.welcome.title")).font(.title).bold()
+                            .multilineTextAlignment(.center)
+                        Text(L("onboarding.welcome.subtitle"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Spacer()
+                        Button(L("onboarding.get_started")) {
+                            BubuMotion.animate { showLocation = true }
+                        }
+                        .kherjaPrimaryButton()
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 16)
+                    }
+                    .padding()
                 }
             }
-            .padding()
-            .navigationTitle("BUBU")
         }
     }
 }

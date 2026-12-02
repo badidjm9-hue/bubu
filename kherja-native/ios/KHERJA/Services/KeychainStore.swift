@@ -30,7 +30,7 @@ enum KeychainStore {
             return
         }
         let attrs: [String: Any] = [kSecValueData as String: data]
-        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) == errSecNotFound {
+        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) != errSecSuccess {
             var add = query
             add[kSecValueData as String] = data
             SecItemAdd(add as CFDictionary, nil)

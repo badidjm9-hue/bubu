@@ -80,9 +80,14 @@ class AuthService(
         }
     }
 
-    suspend fun requestOtp(): Boolean {
+    /**
+     * Sends the OTP for [purpose] ("login" for returning users,
+     * "register" for the create-account flow — the server's OTP
+     * purposes are login | register | reset).
+     */
+    suspend fun requestOtp(purpose: String = "login"): Boolean {
         return try {
-            api.sendOtp(SendOtpRequest(phone = normalizedPhone(), purpose = "login"))
+            api.sendOtp(SendOtpRequest(phone = normalizedPhone(), purpose = purpose))
             _state.value = State.OtpSent(normalizedPhone())
             true
         } catch (e: Exception) {

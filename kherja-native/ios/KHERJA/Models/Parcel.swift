@@ -76,7 +76,7 @@ struct Parcel: Identifiable, Codable, Equatable {
 
     static func demo() -> Parcel {
         Parcel(id: UUID(), idempotencyKey: UUID().uuidString,
-               senderId: User.demoPassenger.id, driverId: nil, recipientName: "Karim B.",
+               senderId: User.demoPassenger.id, driverId: nil, recipientName: "Ahmed B.",
                recipientPhone: "+213555987654", pickup: .hayHydra, destination: .grandePoste,
                size: .medium, description: "Documents", weightKg: 0.5, priceDZD: 450,
                status: "in_transit", stage: .inTransit, deliveryPIN: "4821",

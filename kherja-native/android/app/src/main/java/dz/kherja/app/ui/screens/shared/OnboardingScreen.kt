@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
+import dz.kherja.app.ui.theme.BubuCarHero
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.KherjaPrimaryButton
@@ -54,7 +54,7 @@ private data class OnboardingPage(
 private val onboardingPages = listOf(
     OnboardingPage(
         title = "Welcome to BuBu",
-        body = "Ride, order and deliver with ease — your smart companion in every journey.",
+        body = "Ride, order and deliver with ease",
         visualEmoji = "👋",
         visualText = "BuBu",
         visualColor = RoyalBlue
@@ -83,20 +83,16 @@ private val onboardingPages = listOf(
 )
 
 /**
- * W-02 Onboarding (new real screen, prototype page 03): 3 swipeable
- * pages — BU logo + Skip top-right, gradient mascot card (BUBU image +
- * per-page visual line: 🚗 850 DA / 📍 ETA 4 min / 📦 PIN 7391),
- * headline + paragraph, page dots, Next / "Start — sign in with phone →"
- * on the last page, language note at the bottom.
+ * W-02 Onboarding (board Row 1): 4 swipeable pages — BU logo + Skip
+ * top-right, the blue car on the soft sky (bubu_car_hero) filling the
+ * visual card, headline + paragraph, page dots, and "Get Started" on
+ * the first page / "Next" on the middle pages / "Start — sign in with
+ * phone →" on the last page, language note at the bottom.
  *
- * It sits between the splash video and phone entry: [onFinished] fires
- * on the last page's button (goes to phone entry), [onSkip] fires on
- * Skip. The coordinator wires it into MainActivity — this file does not
- * touch navigation itself.
- *
- * Copy note (see report): the prototype's PIN visual is 7391 (the P-11
- * parcel PIN); the brief's "PIN 4821" is the P-06 trip code, not the
- * parcel PIN.
+ * It sits between the splash video and the create-account screen:
+ * [onFinished] fires on the last page's button (goes to create
+ * account), [onSkip] fires on Skip. The coordinator wires it into
+ * MainActivity — this file does not touch navigation itself.
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
@@ -135,44 +131,40 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Mascot card: gradient, BUBU image, per-page visual line.
+                // Board visual: the blue car on the soft sky, filling
+                // the card (fixed height so there is no empty white gap
+                // between the art and the headline).
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(300.dp)
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    RoyalBlue.copy(alpha = 0.10f),
-                                    Burgundy.copy(alpha = 0.10f)
+                                    Color(0xFFEAF5FF),
+                                    Color(0xFFD9EDFD)
                                 )
                             ),
                             RoundedCornerShape(22.dp)
                         )
-                        .clip(RoundedCornerShape(22.dp))
-                        .padding(16.dp),
+                        .clip(RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(
-                            painter = painterResource(R.drawable.bubu),
-                            contentDescription = "BUBU",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(180.dp).clip(CircleShape)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 12.dp)
-                        ) {
-                            Text(item.visualEmoji, fontSize = 30.sp)
-                            Text(
-                                item.visualText,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = item.visualColor,
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
-                    }
+                    BubuCarHero(modifier = Modifier.fillMaxSize())
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                ) {
+                    Text(item.visualEmoji, fontSize = 30.sp)
+                    Text(
+                        item.visualText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = item.visualColor,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
@@ -210,8 +202,14 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
                 )
             }
         }
+        // Board Row 1: "Get Started" on the welcome page, "Next" on the
+        // middle pages, "Start — sign in with phone →" on the last page.
         KherjaPrimaryButton(
-            text = if (isLast) "Start — sign in with phone →" else "Next →",
+            text = when {
+                isLast -> "Start — sign in with phone →"
+                page == 0 -> stringResource(R.string.common_get_started)
+                else -> "Next →"
+            },
             onClick = {
                 if (isLast) {
                     onFinished()

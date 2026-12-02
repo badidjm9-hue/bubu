@@ -8,9 +8,15 @@
     <string name="activity_title">Activity</string>
     <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
-    <string name="auth_otp_prompt">Enter the 4-digit code sent to you.</string>
+    <string name="auth_otp_prompt">Enter the code sent to %1$s.</string>
+    <string name="auth_create_title">Create your account</string>
+    <string name="auth_create_subtitle">Join the BuBu family</string>
+    <string name="auth_create_signup">Sign up</string>
+    <string name="auth_create_phone">Phone number</string>
+    <string name="auth_create_have_account">Already have an account? Log in</string>
+    <string name="auth_phone_create_account">New to BuBu? Create an account</string>
     <!-- ios: auth.otp.title -->
-    <string name="auth_otp_title">Verification code</string>
+    <string name="auth_otp_title">Verify your number</string>
     <!-- ios: auth.otp.verify -->
     <string name="auth_otp_verify">Verify</string>
     <string name="auth_otp_change_number">Change number</string>
@@ -35,6 +41,7 @@
     <string name="splash_welcome_title">Welcome to BUBU</string>
     <string name="splash_welcome_subtitle">Rides and parcel delivery in Algeria — fast and safe</string>
     <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
+    <string name="splash_companion">Your smart companion</string>
     <!-- ios: bubu.dismiss -->
     <string name="bubu_dismiss">Hide BUBU</string>
     <!-- ios: bubu.tip -->
@@ -60,6 +67,7 @@
     <string name="bubu_chat_chip_support">Talk to support</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_confirm">Confirm</string>
+    <string name="common_get_started">Get Started</string>
     <string name="common_loading">Loading…</string>
     <!-- ios: common.retry -->
     <string name="common_retry">Retry</string>
@@ -150,12 +158,12 @@
     <string name="home_where_to_1">Where to</string>
     <string name="home_where_to_2">today?</string>
     <string name="home_where_to_sub">Move around Alger with BUBU.</string>
-    <string name="home_week_glance">Your week at a glance</string>
     <string name="home_stats_rides">Rides</string>
     <string name="home_stats_parcels">Parcels</string>
     <string name="ride_total">Total</string>
     <string name="home_nearby_drivers">%1$d nearby drivers</string>
     <string name="home_saved_places">Saved places</string>
+    <string name="home_search_destination">Search destination...</string>
     <string name="map_placeholder">Algiers — 36.7538, 3.0588</string>
     <string name="map_placeholder_note">Placeholder map — replaced by Google Maps once an API key is added.</string>
     <!-- ios: notifications.empty -->
@@ -189,12 +197,12 @@
     <string name="parcel_size_medium">Medium</string>
     <!-- ios: parcel.size.small -->
     <string name="parcel_size_small">Small</string>
-    <string name="parcel_stage_at_hub">At hub</string>
+    <string name="parcel_stage_at_hub">Driver heading to pickup</string>
     <!-- ios: parcel.stage.created -->
     <string name="parcel_stage_created">Request created</string>
     <!-- ios: parcel.stage.delivered -->
     <string name="parcel_stage_delivered">Parcel delivered</string>
-    <string name="parcel_stage_driver_assigned">Driver assigned — heading to pickup</string>
+    <string name="parcel_stage_driver_assigned">Driver assigned</string>
     <string name="parcel_stage_in_transit">Parcel in transit</string>
     <string name="parcel_stage_out_for_delivery">Driver arriving</string>
     <string name="parcel_stage_picked_up">Parcel collected</string>
@@ -451,6 +459,7 @@
     <string name="driver_trip_advance_failed">The server rejected this step. The trip stays at its last confirmed status.</string>
     <string name="bubu_chat_rate_limited">BUBU needs a breather — too many messages. Try again in %1$d seconds.</string>
     <string name="rating_no_trip">Couldn\'t find the trip to rate. Please try again.</string>
+    <string name="rating_rate_driver">Rate your driver</string>
     <!-- ios: ride.status.searching -->
     <string name="ride_status_searching">Searching for a driver…</string>
     <!-- ios: ride.status.offered -->
@@ -528,6 +537,10 @@
     <string name="home_special_offer">Special Offer</string>
     <string name="home_special_offer_sub">50% OFF · Order food now</string>
     <string name="home_popular_places">Popular places</string>
+    <string name="home_popular_home">Home</string>
+    <string name="home_popular_work">Work</string>
+    <string name="tracking_on_the_way">On the way</string>
+    <string name="tracking_arriving_in">Arriving in %1$d min</string>
     <string name="driver_role_title">Become a driver</string>
     <string name="driver_role_subtitle">Choose your role</string>
     <string name="driver_role_ride">Driver</string>

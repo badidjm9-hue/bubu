@@ -19,19 +19,19 @@ TEST_TOKEN=$(login +213555111222)
 echo "token prefix: ${TEST_TOKEN:0:20}... len=${#TEST_TOKEN}"
 curl -s -w '\nHTTP %{http_code}\n' $B/users/me -H "Authorization: Bearer $TEST_TOKEN" | head -c 400; echo
 
-HDR "TEST 1c: seed users login — Samira / Karim / Admin"
-SAMIRA=$(login +213555123456); KARIM=$(login +213555987654); ADMIN=$(login +213555000000)
-echo "samira ok=${#SAMIRA} karim ok=${#KARIM} admin ok=${#ADMIN}"
+HDR "TEST 1c: seed users login — Samira / Ahmed / Admin"
+SAMIRA=$(login +213555123456); AHMED=$(login +213555987654); ADMIN=$(login +213555000000)
+echo "samira ok=${#SAMIRA} ahmed ok=${#AHMED} admin ok=${#ADMIN}"
 curl -s $B/users/me -H "Authorization: Bearer $SAMIRA" | python3 -c "import sys,json; d=json.load(sys.stdin); print('samira:', d['full_name'], d['role'])"
-curl -s $B/drivers/me -H "Authorization: Bearer $KARIM" | python3 -c "import sys,json; d=json.load(sys.stdin); print('karim:', d['user']['full_name'], d['approval_status'], d['vehicle']['make'], d['vehicle']['model'], d['vehicle']['plate_number'])"
+curl -s $B/drivers/me -H "Authorization: Bearer $AHMED" | python3 -c "import sys,json; d=json.load(sys.stdin); print('ahmed:', d['user']['full_name'], d['approval_status'], d['vehicle']['make'], d['vehicle']['model'], d['vehicle']['plate_number'])"
 
 HDR "TEST 2: negotiated ride — propose 700, counter 800, accept"
 RIDE_JSON=$(curl -s -w '\n%{http_code}' -X POST $B/rides -H "Authorization: Bearer $SAMIRA" -H 'Content-Type: application/json' -H "Idempotency-Key: 11111111-2222-3333-4444-555555555501" -d '{"pickup":{"address_text":"Hay Hydra, Algiers","latitude":36.745,"longitude":3.05},"dropoff":{"address_text":"Grande Poste, Algiers","latitude":36.771,"longitude":3.059},"vehicle_type":"car","payment_method":"cash","proposed_fare":700}')
 echo "$RIDE_JSON" | tail -1 | xargs echo "HTTP"
 RIDE_ID=$(echo "$RIDE_JSON" | head -n -1 | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['id']); print('status:', d['status'], 'fare:', d['fare_dzd'], file=sys.stderr)")
 echo "ride_id=$RIDE_ID"
-KARIM_PROFILE=$(curl -s $B/drivers/me -H "Authorization: Bearer $KARIM" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
-OFFER_JSON=$(curl -s -w '\n%{http_code}' -X POST $B/rides/$RIDE_ID/counter-offer -H "Authorization: Bearer $KARIM" -H 'Content-Type: application/json' -d "{\"counter_fare\":800,\"driver_id\":\"$KARIM_PROFILE\"}")
+AHMED_PROFILE=$(curl -s $B/drivers/me -H "Authorization: Bearer $AHMED" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+OFFER_JSON=$(curl -s -w '\n%{http_code}' -X POST $B/rides/$RIDE_ID/counter-offer -H "Authorization: Bearer $AHMED" -H 'Content-Type: application/json' -d "{\"counter_fare\":800,\"driver_id\":\"$AHMED_PROFILE\"}")
 echo "$OFFER_JSON" | tail -1 | xargs echo "HTTP counter-offer"
 OFFER_ID=$(echo "$OFFER_JSON" | head -n -1 | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['id'])")
 echo "offer_id=$OFFER_ID"

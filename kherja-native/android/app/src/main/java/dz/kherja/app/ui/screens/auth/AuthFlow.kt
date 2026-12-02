@@ -103,9 +103,22 @@ fun AuthFlowScreen(appState: AppState, authVm: AuthViewModel, navController: Nav
             if (user.role == UserRole.DRIVER) Routes.DRIVER_ROLE else Routes.PASSENGER_HOME
         ) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
     }
+    // Register flow (create-account → OTP): the account was just created
+    // with the name from the form, so there is no profile setup to do —
+    // but the board's "Allow location access" screen still runs before
+    // sign-in, like it does for profile-setup accounts.
+    val otpSignedIn: (dz.kherja.app.data.model.User) -> Unit = { user ->
+        if (authVm.authMode == AuthViewModel.AuthMode.REGISTER) {
+            pendingUser = user
+            authVm.goToLocationStep()
+        } else {
+            signInAndGo(user)
+        }
+    }
     when (step) {
+        AuthViewModel.Step.CREATE_ACCOUNT -> CreateAccountScreen(authVm)
         AuthViewModel.Step.PHONE -> PhoneEntryScreen(authVm)
-        AuthViewModel.Step.OTP -> OtpVerificationScreen(authVm, onSignedIn = signInAndGo)
+        AuthViewModel.Step.OTP -> OtpVerificationScreen(authVm, onSignedIn = otpSignedIn)
         AuthViewModel.Step.PROFILE_SETUP -> ProfileSetupScreen(authVm) { user ->
             pendingUser = user
             authVm.goToLocationStep()
@@ -210,6 +223,114 @@ private fun AuthLogoBadge(sizeDp: Int = 72) {
     )
 }
 
+/**
+ * Board Row 1: "Create your account / Join the BuBu family" — Full name,
+ * Phone number, Email (optional), Sign up. Sign up sends a REGISTER-purpose
+ * OTP (POST /auth/phone/send-otp, purpose "register") and the existing
+ * 4-digit OTP screen + profile completion follow; no new auth API, and no
+ * "Continue with Google" button (there is no OAuth client ID — no fake
+ * buttons). The role cards stay because verify-otp needs the role up
+ * front (Rider by default); returning users reach phone login from the
+ * "Log in" link below.
+ */
+@Composable
+internal fun CreateAccountScreen(vm: AuthViewModel) {
+    val name by vm.fullName.collectAsState()
+    val phone by vm.phone.collectAsState()
+    val email by vm.email.collectAsState()
+    val error by vm.errorMessage.collectAsState()
+    val loading by vm.isLoading.collectAsState()
+    var role by remember { mutableStateOf(UserRole.RIDER) }
+    Column(
+        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AuthLogoBadge()
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                stringResource(R.string.auth_create_title),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(R.string.auth_create_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+            )
+            KherjaCard {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = vm::setFullName,
+                    label = { Text(stringResource(R.string.auth_profile_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = vm::setPhone,
+                    label = { Text(stringResource(R.string.auth_create_phone)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = vm::setEmail,
+                    label = { Text(stringResource(R.string.auth_profile_email)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ErrorChip(it)
+                }
+            }
+            Text(
+                stringResource(R.string.auth_role),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp).fillMaxWidth()
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoleOptionCard(
+                    label = stringResource(R.string.auth_role_rider),
+                    description = stringResource(R.string.auth_role_rider_desc),
+                    icon = Icons.Filled.Person,
+                    selected = role == UserRole.RIDER,
+                    onClick = { role = UserRole.RIDER; vm.setRole(UserRole.RIDER) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                RoleOptionCard(
+                    label = stringResource(R.string.auth_role_driver),
+                    description = stringResource(R.string.auth_role_driver_desc),
+                    icon = Icons.Filled.DirectionsCar,
+                    selected = role == UserRole.DRIVER,
+                    onClick = { role = UserRole.DRIVER; vm.setRole(UserRole.DRIVER) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            KherjaPrimaryButton(
+                text = stringResource(R.string.auth_create_signup),
+                onClick = { vm.requestOtp(purpose = "register") {} },
+                enabled = name.isNotBlank() && vm.canRequestOtp && !loading
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = { vm.goToPhoneLogin() }) {
+                Text(stringResource(R.string.auth_create_have_account))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun PhoneEntryScreen(vm: AuthViewModel) {
     val phone by vm.phone.collectAsState()
@@ -284,6 +405,10 @@ internal fun PhoneEntryScreen(vm: AuthViewModel) {
                 onClick = { vm.requestOtp {} },
                 enabled = vm.canRequestOtp && !loading
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = { vm.goToCreateAccount() }) {
+                Text(stringResource(R.string.auth_phone_create_account))
+            }
         }
     }
 }
@@ -411,6 +536,7 @@ private fun OtpBoxes(otp: String, onOtpChange: (String) -> Unit, label: String) 
 @Composable
 internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app.data.model.User) -> Unit) {
     val otp by vm.otpCode.collectAsState()
+    val phone by vm.phone.collectAsState()
     val otpLabel = stringResource(R.string.auth_otp_title)
     val error by vm.errorMessage.collectAsState()
     val loading by vm.isLoading.collectAsState()
@@ -448,7 +574,13 @@ internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app
                 modifier = Modifier.padding(bottom = 16.dp)
             )
             KherjaCard {
-                Text(stringResource(R.string.auth_otp_prompt), textAlign = TextAlign.Center)
+                // Board Row 1: "Verify your number / Enter the code sent
+                // to +213 ..." — the phone is shown so the user can see
+                // where the code went.
+                Text(
+                    stringResource(R.string.auth_otp_prompt, phone),
+                    textAlign = TextAlign.Center
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 OtpBoxes(otp = otp, onOtpChange = vm::setOtpCode, label = otpLabel)
                 // AuthService reports OTP failures as sentinels ("auth.otp.invalid" /

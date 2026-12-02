@@ -36,7 +36,7 @@ Phone + OTP, like the apps. Local dev (server started with `DEMO_OTP=true`):
 admin phone `+213555000000`, code `123456` (the demo code is shown on the
 login screen when the server returns it). **“View demo data without signing
 in”** opens the dashboard with the seeded board data (12,540 users, 3,320
-orders, 6,210 deliveries, Samira / Karim B. / Ahmed B., the 850 DA Hay Hydra →
+orders, 6,210 deliveries, Samira / Ahmed B., the 850 DA Hay Hydra →
 Grande Poste ride, the 450 DA parcel) — the same fallback is used
 automatically whenever the API is unreachable, with a banner saying so.
 

@@ -34,14 +34,16 @@ final class AuthService: ObservableObject {
 
     var isValidAlgerianPhone: Bool { Self.normalizedPhone(phone) != nil }
 
-    func requestOTP() async {
+    /// `purpose` is "login" for returning users and "register" for a new
+    /// sign-up (the server sends a register-purpose OTP).
+    func requestOTP(purpose: String = "login") async {
         guard let normalized = Self.normalizedPhone(phone) else {
             state = .error(L("auth.phone.invalid"))
             return
         }
         phone = normalized
         do {
-            _ = try await api.requestOTP(phone: normalized)
+            _ = try await api.requestOTP(phone: normalized, purpose: purpose)
             state = .otpSent(phone: normalized)
         } catch {
             state = .error(error.localizedDescription)

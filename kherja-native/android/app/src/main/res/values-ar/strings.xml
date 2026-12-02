@@ -8,9 +8,15 @@
     <string name="activity_title">النشاط</string>
     <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
-    <string name="auth_otp_prompt">أدخل الرمز المكوّن من 4 أرقام الذي أُرسل إليك.</string>
+    <string name="auth_otp_prompt">أدخل الرمز المرسل إلى %1$s.</string>
+    <string name="auth_create_title">أنشئ حسابك</string>
+    <string name="auth_create_subtitle">انضم إلى عائلة BuBu</string>
+    <string name="auth_create_signup">سجّل</string>
+    <string name="auth_create_phone">رقم الهاتف</string>
+    <string name="auth_create_have_account">عندك حساب؟ سجّل الدخول</string>
+    <string name="auth_phone_create_account">جديد على BuBu؟ أنشئ حساباً</string>
     <!-- ios: auth.otp.title -->
-    <string name="auth_otp_title">رمز التحقق</string>
+    <string name="auth_otp_title">تحقق من رقمك</string>
     <!-- ios: auth.otp.verify -->
     <string name="auth_otp_verify">تأكيد</string>
     <string name="auth_otp_change_number">تغيير الرقم</string>
@@ -35,6 +41,7 @@
     <string name="splash_welcome_title">أهلاً بيك في BUBU</string>
     <string name="splash_welcome_subtitle">تنقّل وتوصيل طرود في الجزائر — بسرعة وأمان</string>
     <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
+    <string name="splash_companion">رفيقك الذكي</string>
     <!-- ios: bubu.dismiss -->
     <string name="bubu_dismiss">إخفاء بوبو</string>
     <!-- ios: bubu.tip -->
@@ -60,6 +67,7 @@
     <string name="bubu_chat_chip_support">تحدّث مع الدعم</string>
     <string name="common_cancel">إلغاء</string>
     <string name="common_confirm">تأكيد</string>
+    <string name="common_get_started">ابدأ</string>
     <string name="common_loading">جارٍ التحميل…</string>
     <!-- ios: common.retry -->
     <string name="common_retry">إعادة المحاولة</string>
@@ -150,12 +158,12 @@
     <string name="home_where_to_1">إلى أين</string>
     <string name="home_where_to_2">اليوم؟</string>
     <string name="home_where_to_sub">تنقّل في العاصمة مع BUBU.</string>
-    <string name="home_week_glance">أسبوعك في لمحة</string>
     <string name="home_stats_rides">رحلات</string>
     <string name="home_stats_parcels">طرود</string>
     <string name="ride_total">المجموع</string>
     <string name="home_nearby_drivers">%1$d سائقون قريبون</string>
     <string name="home_saved_places">الأماكن المحفوظة</string>
+    <string name="home_search_destination">ابحث عن وجهة...</string>
     <string name="map_placeholder">الجزائر — 36.7538, 3.0588</string>
     <string name="map_placeholder_note">خريطة توضيحية — تُستبدل بخرائط Google عند إضافة مفتاح API.</string>
     <!-- ios: notifications.empty -->
@@ -189,12 +197,12 @@
     <string name="parcel_size_medium">متوسط</string>
     <!-- ios: parcel.size.small -->
     <string name="parcel_size_small">صغير</string>
-    <string name="parcel_stage_at_hub">في مركز الفرز</string>
+    <string name="parcel_stage_at_hub">السائق في الطريق إلى نقطة الاستلام</string>
     <!-- ios: parcel.stage.created -->
     <string name="parcel_stage_created">تم إنشاء الطلب</string>
     <!-- ios: parcel.stage.delivered -->
     <string name="parcel_stage_delivered">تم التوصيل</string>
-    <string name="parcel_stage_driver_assigned">تم تعيين سائق — في الطريق إلى نقطة الاستلام</string>
+    <string name="parcel_stage_driver_assigned">تم تعيين سائق</string>
     <string name="parcel_stage_in_transit">الطرد في الطريق</string>
     <string name="parcel_stage_out_for_delivery">السائق يقترب — على وشك التوصيل</string>
     <string name="parcel_stage_picked_up">تم استلام الطرد</string>
@@ -451,6 +459,7 @@
     <string name="driver_trip_advance_failed">رفض الخادم هذه الخطوة.</string>
     <string name="bubu_chat_rate_limited">بوبو يحتاج إلى استراحة — رسائل كثيرة جدًا. حاول مجددًا بعد %1$d ثوانٍ.</string>
     <string name="rating_no_trip">تعذّر العثور على الرحلة لتقييمها. حاول مجددًا.</string>
+    <string name="rating_rate_driver">قيّم السائق</string>
     <!-- ios: ride.status.searching -->
     <string name="ride_status_searching">جارٍ البحث عن سائق…</string>
     <!-- ios: ride.status.offered -->
@@ -528,6 +537,10 @@
     <string name="home_special_offer">عرض خاص</string>
     <string name="home_special_offer_sub">خصم 50% · اطلب الطعام الآن</string>
     <string name="home_popular_places">أماكن مشهورة</string>
+    <string name="home_popular_home">المنزل</string>
+    <string name="home_popular_work">العمل</string>
+    <string name="tracking_on_the_way">في الطريق</string>
+    <string name="tracking_arriving_in">يصل خلال %1$d دقيقة</string>
     <string name="driver_role_title">كن سائقًا</string>
     <string name="driver_role_subtitle">اختر دورك</string>
     <string name="driver_role_ride">سائق</string>

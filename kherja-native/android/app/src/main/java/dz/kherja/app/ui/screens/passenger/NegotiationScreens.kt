@@ -66,8 +66,8 @@ import dz.kherja.app.ui.viewmodel.NegotiationViewModel
  * inDrive-style price negotiation.
  *
  * BookRide: the passenger proposes a price with a slider + exact field
- * (default = the server estimate; Hay Hydra -> Grande Poste car reference
- * is 470 DA, motorcycle 250 DA). Creating the ride with a proposed fare
+ * (default = the server estimate; Hay Hydra -> Grande Poste Economy
+ * reference is 320 DA, Comfort 470 DA, motorcycle 250 DA). Creating the ride with a proposed fare
  * puts it in status `offered` server-side.
  *
  * FindingDriver: polls GET /rides/{id}/offers and lists driver
@@ -133,6 +133,12 @@ fun DriverOffersList(
     onCounter: (Double) -> Unit
 ) {
     var counterText by remember { mutableStateOf("") }
+    // The whole list MUST live in one Column: without a layout parent the
+    // sibling nodes stack on top of each other at the origin — in the
+    // build #15 screenshot the "Counter-offer – 900 DA" card title
+    // overlapped the "Your counter-price (DA)" field label and the
+    // content clipped at the top edge.
+    Column(modifier = Modifier.fillMaxWidth()) {
     Text(stringResource(R.string.negotiation_offers_title), style = MaterialTheme.typography.titleMedium)
     if (offers.isEmpty()) {
         Text(stringResource(R.string.negotiation_no_offers), color = Color.Gray)
@@ -203,6 +209,7 @@ fun DriverOffersList(
         onClick = { counterText.toDoubleOrNull()?.let { if (it > 0) onCounter(it) } },
         enabled = counterText.toDoubleOrNull()?.let { it > 0 } ?: false
     )
+    }
 }
 
 /** Agreed screen: the final fare after an offer was accepted. */

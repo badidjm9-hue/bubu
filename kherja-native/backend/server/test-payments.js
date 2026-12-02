@@ -7,7 +7,7 @@
 //      and GET /checkout/<ref> with a status. It is a stub: nothing here is
 //      a real charge, a real merchant account, or a real provider.
 //   2. Starts a scratch copy of the real server (node server.js) on a fresh
-//      temp SQLite DB (KHERA_DB -> tmp file; seeded Samira/Karim/admin),
+//      temp SQLite DB (KHERA_DB -> tmp file; seeded Samira/Ahmed/admin),
 //      with PAYMENTS_PROVIDER=http pointed at the fake provider and
 //      PAYMENTS_WEBHOOK_SECRET set to a local test secret.
 //   3. Drives the real API end-to-end: POST /payments (createPaymentIntent
@@ -213,15 +213,15 @@ const fake = http.createServer((req, res) => {
 
     // ---- Log in as seeded users ------------------------------------------
     const samiraAuth = await login('+213555123456');
-    const karimAuth = await login('+213555987654');
+    const ahmedAuth = await login('+213555987654');
     const samira = samiraAuth.access_token;
-    const karim = karimAuth.access_token;
+    const ahmed = ahmedAuth.access_token;
     const samiraId = samiraAuth.user.id;
-    const karimId = karimAuth.user.id;
-    check('login as seeded Samira (rider) + Karim (driver)', !!samira && !!karim, 'samira=' + samiraId.slice(0, 8) + ' karim=' + karimId.slice(0, 8));
+    const ahmedId = ahmedAuth.user.id;
+    check('login as seeded Samira (rider) + Ahmed (driver)', !!samira && !!ahmed, 'samira=' + samiraId.slice(0, 8) + ' ahmed=' + ahmedId.slice(0, 8));
 
     // ---- Fixture: ride with a driver assigned, digital payment -----------
-    // create ride (propose fare-50) -> Karim counter-offers fare -> Samira
+    // create ride (propose fare-50) -> Ahmed counter-offers fare -> Samira
     // accepts (ride.driver_id set, so the ledger can post driver net +
     // commission). No trip completion: completing would auto-create a cash/
     // digital payment row for the ride and block POST /payments.
@@ -231,7 +231,7 @@ const fake = http.createServer((req, res) => {
         vehicle_type: 'car', payment_method: 'digital', proposed_fare: fare - 50,
       }, samira);
       if (ride.status !== 201) throw new Error('ride create failed: HTTP ' + ride.status + ' ' + JSON.stringify(ride.json));
-      const offer = await req('POST', '/rides/' + ride.json.id + '/counter-offer', { counter_fare: fare }, karim);
+      const offer = await req('POST', '/rides/' + ride.json.id + '/counter-offer', { counter_fare: fare }, ahmed);
       if (offer.status !== 201) throw new Error('counter-offer failed: HTTP ' + offer.status + ' ' + JSON.stringify(offer.json));
       const accept = await req('POST', '/rides/' + ride.json.id + '/offers/' + offer.json.id + '/accept', {}, samira);
       if (accept.status !== 200 || accept.json.fare_dzd !== fare) throw new Error('accept failed: HTTP ' + accept.status + ' ' + JSON.stringify(accept.json).slice(0, 200));
@@ -273,8 +273,8 @@ const fake = http.createServer((req, res) => {
     check('(1) polling GET /payments/:id shows paid', afterPaidA.status === 200 && afterPaidA.json.status === 'paid', 'status=' + (afterPaidA.json && afterPaidA.json.status));
     const ledA = ledger(payA.paymentId);
     const payerRowA = ledA.rows.find((r) => r.user_id === samiraId && r.kind === 'ride_fare');
-    const driverNetA = ledA.rows.find((r) => r.user_id === karimId && r.kind === 'ride_fare');
-    const commissionRowA = ledA.rows.find((r) => r.user_id === karimId && r.kind === 'commission');
+    const driverNetA = ledA.rows.find((r) => r.user_id === ahmedId && r.kind === 'ride_fare');
+    const commissionRowA = ledA.rows.find((r) => r.user_id === ahmedId && r.kind === 'commission');
     check('(1) ledger posted exactly once: 3 rows (payer debit, driver net, commission)',
       ledA.count === 3 && !!payerRowA && !!driverNetA && !!commissionRowA, 'rows=' + ledA.count + ' ' + JSON.stringify(ledA.rows.map((r) => [r.kind, r.amount_dzd])));
     check('(1) commission computed: 15% of 850 DA = 127.50 DA, driver net 722.50 DA',

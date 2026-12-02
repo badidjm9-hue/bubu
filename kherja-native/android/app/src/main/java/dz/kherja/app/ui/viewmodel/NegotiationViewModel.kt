@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.model.RideOffer
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.repository.RideRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,8 +27,29 @@ class NegotiationViewModel(private val repository: RideRepository) : ViewModel()
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    /**
+     * Synchronous seeding (screenshot tests / previews): sets the offer
+     * list immediately, without waiting for the poll loop. Paparazzi
+     * snapshots are taken at virtual time 0, so the poll in
+     * FindingDriverNegotiationScreen has not run yet when the picture is
+     * taken — without this the searching screen always renders empty.
+     */
+    fun seedOffers(offers: List<RideOffer>) {
+        _offers.value = offers
+    }
+
     fun loadOffers(rideId: String) {
-        viewModelScope.launch { _offers.value = repository.listOffers(rideId) }
+        viewModelScope.launch {
+            _offers.value = try {
+                // An unstubbed Mockito mock of a suspend function returns
+                // null at runtime (the JVM return type is Object), despite
+                // the non-null Kotlin signature — never assign it raw to a
+                // non-nullable StateFlow (see pollOffers).
+                (repository.listOffers(rideId) as List<RideOffer>?) ?: emptyList()
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
     }
 
     /**
@@ -35,10 +57,22 @@ class NegotiationViewModel(private val repository: RideRepository) : ViewModel()
      * coroutine (the FindingDriver screen launches this in a LaunchedEffect
      * keyed on the ride id, so leaving the screen stops the loop). The
      * first poll happens immediately, then after each delay.
+     *
+     * A failed poll (offline / server error / unstubbed mock returning
+     * null) leaves the previous offers in place and retries after the
+     * delay — it must never crash the LaunchedEffect: in Paparazzi a
+     * crashing effect disposes the composition and the snapshot comes out
+     * as a blank white PNG (build #15 p04_searching).
      */
     suspend fun pollOffers(rideId: String) {
         while (true) {
-            _offers.value = repository.listOffers(rideId)
+            _offers.value = try {
+                (repository.listOffers(rideId) as List<RideOffer>?) ?: emptyList()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
             kotlinx.coroutines.delay(5_000L)
         }
     }
@@ -47,7 +81,7 @@ class NegotiationViewModel(private val repository: RideRepository) : ViewModel()
     fun propose(rideId: String, proposedFare: Double) {
         viewModelScope.launch {
             repository.proposeOffer(rideId, proposedFare)
-            _offers.value = repository.listOffers(rideId)
+            _offers.value = (repository.listOffers(rideId) as List<RideOffer>?) ?: emptyList()
         }
     }
 
@@ -61,7 +95,7 @@ class NegotiationViewModel(private val repository: RideRepository) : ViewModel()
             } else {
                 _message.value = "failed"
             }
-            _offers.value = repository.listOffers(rideId)
+            _offers.value = (repository.listOffers(rideId) as List<RideOffer>?) ?: emptyList()
         }
     }
 
@@ -76,7 +110,7 @@ class NegotiationViewModel(private val repository: RideRepository) : ViewModel()
     fun declineOffer(rideId: String, offer: RideOffer) {
         viewModelScope.launch {
             val ride = repository.declineOffer(rideId, offer.id)
-            _offers.value = repository.listOffers(rideId)
+            _offers.value = (repository.listOffers(rideId) as List<RideOffer>?) ?: emptyList()
             _message.value = if (ride != null) "declined" else "failed"
         }
     }

@@ -94,8 +94,18 @@ struct RestaurantRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: restaurant.category == .pizza ? "fork.knife.circle.fill" : "takeoutbag.and.cup.and.straw.fill")
-                .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
+            // Board food photo (asset catalog); the fork/knife icon
+            // tile stays only for restaurants without a board photo.
+            if let photo = restaurant.photoAssetName {
+                Image(photo)
+                    .resizable().scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: restaurant.category == .pizza ? "fork.knife.circle.fill" : "takeoutbag.and.cup.and.straw.fill")
+                    .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(restaurant.name).font(.headline)
                 Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText))")
@@ -123,15 +133,34 @@ struct RestaurantMenuView: View {
     @EnvironmentObject private var foodVM: FoodOrderViewModel
 
     /// The menu for this restaurant: the server-loaded one when available,
-    /// otherwise the embedded (catalogue) menu.
+    /// otherwise the embedded (catalogue) menu. Board-filtered: "Frites"
+    /// and any non-board item are dropped from the Pizza House menu
+    /// (board: Margherita 460, Pepperoni 520, Coca Cola 120).
     var menu: [MenuItem] {
-        foodVM.restaurants.first(where: { $0.id == restaurant.id })?.menu
+        let raw = foodVM.restaurants.first(where: { $0.id == restaurant.id })?.menu
             ?? restaurant.menu
+        return raw.filter { item in
+            guard item.name.lowercased() != "frites" else { return false }
+            if restaurant.id == "pizza-house" || restaurant.name == "Pizza House" {
+                return ["margherita", "pepperoni", "coca cola"].contains(item.name.lowercased())
+            }
+            return true
+        }
     }
 
     var body: some View {
         List {
             Section {
+                // Board food photo at the top of the menu screen.
+                if let photo = restaurant.photoAssetName {
+                    Image(photo)
+                        .resizable().scaledToFill()
+                        .frame(height: 180)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(restaurant.name).font(.title2).bold()
                     Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText)) · \(restaurant.etaMinutes) min")

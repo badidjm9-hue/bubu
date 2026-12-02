@@ -3,7 +3,10 @@ import SwiftUI
 /// BUBU animated splash / intro, shown once on cold start (see RootView).
 ///
 /// Sequence:
-///   1. BUBU app logo, full-screen (1.5 s)
+///   1. The static splash screen (design board, row 1 screen 1): light
+///      sky + the blue car (BUBU driving, from `bubu_car_hero`) + "BuBu"
+///      wordmark + "Your smart companion" + Get Started (1.5 s, then the
+///      video — tap / Get Started skips straight to the app).
 ///   2. The single-scene video, FULL-SCREEN edge-to-edge — one scene:
 ///      the camera starts very close on BUBU's blue car (BUBU driving,
 ///      girl BUBU beside him), then a loud motorcycle horn, the camera
@@ -17,7 +20,7 @@ import SwiftUI
 ///   3. The normal app (onboarding / login / home)
 ///
 /// Tap anywhere — or the Skip button — to jump straight to the app. With
-/// Reduce Motion on, only the static BUBU logo is shown briefly (1 s):
+/// Reduce Motion on, only the static splash screen is shown briefly (1 s):
 /// no video, no sound.
 struct SplashIntroView: View {
     var onFinished: () -> Void
@@ -40,12 +43,33 @@ struct SplashIntroView: View {
 
             switch phase {
             case .logo:
-                Color.white.ignoresSafeArea()
-                Image("BUBULogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 220)
-                    .accessibilityHidden(true)
+                // Static splash (board): light sky, blue car, BuBu
+                // wordmark, tagline, Get Started. `bubu_car_hero` is
+                // the car hero (same art as Android's
+                // `bubu_car_hero.webp`).
+                LinearGradient(colors: [Color(hex: 0xEAF6FF), Color(hex: 0xBFE0F7)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                VStack(spacing: 12) {
+                    Spacer()
+                    Image("bubu_car_hero")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 340)
+                        .accessibilityLabel("BUBU")
+                    Text("BuBu")
+                        .font(.system(size: 48, weight: .bold))
+                        .foregroundStyle(KHERJAColor.royalBlue)
+                    Text(L("splash.tagline"))
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("onboarding.get_started")) { finish() }
+                        .kherjaPrimaryButton()
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 32)
+                }
             case .video:
                 if let url = Bundle.main.url(forResource: "bubu-splash-scare-final", withExtension: "mp4") {
                     SplashVideoPlayer(url: url, maxSeconds: Self.videoSeconds) { finish() }
@@ -53,23 +77,26 @@ struct SplashIntroView: View {
                 }
             }
 
-            // Skip — bottom trailing, never blocks the video itself.
-            VStack {
-                Spacer()
-                HStack {
+            // Skip — video phase only (the static splash already has
+            // Get Started); bottom trailing, never blocks the video.
+            if phase == .video {
+                VStack {
                     Spacer()
-                    Button(action: finish) {
-                        Text(L("common.skip"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(.black.opacity(0.45), in: Capsule())
+                    HStack {
+                        Spacer()
+                        Button(action: finish) {
+                            Text(L("common.skip"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(.black.opacity(0.45), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .kherjaMinTouchTarget()
+                        .padding([.trailing, .bottom], 20)
+                        .accessibilityLabel(L("common.skip"))
                     }
-                    .buttonStyle(.plain)
-                    .kherjaMinTouchTarget()
-                    .padding([.trailing, .bottom], 20)
-                    .accessibilityLabel(L("common.skip"))
                 }
             }
         }
@@ -77,7 +104,7 @@ struct SplashIntroView: View {
         .onTapGesture { finish() }
         .task {
             if reduceMotion {
-                // Reduced motion: static logo only, briefly — no video,
+                // Reduced motion: static splash only, briefly — no video,
                 // no engine sound.
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 finish()

@@ -66,7 +66,11 @@ final class FoodOrderViewModel: ObservableObject {
         defer { isLoadingCatalogue = false }
         if NetworkMonitor.shared.isOnline,
            let server = try? await APIClient.shared.restaurants() {
-            restaurants = server
+            // Board list is Pizza House + Burger King ONLY — any other
+            // restaurant the server returns (e.g. a stale "Sushi Zen"
+            // seed) is dropped here, never shown. The server seed
+            // already matches the board; this is the guard.
+            restaurants = server.filter { ["Pizza House", "Burger King"].contains($0.name) }
             isServerCatalogue = true
         } else {
             restaurants = Restaurant.catalogue
@@ -83,11 +87,22 @@ final class FoodOrderViewModel: ObservableObject {
         isLoadingMenu = true
         defer { isLoadingMenu = false }
         guard let menu = try? await APIClient.shared.restaurantMenu(restaurantId: restaurant.id) else { return }
+        // Board menus only: drop "Frites" (and any other non-board item
+        // on the Pizza House menu — the board shows Margherita 460,
+        // Pepperoni 520, Coca Cola 120). Other restaurants keep the
+        // server menu as-is (the board shows no menu for them).
+        let boardMenu = menu.filter { item in
+            guard item.name.lowercased() != "frites" else { return false }
+            if restaurant.id == "pizza-house" || restaurant.name == "Pizza House" {
+                return ["margherita", "pepperoni", "coca cola"].contains(item.name.lowercased())
+            }
+            return true
+        }
         if let i = restaurants.firstIndex(where: { $0.id == restaurant.id }) {
-            restaurants[i].menu = menu
+            restaurants[i].menu = boardMenu
         }
         if self.restaurant?.id == restaurant.id {
-            self.restaurant?.menu = menu
+            self.restaurant?.menu = boardMenu
         }
     }
 

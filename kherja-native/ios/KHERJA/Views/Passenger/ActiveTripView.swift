@@ -29,6 +29,9 @@ struct ActiveTripView: View {
                     LiveMapView(driverLatitude: ride.driver == nil ? nil : ride.trip?.driverLatitude,
                                 driverLongitude: ride.driver == nil ? nil : ride.trip?.driverLongitude)
                     if let driver = ride.driver { DriverCard(driver: driver) }
+                    // Board "On the way": ETA under the driver card.
+                    Text(String(format: L("trip.arriving_in"), ride.etaMinutes ?? 2))
+                        .font(.headline).foregroundStyle(KHERJAColor.royalBlue)
                     Text("\(ride.pickup.name) → \(ride.destination.name)")
                     Text("\(formatDZD(vm.agreedFare ?? ride.fareDZD))").font(.title2).bold()
                     SyncStateBadge(state: ride.syncState)
@@ -53,6 +56,13 @@ struct ActiveTripView: View {
                 if let error = paymentError {
                     Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
                 }
+                // Board payment screen: rate the driver here too — the
+                // same stars the rating step submits, tappable now.
+                VStack(spacing: 8) {
+                    Text(L("payment.rate_driver")).font(.headline)
+                    BubuPebbleStars(stars: $stars)
+                }
+                .padding(.vertical, 4)
                 // Cash is recorded with POST /payments and settled in person.
                 // Digital stays a placeholder until a provider is connected,
                 // so it cannot be confirmed — no charge is ever attempted.

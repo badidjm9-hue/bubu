@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
@@ -484,7 +485,13 @@ fun KherjaChip(
                 text = label,
                 color = if (selected) RoyalBlue else Color(0xFF111827),
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                // One line, never wrapped mid-word: a squeezed chip used
+                // to render "Receipts" as "Receipt s" (build #15). Rows
+                // that cannot fit all chips must scroll instead.
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

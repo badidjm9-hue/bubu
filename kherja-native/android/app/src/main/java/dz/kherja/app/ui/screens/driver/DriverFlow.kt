@@ -960,8 +960,15 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
                         driver?.user?.fullName ?: appState.currentUser?.fullName ?: "—",
                         style = MaterialTheme.typography.titleLarge
                     )
-                    Text(driver?.vehicle?.displayName ?: "—", color = Color.Gray)
-                    Text(driver?.vehicle?.plateNumber ?: "", color = Color.Gray)
+                    // Vehicle + plate lines are shown only when known —
+                    // a bare "—" under the name (build #15) reads as a
+                    // broken field; an empty plate line is hidden too.
+                    driver?.vehicle?.displayName?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = Color.Gray)
+                    }
+                    driver?.vehicle?.plateNumber?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = Color.Gray)
+                    }
                     // stringResource is @Composable, so it must be read
                     // outside the (non-composable) semantics lambda.
                     val ratingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(driver?.averageRating ?: 0.0))
@@ -1207,10 +1214,15 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
         // licence photo, not this typed number.
         KherjaSectionHeader(stringResource(R.string.driver_register_personal))
         KherjaCard {
-            Text(
-                userName ?: "—",
-                style = MaterialTheme.typography.titleSmall
-            )
+            // The name comes from the signed-up account; when it is not
+            // known yet the line is hidden — a bare "—" placeholder (build
+            // #15) reads as a broken field.
+            if (!userName.isNullOrBlank()) {
+                Text(
+                    userName,
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
             OutlinedTextField(
                 value = licence,
                 onValueChange = { licence = it },

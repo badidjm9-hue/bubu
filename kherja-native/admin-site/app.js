@@ -32,13 +32,13 @@ const DEMO = {
   config: { base_fare_car_dzd: 250, per_km_car_dzd: 40, base_fare_motorcycle_dzd: 150, per_km_motorcycle_dzd: 40, parcel_base_dzd: 300, parcel_per_km_dzd: 30, food_delivery_fee_dzd: 150, commission_rate: 0.15, service_cities: ['Algiers', 'Oran', 'Constantine'], support_phone: '+21323000000', updated_at: new Date().toISOString() },
   users: [
     { id: 'u1', phone: '+213555123456', full_name: 'Samira', role: 'rider', status: 'active', language: 'ar', average_rating: 5.0, ratings_count: 1, created_at: '2026-11-29T10:00:00Z' },
-    { id: 'u2', phone: '+213555987654', full_name: 'Karim B.', role: 'driver', status: 'active', language: 'ar', average_rating: 4.9, ratings_count: 42, created_at: '2026-11-29T10:00:00Z' },
+    { id: 'u2', phone: '+213555987654', full_name: 'Ahmed B.', role: 'driver', status: 'active', language: 'ar', average_rating: 4.9, ratings_count: 42, created_at: '2026-11-29T10:00:00Z' },
     { id: 'u3', phone: '+213555111222', full_name: 'Ahmed B.', role: 'driver', status: 'active', language: 'ar', average_rating: 4.9, ratings_count: 18, created_at: '2026-11-30T09:00:00Z' },
     { id: 'u4', phone: '+213555333444', full_name: 'Amina K.', role: 'rider', status: 'active', language: 'fr', average_rating: 4.8, ratings_count: 7, created_at: '2026-11-30T11:00:00Z' },
     { id: 'u5', phone: '+213555000000', full_name: 'BUBU Admin', role: 'super_admin', status: 'active', language: 'ar', average_rating: 0, ratings_count: 0, created_at: '2026-11-29T10:00:00Z' },
   ],
   drivers: [
-    { id: 'd1', user_id: 'u2', user: null, vehicle: { type: 'car', make: 'Dacia', model: 'Logan', year: 2021, color: 'White', plate_number: '12345 112 16' }, approval_status: 'approved', is_online: true, average_rating: 4.9, ratings_count: 42, total_trips: 342, city: 'Algiers', created_at: '2026-11-29T10:00:00Z', docs: ['driving_licence', 'vehicle_registration', 'insurance', 'national_id', 'profile_photo'].map((ty) => ({ id: 'doc-' + ty + '-karim', type: ty, status: 'approved', file_url: 'seed://documents/' + ty })) },
+    { id: 'd1', user_id: 'u2', user: null, vehicle: { type: 'car', make: 'Toyota', model: 'Corolla', year: 2021, color: 'White', plate_number: '12345 112 16' }, approval_status: 'approved', is_online: true, average_rating: 4.9, ratings_count: 42, total_trips: 342, city: 'Algiers', created_at: '2026-11-29T10:00:00Z', docs: ['driving_licence', 'vehicle_registration', 'insurance', 'national_id', 'profile_photo'].map((ty) => ({ id: 'doc-' + ty + '-ahmed', type: ty, status: 'approved', file_url: 'seed://documents/' + ty })) },
     { id: 'd2', user_id: 'u3', user: null, vehicle: { type: 'car', make: 'Toyota', model: 'Corolla', year: 2020, color: 'Silver', plate_number: '12345' }, approval_status: 'under_review', is_online: false, average_rating: 4.9, ratings_count: 18, total_trips: 96, city: 'Algiers', created_at: '2026-11-30T09:00:00Z', docs: [
       { id: 'doc-dl-ahmed', type: 'driving_licence', status: 'approved', file_url: 'seed://documents/driving_licence' },
       { id: 'doc-vr-ahmed', type: 'vehicle_registration', status: 'approved', file_url: 'seed://documents/vehicle_registration' },
@@ -47,7 +47,7 @@ const DEMO = {
       { id: 'doc-pp-ahmed', type: 'profile_photo', status: 'pending', file_url: 'seed://documents/profile_photo' } ] },
   ],
   rides: [
-    { id: 'r1', rider: 'Samira', driver: 'Karim B.', pickup: 'Hay Hydra, Algiers', dropoff: 'Grande Poste, Algiers', vehicle_type: 'car', status: 'completed', fare_dzd: 850, created_at: new Date(Date.now() - 2 * 3600e3).toISOString() },
+    { id: 'r1', rider: 'Samira', driver: 'Ahmed B.', pickup: 'Hay Hydra, Algiers', dropoff: 'Grande Poste, Algiers', vehicle_type: 'car', status: 'completed', fare_dzd: 850, created_at: new Date(Date.now() - 2 * 3600e3).toISOString() },
     { id: 'r2', rider: 'Amina K.', driver: 'Ahmed B.', pickup: 'Algiers Centre', dropoff: 'Bab El Oued', vehicle_type: 'motorcycle', status: 'completed', fare_dzd: 320, created_at: new Date(Date.now() - 5 * 3600e3).toISOString() },
   ],
   foodOrders: [

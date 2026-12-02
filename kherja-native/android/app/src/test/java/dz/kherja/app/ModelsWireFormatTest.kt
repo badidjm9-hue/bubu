@@ -91,7 +91,7 @@ class ModelsWireFormatTest {
     @Test
     fun `parcel decodes server-issued delivery pin`() {
         val parcel = json.decodeFromString<Parcel>(
-            """{"id":"p1","pickup":{"address_text":"Hay Hydra, Algiers"},"dropoff":{"address_text":"Grande Poste, Algiers"},"recipient_name":"Karim B.","recipient_phone":"+213555987654","delivery_pin":"4821","status":"in_transit","current_stage":"in_transit","price_dzd":450.0}"""
+            """{"id":"p1","pickup":{"address_text":"Hay Hydra, Algiers"},"dropoff":{"address_text":"Grande Poste, Algiers"},"recipient_name":"Ahmed B.","recipient_phone":"+213555987654","delivery_pin":"4821","status":"in_transit","current_stage":"in_transit","price_dzd":450.0}"""
         )
         assertEquals("4821", parcel.deliveryPin)
         assertEquals(ParcelStatus.IN_TRANSIT, parcel.status)
@@ -100,7 +100,7 @@ class ModelsWireFormatTest {
     @Test
     fun `parcel without a pin decodes with null pin`() {
         val parcel = json.decodeFromString<Parcel>(
-            """{"id":"p2","pickup":{"address_text":"Hay Hydra, Algiers"},"dropoff":{"address_text":"Grande Poste, Algiers"},"recipient_name":"Karim B.","recipient_phone":"+213555987654","status":"created","current_stage":"created","price_dzd":450.0}"""
+            """{"id":"p2","pickup":{"address_text":"Hay Hydra, Algiers"},"dropoff":{"address_text":"Grande Poste, Algiers"},"recipient_name":"Ahmed B.","recipient_phone":"+213555987654","status":"created","current_stage":"created","price_dzd":450.0}"""
         )
         assertNull(parcel.deliveryPin)
     }
@@ -140,7 +140,7 @@ class ModelsWireFormatTest {
     @Test
     fun `notification data accepts mixed value types`() {
         val notification = json.decodeFromString<AppNotification>(
-            """{"id":"n1","title":"Ride matched","body":"Karim is on the way","data":{"ride_id":"r1","count":3,"ok":true}}"""
+            """{"id":"n1","title":"Ride matched","body":"Ahmed is on the way","data":{"ride_id":"r1","count":3,"ok":true}}"""
         )
         val data = notification.data!!
         assertEquals("r1", data["ride_id"]!!.jsonPrimitive.content)

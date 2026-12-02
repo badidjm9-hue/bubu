@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Auth flow: onboarding → phone entry → OTP → profile setup →
-/// (drivers) role choice → vehicle registration → document upload →
-/// sign-in (PENDING until an admin approves).
+/// Auth flow: onboarding → create account (sign-up) → OTP → profile
+/// setup → (drivers) role choice → vehicle registration → document
+/// upload → sign-in (PENDING until an admin approves). Returning users
+/// use the phone-only login instead of sign-up.
 /// Screen names match the Android app (PhoneEntry, OTPVerification, ProfileSetup).
 struct AuthFlowView: View {
     @StateObject private var viewModel = AuthViewModel()
@@ -13,6 +14,7 @@ struct AuthFlowView: View {
     /// Step-track labels for the auth progress (BubuMotion Step Track).
     private var stepLabels: [String] {
         switch viewModel.step {
+        case .signup: return [L("auth.step.signup"), L("auth.step.otp"), L("auth.step.profile")]
         case .phone: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
         case .otp: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
         case .profileSetup: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
@@ -24,6 +26,7 @@ struct AuthFlowView: View {
 
     private var stepIndex: Int {
         switch viewModel.step {
+        case .signup: return 0
         case .phone: return 0
         case .otp: return 1
         case .profileSetup: return 2
@@ -42,6 +45,8 @@ struct AuthFlowView: View {
                     BubuStepTrack(steps: stepLabels, current: stepIndex)
                         .padding(.top, 8)
                     switch viewModel.step {
+                    case .signup:
+                        CreateAccountView(viewModel: viewModel)
                     case .phone:
                         PhoneEntryView(viewModel: viewModel)
                     case .otp:
@@ -88,6 +93,59 @@ struct AuthFlowView: View {
     }
 }
 
+/// Create your account (board, row 1): Full name / Phone number /
+/// Email (optional) / Sign up. Sends a register-purpose OTP
+/// (`POST /auth/phone/send-otp`, purpose "register"), then the existing
+/// 4-digit OTP verify screen, then profile completion when the server
+/// user still has no name. NO "Continue with Google": there is no Google
+/// OAuth client ID — a fake Google button is forbidden. Returning users
+/// sign in from the phone-only login instead.
+struct CreateAccountView: View {
+    @ObservedObject var viewModel: AuthViewModel
+    var body: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 4) {
+                Text(L("auth.signup.title")).font(.title2).bold()
+                Text(L("auth.signup.subtitle")).font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            TextField(L("auth.profile.name"), text: $viewModel.fullName)
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.name)
+            TextField("+213 5XX XX XX XX", text: $viewModel.phone)
+                .keyboardType(.phonePad).textFieldStyle(.roundedBorder)
+                .textContentType(.telephoneNumber)
+                .accessibilityLabel(L("auth.phone.prompt"))
+            // Optional email (board signup: Full name / Phone / Email).
+            // Sent as optional `email` in the register request; omitted
+            // when blank. NOTE: the server does not store `email` yet, so
+            // it is ignored server-side until the backend adds it.
+            TextField(L("auth.profile.email"), text: $viewModel.email)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.emailAddress)
+            Picker(L("auth.role"), selection: $viewModel.selectedRole) {
+                Text(L("profile.role.rider")).tag(UserRole.rider)
+                Text(L("profile.role.driver")).tag(UserRole.driver)
+            }
+            .pickerStyle(.segmented)
+            if let error = viewModel.errorMessage { Text(error).foregroundStyle(.red) }
+            Button(L("auth.signup.submit")) {
+                Task { await viewModel.requestOTP(purpose: "register") }
+            }
+            .kherjaPrimaryButton()
+            .disabled(!viewModel.canSignUp || viewModel.isLoading)
+            Button(L("auth.signup.have_account")) { viewModel.step = .phone }
+                .buttonStyle(.bordered)
+            Spacer()
+        }
+        .padding()
+        .navigationTitle(L("auth.signup.title"))
+    }
+}
+
 struct PhoneEntryView: View {
     @ObservedObject var viewModel: AuthViewModel
     var body: some View {
@@ -107,10 +165,13 @@ struct PhoneEntryView: View {
             .pickerStyle(.segmented)
             if let error = viewModel.errorMessage { Text(error).foregroundStyle(.red) }
             Button(L("auth.phone.send_otp")) {
-                Task { await viewModel.requestOTP() }
+                Task { await viewModel.requestOTP(purpose: "login") }
             }
             .kherjaPrimaryButton()
             .disabled(!viewModel.canRequestOTP || viewModel.isLoading)
+            // Returning users land here from sign-up; new users go back.
+            Button(L("auth.signup.no_account")) { viewModel.step = .signup }
+                .buttonStyle(.bordered)
             Spacer()
         }
         .padding()
@@ -128,6 +189,13 @@ struct OTPVerificationView: View {
     var body: some View {
         VStack(spacing: 20) {
             Text(L("auth.otp.prompt")).multilineTextAlignment(.center)
+            // Board: "Enter the code sent to +213…" — show the number
+            // the code was sent to, so the user can check it.
+            if !viewModel.phone.isEmpty {
+                Text(viewModel.phone).font(.subheadline).bold()
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
             TextField("••••", text: $viewModel.otpCode)
                 .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.center)
@@ -156,7 +224,7 @@ struct OTPVerificationView: View {
             } else {
                 Button(L("auth.otp.resend")) {
                     resendSeconds = 30
-                    Task { await viewModel.requestOTP() }
+                    Task { await viewModel.resendOTP() }
                 }
                 .buttonStyle(.bordered)
                 .disabled(viewModel.isLoading)

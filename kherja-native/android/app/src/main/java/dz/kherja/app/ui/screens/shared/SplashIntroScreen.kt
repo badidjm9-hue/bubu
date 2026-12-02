@@ -3,20 +3,15 @@ package dz.kherja.app.ui.screens.shared
 import android.app.Activity
 import android.provider.Settings
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,12 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,10 +41,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import dz.kherja.app.BuildConfig
 import dz.kherja.app.R
 import androidx.compose.ui.res.stringResource
 import dz.kherja.app.ui.shared.MotoEngineSound
+import dz.kherja.app.ui.theme.BubuCarHeroCard
+import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.RoyalBlue
 import kotlinx.coroutines.delay
 
@@ -145,113 +139,70 @@ fun SplashIntroScreen(onFinished: () -> Unit) {
             .clickable { finish() }
     ) {
         when (phase) {
-            // W-01 LOGO phase (prototype): full royal-blue screen — the
-            // approved BU badge (white BU on royal blue, so the tile
-            // blends into the background and only the monogram shows),
-            // the BUBU mascot in a white circle, three dots, and the
-            // "Version 1.0 · Made in Algeria" footer (real version from
-            // BuildConfig). Video / sound / timing logic is untouched.
+            // W-01 LOGO phase (board Row 1 splash): light sky background,
+            // the blue car hero, the "BuBu" wordmark, the "Your smart
+            // companion" tagline and a blue Get Started button. The
+            // video / sound / timing logic is untouched.
             Phase.LOGO -> Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(RoyalBlue),
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFFEAF5FF),
+                                Color(0xFFD9EDFD),
+                                Color.White
+                            )
+                        )
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxSize().padding(32.dp)
                 ) {
-                    // Top weight spacer centres the logo/mascot/dots group;
-                    // the bottom one pins the version footer to the foot.
                     Spacer(modifier = Modifier.weight(1f))
-                    Image(
-                        painter = painterResource(R.drawable.bubu_logo_bu),
-                        contentDescription = null,
-                        modifier = Modifier.size(140.dp)
-                    )
-                    Spacer(modifier = Modifier.height(32.dp))
-                    Image(
-                        painter = painterResource(R.drawable.bubu),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(120.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .border(3.dp, Color.White, CircleShape)
-                    )
+                    BubuCarHeroCard(modifier = Modifier.fillMaxWidth())
                     Spacer(modifier = Modifier.height(24.dp))
-                    // W-01 welcome copy (prototype): title + subtitle +
-                    // tagline. The brand name is BUBU (the prototype still
-                    // says KHERJA in this line; the rebrand renamed it).
                     Text(
-                        text = stringResource(R.string.splash_welcome_title),
-                        color = Color.White,
-                        fontSize = 22.sp,
+                        text = "BuBu",
+                        color = RoyalBlue,
+                        fontSize = 44.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.splash_welcome_subtitle),
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 14.sp,
+                        text = stringResource(R.string.splash_companion),
+                        color = Color(0xFF475569),
+                        fontSize = 16.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    KherjaPrimaryButton(
+                        text = stringResource(R.string.common_get_started),
+                        onClick = { finish() }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.splash_tagline),
-                        color = Color.White.copy(alpha = 0.65f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color.White)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.6f))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.35f))
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "Version ${BuildConfig.VERSION_NAME} · Made in Algeria",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
             Phase.VIDEO -> SplashVideo(onEnded = { finish() })
         }
-        // Skip pill — bottom end; tapping it (or anywhere) skips.
-        Text(
-            text = stringResource(R.string.common_skip),
-            color = Color.White,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        // Skip pill — bottom end, video phase only (the LOGO phase has
+        // its own Get Started button); tapping it (or anywhere) skips.
+        if (phase == Phase.VIDEO) {
+            Text(
+                text = stringResource(R.string.common_skip),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(20.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
     }
 }
 

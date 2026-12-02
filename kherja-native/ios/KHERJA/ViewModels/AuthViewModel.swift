@@ -19,26 +19,41 @@ final class AuthViewModel: ObservableObject {
     /// Vehicle type registered by the driver (car first / moto first in
     /// DriverRegisterView); the document list adapts to it.
     @Published var registeredVehicleType: VehicleType = .car
-    @Published var step: Step = .phone
+    /// First step is the board's "Create your account" sign-up; returning
+    /// users switch to the phone-only login from there (`.phone`).
+    @Published var step: Step = .signup
     @Published var errorMessage: String?
     @Published var isLoading = false
     /// The user returned by the server on OTP verification — profile
     /// completion patches THIS user, never a locally fabricated one.
     @Published private(set) var verifiedUser: User?
 
-    enum Step { case phone, otp, profileSetup, roleChoice, driverSetup, driverDocuments }
+    enum Step { case signup, phone, otp, profileSetup, roleChoice, driverSetup, driverDocuments }
 
     private let auth = AuthService()
 
     var canRequestOTP: Bool { AuthService.normalizedPhone(phone) != nil }
+    /// Sign-up needs a name as well as a valid phone (board: Full name /
+    /// Phone number / Email (optional) / Sign up).
+    var canSignUp: Bool { canRequestOTP && !fullName.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    func requestOTP() async {
+    /// Purpose of the last OTP request — a resend reuses it, so a
+    /// sign-up resend stays "register" instead of falling back to "login".
+    private var lastOTPPurpose = "login"
+
+    /// "register" for a new sign-up, "login" for a returning user
+    /// (the server sends a register-purpose OTP for sign-ups).
+    func requestOTP(purpose: String = "login") async {
+        lastOTPPurpose = purpose
         isLoading = true; defer { isLoading = false }
         auth.phone = phone
-        await auth.requestOTP()
+        await auth.requestOTP(purpose: purpose)
         if case .otpSent = auth.state { step = .otp }
         else if case .error(let msg) = auth.state { errorMessage = msg }
     }
+
+    /// Resend with the same purpose as the original request.
+    func resendOTP() async { await requestOTP(purpose: lastOTPPurpose) }
 
     func verifyOTP() async -> User? {
         isLoading = true; defer { isLoading = false }

@@ -69,7 +69,7 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
         viewModelScope.launch {
             val fare = proposedFare
                 ?: _estimates.value.firstOrNull { it.vehicleType == _vehicleType.value }?.fareDzd
-                ?: if (_vehicleType.value == VehicleType.CAR) 470.0 else 250.0
+                ?: if (_vehicleType.value == VehicleType.CAR) 320.0 else 250.0
             _currentRide.value = repository.book(
                 pickup = _pickup.value,
                 destination = _destination.value,

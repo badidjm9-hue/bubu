@@ -46,6 +46,22 @@ struct Restaurant: Identifiable, Equatable {
         reviewsCount >= 1000 ? "\(reviewsCount / 1000)k" : "\(reviewsCount)"
     }
 
+    /// Board food photo for the restaurant card / menu header
+    /// (`food_pizza_margherita` / `food_burger_classic` in the asset
+    /// catalog). Nil for any restaurant without a board photo.
+    var photoAssetName: String? {
+        switch id {
+        case "pizza-house": return "food_pizza_margherita"
+        case "burger-king": return "food_burger_classic"
+        default:
+            switch name.lowercased() {
+            case "pizza house": return "food_pizza_margherita"
+            case "burger king": return "food_burger_classic"
+            default: return nil
+            }
+        }
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, name, category, rating, menu, address
         case reviewsCount = "reviews_count"

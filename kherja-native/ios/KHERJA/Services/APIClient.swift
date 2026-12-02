@@ -158,8 +158,8 @@ final class APIClient {
             guard online else { throw APIError.offline }
         }
         guard let url = URLComponents(url: baseURL.appendingPathComponent(path),
-                                      resolvingAgainstBaseURL: false)
-                .applying(query: query).url else { throw APIError.decoding }
+                                      resolvingAgainstBaseURL: false)?
+                .applying(query: query)?.url else { throw APIError.decoding }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")

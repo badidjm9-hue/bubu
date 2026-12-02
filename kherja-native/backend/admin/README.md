@@ -7,7 +7,7 @@ a database:
 
 | Surface | Data | Where it lives |
 |---|---|---|
-| Hosted dashboard `kherja-admin` (artifact) | Its own hosted database, seeded with the same reference records (Samira, Karim B., 850 DA ride, 450 DA parcel) | Muse hosted runtime |
+| Hosted dashboard `kherja-admin` (artifact) | Its own hosted database, seeded with the same reference records (Samira, Ahmed B., 850 DA ride, 450 DA parcel) | Muse hosted runtime |
 | This API server (`backend/server/`, SQLite `kherja.db`) | The live data used by the iOS + Android apps | Wherever you run `node server.js` |
 
 The hosted artifact **cannot** read this local SQLite file directly — a
@@ -200,7 +200,7 @@ artifact must surface that instead of silently showing empty data.
 ## Migrating the hosted dashboard's seed data
 
 The hosted dashboard's seed records are the same reference records
-(Samira, Karim B. / Dacia Logan, 850 DA Hydra → Grande Poste, 450 DA
+(Samira, Ahmed B. / Toyota Corolla, 850 DA Hydra → Grande Poste, 450 DA
 parcel). After pointing it at the API, **do not re-seed**: the API
 server already seeds those records into `kherja.db` on first run. Any
 rows created only in the hosted dashboard's own DB (e.g. test tickets

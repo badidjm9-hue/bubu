@@ -55,7 +55,7 @@ struct User: Identifiable, Codable, Equatable {
         id: UUID(), fullName: "Samira", phone: "+213555123456",
         role: .rider, language: .arabic, avatarURL: nil, rating: 4.8, createdAt: Date())
     static let demoDriver = User(
-        id: UUID(), fullName: "Karim B.", phone: "+213555987654",
+        id: UUID(), fullName: "Ahmed B.", phone: "+213555987654",
         role: .driver, language: .french, avatarURL: nil, rating: 4.9, createdAt: Date())
 }
 

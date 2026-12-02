@@ -11,6 +11,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,6 +73,7 @@ import dz.kherja.app.ui.viewmodel.SettingsViewModel
  * reduce-motion); otherwise the dots stay still. Opened from the BUBU
  * companion; closed with the × button or back.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BubuChatScreen(
     vm: BubuChatViewModel,
@@ -184,12 +186,16 @@ fun BubuChatScreen(
             )
         }
 
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        // Quick actions WRAP (FlowRow) instead of scrolling: in the
+        // build #15 screenshot the row was a LazyRow and "Track my parcel"
+        // was clipped at the right screen edge. All five chips are now
+        // fully visible; a chip label never wraps mid-word (KherjaChip).
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(vm.quickChips) { chipRes ->
+            vm.quickChips.forEach { chipRes ->
                 // The chip label is resolved here, in composition, and the
                 // resolved text is what is sent as the user message.
                 val label = stringResource(chipRes)

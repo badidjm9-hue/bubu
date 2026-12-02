@@ -33,7 +33,7 @@ class FoodScreenshotTest {
         theme = "android:Theme.Material.Light.NoActionBar"
     )
 
-    /** Board catalogue (Pizza House / Burger King / Sushi Zen). */
+    /** Board catalogue (Pizza House / Burger King only — the board's two restaurants). */
     private val boardCatalogue = listOf(
         FoodRestaurant(
             id = "pizza-house",
@@ -47,8 +47,7 @@ class FoodScreenshotTest {
             items = listOf(
                 FoodMenuItem("margherita", "Margherita", 460, "Tomato, mozzarella, basil"),
                 FoodMenuItem("pepperoni", "Pepperoni", 520, "Tomato, mozzarella, pepperoni"),
-                FoodMenuItem("coca-cola", "Coca Cola", 120, "33 cl, chilled"),
-                FoodMenuItem("frites", "Frites", 150, "Crispy fries, salted")
+                FoodMenuItem("coca-cola", "Coca Cola", 120, "33 cl, chilled")
             )
         ),
         FoodRestaurant(
@@ -63,22 +62,6 @@ class FoodScreenshotTest {
             items = listOf(
                 FoodMenuItem("classic-burger", "Classic Burger", 480, "Beef, salad, tomato, sauce"),
                 FoodMenuItem("cheese-burger", "Cheese Burger", 550, "Beef, cheddar, pickles"),
-                FoodMenuItem("coca-cola", "Coca Cola", 120, "33 cl, chilled"),
-                FoodMenuItem("frites", "Frites", 150, "Crispy fries, salted")
-            )
-        ),
-        FoodRestaurant(
-            id = "sushi-zen",
-            name = "Sushi Zen",
-            category = "Sushi",
-            rating = 4.8,
-            reviewsLabel = "5k",
-            etaMinutes = 35,
-            address = "Sushi Zen, Sidi Yahia, Algiers",
-            deliveryFeeDzd = 150.0,
-            items = listOf(
-                FoodMenuItem("salmon-roll", "Salmon Roll", 650, "Salmon, avocado, rice, 8 pcs"),
-                FoodMenuItem("california-roll", "California Roll", 580, "Crab, avocado, cucumber, 8 pcs"),
                 FoodMenuItem("coca-cola", "Coca Cola", 120, "33 cl, chilled")
             )
         )

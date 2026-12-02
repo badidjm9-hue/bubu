@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.passenger
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,7 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -275,18 +279,32 @@ fun RestaurantsScreen(vm: FoodViewModel, nav: NavController) {
 private fun RestaurantCard(restaurant: FoodRestaurant, onClick: () -> Unit) {
     KherjaCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(RoyalBlue.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Restaurant,
+            // Board food photo (pizza / burger) instead of the generic
+            // fork-and-knife tile.
+            val photoRes = foodPhotoRes(restaurant)
+            if (photoRes != null) {
+                Image(
+                    painter = painterResource(photoRes),
                     contentDescription = null,
-                    tint = RoyalBlue,
-                    modifier = Modifier.size(28.dp)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(12.dp))
                 )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(RoyalBlue.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Restaurant,
+                        contentDescription = null,
+                        tint = RoyalBlue,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(restaurant.name, style = MaterialTheme.typography.titleMedium)
@@ -313,6 +331,13 @@ private fun RestaurantCard(restaurant: FoodRestaurant, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** Board food photos (delivered as drawables): pizza for Pizza House, burger for Burger King. */
+private fun foodPhotoRes(restaurant: FoodRestaurant): Int? = when (restaurant.id) {
+    "pizza-house" -> R.drawable.food_pizza_margherita
+    "burger-king" -> R.drawable.food_burger_classic
+    else -> null
 }
 
 /** Board Row 3: Pizza House menu — Margherita 460, Pepperoni 520, Add to Cart. */
@@ -354,6 +379,20 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                 OfflineBanner()
                 FoodTopBar(title = restaurant.name, onBack = { nav.popBackStack() })
                 Spacer(modifier = Modifier.height(CardGap))
+                // Board menu header: the restaurant's food photo.
+                val photoRes = foodPhotoRes(restaurant)
+                if (photoRes != null) {
+                    Image(
+                        painter = painterResource(photoRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                    Spacer(modifier = Modifier.height(CardGap))
+                }
                 KherjaCard {
                     Text(
                         "★ ${"%.1f".format(restaurant.rating)} (${restaurant.reviewsLabel}) · ${restaurant.etaMinutes} min",

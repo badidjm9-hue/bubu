@@ -24,10 +24,12 @@ inline fun <reified E : Enum<E>> E.wireValue(): String =
  *   accepted / matched / driver_en_route / arrived / in_progress / completed /
  *   cancelled / no_driver_found) — the negotiation states are real server states.
  * - ParcelStage uses the OpenAPI enum (created / driver_assigned / picked_up /
- *   in_transit / at_hub / out_for_delivery / delivered). The 7-stage display
- *   labels use the V1 spec wording: "Driver assigned" covers heading to
- *   pickup, "Parcel collected" is picked_up, "Driver arriving" is
- *   out_for_delivery. `at_hub` is optional for direct deliveries.
+ *   in_transit / at_hub / out_for_delivery / delivered). The 7-stage
+ *   display labels use the Dec 1 board wording in spec order (see
+ *   ParcelStage.specDisplayOrder): "Driver assigned" is its own stage and
+ *   "Driver heading to pickup" is stage 3 — the wire `at_hub` value is
+ *   shown under that label, because the board has no hub stage; "Parcel
+ *   in transit" is stage 5. `at_hub` is optional for direct deliveries.
  * - PaymentMethod is cash | digital only (digital = placeholder provider).
  * - DocumentType uses national_id (OpenAPI), DriverApprovalStatus uses
  *   pending_documents / under_review (OpenAPI).
@@ -265,7 +267,7 @@ data class RideRequest(
     val dropoff: Place,
     @SerialName("vehicle_type") val vehicleType: VehicleType = VehicleType.CAR,
     val status: RideStatus = RideStatus.SEARCHING,
-    @SerialName("fare_dzd") val fareDzd: Double = 850.0,
+    @SerialName("fare_dzd") val fareDzd: Double = 320.0,
     @SerialName("proposed_fare") val proposedFare: Double? = null,
     @SerialName("distance_km") val distanceKm: Double? = null,
     @SerialName("duration_minutes") val durationMinutes: Int? = null,
@@ -379,8 +381,16 @@ enum class ParcelStatus {
 }
 
 /**
- * The 7 tracking stages, in order (OpenAPI ParcelStage). Display labels use
- * the V1 spec wording; see ParcelStage.labelRes.
+ * The 7 tracking stages, in wire order (OpenAPI ParcelStage). Display
+ * labels use the Dec 1 board wording; see ParcelStage.labelRes.
+ *
+ * The board's display order is NOT the wire order: the board lists
+ * "Driver heading to pickup" as stage 3 and "Parcel in transit" as
+ * stage 5, while the wire order has picked_up 3rd and in_transit 4th
+ * (at_hub 5th). The timeline therefore renders [specDisplayOrder], not
+ * [entries]: the wire `at_hub` value is displayed as "Driver heading to
+ * pickup" (the board has no hub stage; at_hub is optional for direct
+ * deliveries). The wire values themselves are unchanged.
  */
 @Serializable
 enum class ParcelStage {
@@ -392,8 +402,21 @@ enum class ParcelStage {
     @SerialName("out_for_delivery") OUT_FOR_DELIVERY,
     @SerialName("delivered") DELIVERED;
 
-    /** Index in the strict 7-stage order. `at_hub` is optional for direct deliveries. */
+    /** Index in the wire 7-stage order. `at_hub` is optional for direct deliveries. */
     val order: Int get() = entries.indexOf(this)
+
+    companion object {
+        /**
+         * Display order for the tracking timeline (Dec 1 board):
+         * 1 Request created, 2 Driver assigned, 3 Driver heading to
+         * pickup, 4 Parcel collected, 5 Parcel in transit, 6 Driver
+         * arriving, 7 Parcel delivered.
+         */
+        val specDisplayOrder: List<ParcelStage> = listOf(
+            CREATED, DRIVER_ASSIGNED, AT_HUB, PICKED_UP, IN_TRANSIT,
+            OUT_FOR_DELIVERY, DELIVERED
+        )
+    }
 }
 
 @Serializable

@@ -28,7 +28,7 @@ import dz.kherja.app.ui.screens.passenger.OfflineRequestScreen
 import dz.kherja.app.ui.screens.passenger.ParcelBookingScreen
 import dz.kherja.app.ui.screens.passenger.ParcelCourierOnTheWayScreen
 import dz.kherja.app.ui.screens.passenger.ParcelTrackingScreen
-import dz.kherja.app.ui.screens.passenger.PassengerHomeScreen
+import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.screens.passenger.PassengerProfileScreen
 import dz.kherja.app.ui.screens.passenger.ProposedPriceSection
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
@@ -40,6 +40,7 @@ import dz.kherja.app.ui.shared.SavedPlacesScreen
 import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
+import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.GoodsViewModel
 import dz.kherja.app.ui.viewmodel.LegalViewModel
 import dz.kherja.app.ui.viewmodel.NegotiationViewModel
@@ -121,7 +122,27 @@ class PassengerScreenshotTest {
 
     @Test
     fun auth_phone() {
-        val vm = authVm().also { it.setPhone("+213555123456") }
+        // Phone login is the returning-user step now (create-account is
+        // the first auth screen); go to it explicitly.
+        val vm = authVm().also {
+            it.setPhone("+213555123456")
+            it.goToPhoneLogin()
+        }
+        paparazzi.snapshot {
+            KherjaTheme(darkTheme = false) {
+                AuthFlowScreen(AppState(), vm, rememberNavController())
+            }
+        }
+    }
+
+    /** Board Row 1: Create your account (Full name / Phone / Email optional / Sign up). */
+    @Test
+    fun auth_create_account() {
+        val vm = authVm().also {
+            it.setFullName("Samira")
+            it.setPhone("+213555123456")
+            it.setEmail("samira@example.dz")
+        }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 AuthFlowScreen(AppState(), vm, rememberNavController())
@@ -147,20 +168,46 @@ class PassengerScreenshotTest {
 
     // -- Passenger ---------------------------------------------------------------
 
-    /** P-01 Home — "Hello, Samira", Hay Hydra -> Grande Poste. */
+    /**
+     * P-01 Home — "Hello, Samira", search bar, Ride/Food/Delivery tiles,
+     * Popular places (Home / Work). Rendered through the real
+     * PassengerFlow so the bottom navigation bar is in the shot, as on
+     * the board.
+     */
     @Test
     fun p01_passenger_home() {
         val appState = signedInAsSamira()
         val pVm = passengerVm()
         val paVm = parcelVm()
+        val negotiationVm = NegotiationViewModel(ScreenshotFakes.mockRideRepository())
+        val goodsVm = GoodsViewModel(ScreenshotFakes.mockGoodsRepository())
+        val offlineVm = OfflineViewModel(
+            ScreenshotFakes.mockRideRepository(),
+            ScreenshotFakes.mockDatabase()
+        )
+        val settingsVm = SettingsViewModel(
+            paparazzi.context,
+            ScreenshotFakes.testSettingsStore(paparazzi.context)
+        )
+        val foodVm = FoodViewModel()
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
-                PassengerHomeScreen(appState, pVm, paVm, rememberNavController())
+                PassengerFlow(
+                    appState = appState,
+                    passengerVm = pVm,
+                    parcelVm = paVm,
+                    negotiationVm = negotiationVm,
+                    goodsVm = goodsVm,
+                    offlineVm = offlineVm,
+                    settingsVm = settingsVm,
+                    foodVm = foodVm,
+                    navController = rememberNavController()
+                )
             }
         }
     }
 
-    /** P-02 Book a ride, car (850 DA reference). */
+    /** P-02 Book a ride, car (320 DA Economy reference). */
     @Test
     fun p02_book_ride_car() {
         val vm = passengerVm()
@@ -171,7 +218,7 @@ class PassengerScreenshotTest {
         }
     }
 
-    /** P-14 Motorcycle booking (400 DA reference). */
+    /** P-15 Parcel courier on the way (450 DA parcel, PIN 4821). */
     @Test
     fun p15_parcel_courier() {
         val repo = ScreenshotFakes.mockParcelRepository()
@@ -202,24 +249,24 @@ class PassengerScreenshotTest {
         }
     }
 
-    /** P-03 Choose a Ride: driver cards with per-driver fares (850 DA). */
+    /** P-03 Choose a Ride: driver cards with per-driver fares (320 DA Economy). */
     @Test
     fun p03_choose_ride() {
         val vm = passengerVm()
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
-                ChooseRideScreen(vm, rememberNavController(), 850.0, PaymentMethod.CASH)
+                ChooseRideScreen(vm, rememberNavController(), 320.0, PaymentMethod.CASH)
             }
         }
     }
 
-    /** P-14 Moto ride booking: the same choose-ride flow for a motorcycle. */
+    /** P-14 Moto ride booking: the same choose-ride flow for a motorcycle (250 DA). */
     @Test
     fun p14_moto_ride_booking() {
         val vm = passengerVm().also { it.setVehicleType(VehicleType.MOTORCYCLE) }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
-                MotoRideBookingScreen(vm, rememberNavController(), 400.0, PaymentMethod.CASH)
+                MotoRideBookingScreen(vm, rememberNavController(), 250.0, PaymentMethod.CASH)
             }
         }
     }
@@ -228,6 +275,10 @@ class PassengerScreenshotTest {
     @Test
     fun p04_searching() {
         val negotiationVm = NegotiationViewModel(ScreenshotFakes.mockRideRepository())
+        // Seed the offers synchronously: snapshots are taken at virtual
+        // time 0, so the poll loop has not run yet when the picture is
+        // taken. Without this the screen renders its empty state.
+        negotiationVm.seedOffers(ScreenshotFakes.offers)
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 FindingDriverNegotiationScreen(
@@ -255,38 +306,44 @@ class PassengerScreenshotTest {
         }
     }
 
-    /** Proposed-price slider + exact field (suggested 850 DA, proposed 750 DA). */
+    /** Proposed-price slider + exact field (suggested 320 DA, proposed 300 DA). */
     @Test
     fun negotiation_propose_price() {
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 ProposedPriceSection(
-                    suggestedFare = 850.0,
-                    proposedFare = 750.0,
+                    suggestedFare = 320.0,
+                    proposedFare = 300.0,
                     onFareChange = {}
                 )
             }
         }
     }
 
-    /** Agreed fare screen: 850 DA with Karim B. */
+    /** Agreed fare screen: 320 DA with Ahmed B. */
     @Test
     fun negotiation_agreed_fare() {
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
-                AgreedFareScreen(ride = ScreenshotFakes.ride850, nav = rememberNavController())
+                AgreedFareScreen(ride = ScreenshotFakes.ride320, nav = rememberNavController())
             }
         }
     }
 
     /**
-     * P-04 Active trip — default state (no ride yet: "finding driver").
-     * There is no synchronous setter for the current ride, so the
-     * populated trip state is not covered here.
+     * P-05 Tracking — driver assigned (Ahmed B. / Toyota Corolla, ETA
+     * 2 min): driver card + "On the way / Arriving in 2 min" + Call /
+     * Message. Seeded like p06, but the ride stays ACCEPTED (not
+     * IN_PROGRESS) so the driver-arriving branch renders.
      */
     @Test
     fun p05_tracking() {
-        val vm = passengerVm()
+        val repo = ScreenshotFakes.mockRideRepository()
+        runBlocking {
+            `when`(repo.getRide("ride-1")).thenReturn(ScreenshotFakes.ride320)
+        }
+        val vm = PassengerViewModel(repo)
+        runBlocking { vm.openRide("ride-1") }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
                 ActiveTripScreen(vm, rememberNavController())
@@ -301,7 +358,7 @@ class PassengerScreenshotTest {
         val repo = ScreenshotFakes.mockRideRepository()
         runBlocking {
             `when`(repo.getRide("ride-1")).thenReturn(
-                ScreenshotFakes.ride850.copy(status = RideStatus.IN_PROGRESS)
+                ScreenshotFakes.ride320.copy(status = RideStatus.IN_PROGRESS)
             )
         }
         val vm = PassengerViewModel(repo)
@@ -314,7 +371,7 @@ class PassengerScreenshotTest {
     }
 
     /** P-07 Payment & Rating: the same screen in the PAYMENT phase (fare
-     * breakdown + tip + Pay button; null-safe 850 DA fallback, no ride
+     * breakdown + tip + Pay button; null-safe 320 DA fallback, no ride
      * seeding needed). */
     @Test
     fun p07_payment_rating() {
@@ -340,7 +397,7 @@ class PassengerScreenshotTest {
         }
     }
 
-    /** P-05 My rides — empty history. */
+    /** P-05 My rides — seeded with one completed demo ride (320 DA). */
     @Test
     fun p08_my_rides() {
         val vm = passengerVm()
@@ -351,7 +408,7 @@ class PassengerScreenshotTest {
         }
     }
 
-    /** Activity — empty history + parcels. */
+    /** Activity — seeded history (one completed 320 DA ride) + parcels. */
     @Test
     fun activity() {
         val pVm = passengerVm()

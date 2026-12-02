@@ -459,8 +459,11 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
     var pin by remember { mutableStateOf("") }
     var pinResult by remember { mutableStateOf<String?>(null) }
 
-    val stages = ParcelStage.entries
-    val currentIndex = parcel?.currentStage?.order ?: 0
+    // Timeline in the Dec 1 board's display order (see
+    // ParcelStage.specDisplayOrder), NOT the wire order: stage 3 is
+    // "Driver heading to pickup" and stage 5 is "Parcel in transit".
+    val stages = ParcelStage.specDisplayOrder
+    val currentIndex = parcel?.currentStage?.let { stages.indexOf(it) } ?: 0
 
     // Plain Column (not LazyColumn): the 7-stage list + PIN form overflow
     // small screens, so it scrolls instead of clipping the confirm button.
@@ -659,12 +662,12 @@ private fun ParcelDetailRow(label: String, value: String, valueColor: Color = Co
 /**
  * P-15 Parcel Courier On The Way, prototype order: top bar ("Parcel
  * Delivery" + parcel chip), gradient hero (moto + parcel, "Your courier
- * is on the way to pick up your parcel"), courier card (Karim B. ·
+ * is on the way to pick up your parcel"), courier card (Ahmed B. ·
  * Courier, ETA 6 min, 28% progress, Courier assigned ✓ / Pickup next /
  * Delivery · PIN), details card (pickup, deliver to, parcel, price,
  * delivery PIN), "Track Live →" (burgundy), handover note.
  *
- * Prototype gaps kept honest (see report): the courier name ("Karim
+ * Prototype gaps kept honest (see report): the courier name ("Ahmed
  * B."), "ETA 6 min" and the 28% progress are prototype copy — the Parcel
  * model carries no courier name or ETA. The PIN shown is the real
  * delivery PIN from the booked parcel. "Call courier" is NOT rendered:
@@ -764,7 +767,7 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
             Spacer(modifier = Modifier.height(12.dp))
             KherjaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    KherjaAvatar("Karim B.")
+                    KherjaAvatar("Ahmed B.")
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -772,7 +775,7 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Karim B. · Courier",
+                                "Ahmed B. · Courier",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)

@@ -60,7 +60,17 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
     /** Loads the parcel list from the server into [serverParcels]. */
     fun refreshParcels() {
         viewModelScope.launch {
-            _serverParcels.value = repository.listParcels()
+            _serverParcels.value = try {
+                // An unstubbed Mockito mock of a suspend function returns
+                // null at runtime (the JVM return type is Object), despite
+                // the non-null Kotlin signature — never assign it raw to a
+                // non-nullable StateFlow: in Paparazzi a crashing effect
+                // disposes the composition and the snapshot comes out as a
+                // blank white PNG (build #15 parcel_booking).
+                (repository.listParcels() as List<Parcel>?) ?: emptyList()
+            } catch (e: Exception) {
+                emptyList()
+            }
         }
     }
 

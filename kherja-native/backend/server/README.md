@@ -159,7 +159,7 @@ on both engines, so no handler code changes between them.
 
 - Admin: `+213555000000` (role `super_admin` since Phase 3, name "KHERJA Admin")
 - Rider Samira: `+213555123456`
-- Driver Karim B.: `+213555987654`, rating 4.9, vehicle Dacia Logan,
+- Driver Ahmed B.: `+213555987654`, rating 4.9, vehicle Toyota Corolla,
   plate `12345 112 16`, approved, all 5 documents approved
 - Completed ride: Hay Hydra → Grande Poste, 850 DA, car
 - Parcel: 450 DA, all 7 tracking stages, delivery PIN `4821`
@@ -178,10 +178,10 @@ curl -s -X POST http://localhost:8080/api/v1/rides \
   -d '{"pickup":{"address_text":"Hay Hydra, Algiers"},"dropoff":{"address_text":"Grande Poste, Algiers"},"vehicle_type":"car","payment_method":"cash","proposed_fare":700}'
 # -> status "offered"
 
-# Driver counters 800 DA (as Karim, driver_id is his driver_profiles id)
+# Driver counters 800 DA (as Ahmed, driver_id is his driver_profiles id)
 curl -s -X POST http://localhost:8080/api/v1/rides/$RIDE/counter-offer \
   -H "Authorization: Bearer $DRIVER" -H 'Content-Type: application/json' \
-  -d '{"counter_fare":800,"driver_id":"<karim-driver-profile-id>"}'
+  -d '{"counter_fare":800,"driver_id":"<ahmed-driver-profile-id>"}'
 # -> status "counter_offered"
 
 # Passenger accepts -> status "accepted", fare 800 DA

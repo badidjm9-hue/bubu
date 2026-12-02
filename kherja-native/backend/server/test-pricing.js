@@ -207,11 +207,11 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const health = await fetch(srv.base + '/health').then((r) => r.json());
     check('B0 spawned server healthy with demo OTP', health.status === 'ok' && health.demo_otp === true && health.providers.maps.provider === 'haversine', JSON.stringify(health.providers && health.providers.maps));
     const samira = await login(req, '+213555123456');
-    const karim = await login(req, '+213555987654');
+    const ahmed = await login(req, '+213555987654');
     const admin = await login(req, '+213555000000');
-    const karimMe = await req('GET', '/drivers/me', null, karim);
-    const karimProfileId = karimMe.json.id;
-    check('B0b seeded Karim is approved + online (lifecycle precondition)', karimMe.json.approval_status === 'approved' && karimMe.json.is_online === true, JSON.stringify({ approval_status: karimMe.json.approval_status, is_online: karimMe.json.is_online }));
+    const ahmedMe = await req('GET', '/drivers/me', null, ahmed);
+    const ahmedProfileId = ahmedMe.json.id;
+    check('B0b seeded Ahmed is approved + online (lifecycle precondition)', ahmedMe.json.approval_status === 'approved' && ahmedMe.json.is_online === true, JSON.stringify({ approval_status: ahmedMe.json.approval_status, is_online: ahmedMe.json.is_online }));
 
     // ---- Estimate: determinism + canonical route + pricing formula
     const estBody = { pickup: hydraPlace, dropoff: postePlace };
@@ -266,13 +266,13 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     // ---- Counter-offer bounds (re-offer path)
     const nego = await mkRide({ proposed_fare: 700 });
     const negoId = nego.json.id;
-    const counterLow = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 100, driver_id: karimProfileId }, karim, { 'Idempotency-Key': idemKey() });
+    const counterLow = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 100, driver_id: ahmedProfileId }, ahmed, { 'Idempotency-Key': idemKey() });
     check('B19 counter-offer below 50% -> 400', counterLow.status === 400, 'HTTP ' + counterLow.status);
-    const counterHigh = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 5000, driver_id: karimProfileId }, karim, { 'Idempotency-Key': idemKey() });
+    const counterHigh = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 5000, driver_id: ahmedProfileId }, ahmed, { 'Idempotency-Key': idemKey() });
     check('B20 counter-offer above 300% -> 400', counterHigh.status === 400, 'HTTP ' + counterHigh.status);
 
     // ---- Full lifecycle: fare NEVER changes after accept / start / complete
-    const counter = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 800, driver_id: karimProfileId }, karim, { 'Idempotency-Key': idemKey() });
+    const counter = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 800, driver_id: ahmedProfileId }, ahmed, { 'Idempotency-Key': idemKey() });
     check('B21 valid counter-offer 800 accepted by server', counter.status === 201 && counter.json.fare_dzd === 800, 'HTTP ' + counter.status);
     const offerId = counter.json.id;
     const accept = await req('POST', '/rides/' + negoId + '/offers/' + offerId + '/accept', {}, samira, { 'Idempotency-Key': idemKey() });
@@ -280,11 +280,11 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const tripId = accept.json.trip.id;
     const reOffer = await req('POST', '/rides/' + negoId + '/offer', { proposed_fare: 900 }, samira, { 'Idempotency-Key': idemKey() });
     check('B23 re-offer after accept -> 409 (negotiation closed, fare cannot move)', reOffer.status === 409, 'HTTP ' + reOffer.status);
-    const reCounter = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 900, driver_id: karimProfileId }, karim, { 'Idempotency-Key': idemKey() });
+    const reCounter = await req('POST', '/rides/' + negoId + '/counter-offer', { counter_fare: 900, driver_id: ahmedProfileId }, ahmed, { 'Idempotency-Key': idemKey() });
     check('B24 counter-offer after accept -> 409 (fare cannot move)', reCounter.status === 409, 'HTTP ' + reCounter.status);
     let fareStable = true;
     for (const [from, to] of [['matched', 'driver_en_route'], ['driver_en_route', 'arrived'], ['arrived', 'in_progress'], ['in_progress', 'completed']]) {
-      const s = await req('POST', '/trips/' + tripId + '/status', { status: to }, karim, { 'Idempotency-Key': idemKey() });
+      const s = await req('POST', '/trips/' + tripId + '/status', { status: to }, ahmed, { 'Idempotency-Key': idemKey() });
       const after = await req('GET', '/rides/' + negoId, null, samira);
       const ok = s.status === 200 && after.json.fare_dzd === 800;
       if (!ok) fareStable = false;
@@ -300,9 +300,9 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     // proven via the API probes below plus one read-only SELECT on this
     // test's own throwaway DB to fetch its id for confirm-cash.
     // NOTE 2: the seed DB already contains a completed 850 DA trip (and a
-    // parcel) with ledger rows for Karim, so earnings are asserted as
+    // parcel) with ledger rows for Ahmed, so earnings are asserted as
     // DELTAS around the confirm, not absolutes.
-    const earnBefore = await req('GET', '/drivers/earnings?period=all', null, karim);
+    const earnBefore = await req('GET', '/drivers/earnings?period=all', null, ahmed);
     const payWrong = await req('POST', '/payments', { reference_type: 'ride', reference_id: negoId, amount_dzd: 799, method: 'cash' }, samira, { 'Idempotency-Key': idemKey() });
     check('B27 payment amount 799 != locked fare -> 400 naming the 800 DZD fare', payWrong.status === 400 && String(payWrong.json && payWrong.json.message || '').includes('800 DZD'), 'HTTP ' + payWrong.status + ' ' + JSON.stringify(payWrong.json).slice(0, 160));
     const payDup = await req('POST', '/payments', { reference_type: 'ride', reference_id: negoId, amount_dzd: 800, method: 'cash' }, samira, { 'Idempotency-Key': idemKey() });
@@ -316,7 +316,7 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     check('B29 auto-created payment row is pending, amount exactly 800', !!ridePay && ridePay.amount_dzd === 800 && ridePay.status === 'pending', JSON.stringify(ridePay));
     const confirm = await req('POST', '/payments/' + ridePay.id + '/confirm-cash', {}, samira, { 'Idempotency-Key': idemKey() });
     check('B30 payer confirms cash receipt (ledger posts)', confirm.status === 200 && confirm.json.status === 'paid', 'HTTP ' + confirm.status);
-    const earn = await req('GET', '/drivers/earnings?period=all', null, karim);
+    const earn = await req('GET', '/drivers/earnings?period=all', null, ahmed);
     check('B31 ledger delta for the 800 DA fare: gross +680 (net), commission +120 (15%), net +560',
       earn.status === 200 && round2(earn.json.gross_dzd - earnBefore.json.gross_dzd) === 680
         && round2(earn.json.commission_dzd - earnBefore.json.commission_dzd) === 120
@@ -326,7 +326,7 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     // ---- Driver direct-accept does not change the fare either
     const plainRide = await mkRide({});
     const plainFare = plainRide.json.fare_dzd;
-    const drvAccept = await req('POST', '/drivers/requests/' + plainRide.json.id + '/accept', {}, karim, { 'Idempotency-Key': idemKey() });
+    const drvAccept = await req('POST', '/drivers/requests/' + plainRide.json.id + '/accept', {}, ahmed, { 'Idempotency-Key': idemKey() });
     const afterAccept = await req('GET', '/rides/' + plainRide.json.id, null, samira);
     check('B32 driver direct-accept leaves fare unchanged (' + plainFare + ')', drvAccept.status === 200 && afterAccept.json.fare_dzd === plainFare && afterAccept.json.status === 'matched', 'HTTP ' + drvAccept.status + ' fare=' + (afterAccept.json && afterAccept.json.fare_dzd));
 
@@ -334,12 +334,12 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const parcel = await req('POST', '/parcels', { pickup: hydraPlace, dropoff: postePlace, recipient_name: 'Amina', recipient_phone: '+213555111222', size: 'small', payment_method: 'cash' }, samira, { 'Idempotency-Key': idemKey() });
     const parcelPrice0 = parcel.json.price_dzd;
     const pin = parcel.json.delivery_pin;
-    const assign = await req('POST', '/parcels/' + parcel.json.id + '/assign', { driver_id: karimProfileId }, admin, { 'Idempotency-Key': idemKey() });
+    const assign = await req('POST', '/parcels/' + parcel.json.id + '/assign', { driver_id: ahmedProfileId }, admin, { 'Idempotency-Key': idemKey() });
     check('B33 parcel price unchanged after driver assignment', assign.status === 200 && assign.json.price_dzd === parcelPrice0, 'HTTP ' + assign.status + ' price=' + (assign.json && assign.json.price_dzd));
     for (const stage of ['picked_up', 'in_transit', 'out_for_delivery']) {
-      await req('POST', '/parcels/' + parcel.json.id + '/events', { stage }, karim, { 'Idempotency-Key': idemKey() });
+      await req('POST', '/parcels/' + parcel.json.id + '/events', { stage }, ahmed, { 'Idempotency-Key': idemKey() });
     }
-    const delivered = await req('POST', '/parcels/' + parcel.json.id + '/confirm-delivery', { pin }, karim, { 'Idempotency-Key': idemKey() });
+    const delivered = await req('POST', '/parcels/' + parcel.json.id + '/confirm-delivery', { pin }, ahmed, { 'Idempotency-Key': idemKey() });
     check('B34 parcel price unchanged after PIN delivery', delivered.status === 200 && delivered.json.status === 'delivered' && delivered.json.price_dzd === parcelPrice0, 'HTTP ' + delivered.status + ' price=' + (delivered.json && delivered.json.price_dzd));
   } finally {
     await stopServer(srv);

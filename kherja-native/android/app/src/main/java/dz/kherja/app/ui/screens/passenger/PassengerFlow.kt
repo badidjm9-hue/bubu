@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,11 +44,14 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Wallet
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
@@ -87,6 +89,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -166,7 +169,7 @@ private fun motoRideRoute(fare: Double, paymentMethod: PaymentMethod): String =
 
 /** Parses the `fare` / `payment` nav args of the P-03 / P-14 routes. */
 private fun fareArg(entry: androidx.navigation.NavBackStackEntry): Double =
-    entry.arguments?.getString("fare")?.toDoubleOrNull() ?: 470.0
+    entry.arguments?.getString("fare")?.toDoubleOrNull() ?: 320.0
 
 private fun paymentArg(entry: androidx.navigation.NavBackStackEntry): PaymentMethod =
     runCatching { PaymentMethod.valueOf(entry.arguments?.getString("payment") ?: "CASH") }
@@ -329,7 +332,7 @@ fun PassengerFlow(
             composable(
                 Routes.CHOOSE_RIDE,
                 arguments = listOf(
-                    navArgument("fare") { type = NavType.StringType; defaultValue = "470" },
+                    navArgument("fare") { type = NavType.StringType; defaultValue = "320" },
                     navArgument("payment") { type = NavType.StringType; defaultValue = "CASH" }
                 )
             ) { entry ->
@@ -544,10 +547,10 @@ private fun smsPhone(context: Context, phone: String?) {
 
 /**
  * Home, matching reference screen 2 ("Hello, Samira"): two-line greeting,
- * Ride / Food / Parcel quick actions, "Where to today?" banner with the
- * BUBU car hero, real "Your week at a glance" stats, then the agreed
- * functions (route card, Book a ride, Goods / Offline, saved places,
- * nearby drivers). No map on Home — the reference has the banner instead.
+ * Ride / Food / Delivery quick actions, "Where to today?" banner with the
+ * BUBU car hero, then the agreed functions (route card, Book a ride,
+ * Goods / Offline, saved places, nearby drivers). No map on Home — the
+ * reference has the banner instead.
  */
 /**
  * Home (P-01), matching the approved prototype in order: greeting +
@@ -576,9 +579,6 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
     val parcels by parcelVm.parcels.collectAsState(initial = emptyList())
     val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
     val ridesThisWeek = history.count { it.createdAtMillis >= weekAgo }
-    val motoThisWeek = history.count {
-        it.createdAtMillis >= weekAgo && it.vehicleType == VehicleType.MOTORCYCLE.name
-    }
     val parcelsThisWeek = parcels.count { it.createdAtMillis >= weekAgo }
     var homeTab by remember { mutableIntStateOf(0) }
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
@@ -623,6 +623,24 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
+            // Board Row 2 search bar: tap opens Book a ride.
+            KherjaCard(onClick = { nav.navigate(Routes.BOOK_RIDE) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = Color.Gray,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        stringResource(R.string.home_search_destination),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             // Board Row 2 tabs (Leaf Tabs moment): Ride / Food / Delivery.
             BubuLeafTabs(
                 tabs = listOf(
@@ -641,9 +659,7 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                 }
             )
             Spacer(modifier = Modifier.height(16.dp))
-            // Quick actions: Ride / Moto / Parcel (prototype P-01 — the
-            // middle card is Moto, not Food; Food/Goods stays reachable
-            // from the Goods button below).
+            // Board Row 2 quick actions: Ride / Food / Delivery tiles.
             Row(modifier = Modifier.fillMaxWidth()) {
                 QuickAction(
                     label = stringResource(R.string.home_quick_ride),
@@ -656,20 +672,17 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                     modifier = Modifier.weight(1f).padding(end = 4.dp)
                 )
                 QuickAction(
-                    label = stringResource(R.string.vehicle_motorcycle),
-                    icon = Icons.Filled.TwoWheeler,
+                    label = stringResource(R.string.home_quick_food),
+                    icon = Icons.Filled.Restaurant,
                     iconTint = Burgundy,
-                    onClick = {
-                        vm.setVehicleType(VehicleType.MOTORCYCLE)
-                        nav.navigate(Routes.BOOK_RIDE)
-                    },
+                    onClick = { nav.navigate(Routes.FOOD_RESTAURANTS) },
                     modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                 )
                 QuickAction(
-                    label = stringResource(R.string.home_quick_parcel),
+                    label = stringResource(R.string.home_quick_delivery),
                     icon = Icons.Filled.Inventory,
                     iconTint = RoyalBlue,
-                    onClick = { nav.navigate(Routes.PARCEL) },
+                    onClick = { nav.navigate(Routes.GOODS_DELIVERY) },
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
             }
@@ -768,40 +781,6 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                     )
                 }
             }
-            KherjaSectionHeader(stringResource(R.string.home_week_glance))
-            KherjaCard {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    WeekStat(
-                        label = stringResource(R.string.home_stats_rides),
-                        count = ridesThisWeek,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(44.dp)
-                            .background(CardBorderGray)
-                            .align(Alignment.CenterVertically)
-                    )
-                    WeekStat(
-                        label = stringResource(R.string.vehicle_motorcycle),
-                        count = motoThisWeek,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(44.dp)
-                            .background(CardBorderGray)
-                            .align(Alignment.CenterVertically)
-                    )
-                    WeekStat(
-                        label = stringResource(R.string.home_stats_parcels),
-                        count = parcelsThisWeek,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
             Spacer(modifier = Modifier.height(CardGap))
             // Pickup → destination in ONE white card (pin icons, divider).
             KherjaCard {
@@ -861,86 +840,32 @@ fun PassengerHomeScreen(appState: AppState, vm: PassengerViewModel, parcelVm: Pa
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
             }
-            // Board Row 2 "Popular places": tap a place to book a ride there.
+            // Board Row 2 "Popular places": Home / Work rows — tap a
+            // place to book a ride there.
             KherjaSectionHeader(stringResource(R.string.home_popular_places))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-            ) {
-                Place.savedPlaces.forEach { place ->
-                    KherjaChip(
-                        selected = false,
-                        onClick = {
-                            vm.setDestination(place)
-                            nav.navigate(Routes.BOOK_RIDE)
-                        },
-                        label = place.displayName,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                }
-            }
-            KherjaSectionHeader(stringResource(R.string.home_saved_places))
-            // Saved places: ONE card, header + Edit, one row per place
-            // (pin tinted blue for the first place, burgundy after).
             KherjaCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.home_saved_places),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "Edit",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
-                        modifier = Modifier.clickable { nav.navigate(Routes.PROFILE) }
-                    )
-                }
-                Place.savedPlaces.forEachIndexed { index, place ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            color = CardBorderGray,
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
+                PopularPlaceRow(
+                    icon = Icons.Filled.Home,
+                    label = stringResource(R.string.home_popular_home),
+                    address = Place.hayHydra.addressText,
+                    onClick = {
+                        vm.setDestination(Place.hayHydra)
+                        nav.navigate(Routes.BOOK_RIDE)
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                vm.setDestination(place)
-                                nav.navigate(Routes.BOOK_RIDE)
-                            }
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            tint = if (index == 0) RoyalBlue else Burgundy,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 12.dp)
-                        ) {
-                            Text(place.displayName, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                place.addressText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Color.Gray,
-                            modifier = Modifier.size(20.dp)
-                        )
+                )
+                HorizontalDivider(
+                    color = CardBorderGray,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+                PopularPlaceRow(
+                    icon = Icons.Filled.Work,
+                    label = stringResource(R.string.home_popular_work),
+                    address = Place.grandePoste.addressText,
+                    onClick = {
+                        vm.setDestination(Place.grandePoste)
+                        nav.navigate(Routes.BOOK_RIDE)
                     }
-                }
+                )
             }
             Spacer(modifier = Modifier.height(4.dp))
             KherjaCard {
@@ -1014,16 +939,48 @@ private fun QuickAction(
     }
 }
 
-/** One weekly-stat cell: big bold real count + small grey label. */
+/** One "Popular places" row: icon + label + address, tap to book there. */
 @Composable
-private fun WeekStat(label: String, count: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "$count",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+private fun PopularPlaceRow(
+    icon: ImageVector,
+    label: String,
+    address: String,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(LightGray, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = RoyalBlue,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            Text(
+                address,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.Gray
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Color.Gray,
+            modifier = Modifier.size(20.dp)
         )
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
     }
 }
 
@@ -1046,9 +1003,11 @@ internal fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
     var paymentMethod by remember { mutableStateOf(PaymentMethod.CASH) }
     // inDrive-style: the passenger proposes a price (default = the
     // reference fare). Keyed on vehicleType: switching CAR ↔ MOTORCYCLE
-    // resets the proposal to that vehicle's reference fare (470 / 250 DA).
+    // resets the proposal to that vehicle's reference fare (320 / 250 DA).
+    // Car defaults to Economy 320 DA, not Comfort 470 DA (build #15: the
+    // total showed 470 with Car selected).
     var proposedFare by remember(vehicleType) {
-        mutableDoubleStateOf(if (vehicleType == VehicleType.CAR) 470.0 else 250.0)
+        mutableDoubleStateOf(if (vehicleType == VehicleType.CAR) 320.0 else 250.0)
     }
     LazyColumn(modifier = Modifier.fillMaxSize().screenBackground()) {
         item {
@@ -1136,7 +1095,7 @@ internal fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                     VehiclePill(
                         selected = vehicleType == VehicleType.CAR,
                         onClick = { vm.setVehicleType(VehicleType.CAR) },
-                        modifier = Modifier.weight(1.25f).padding(end = 4.dp)
+                        modifier = Modifier.weight(1f).padding(end = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.DirectionsCar,
@@ -1148,6 +1107,9 @@ internal fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                             stringResource(R.string.vehicle_car),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 8.dp).weight(1f)
                         )
                         RadioDot(selected = vehicleType == VehicleType.CAR)
@@ -1155,7 +1117,10 @@ internal fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                     VehiclePill(
                         selected = vehicleType == VehicleType.MOTORCYCLE,
                         onClick = { vm.setVehicleType(VehicleType.MOTORCYCLE) },
-                        modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        // The Moto pill gets the wider share: "Motorcycle"
+                        // is the longer label and used to break mid-word
+                        // ("Motorcycl e") in the narrower pill (build #15).
+                        modifier = Modifier.weight(1.25f).padding(start = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.TwoWheeler,
@@ -1167,6 +1132,9 @@ internal fun BookRideScreen(vm: PassengerViewModel, nav: NavController) {
                             stringResource(R.string.vehicle_motorcycle),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 8.dp).weight(1f)
                         )
                         RadioDot(selected = vehicleType == VehicleType.MOTORCYCLE)
@@ -1314,17 +1282,25 @@ internal fun ChooseRideScreen(
     val destination by vm.destination.collectAsState()
     val estimates by vm.estimates.collectAsState()
     val vehicleType by vm.vehicleType.collectAsState()
+    // The incoming proposed fare picks the tier when it matches one;
+    // anything else (e.g. a stale 850 DA) falls back to the selected
+    // tier's fare — "Propose your price" must default to the selected
+    // tier fare (320 / 470 / 250), never to the old 850 DA (build #15).
+    val initialTier = when {
+        vehicleType == VehicleType.MOTORCYCLE -> rideTiers[0]
+        proposedFare == 320.0 -> rideTiers[1]
+        proposedFare == 1200.0 -> rideTiers[3]
+        else -> rideTiers[2]
+    }
     var selectedTier by remember(proposedFare, vehicleType) {
-        mutableStateOf(
-            when {
-                vehicleType == VehicleType.MOTORCYCLE -> rideTiers[0]
-                proposedFare == 320.0 -> rideTiers[1]
-                proposedFare == 1200.0 -> rideTiers[3]
-                else -> rideTiers[2]
-            }
+        mutableStateOf(initialTier)
+    }
+    var selectedFare by remember(proposedFare) {
+        mutableDoubleStateOf(
+            if (rideTiers.any { it.fareDzd.toDouble() == proposedFare }) proposedFare
+            else initialTier.fareDzd.toDouble()
         )
     }
-    var selectedFare by remember(proposedFare) { mutableDoubleStateOf(proposedFare) }
     var payment by remember(paymentMethod) { mutableStateOf(paymentMethod) }
     val carEstimate = estimates.firstOrNull { it.vehicleType == VehicleType.CAR }
     val distanceText = if (carEstimate?.distanceKm != null) {
@@ -1817,7 +1793,7 @@ private fun FareBreakdownRow(label: String, value: String) {
  * Active trip, split by phase into the prototype screens:
  * - P-05 Driver Arriving (driver en route): top bar with back + share,
  *   map, full driver card + plate/trips chips, separate ETA card, Call /
- *   Message, "Meet Karim at the main gate" note.
+ *   Message, "Meet Ahmed at the main gate" note.
  * - P-06 On Trip (in progress): "● ON TRIP" + time-left chips, map, trip
  *   progress card, compact driver card, Call driver / Share trip,
  *   Safety toolkit card (tap = SOS dialler 1548).
@@ -1828,7 +1804,7 @@ private fun FareBreakdownRow(label: String, value: String) {
  * Call dials the driver's real number (ACTION_DIAL); Message opens the
  * SMS composer to it — there is no in-app driver chat yet (see report).
  * Prototype gaps kept honest: the P-06 progress bar (45%) and the
- * "Ben Aknoun · now" midpoint, and the P-07 fare split (520 / 290 / 40),
+ * "Ben Aknoun · now" midpoint, and the P-07 fare split (200 / 90 / 30),
  * are the prototype's fixed reference values — no live trip-progress or
  * fare-split source exists. The total shown is always the real fare.
  */
@@ -1892,9 +1868,11 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                 }
                 Spacer(modifier = Modifier.height(CardGap))
                 KherjaCard {
-                    FareBreakdownRow("BASE FARE", "520 DA")
-                    FareBreakdownRow("DISTANCE · 8.4 KM", "290 DA")
-                    FareBreakdownRow("SERVICE FEE", "40 DA")
+                    // Re-based to the Dec 1 board Economy fare: the rows
+                    // must sum to the total (200 + 90 + 30 = 320 DA).
+                    FareBreakdownRow("BASE FARE", "200 DA")
+                    FareBreakdownRow("DISTANCE · 8.4 KM", "90 DA")
+                    FareBreakdownRow("SERVICE FEE", "30 DA")
                     HorizontalDivider(
                         color = CardBorderGray,
                         modifier = Modifier.padding(vertical = 7.dp)
@@ -1907,7 +1885,7 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            formatDzd(currentRide?.fareDzd ?: 850.0),
+                            formatDzd(currentRide?.fareDzd ?: 320.0),
                             fontSize = 23.sp,
                             fontWeight = FontWeight.Bold,
                             color = RoyalBlue
@@ -1933,6 +1911,25 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                                 )
                             }
                         }
+                    }
+                    Spacer(modifier = Modifier.height(CardGap))
+                    // Board "Ride completed!" rates the driver — the
+                    // stars live on the payment screen too, so the
+                    // passenger can rate before paying (the RATING phase
+                    // below submits the same stars value).
+                    KherjaCard {
+                        Text(
+                            stringResource(R.string.rating_rate_driver),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                        BubuPebbleStars(
+                            stars = stars,
+                            onStarsChange = { stars = it },
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                     Spacer(modifier = Modifier.height(CardGap))
                     KherjaCard {
@@ -1961,7 +1958,7 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                     Spacer(modifier = Modifier.height(16.dp))
                     if (!paymentConfirmed) {
                         KherjaButton(
-                            text = "Pay ${((currentRide?.fareDzd ?: 850.0) + tip).toInt()} DA · Done",
+                            text = "Pay ${((currentRide?.fareDzd ?: 320.0) + tip).toInt()} DA · Done",
                             // Cash only: creates the payment and confirms the
                             // cash handover server-side. Rating unlocks only on
                             // server confirmation; digital stays "coming soon".
@@ -2218,6 +2215,22 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                     }
                 }
                 Spacer(modifier = Modifier.height(CardGap))
+                // Board "On the way / Arriving in 2 min" header.
+                Text(
+                    stringResource(R.string.tracking_on_the_way),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    stringResource(
+                        R.string.tracking_arriving_in,
+                        currentRide?.etaMinutes ?: 4
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Spacer(modifier = Modifier.height(CardGap))
                 KherjaMap(
                     pickup = currentRide?.pickup,
                     dropoff = currentRide?.dropoff,
@@ -2303,7 +2316,7 @@ internal fun ActiveTripScreen(vm: PassengerViewModel, nav: NavController) {
                         )
                     }
                     Text(
-                        "Meet ${driver.user?.fullName?.split(" ")?.firstOrNull() ?: "Karim"} at the main gate · ${currentRide?.pickup?.displayName ?: "Hay Hydra"}",
+                        "Meet ${driver.user?.fullName?.split(" ")?.firstOrNull() ?: "Ahmed"} at the main gate · ${currentRide?.pickup?.displayName ?: "Hay Hydra"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray,
                         textAlign = TextAlign.Center,
@@ -2448,7 +2461,7 @@ internal fun MyRidesScreen(vm: PassengerViewModel, nav: NavController) {
  * card (opens the last ride's detail).
  *
  * Prototype gap kept honest (see report): the prototype's five sample
- * rows (Karim's message, receipt #R-8841, fixed times) are sample copy,
+ * rows (Ahmed's message, receipt #R-8841, fixed times) are sample copy,
  * not live data — rows here are built from real history. There is no
  * in-app driver chat and no receipt-number source yet.
  */
@@ -2575,7 +2588,10 @@ internal fun ActivityScreen(passengerVm: PassengerViewModel, parcelVm: ParcelVie
                 }
             }
             KherjaSectionHeader("History filters")
-            Row {
+            // Horizontally scrollable: four chips at body text do not fit
+            // a phone width side by side — squeezed, "Receipts" used to
+            // break mid-word ("Receipt s", build #15).
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 listOf("completed" to "Completed", "cancelled" to "Cancelled", "parcels" to "Parcels", "receipts" to "Receipts").forEach { (key, label) ->
                     KherjaChip(
                         selected = filter == key,
@@ -2748,7 +2764,7 @@ internal fun PassengerProfileScreen(appState: AppState, vm: PassengerViewModel, 
         ) {
             Column {
                 Text(
-                    "KHERJA WALLET BALANCE",
+                    "BUBU WALLET BALANCE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.75f)
                 )

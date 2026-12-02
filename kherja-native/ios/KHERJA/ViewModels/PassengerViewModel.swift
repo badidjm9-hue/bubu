@@ -139,7 +139,7 @@ final class PassengerViewModel: ObservableObject {
     /// active trip, or `GET /rides/{id}`) — never the ride id itself.
     func tripId(for ride: Ride) async -> UUID? {
         if let tripId = ride.trip?.id { return tripId }
-        if let active = try? await APIClient.shared.activeTrip(), let trip = active,
+        if let trip = try? await APIClient.shared.activeTrip(),
            trip.rideId == ride.id { return trip.id }
         if let refreshed = try? await APIClient.shared.ride(id: ride.id) { return refreshed.trip?.id }
         return nil

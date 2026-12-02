@@ -191,7 +191,7 @@ async function startServer() {
     check('OTP purge (interval): expired row purged within ~3.5s (2s interval)', countOtpRows('phone = ?', '+213555000003') === 0);
 
     const admin = (await login('+213555000000')).access_token;
-    const karim = (await login('+213555987654')).access_token;
+    const ahmed = (await login('+213555987654')).access_token;
     const samira = (await login('+213555123456')).access_token;
     const samiraMe = await req('GET', '/users/me', null, samira);
     const samiraId = samiraMe.json.id;
@@ -207,7 +207,7 @@ async function startServer() {
     check('auth: rider token on admin stats -> 403', wrongRole1.status === 403, 'HTTP ' + wrongRole1.status);
     const wrongRole2 = await req('POST', '/admin/staff', { phone: freshPhone(), full_name: 'X', permissions: [] }, samira);
     check('auth: rider token on POST /admin/staff -> 403', wrongRole2.status === 403, 'HTTP ' + wrongRole2.status);
-    const wrongRole3 = await req('GET', '/admin/finance', null, karim);
+    const wrongRole3 = await req('GET', '/admin/finance', null, ahmed);
     check('auth: driver token on admin finance -> 403', wrongRole3.status === 403, 'HTTP ' + wrongRole3.status);
     const goodTok = (await login(freshPhone())).access_token;
     const tampered = goodTok.slice(0, -1) + (goodTok.slice(-1) === 'A' ? 'B' : 'A');
@@ -289,7 +289,7 @@ async function startServer() {
     const rideAId = rideA.json.id;
     const idorRide = await req('GET', '/rides/' + rideAId, null, riderB);
     check('idor: rider B reads rider A ride -> 403', idorRide.status === 403, 'HTTP ' + idorRide.status);
-    const parcelA = await req('POST', '/parcels', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, recipient_name: 'Karim B.', recipient_phone: '+213555987654', size: 'medium', payment_method: 'cash' }, riderA);
+    const parcelA = await req('POST', '/parcels', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, recipient_name: 'Ahmed B.', recipient_phone: '+213555987654', size: 'medium', payment_method: 'cash' }, riderA);
     const parcelAId = parcelA.json.id;
     const idorParcel = await req('GET', '/parcels/' + parcelAId, null, riderB);
     check('idor: rider B reads rider A parcel -> 403', idorParcel.status === 403, 'HTTP ' + idorParcel.status);
@@ -300,21 +300,21 @@ async function startServer() {
     const ticketA = await req('POST', '/support/tickets', { subject: 'A ticket', category: 'ride', message: 'help' }, riderA);
     const idorTicket = await req('GET', '/support/tickets/' + ticketA.json.id, null, riderB);
     check('idor: rider B reads rider A ticket -> 403', idorTicket.status === 403, 'HTTP ' + idorTicket.status);
-    // Trip: Karim accepts A's ride (counter-offer path), then B must not read it.
-    const counter = await req('POST', '/rides/' + rideAId + '/counter-offer', { counter_fare: 750 }, karim);
+    // Trip: Ahmed accepts A's ride (counter-offer path), then B must not read it.
+    const counter = await req('POST', '/rides/' + rideAId + '/counter-offer', { counter_fare: 750 }, ahmed);
     const accept = await req('POST', '/rides/' + rideAId + '/offers/' + counter.json.id + '/accept', {}, riderA);
     const tripAId = accept.json.trip.id;
     const idorTrip = await req('GET', '/trips/' + tripAId, null, riderB);
     check('idor: rider B reads rider A trip -> 403', idorTrip.status === 403, 'HTTP ' + idorTrip.status);
     // Driver earnings isolation: a fresh driver (no trips) must see only
-    // their own (empty) earnings, and must not read Karim's trip.
+    // their own (empty) earnings, and must not read Ahmed's trip.
     const freshDriver = (await login(freshPhone())).access_token;
-    await req('POST', '/drivers/register', { vehicle: { type: 'car', make: 'Dacia', model: 'Logan', plate_number: 'SEC 001' }, city: 'Algiers', wilaya: 'Alger' }, freshDriver);
+    await req('POST', '/drivers/register', { vehicle: { type: 'car', make: 'Toyota', model: 'Corolla', plate_number: 'SEC 001' }, city: 'Algiers', wilaya: 'Alger' }, freshDriver);
     const earnB = await req('GET', '/drivers/earnings', null, freshDriver);
-    check('idor: fresh driver earnings are own-only (0 trips, no Karim trip)', earnB.status === 200 && earnB.json.trips_count === 0 && !JSON.stringify(earnB.json.trips).includes(tripAId), 'HTTP ' + earnB.status);
+    check('idor: fresh driver earnings are own-only (0 trips, no Ahmed trip)', earnB.status === 200 && earnB.json.trips_count === 0 && !JSON.stringify(earnB.json.trips).includes(tripAId), 'HTTP ' + earnB.status);
     const idorTripDriver = await req('GET', '/trips/' + tripAId, null, freshDriver);
     check('idor: unassigned driver reads another driver trip -> 403', idorTripDriver.status === 403, 'HTTP ' + idorTripDriver.status);
-    const idorDocs = await req('GET', '/admin/drivers/' + (await req('GET', '/drivers/me', null, karim)).json.id + '/documents', null, riderA);
+    const idorDocs = await req('GET', '/admin/drivers/' + (await req('GET', '/drivers/me', null, ahmed)).json.id + '/documents', null, riderA);
     check('idor: rider reads admin driver-documents -> 403', idorDocs.status === 403, 'HTTP ' + idorDocs.status);
 
     // ---- 4. Price / commission tampering ----
@@ -335,11 +335,11 @@ async function startServer() {
     check('fare: status injection ignored (ride not completed)', statusInject.status === 201 && statusInject.json.status !== 'completed', 'HTTP ' + statusInject.status + ' status=' + statusInject.json.status);
     // Counter-offer bounds.
     const rideC = await req('POST', '/rides', { ...rideBody, proposed_fare: 700 }, riderA);
-    const coLow = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 10 }, karim);
+    const coLow = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 10 }, ahmed);
     check('fare: counter-offer 10 DA -> 400', coLow.status === 400, 'HTTP ' + coLow.status);
-    const coHigh = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 100000 }, karim);
+    const coHigh = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 100000 }, ahmed);
     check('fare: counter-offer 100000 DA -> 400', coHigh.status === 400, 'HTTP ' + coHigh.status);
-    const coOk = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 750 }, karim);
+    const coOk = await req('POST', '/rides/' + rideC.json.id + '/counter-offer', { counter_fare: 750 }, ahmed);
     check('fare: counter-offer 750 DA (in range) -> 201', coOk.status === 201, 'HTTP ' + coOk.status);
     // Goods fare manipulation.
     const goodsBody = { category: 'food', pickup_address: 'Hay Hydra', dropoff_address: 'Grande Poste', description: 'Lunch', payment_method: 'cash' };
@@ -531,16 +531,16 @@ async function startServer() {
     //     scrypt), downgrade its stored hash to old salted-SHA-256,
     //     confirm via HTTP -> 200, stored hash is now scrypt, and the
     //     confirmation left an audit entry.
-    const karimProfileId = (await req('GET', '/drivers/me', null, karim)).json.id;
-    const upParcel = await req('POST', '/parcels', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, recipient_name: 'Karim B.', recipient_phone: '+213555987654', size: 'medium', payment_method: 'cash' }, riderA);
+    const ahmedProfileId = (await req('GET', '/drivers/me', null, ahmed)).json.id;
+    const upParcel = await req('POST', '/parcels', { pickup: { address_text: 'Hay Hydra' }, dropoff: { address_text: 'Grande Poste' }, recipient_name: 'Ahmed B.', recipient_phone: '+213555987654', size: 'medium', payment_method: 'cash' }, riderA);
     const upParcelId = upParcel.json.id, upPin = upParcel.json.delivery_pin;
     check('pin: upgrade parcel created, PIN is scrypt', upParcel.status === 201 && pinNeedsRehash(getPinHash('parcels', upParcelId)) === false);
     setPinHash('parcels', upParcelId, oldSaltedSha256(upPin)); // simulate a pre-Phase-7 row
     check('pin: downgraded parcel hash is old format', pinNeedsRehash(getPinHash('parcels', upParcelId)) === true);
-    await req('POST', '/parcels/' + upParcelId + '/assign', { driver_id: karimProfileId }, admin);
-    const upWrong = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: '0000' }, karim);
+    await req('POST', '/parcels/' + upParcelId + '/assign', { driver_id: ahmedProfileId }, admin);
+    const upWrong = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: '0000' }, ahmed);
     check('pin: old-format parcel, wrong PIN -> 401 and NOT upgraded', upWrong.status === 401 && pinNeedsRehash(getPinHash('parcels', upParcelId)) === true, 'HTTP ' + upWrong.status);
-    const upConfirm = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: upPin }, karim);
+    const upConfirm = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: upPin }, ahmed);
     const upHashAfter = getPinHash('parcels', upParcelId);
     check('pin: old-format parcel, correct PIN -> 200 delivered', upConfirm.status === 200 && upConfirm.json.status === 'delivered', 'HTTP ' + upConfirm.status);
     check('pin: lazy upgrade re-hashed to scrypt on success', upHashAfter.startsWith('scrypt$v1$') && pinVerify(upPin, upHashAfter) === true, upHashAfter.slice(0, 30) + '...');
@@ -550,10 +550,10 @@ async function startServer() {
     const upGoods = await req('POST', '/goods-deliveries', { category: 'food', pickup_address: 'Hay Hydra', dropoff_address: 'Grande Poste', description: 'Lunch', fare: 500, payment_method: 'cash' }, riderA);
     const upGoodsId = upGoods.json.id, upGoodsPin = upGoods.json.delivery_pin;
     setPinHash('goods_deliveries', upGoodsId, oldSaltedSha256(upGoodsPin));
-    await req('POST', '/goods-deliveries/' + upGoodsId + '/assign', { driver_id: karimProfileId }, admin);
-    await req('POST', '/goods-deliveries/' + upGoodsId + '/status', { status: 'picked_up' }, karim);
-    await req('POST', '/goods-deliveries/' + upGoodsId + '/status', { status: 'in_transit' }, karim);
-    const upGoodsConfirm = await req('POST', '/goods-deliveries/' + upGoodsId + '/confirm-delivery', { pin: upGoodsPin }, karim);
+    await req('POST', '/goods-deliveries/' + upGoodsId + '/assign', { driver_id: ahmedProfileId }, admin);
+    await req('POST', '/goods-deliveries/' + upGoodsId + '/status', { status: 'picked_up' }, ahmed);
+    await req('POST', '/goods-deliveries/' + upGoodsId + '/status', { status: 'in_transit' }, ahmed);
+    const upGoodsConfirm = await req('POST', '/goods-deliveries/' + upGoodsId + '/confirm-delivery', { pin: upGoodsPin }, ahmed);
     const upGoodsHashAfter = getPinHash('goods_deliveries', upGoodsId);
     check('pin: old-format goods, correct PIN -> 200 delivered', upGoodsConfirm.status === 200 && upGoodsConfirm.json.status === 'delivered', 'HTTP ' + upGoodsConfirm.status);
     check('pin: goods lazy upgrade re-hashed to scrypt on success', upGoodsHashAfter.startsWith('scrypt$v1$') && pinVerify(upGoodsPin, upGoodsHashAfter) === true);
@@ -657,7 +657,7 @@ async function startServer() {
         (await req('POST', '/offline-requests', { phone: offA.user.phone, pickup: 'Hay Hydra', dropoff: 'Grande Poste', vehicle_type: 'car' }, null, { 'X-SMS-Gateway-Secret': 'wrong-secret' })).status === 401);
     }
     // (f) Production seed gate: a fresh production DB gets platform_config
-    //     only — no demo super_admin, Samira, Karim, ride or parcel.
+    //     only — no demo super_admin, Samira, Ahmed, ride or parcel.
     {
       const seedDb = '/tmp/kherja-p4-security-prodseed.db';
       if (fs.existsSync(seedDb)) fs.unlinkSync(seedDb);

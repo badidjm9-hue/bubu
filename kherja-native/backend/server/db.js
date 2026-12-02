@@ -910,7 +910,7 @@ function seed(db) {
   const t = nowIso();
   // Phase 8 (P6): NEVER seed demo accounts in production. A fresh
   // production database used to be seeded with a super_admin
-  // (+213555000000), Samira and Karim plus a completed ride/parcel — all
+  // (+213555000000), Samira and Ahmed plus a completed ride/parcel — all
   // reachable by phone number the moment a real SMS provider was wired,
   // and test pollution in the production database. In production only the
   // platform_config row is created (getConfig() needs it); the operator
@@ -926,30 +926,30 @@ function seed(db) {
   }
   const insertUser = db.prepare(
     'INSERT INTO users (id, phone, full_name, role, status, language, average_rating, ratings_count, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)');
-  const adminId = uuid(), samiraId = uuid(), karimId = uuid();
+  const adminId = uuid(), samiraId = uuid(), ahmedId = uuid();
   insertUser.run(adminId, '+213555000000', 'BUBU Admin', 'super_admin', 'active', 'ar', 0, 0, t, t);
   insertUser.run(samiraId, '+213555123456', 'Samira', 'rider', 'active', 'ar', 5.0, 1, t, t);
-  insertUser.run(karimId, '+213555987654', 'Karim B.', 'driver', 'active', 'ar', 4.9, 42, t, t);
-  const karimProfileId = uuid();
+  insertUser.run(ahmedId, '+213555987654', 'Ahmed B.', 'driver', 'active', 'ar', 4.9, 42, t, t);
+  const ahmedProfileId = uuid();
   db.prepare(`INSERT INTO driver_profiles (id, user_id, approval_status, is_online, city, wilaya, average_rating, ratings_count, total_trips, created_at, updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(karimProfileId, karimId, 'approved', 1, 'Algiers', 'Alger', 4.9, 42, 342, t, t);
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(ahmedProfileId, ahmedId, 'approved', 1, 'Algiers', 'Alger', 4.9, 42, 342, t, t);
   db.prepare(`INSERT INTO vehicles (id, driver_id, type, make, model, year, color, plate_number, is_active, created_at, updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(uuid(), karimProfileId, 'car', 'Dacia', 'Logan', 2021, 'White', '12345 112 16', 1, t, t);
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(uuid(), ahmedProfileId, 'car', 'Toyota', 'Corolla', 2021, 'White', '12345 112 16', 1, t, t);
   const docTypes = ['driving_licence', 'vehicle_registration', 'insurance', 'national_id', 'profile_photo'];
   for (const dt of docTypes) {
     db.prepare(`INSERT INTO documents (id, driver_id, type, file_url, status, uploaded_at, reviewed_at, reviewed_by)
-      VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), karimProfileId, dt, 'seed://documents/' + dt, 'approved', t, t, adminId);
+      VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), ahmedProfileId, dt, 'seed://documents/' + dt, 'approved', t, t, adminId);
   }
   // Completed seed ride: Hay Hydra -> Grande Poste, 850 DA, car.
   const rideId = uuid();
   db.prepare(`INSERT INTO rides (id, rider_id, driver_id, pickup_text, pickup_lat, pickup_lng, dropoff_text, dropoff_lat, dropoff_lng,
     vehicle_type, status, fare_dzd, distance_km, duration_minutes, eta_minutes, payment_method, sync_state, created_at, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-    rideId, samiraId, karimProfileId, 'Hay Hydra, Algiers', 36.745, 3.05, 'Grande Poste, Algiers', 36.771, 3.059,
+    rideId, samiraId, ahmedProfileId, 'Hay Hydra, Algiers', 36.745, 3.05, 'Grande Poste, Algiers', 36.771, 3.059,
     'car', 'completed', 850, 5.2, 14, 4, 'cash', 'confirmed_online', t, t);
   const tripId = uuid();
   db.prepare(`INSERT INTO trips (id, ride_id, rider_id, driver_id, status, started_at, arrived_at, completed_at, final_fare_dzd, created_at, updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(tripId, rideId, samiraId, karimProfileId, 'completed', t, t, t, 850, t, t);
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(tripId, rideId, samiraId, ahmedProfileId, 'completed', t, t, t, 850, t, t);
   db.prepare(`INSERT INTO trip_status_events (id, trip_id, from_status, to_status, actor, created_at)
     VALUES (?,?,?,?,?,?)`).run(uuid(), tripId, null, 'matched', 'system', t);
   db.prepare(`INSERT INTO trip_status_events (id, trip_id, from_status, to_status, actor, created_at)
@@ -959,7 +959,7 @@ function seed(db) {
   db.prepare(`INSERT INTO parcels (id, sender_id, driver_id, pickup_text, dropoff_text, recipient_name, recipient_phone,
     size, weight_kg, description, price_dzd, status, current_stage, delivery_pin_hash, payment_method, sync_state, delivered_at, created_at, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-    parcelId, samiraId, karimProfileId, 'Hay Hydra, Algiers', 'Grande Poste, Algiers', 'Karim B.', '+213555987654',
+    parcelId, samiraId, ahmedProfileId, 'Hay Hydra, Algiers', 'Grande Poste, Algiers', 'Ahmed B.', '+213555987654',
     'medium', 2.5, 'Documents in an envelope', 450, 'delivered', 'delivered', sha256('4821' + '|kherja-pin-salt'), 'cash', 'confirmed_online', t, t, t);
   const stages = ['created', 'driver_assigned', 'picked_up', 'in_transit', 'at_hub', 'out_for_delivery', 'delivered'];
   for (const stage of stages) {
@@ -975,16 +975,16 @@ function seed(db) {
   db.prepare(`INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at)
     VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), samiraId, 'ride_fare', -850, 'DZD', pay1, 'Ride Hay Hydra -> Grande Poste', t);
   db.prepare(`INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at)
-    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), karimId, 'ride_fare', 722.5, 'DZD', pay1, 'Ride Hay Hydra -> Grande Poste (net of 15% commission)', t);
+    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), ahmedId, 'ride_fare', 722.5, 'DZD', pay1, 'Ride Hay Hydra -> Grande Poste (net of 15% commission)', t);
   db.prepare(`INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at)
-    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), karimId, 'commission', -127.5, 'DZD', pay1, 'Commission 15% on ride', t);
+    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), ahmedId, 'commission', -127.5, 'DZD', pay1, 'Commission 15% on ride', t);
   db.prepare(`INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at)
     VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), samiraId, 'parcel_fee', -450, 'DZD', pay2, 'Parcel Hay Hydra -> Grande Poste', t);
   db.prepare(`INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at)
-    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), karimId, 'parcel_fee', 382.5, 'DZD', pay2, 'Parcel delivery (net of 15% commission)', t);
+    VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), ahmedId, 'parcel_fee', 382.5, 'DZD', pay2, 'Parcel delivery (net of 15% commission)', t);
   db.prepare(`INSERT INTO notifications (id, user_id, type, title, body, data, created_at)
     VALUES (?,?,?,?,?,?,?)`).run(uuid(), samiraId, 'trip_completed', 'Trip completed',
-    'Your ride with Karim B. (Dacia Logan) is complete. Fare 850 DA.', JSON.stringify({ ride_id: rideId }), t);
+    'Your ride with Ahmed B. (Toyota Corolla) is complete. Fare 850 DA.', JSON.stringify({ ride_id: rideId }), t);
   db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
     parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
     VALUES (1, 250, 40, 150, 40, 300, 30, 150, 0.15, ?, '+21323000000', ?, ?)`)

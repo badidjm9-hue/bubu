@@ -110,8 +110,8 @@ struct Ride: Identifiable, Codable, Equatable {
              riderId: User.demoPassenger.id, rider: .demoPassenger,
              driverId: Driver.demo.id, driver: .demo,
              vehicleType: .car, pickup: .hayHydra, destination: .grandePoste,
-             fareDZD: 850, proposedFare: 850, distanceKm: 5.2, durationMinutes: 14,
-             etaMinutes: 4, paymentMethod: .cash, status: .matched,
+             fareDZD: 320, proposedFare: 320, distanceKm: 5.2, durationMinutes: 14,
+             etaMinutes: 2, paymentMethod: .cash, status: .matched,
              syncState: .confirmedOnline, trip: nil, createdAt: Date(), completedAt: nil)
     }
 }

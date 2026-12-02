@@ -27,7 +27,7 @@ struct Vehicle: Identifiable, Codable, Equatable {
     }
 
     static let demo = Vehicle(
-        id: UUID(), type: .car, make: "Dacia", model: "Logan",
+        id: UUID(), type: .car, make: "Toyota", model: "Corolla",
         color: "White", plateNumber: "12345 112 16", year: 2021)
 }
 
@@ -56,7 +56,11 @@ struct Place: Identifiable, Codable, Equatable {
                                    latitude: 36.771, longitude: 3.059, isSaved: true)
     static let airport = Place(id: UUID(), name: "Aéroport Houari Boumediene", address: "Dar El Beïda, Alger",
                                latitude: 36.691, longitude: 3.215, isSaved: false)
+}
 
+// MARK: - Place convenience initialisers (in an extension so the
+// memberwise initialiser used by the static lets above is preserved).
+extension Place {
     /// Build a Place from plain address text (no coordinates yet).
     init(addressText: String) {
         self.id = UUID()
