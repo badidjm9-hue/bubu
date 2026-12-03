@@ -1096,6 +1096,7 @@ route('POST', '/rides/:rideId/cancel', 'required', (ctx) => {
   if (!CANCEL_REASONS.includes(reason)) throw badRequest('reason must be one of ' + CANCEL_REASONS.join(', '), { field: 'reason' });
   db.prepare("UPDATE rides SET status = 'cancelled', cancel_reason = ?, cancel_note = ?, updated_at = ? WHERE id = ?")
     .run(reason, ctx.body.note || null, nowIso(), r.id);
+  closeOffersForRide(r.id, 'closed_ride_cancelled');
   const trip = db.prepare('SELECT * FROM trips WHERE ride_id = ?').get(r.id);
   if (trip && trip.status !== 'completed') {
     db.prepare("UPDATE trips SET status = 'cancelled', updated_at = ? WHERE id = ?").run(nowIso(), trip.id);
@@ -1183,6 +1184,7 @@ route('POST', '/rides/:rideId/offers/:offerId/accept', 'required', (ctx) => {
       .run(uuid(), tripId, null, 'matched', 'driver', t);
     return db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id);
   });
+  closeOffersForRide(ride.id, 'closed_other_selected');
   notify(ride.rider_id, 'ride_matched', 'Offer accepted', 'Fare agreed at ' + o.fare_dzd + ' DA.', { ride_id: ride.id });
   return { status: 200, body: rideOut(ride) };
 }, { idem: true });
@@ -1562,6 +1564,7 @@ route('POST', '/drivers/requests/:requestId/accept', 'required', (ctx) => {
       .run(uuid(), tripId, null, 'matched', 'driver', t);
     return db.prepare('SELECT * FROM trips WHERE id = ?').get(tripId);
   });
+  closeOffersForRide(r.id, 'closed_other_selected');
   notify(r.rider_id, 'ride_matched', 'Driver found', 'Your driver is on the way. ETA 4 min.', { ride_id: r.id });
   return { status: 200, body: tripOut(trip) };
 }, { idem: true });
@@ -3316,6 +3319,7 @@ route('GET', '/admin/rides/:id', 'perm:rides.view', (ctx) => {
   return { status: 200, body: {
     ride: rideOut(r), trip: trip ? tripOut(trip) : null,
     trip_events: trip ? db.prepare('SELECT * FROM trip_status_events WHERE trip_id = ? ORDER BY created_at').all(trip.id) : [],
+    driver_offers: db.prepare('SELECT * FROM driver_offers WHERE ride_id = ? ORDER BY updated_at DESC').all(r.id).map((o) => offerOutFull(o, true)),
     offers: db.prepare('SELECT * FROM ride_offers WHERE ride_id = ? ORDER BY created_at').all(r.id).map(offerOut),
     payment: (() => { const p = db.prepare('SELECT * FROM payments WHERE reference_type = ? AND reference_id = ?').get('ride', r.id); return p ? paymentOut(p) : null; })(),
     commission: db.prepare('SELECT source_type, gross_dzd, rate, commission_dzd, status FROM commission_accruals WHERE source_type = ? AND source_id = ?').get('ride', r.id) || null,
@@ -3379,6 +3383,7 @@ route('POST', '/admin/rides/:id/cancel', 'perm:rides.cancel', (ctx) => {
     db.prepare("UPDATE rides SET status = 'cancelled', cancel_reason = 'other', cancel_note = ?, updated_at = ? WHERE id = ?").run('admin: ' + reason, t, r.id);
     db.prepare("UPDATE trips SET status = 'cancelled', updated_at = ? WHERE ride_id = ? AND status != 'completed'").run(t, r.id);
   });
+  closeOffersForRide(r.id, 'closed_ride_cancelled');
   audit(ctx.user.id, ctx.user.role, 'admin_ride_cancelled', 'ride', r.id, { reason, previous_status: r.status });
   notify(r.rider_id, 'ride_cancelled_by_admin', 'Ride cancelled', 'Your ride was cancelled by BUBU support.', { ride_id: r.id });
   if (r.driver_id) notifyDriverUser(r.driver_id, 'ride_cancelled_by_admin', 'Ride cancelled', 'This ride was cancelled by BUBU support.', { ride_id: r.id });
@@ -3466,6 +3471,216 @@ route('PATCH', '/admin/drivers/:driverId/vehicle', 'perm:drivers.manage', (ctx) 
   audit(ctx.user.id, ctx.user.role, 'admin_vehicle_updated', 'vehicle', v.id, b);
   return { status: 200, body: db.prepare('SELECT * FROM vehicles WHERE id = ?').get(v.id) };
 });
+
+// ================================================================ Multi-driver competitive negotiation (2026-12-03)
+// One ride request is visible to every eligible driver. EACH driver negotiates independently with the passenger in his own
+// thread (driver_offers + offer_events). Invariants:
+//  * a ride is NEVER confirmed by a driver's action — only when the PASSENGER accepts a specific thread;
+//  * a driver accepting the passenger's counter only moves the thread to `driver_accepted`; the passenger must still confirm;
+//  * confirmation is one transaction: ride + trip created, chosen thread accepted, every other thread closed_other_selected;
+//  * turn-taking: a party can counter only when the OTHER party acted last; stale clients send expected_version (409 on mismatch);
+//  * every fare is bounded server-side (50%–300% of the estimate); offers expire (OFFER_TTL_SEC) and late accepts are refused.
+const OFFER_TTL_SEC = 120;
+const OPEN_RIDE_STATUSES = ['searching', 'offered', 'counter_offered'];
+const ACTIVE_OFFER = ['pending', 'countered', 'driver_accepted'];
+function offerExpiry() { return new Date(Date.now() + OFFER_TTL_SEC * 1000).toISOString(); }
+function addOfferEvent(offerId, role, actorId, type, fare) {
+  db.prepare('INSERT INTO offer_events (id, offer_id, actor_role, actor_id, event_type, fare_dzd, created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(uuid(), offerId, role, actorId || null, type, fare ?? null, nowIso());
+}
+function expireStaleOffers(rideId) {
+  const now = nowIso();
+  const rows = db.prepare("SELECT id FROM driver_offers WHERE status IN ('pending','countered','driver_accepted') AND expires_at <= ?" + (rideId ? ' AND ride_id = ?' : ''))
+    .all(...(rideId ? [now, rideId] : [now]));
+  for (const r of rows) {
+    db.prepare("UPDATE driver_offers SET status = 'expired', version = version + 1, updated_at = ? WHERE id = ? AND status IN ('pending','countered','driver_accepted')").run(now, r.id);
+    addOfferEvent(r.id, 'system', null, 'expired', null);
+  }
+}
+function closeOffersForRide(rideId, status, exceptOfferId) {
+  const rows = db.prepare("SELECT id, driver_id FROM driver_offers WHERE ride_id = ? AND status IN ('pending','countered','driver_accepted')" + (exceptOfferId ? ' AND id != ?' : ''))
+    .all(...(exceptOfferId ? [rideId, exceptOfferId] : [rideId]));
+  const t = nowIso();
+  for (const r of rows) {
+    db.prepare('UPDATE driver_offers SET status = ?, version = version + 1, updated_at = ? WHERE id = ?').run(status, t, r.id);
+    addOfferEvent(r.id, 'system', null, status === 'closed_ride_cancelled' ? 'closed_cancelled' : 'closed_other_selected', null);
+    notifyDriverUser(r.driver_id, status === 'closed_ride_cancelled' ? 'offer_closed_cancelled' : 'offer_closed_other_selected',
+      status === 'closed_ride_cancelled' ? 'Request cancelled' : 'Passenger chose another driver', 'This request is closed.', { ride_id: rideId, offer_id: r.id });
+  }
+  return rows.length;
+}
+function offerOutFull(o, withEvents) {
+  const prof = getDriverProfile(o.driver_id);
+  const u = prof ? getUser(prof.user_id) : null;
+  const out = { id: o.id, ride_id: o.ride_id, driver_id: o.driver_id,
+    driver: prof ? { id: prof.id, full_name: u ? u.full_name : null, average_rating: prof.average_rating, ratings_count: prof.ratings_count,
+      total_trips: prof.total_trips, vehicle: vehicleOut(prof.id) } : null,
+    current_fare_dzd: o.current_fare_dzd, last_actor: o.last_actor, status: o.status, version: o.version, expires_at: o.expires_at,
+    created_at: o.created_at, updated_at: o.updated_at };
+  if (withEvents) out.events = db.prepare('SELECT actor_role, event_type, fare_dzd, created_at FROM offer_events WHERE offer_id = ? ORDER BY created_at, rowid').all(o.id);
+  return out;
+}
+function rideForNegotiation(rideId) {
+  const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(rideId);
+  if (!r) throw notFound('Ride');
+  if (r.expires_at && r.expires_at <= nowIso() && OPEN_RIDE_STATUSES.includes(r.status)) throw conflict('Request has expired');
+  if (!OPEN_RIDE_STATUSES.includes(r.status)) throw conflict('Ride is no longer negotiating (status: ' + r.status + ')');
+  return r;
+}
+function boundedFare(r, fare) { return assertFareInRange(fare, estimateFare(r.vehicle_type, r.distance_km ?? 5.2), 'fare_dzd'); }
+function loadOffer(id) {
+  const o = db.prepare('SELECT * FROM driver_offers WHERE id = ?').get(id);
+  if (!o) throw notFound('Offer');
+  return o;
+}
+// Who is the caller in this thread? 'passenger' (ride owner) or 'driver' (thread's driver); anyone else is refused.
+function offerParty(ctx, o, r) {
+  if (r.rider_id === ctx.user.id) return 'passenger';
+  const prof = getDriverProfileByUser(ctx.user.id);
+  if (prof && prof.id === o.driver_id) return 'driver';
+  throw forbidden('You are not a party to this offer');
+}
+function checkVersion(o, body) {
+  if (body && body.expected_version !== undefined && Number(body.expected_version) !== o.version) throw conflict('Offer changed (version ' + o.version + '); refresh and retry');
+}
+function liveOffer(o) {
+  if (!ACTIVE_OFFER.includes(o.status)) throw conflict('Offer is ' + o.status);
+  if (o.expires_at <= nowIso()) { expireStaleOffers(o.ride_id); throw new ApiError(410, 'OFFER_EXPIRED', 'Offer has expired'); }
+}
+
+// ---- driver opens (or re-opens) his thread on a ride
+route('POST', '/rides/:rideId/driver-offers', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const r = rideForNegotiation(ctx.params.rideId);
+  requireRideDriver(profile, r.vehicle_type); // approved + online + vehicle match + NOT commission-blocked
+  expireStaleOffers(r.id);
+  const body = ctx.body || {};
+  const t = nowIso();
+  const asIs = body.fare_dzd === undefined || body.fare_dzd === null;
+  const fare = asIs ? r.fare_dzd : boundedFare(r, body.fare_dzd);
+  const existing = db.prepare('SELECT * FROM driver_offers WHERE ride_id = ? AND driver_id = ?').get(r.id, profile.id);
+  let id;
+  withTransaction(db, () => {
+    if (existing && ACTIVE_OFFER.includes(existing.status)) throw conflict('You already have an open offer on this ride (use /driver-offers/:id/counter)');
+    if (existing) { // previous thread ended (expired/rejected): restart it
+      id = existing.id;
+      db.prepare("UPDATE driver_offers SET current_fare_dzd = ?, last_actor = 'driver', status = ?, version = version + 1, expires_at = ?, updated_at = ? WHERE id = ?")
+        .run(fare, asIs ? 'driver_accepted' : 'pending', offerExpiry(), t, id);
+    } else {
+      id = uuid();
+      db.prepare("INSERT INTO driver_offers (id, ride_id, driver_id, current_fare_dzd, last_actor, status, version, expires_at, created_at, updated_at) VALUES (?,?,?,?, 'driver', ?, 1, ?, ?, ?)")
+        .run(id, r.id, profile.id, fare, asIs ? 'driver_accepted' : 'pending', offerExpiry(), t, t);
+    }
+    addOfferEvent(id, 'driver', ctx.user.id, asIs ? 'driver_accepted' : 'offer_created', fare);
+  });
+  notify(r.rider_id, 'offer_received', 'New driver offer', (getUser(ctx.user.id) || {}).full_name + ' offers ' + fare + ' DA.', { ride_id: r.id, offer_id: id });
+  return { status: 201, body: offerOutFull(loadOffer(id), true), resourceId: id };
+}, { idem: true });
+
+// ---- rider: every driver's thread; driver: only his own
+route('GET', '/rides/:rideId/driver-offers', 'required', (ctx) => {
+  const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
+  if (!r) throw notFound('Ride');
+  expireStaleOffers(r.id);
+  let rows;
+  if (r.rider_id === ctx.user.id || isAdminUser(ctx.user)) rows = db.prepare('SELECT * FROM driver_offers WHERE ride_id = ? ORDER BY updated_at DESC').all(r.id);
+  else {
+    const prof = getDriverProfileByUser(ctx.user.id);
+    if (!prof) throw forbidden('Not allowed');
+    rows = db.prepare('SELECT * FROM driver_offers WHERE ride_id = ? AND driver_id = ?').all(r.id, prof.id);
+  }
+  return { status: 200, body: { data: rows.map((o) => offerOutFull(o, true)), ride_status: r.status, passenger_fare_dzd: r.fare_dzd, offer_ttl_sec: OFFER_TTL_SEC } };
+});
+// ---- driver: his active threads (so the app can show waiting / countered / closed states)
+route('GET', '/driver-offers/mine', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  expireStaleOffers();
+  const rows = db.prepare("SELECT * FROM driver_offers WHERE driver_id = ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 50")
+    .all(profile.id, new Date(Date.now() - 3600 * 1000).toISOString());
+  return { status: 200, body: { data: rows.map((o) => ({ ...offerOutFull(o, true), ride: rideOut(db.prepare('SELECT * FROM rides WHERE id = ?').get(o.ride_id)) })) } };
+});
+
+// ---- counter (either party, turn-based, versioned)
+route('POST', '/driver-offers/:id/counter', 'required', (ctx) => {
+  let o = loadOffer(ctx.params.id);
+  const r = rideForNegotiation(o.ride_id);
+  const party = offerParty(ctx, o, r);
+  expireStaleOffers(r.id); o = loadOffer(o.id); liveOffer(o);
+  checkVersion(o, ctx.body);
+  if (o.last_actor === party) throw conflict('Waiting for the other party to respond');
+  if (party === 'driver') requireRideDriver(getDriverProfile(o.driver_id), r.vehicle_type);
+  const fare = boundedFare(r, (ctx.body || {}).fare_dzd);
+  const t = nowIso();
+  withTransaction(db, () => {
+    db.prepare('UPDATE driver_offers SET current_fare_dzd = ?, last_actor = ?, status = ?, version = version + 1, expires_at = ?, updated_at = ? WHERE id = ? AND version = ?')
+      .run(fare, party, party === 'driver' ? 'pending' : 'countered', offerExpiry(), t, o.id, o.version);
+    addOfferEvent(o.id, party, ctx.user.id, 'counteroffer', fare);
+  });
+  if (party === 'passenger') notifyDriverUser(o.driver_id, 'offer_countered', 'Passenger countered', 'New price: ' + fare + ' DA.', { ride_id: r.id, offer_id: o.id });
+  else notify(r.rider_id, 'offer_countered', 'Driver countered', 'New price: ' + fare + ' DA.', { ride_id: r.id, offer_id: o.id });
+  return { status: 200, body: offerOutFull(loadOffer(o.id), true) };
+}, { idem: true });
+
+// ---- accept. Driver: agrees to the passenger's current price (thread → driver_accepted). Passenger: CONFIRMS the ride.
+route('POST', '/driver-offers/:id/accept', 'required', (ctx) => {
+  let o = loadOffer(ctx.params.id);
+  let r = db.prepare('SELECT * FROM rides WHERE id = ?').get(o.ride_id);
+  if (!r) throw notFound('Ride');
+  const party = offerParty(ctx, o, r);
+  expireStaleOffers(r.id); o = loadOffer(o.id); liveOffer(o);
+  checkVersion(o, ctx.body);
+  const t = nowIso();
+  if (party === 'driver') {
+    if (o.last_actor !== 'passenger') throw conflict('Nothing to accept: the passenger has not countered');
+    requireRideDriver(getDriverProfile(o.driver_id), r.vehicle_type);
+    withTransaction(db, () => {
+      db.prepare("UPDATE driver_offers SET status = 'driver_accepted', last_actor = 'driver', version = version + 1, expires_at = ?, updated_at = ? WHERE id = ?").run(offerExpiry(), t, o.id);
+      addOfferEvent(o.id, 'driver', ctx.user.id, 'driver_accepted', o.current_fare_dzd);
+    });
+    notify(r.rider_id, 'offer_driver_accepted', 'Driver accepted your price', 'Confirm to book this driver.', { ride_id: r.id, offer_id: o.id });
+    return { status: 200, body: offerOutFull(loadOffer(o.id), true) };
+  }
+  // passenger confirms — only the driver's CURRENT price (last actor must be the driver)
+  if (o.last_actor !== 'driver') throw conflict('Waiting for the driver to answer your counter-offer');
+  r = rideForNegotiation(r.id);
+  const driverProfile = getDriverProfile(o.driver_id);
+  if (!driverProfile) throw conflict('Driver not found');
+  requireRideDriver(driverProfile, r.vehicle_type); // still approved / online / not commission-blocked
+  const ride = withTransaction(db, () => {
+    const claimed = db.prepare("UPDATE rides SET status = 'accepted', fare_dzd = ?, driver_id = ?, updated_at = ? WHERE id = ? AND status IN ('searching','offered','counter_offered')")
+      .run(o.current_fare_dzd, o.driver_id, t, r.id);
+    if (claimed.changes !== 1) throw conflict('Ride was already confirmed or cancelled');
+    db.prepare("UPDATE driver_offers SET status = 'accepted', version = version + 1, updated_at = ? WHERE id = ? AND status IN ('pending','countered','driver_accepted')").run(t, o.id);
+    addOfferEvent(o.id, 'passenger', ctx.user.id, 'accepted', o.current_fare_dzd);
+    closeOffersForRide(r.id, 'closed_other_selected', o.id);
+    db.prepare("UPDATE ride_offers SET status = 'declined', updated_at = ? WHERE ride_id = ? AND status = 'pending'").run(t, r.id);
+    const tripId = uuid();
+    db.prepare('INSERT INTO trips (id, ride_id, rider_id, driver_id, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(tripId, r.id, r.rider_id, o.driver_id, 'matched', t, t);
+    db.prepare('INSERT INTO trip_status_events (id, trip_id, from_status, to_status, actor, created_at) VALUES (?,?,?,?,?,?)').run(uuid(), tripId, null, 'matched', 'rider', t);
+    return db.prepare('SELECT * FROM rides WHERE id = ?').get(r.id);
+  });
+  notifyDriverUser(o.driver_id, 'ride_confirmed', 'Ride confirmed', 'The passenger chose you at ' + o.current_fare_dzd + ' DA.', { ride_id: r.id, offer_id: o.id });
+  notify(r.rider_id, 'ride_matched', 'Driver confirmed', 'Fare agreed at ' + o.current_fare_dzd + ' DA.', { ride_id: r.id });
+  return { status: 200, body: { ride: rideOut(ride), offer: offerOutFull(loadOffer(o.id), true) } };
+}, { idem: true });
+
+// ---- reject (either party) — closes only THIS thread
+route('POST', '/driver-offers/:id/reject', 'required', (ctx) => {
+  let o = loadOffer(ctx.params.id);
+  const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(o.ride_id);
+  if (!r) throw notFound('Ride');
+  const party = offerParty(ctx, o, r);
+  if (!ACTIVE_OFFER.includes(o.status)) throw conflict('Offer is ' + o.status);
+  checkVersion(o, ctx.body);
+  const t = nowIso();
+  withTransaction(db, () => {
+    db.prepare("UPDATE driver_offers SET status = 'rejected', version = version + 1, updated_at = ? WHERE id = ?").run(t, o.id);
+    addOfferEvent(o.id, party, ctx.user.id, 'rejected', o.current_fare_dzd);
+  });
+  if (party === 'passenger') notifyDriverUser(o.driver_id, 'offer_rejected', 'Offer declined', 'The passenger declined your offer.', { ride_id: r.id, offer_id: o.id });
+  else notify(r.rider_id, 'offer_rejected', 'Driver withdrew', 'A driver withdrew his offer.', { ride_id: r.id, offer_id: o.id });
+  return { status: 200, body: offerOutFull(loadOffer(o.id), true) };
+}, { idem: true });
 
 route('GET', '/privacy', 'none', (ctx) => {
   const lang = pickLang(ctx.req);

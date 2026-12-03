@@ -3455,6 +3455,107 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /rides/{rideId}/driver-offers:
+    post:
+      operationId: createDriverOffer
+      tags: [Rides]
+      summary: 'Driver opens (or re-opens) his own negotiation thread on a ride: body {fare_dzd} counters, omitted = accept the passenger''s fare as-is (thread becomes driver_accepted; the ride is NOT confirmed). Requires approved + online + vehicle match + no overdue commission.'
+      parameters:
+        - { name: rideId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    get:
+      operationId: listRideDriverOffers
+      tags: [Rides]
+      summary: 'Passenger/admin: every driver''s independent thread with its event history; a driver sees only his own. Stale threads are expired lazily.'
+      parameters:
+        - { name: rideId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /driver-offers/mine:
+    get:
+      operationId: listMyDriverOffers
+      tags: [Drivers]
+      summary: 'Driver''s recent negotiation threads (waiting / passenger countered / closed / expired) with the ride.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /driver-offers/{id}/counter:
+    post:
+      operationId: counterDriverOffer
+      tags: [Rides]
+      summary: 'Passenger or driver counters in ONE thread (turn-based; optional expected_version for optimistic locking; fare bounded 50%–300% of the estimate).'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /driver-offers/{id}/accept:
+    post:
+      operationId: acceptDriverOffer
+      tags: [Rides]
+      summary: 'Driver: agrees to the passenger''s current price (thread → driver_accepted, ride NOT confirmed). Passenger: confirms the driver''s current price — atomically creates the trip, closes every other thread (closed_other_selected); exactly one of two parallel accepts succeeds (other 409).'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /driver-offers/{id}/reject:
+    post:
+      operationId: rejectDriverOffer
+      tags: [Rides]
+      summary: 'Passenger or driver rejects this thread only.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:

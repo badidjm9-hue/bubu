@@ -350,6 +350,24 @@ CREATE TABLE IF NOT EXISTS pricing_history (
 CREATE INDEX IF NOT EXISTS idx_comm_accr_driver ON commission_accruals(driver_id, settlement_id);
 CREATE INDEX IF NOT EXISTS idx_comm_settle_driver ON commission_settlements(driver_id, status);
 CREATE INDEX IF NOT EXISTS idx_comm_pay_settle ON commission_payments(settlement_id, status);
+-- Multi-driver competitive negotiation (2026-12-03): ONE independent thread per (ride, driver); the passenger
+-- sees every thread, counters each driver separately, and confirms exactly one atomically.
+CREATE TABLE IF NOT EXISTS driver_offers (
+  id TEXT PRIMARY KEY, ride_id TEXT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+  driver_id TEXT NOT NULL REFERENCES driver_profiles(id),
+  current_fare_dzd REAL NOT NULL, last_actor TEXT NOT NULL CHECK (last_actor IN ('driver','passenger')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','countered','driver_accepted','accepted','rejected','expired','closed_other_selected','closed_ride_cancelled')),
+  version INTEGER NOT NULL DEFAULT 1, expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  UNIQUE (ride_id, driver_id)
+);
+CREATE TABLE IF NOT EXISTS offer_events (
+  id TEXT PRIMARY KEY, offer_id TEXT NOT NULL REFERENCES driver_offers(id) ON DELETE CASCADE,
+  actor_role TEXT NOT NULL, actor_id TEXT, event_type TEXT NOT NULL, fare_dzd REAL, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_driver_offers_ride ON driver_offers(ride_id, status);
+CREATE INDEX IF NOT EXISTS idx_driver_offers_driver ON driver_offers(driver_id, status);
+CREATE INDEX IF NOT EXISTS idx_offer_events_offer ON offer_events(offer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_rides_rider ON rides(rider_id);
 CREATE INDEX IF NOT EXISTS idx_rides_driver ON rides(driver_id);
 CREATE INDEX IF NOT EXISTS idx_rides_status ON rides(status);
