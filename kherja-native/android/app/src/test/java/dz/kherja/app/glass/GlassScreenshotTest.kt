@@ -21,7 +21,7 @@ class GlassScreenshotTest {
 
     private val passengerNav = listOf(
         BubuNavItem("home", "Home", "home"), BubuNavItem("trips", "My Trips", "trips"),
-        BubuNavItem("deliveries", "My Deliveries", "delivery"), BubuNavItem("profile", "Profile", "profile"),
+        BubuNavItem("deliveries", "Deliveries", "delivery"), BubuNavItem("profile", "Profile", "profile"),
     )
 
     @Test
@@ -29,7 +29,7 @@ class GlassScreenshotTest {
         paparazzi.snapshot {
             BubuTheme {
                 Box(Modifier) {
-                    PassengerHomeContent(PassengerHomeState("Good morning,", "Alex Morgan", unreadNotifications = 2), PassengerHomeActions())
+                    PassengerHomeContent(PassengerHomeState("Good morning,", "Alex Morgan", unreadNotifications = 2, deliveryPerKmDzd = 90), PassengerHomeActions())
                     BubuBottomBar(passengerNav, "home", {}, Modifier.align(Alignment.BottomCenter))
                 }
             }

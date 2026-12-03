@@ -11,70 +11,83 @@ extension Color {
 
 enum BubuColor {
     static let blue = Color(bubuHex: 0x075BFF)
-    static let blueDeep = Color(bubuHex: 0x0647D1)
+    static let blueDeep = Color(bubuHex: 0x0046CB)
     static let blueSoft = Color(bubuHex: 0x3D8BFF)
     static let burgundy = Color(bubuHex: 0x85003F)
-    static let burgundyDeep = Color(bubuHex: 0x6A0032)
+    static let burgundyDeep = Color(bubuHex: 0x65002E)
     static let burgundySoft = Color(bubuHex: 0xA3174F)
     static let white = Color(bubuHex: 0xFFFFFF)
     static let background = Color(bubuHex: 0xF7F8FC)
-    static let backgroundTop = Color(bubuHex: 0xE6EBFD)
-    static let backgroundBottom = Color(bubuHex: 0xF4F6FF)
+    static let backgroundTop = Color(bubuHex: 0xEAF1FF)
+    static let backgroundBottom = Color(bubuHex: 0xF7F8FC)
     static let navy = Color(bubuHex: 0x101A3C)
-    static let navyDeep = Color(bubuHex: 0x0B1330)
-    static let navyMid = Color(bubuHex: 0x1F4FC0)
+    static let navyDeep = Color(bubuHex: 0x061133)
+    static let navyMid = Color(bubuHex: 0x1E284B)
     static let lightBlue = Color(bubuHex: 0xEAF1FF)
     static let lightBurgundy = Color(bubuHex: 0xF9EAF1)
     static let textPrimary = Color(bubuHex: 0x101A3C)
-    static let textSecondary = Color(bubuHex: 0x5B6788)
-    static let textTertiary = Color(bubuHex: 0x98A2C0)
-    static let success = Color(bubuHex: 0x12A150)
-    static let successSoft = Color(bubuHex: 0xE3F6EC)
-    static let warning = Color(bubuHex: 0xE8A317)
-    static let warningSoft = Color(bubuHex: 0xFFF4DC)
-    static let danger = Color(bubuHex: 0x85003F)
-    static let dangerSoft = Color(bubuHex: 0xF9EAF1)
+    static let textSecondary = Color(bubuHex: 0x434656)
+    static let textTertiary = Color(bubuHex: 0x737688)
+    static let success = Color(bubuHex: 0x15803D)
+    static let successSoft = Color(bubuHex: 0xDCFCE7)
+    static let warning = Color(bubuHex: 0xB45309)
+    static let warningSoft = Color(bubuHex: 0xFEF3C7)
+    static let danger = Color(bubuHex: 0xBA1A1A)
+    static let dangerSoft = Color(bubuHex: 0xFFDAD6)
     static let star = Color(bubuHex: 0xF5B301)
     static let glassFill = Color(bubuHex: 0xFFFFFF)
     static let glassBorder = Color(bubuHex: 0xFFFFFF)
-    static let glassShadow = Color(bubuHex: 0x1E3A8A)
-    static let sidebarNavy = Color(bubuHex: 0x0F2466)
+    static let glassShadow = Color(bubuHex: 0x075BFF)
+    static let sidebarNavy = Color(bubuHex: 0x101A3C)
+    static let onLightBlue = Color(bubuHex: 0x00287D)
+    static let onLightBurgundy = Color(bubuHex: 0x65002E)
+    static let outline = Color(bubuHex: 0x737688)
+    static let outlineVariant = Color(bubuHex: 0xC3C5D9)
+    static let surfaceLow = Color(bubuHex: 0xF3F5FC)
+    static let surfaceContainer = Color(bubuHex: 0xEAF1FF)
+    static let surfaceHigh = Color(bubuHex: 0xDCE5FF)
+    static let onSuccessSoft = Color(bubuHex: 0x14532D)
+    static let onWarningSoft = Color(bubuHex: 0x78350F)
+    static let onDangerSoft = Color(bubuHex: 0x93000A)
+    static let error = Color(bubuHex: 0xBA1A1A)
+    static let errorContainer = Color(bubuHex: 0xFFDAD6)
+    static let shadowNavy = Color(bubuHex: 0x101A3C)
 }
 
 enum BubuAlpha {
-    static let glass: Double = 0.62
-    static let glassStrong: Double = 0.82
-    static let glassSoft: Double = 0.42
-    static let glassBorder: Double = 0.85
-    static let glassBorderSoft: Double = 0.55
+    static let glass: Double = 0.8
+    static let glassStrong: Double = 0.9
+    static let glassSoft: Double = 0.6
+    static let glassBorder: Double = 0.8
+    static let glassBorderSoft: Double = 0.4
     static let shadowCard: Double = 0.12
-    static let shadowFloat: Double = 0.2
+    static let shadowFloat: Double = 0.12
     static let scrim: Double = 0.45
 }
 
 enum BubuGradient {
-    static let primaryColors: [Color] = [Color(bubuHex: 0x3D8BFF), Color(bubuHex: 0x075BFF)]
+    static let primaryColors: [Color] = [Color(bubuHex: 0x075BFF), Color(bubuHex: 0x0046CB)]
     static var primary: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryVertical: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .top, endPoint: .bottom) }
-    static let primaryDeepColors: [Color] = [Color(bubuHex: 0x075BFF), Color(bubuHex: 0x0647D1)]
+    static let primaryDeepColors: [Color] = [Color(bubuHex: 0x0046CB), Color(bubuHex: 0x00287D)]
     static var primaryDeep: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryDeepVertical: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .top, endPoint: .bottom) }
-    static let burgundyColors: [Color] = [Color(bubuHex: 0xA3174F), Color(bubuHex: 0x85003F)]
+    static let burgundyColors: [Color] = [Color(bubuHex: 0x85003F), Color(bubuHex: 0x65002E)]
     static var burgundy: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var burgundyVertical: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .top, endPoint: .bottom) }
-    static let navyHeaderColors: [Color] = [Color(bubuHex: 0x102868), Color(bubuHex: 0x1F4FC0)]
+    static let navyHeaderColors: [Color] = [Color(bubuHex: 0x0046CB), Color(bubuHex: 0x075BFF)]
     static var navyHeader: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var navyHeaderVertical: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .top, endPoint: .bottom) }
-    static let walletCardColors: [Color] = [Color(bubuHex: 0x4B90FD), Color(bubuHex: 0x0A5BFF)]
+    static let walletCardColors: [Color] = [Color(bubuHex: 0x075BFF), Color(bubuHex: 0x0046CB)]
     static var walletCard: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var walletCardVertical: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .top, endPoint: .bottom) }
-    static let heroCardColors: [Color] = [Color(bubuHex: 0xDDE8FF), Color(bubuHex: 0xB7D0FF)]
+    static let heroCardColors: [Color] = [Color(bubuHex: 0xEAF1FF), Color(bubuHex: 0xDCE5FF)]
     static var heroCard: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var heroCardVertical: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .top, endPoint: .bottom) }
-    static let pageColors: [Color] = [Color(bubuHex: 0xE6EBFD), Color(bubuHex: 0xF7F8FC)]
+    static let pageColors: [Color] = [Color(bubuHex: 0xEAF1FF), Color(bubuHex: 0xF7F8FC)]
     static var page: LinearGradient { LinearGradient(colors: pageColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var pageVertical: LinearGradient { LinearGradient(colors: pageColors, startPoint: .top, endPoint: .bottom) }
-    static let successColors: [Color] = [Color(bubuHex: 0x34C98A), Color(bubuHex: 0x12A150)]
+    static let successColors: [Color] = [Color(bubuHex: 0x15803D), Color(bubuHex: 0x14532D)]
     static var success: LinearGradient { LinearGradient(colors: successColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var successVertical: LinearGradient { LinearGradient(colors: successColors, startPoint: .top, endPoint: .bottom) }
 }
@@ -83,12 +96,13 @@ enum BubuRadius {
     static let xs: CGFloat = 8
     static let sm: CGFloat = 12
     static let md: CGFloat = 16
-    static let input: CGFloat = 18
-    static let tile: CGFloat = 20
+    static let input: CGFloat = 16
+    static let tile: CGFloat = 16
     static let card: CGFloat = 24
-    static let sheet: CGFloat = 32
+    static let sheet: CGFloat = 24
     static let phone: CGFloat = 40
     static let pill: CGFloat = 999
+    static let lg: CGFloat = 20
 }
 
 enum BubuSpace {
@@ -100,53 +114,61 @@ enum BubuSpace {
     static let xl: CGFloat = 20
     static let xxl: CGFloat = 24
     static let huge: CGFloat = 32
-    static let screen: CGFloat = 20
+    static let screen: CGFloat = 16
+    static let section: CGFloat = 24
 }
 
 enum BubuSize {
-    static let buttonHeight: CGFloat = 56
-    static let inputHeight: CGFloat = 56
-    static let iconTile: CGFloat = 56
-    static let iconTileSm: CGFloat = 44
+    static let buttonHeight: CGFloat = 52
+    static let inputHeight: CGFloat = 52
+    static let iconTile: CGFloat = 52
+    static let iconTileSm: CGFloat = 40
     static let icon: CGFloat = 24
-    static let navHeight: CGFloat = 72
-    static let avatar: CGFloat = 48
-    static let avatarLg: CGFloat = 96
+    static let navHeight: CGFloat = 68
+    static let avatar: CGFloat = 44
+    static let avatarLg: CGFloat = 88
 }
 
 enum BubuElevation {
-    static let cardY: CGFloat = 8
-    static let cardBlur: CGFloat = 24
+    static let cardY: CGFloat = 12
+    static let cardBlur: CGFloat = 32
     static let cardAlpha: Double = 0.12
-    static let floatY: CGFloat = 14
-    static let floatBlur: CGFloat = 36
-    static let floatAlpha: Double = 0.2
+    static let floatY: CGFloat = 10
+    static let floatBlur: CGFloat = 30
+    static let floatAlpha: Double = 0.12
     static let buttonY: CGFloat = 8
-    static let buttonBlur: CGFloat = 18
-    static let buttonAlpha: Double = 0.3
+    static let buttonBlur: CGFloat = 20
+    static let buttonAlpha: Double = 0.25
 }
 
 enum BubuMotionTokens {
-    static let fast: Double = 160
+    static let fast: Double = 150
     static let base: Double = 280
     static let slow: Double = 420
+    static let exit: Double = 180
     static let springDamping: Double = 0.78
     static let springStiffness: Double = 380.0
+    static let pressMs: Double = 45
+    static let pressScale: Double = 0.98
 }
 
-struct BubuTextSpec { let size: CGFloat; let weight: Int; let lineHeight: CGFloat }
+struct BubuTextSpec { let size: CGFloat; let weight: Int; let lineHeight: CGFloat; var family: String = "body"; var letterSpacing: CGFloat = 0 }
 enum BubuTypeScale {
-    static let display = BubuTextSpec(size: 32, weight: 800, lineHeight: 38)
-    static let title = BubuTextSpec(size: 26, weight: 800, lineHeight: 32)
-    static let heading = BubuTextSpec(size: 20, weight: 700, lineHeight: 26)
-    static let section = BubuTextSpec(size: 18, weight: 700, lineHeight: 24)
-    static let bodyLg = BubuTextSpec(size: 16, weight: 500, lineHeight: 24)
-    static let body = BubuTextSpec(size: 15, weight: 500, lineHeight: 22)
-    static let bodySm = BubuTextSpec(size: 13, weight: 500, lineHeight: 18)
-    static let caption = BubuTextSpec(size: 12, weight: 500, lineHeight: 16)
-    static let label = BubuTextSpec(size: 13, weight: 600, lineHeight: 18)
-    static let button = BubuTextSpec(size: 16, weight: 700, lineHeight: 20)
-    static let price = BubuTextSpec(size: 28, weight: 800, lineHeight: 32)
-    static let priceSm = BubuTextSpec(size: 16, weight: 800, lineHeight: 20)
-    static let status = BubuTextSpec(size: 12, weight: 700, lineHeight: 16)
+    static let displayLg = BubuTextSpec(size: 40, weight: 700, lineHeight: 48, family: "display", letterSpacing: -0.75)
+    static let display = BubuTextSpec(size: 30, weight: 700, lineHeight: 36, family: "display", letterSpacing: -0.5)
+    static let title = BubuTextSpec(size: 28, weight: 700, lineHeight: 34, family: "display", letterSpacing: -0.4)
+    static let heading = BubuTextSpec(size: 22, weight: 700, lineHeight: 28, family: "display", letterSpacing: -0.25)
+    static let section = BubuTextSpec(size: 18, weight: 600, lineHeight: 24, family: "display", letterSpacing: -0.15)
+    static let bodyLg = BubuTextSpec(size: 16, weight: 500, lineHeight: 24, family: "body", letterSpacing: 0.0)
+    static let body = BubuTextSpec(size: 14, weight: 400, lineHeight: 20, family: "body", letterSpacing: 0.0)
+    static let bodySm = BubuTextSpec(size: 12, weight: 400, lineHeight: 16, family: "body", letterSpacing: 0.1)
+    static let caption = BubuTextSpec(size: 12, weight: 400, lineHeight: 16, family: "body", letterSpacing: 0.1)
+    static let label = BubuTextSpec(size: 14, weight: 600, lineHeight: 20, family: "body", letterSpacing: 0.1)
+    static let labelMd = BubuTextSpec(size: 12, weight: 600, lineHeight: 16, family: "body", letterSpacing: 0.2)
+    static let labelSm = BubuTextSpec(size: 11, weight: 600, lineHeight: 14, family: "body", letterSpacing: 0.3)
+    static let button = BubuTextSpec(size: 15, weight: 600, lineHeight: 20, family: "body", letterSpacing: 0.1)
+    static let price = BubuTextSpec(size: 28, weight: 700, lineHeight: 34, family: "display", letterSpacing: -0.4)
+    static let priceSm = BubuTextSpec(size: 16, weight: 700, lineHeight: 20, family: "display", letterSpacing: 0.0)
+    static let status = BubuTextSpec(size: 11, weight: 600, lineHeight: 14, family: "body", letterSpacing: 0.3)
+    static let monoMd = BubuTextSpec(size: 14, weight: 600, lineHeight: 20, family: "mono", letterSpacing: 0.5)
 }

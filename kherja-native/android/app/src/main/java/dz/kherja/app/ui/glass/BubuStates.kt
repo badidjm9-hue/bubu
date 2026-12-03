@@ -67,22 +67,34 @@ fun BubuScreen(
 @Composable
 fun BubuHeroCard(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, ctaText: String? = null, onCta: (() -> Unit)? = null,
-    illustration: String = "photo_car_road", height: Dp = 168.dp,
+    illustration: String = "photo_car_road", height: Dp = 112.dp,
 ) {
+    // Stitch hero (card-elevated): rounded-xl, bg-surface/85, p20, grid 7/5 — text left, 112px-high rounded-20 image right.
     val shape = RoundedCornerShape(BubuRadius.Card)
-    Box(
-        modifier.fillMaxWidth().height(height).bubuShadow(shape = shape).clip(shape)
-            .background(BubuGradient.heroCard()).border(1.dp, GlassBorderBrush, shape)
+    Row(
+        modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.16f)
+            .clip(shape).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, shape).padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        BubuIllustration(illustration, Modifier.fillMaxSize(), ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), endX = 520f)))
-        Column(Modifier.padding(BubuSpace.Lg).align(Alignment.CenterStart).fillMaxWidth(0.62f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = BubuType.heading.copy(fontSize = 22.sp, color = BubuColor.Navy))
-            if (subtitle != null) Text(subtitle, style = BubuType.bodySm)
+        Column(Modifier.weight(7f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Text(title, style = BubuType.heading)
+                if (subtitle != null) Text(subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary))
+            }
             if (ctaText != null && onCta != null) {
-                BubuButton(ctaText, onCta, style = BubuButtonStyle.Burgundy, trailingIcon = "chevron_right", height = 44.dp, modifier = Modifier.fillMaxWidth(0.95f))
+                Row(
+                    Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = RoundedCornerShape(BubuRadius.Pill), color = BubuColor.Burgundy, alpha = 0.35f)
+                        .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Burgundy).pressScale(onCta, pressed = 0.98f)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(ctaText, style = BubuType.labelMd.copy(color = Color.White), maxLines = 1)
+                    BubuIcon("arrow_forward", size = 16.dp, tint = Color.White, mirror = true)
+                }
             }
         }
+        Box(Modifier.weight(5f).height(height).bubuShadow(y = 8.dp, blur = 20.dp, shape = RoundedCornerShape(BubuRadius.Lg), color = BubuColor.ShadowNavy, alpha = 0.12f)
+            .clip(RoundedCornerShape(BubuRadius.Lg))) { BubuIllustration(illustration, Modifier.fillMaxSize(), ContentScale.Crop) }
     }
 }
 

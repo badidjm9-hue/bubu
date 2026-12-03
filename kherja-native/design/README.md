@@ -1,3 +1,5 @@
+> **UPDATE 2026-12-03:** the visual authority is now the Stitch designs — read `design/STITCH_WORKFLOW.md` first. The board-image sections below are historical.
+
 # BUBU Design System — "Soft 3D Glass" (single source of truth)
 
 The approved reference image is the **only** visual authority (`design/reference/bubu-reference.png`,

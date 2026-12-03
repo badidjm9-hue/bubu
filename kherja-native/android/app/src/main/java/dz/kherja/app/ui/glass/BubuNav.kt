@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,32 +46,30 @@ data class BubuNavItem(val key: String, val label: String, val icon: String, val
  */
 @Composable
 fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(BubuRadius.Card + 4.dp)
-    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    // Stitch: floating full-pill, bg-surface/95, white border, px16 py10, shadow 0 16 40 -8 navy .16, 22px glyph + label-sm.
+    // Selected = BUBU blue + FILLED glyph; others = on-surface-variant. No highlight pill.
+    val shape = RoundedCornerShape(BubuRadius.Pill)
+    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(BubuSize.NavHeight)
-                .bubuShadow(y = 10.dp, blur = 30.dp, shape = shape, alpha = BubuElevation.FloatAlpha)
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.74f))))
-                .border(1.dp, GlassBorderBrush, shape)
-                .padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly
+            Modifier.fillMaxWidth()
+                .bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.16f)
+                .clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, Color.White, shape)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val s by animateFloatAsState(if (selected) 1.08f else 1f, spring(BubuMotion.SpringDamping, BubuMotion.SpringStiffness), label = "navScale")
-                val tint by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.Navy, label = "navTint")
-                val pill by animateColorAsState(if (selected) BubuColor.LightBlue.copy(alpha = 0.85f) else Color.Transparent, label = "navPill")
+                val tint by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.TextSecondary, tween(BubuMotion.Fast), label = "navTint")
+                val s by animateFloatAsState(if (selected) 1.06f else 1f, spring(BubuMotion.SpringDamping, BubuMotion.SpringStiffness), label = "navScale")
                 Column(
-                    Modifier.weight(1f).padding(vertical = 8.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(pill)
-                        .pressScale({ onSelect(item.key) }).padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)
+                    Modifier.weight(1f).pressScale({ onSelect(item.key) }, pressed = 0.96f),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Box(Modifier.scale(s)) {
-                        BubuIcon(item.icon, size = 26.dp, tint = if (selected) BubuColor.Blue else null)
+                        BubuIcon(item.icon, size = 22.dp, tint = tint, filled = selected)
                         if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
                     }
-                    Text(item.label, style = BubuType.caption.copy(color = tint, fontSize = 11.sp, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.W700 else androidx.compose.ui.text.font.FontWeight.W600), maxLines = 1, textAlign = TextAlign.Center)
+                    Text(item.label, style = BubuType.labelSm.copy(color = tint), maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -104,17 +103,18 @@ fun BubuGreetingHeader(
     greeting: String, name: String, modifier: Modifier = Modifier, notifications: Int = 0,
     onBell: () -> Unit = {}, onAvatar: () -> Unit = {},
 ) {
+    // Stitch header: px16 pt24 pb16; greeting body-sm secondary, name headline-md navy; 44px bell with burgundy dot + 44px avatar.
     Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen, vertical = 12.dp),
+        modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(greeting, style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
-            Text(name, style = BubuType.title.copy(color = BubuColor.Blue), maxLines = 1)
+            Text(greeting, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
+            Text(name, style = BubuType.heading, maxLines = 1)
         }
-        GlassIconButton("notifications", onBell, size = 48.dp, badge = notifications)
+        GlassIconButton("notifications", onBell, size = 44.dp, dot = notifications > 0)
         Spacer(Modifier.width(12.dp))
-        Box(Modifier.pressScale(onAvatar)) { BubuAvatar(name, size = 52.dp) }
+        Box(Modifier.pressScale(onAvatar)) { BubuAvatar(name, size = 44.dp) }
     }
 }
 

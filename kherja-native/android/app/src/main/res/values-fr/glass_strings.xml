@@ -12,4 +12,14 @@
     <string name="glass_see_all">Voir tout</string>
     <string name="glass_popular_rides_caption">Voiture ou moto au prix que vous proposez</string>
     <string name="glass_popular_delivery_caption">Repas et marchandises à votre porte</string>
+    <string name="glass_ai_title">Demander à BUBU AI</string>
+    <string name="glass_ai_caption">Réservez par chat ou voix et voyez les zones chargées</string>
+    <string name="glass_open">Ouvrir</string>
+    <string name="glass_rides_card_caption">Proposez votre prix</string>
+    <string name="glass_delivery_card_caption">Repas et marchandises</string>
+    <string name="glass_from_per_km">À partir de %1$d DZD/km</string>
+    <string name="glass_nav_home">Accueil</string>
+    <string name="glass_nav_trips">Mes courses</string>
+    <string name="glass_nav_deliveries">Livraisons</string>
+    <string name="glass_nav_profile">Profil</string>
 </resources>

@@ -12,4 +12,14 @@
     <string name="glass_see_all">See all</string>
     <string name="glass_popular_rides_caption">Car or motorcycle at the fare you propose</string>
     <string name="glass_popular_delivery_caption">Food and goods to your door</string>
+    <string name="glass_ai_title">Ask BUBU AI</string>
+    <string name="glass_ai_caption">Book by chat, voice &amp; check busy zones</string>
+    <string name="glass_open">Open</string>
+    <string name="glass_rides_card_caption">Propose your fare</string>
+    <string name="glass_delivery_card_caption">Food &amp; goods</string>
+    <string name="glass_from_per_km">From %1$d DZD/km</string>
+    <string name="glass_nav_home">Home</string>
+    <string name="glass_nav_trips">My Trips</string>
+    <string name="glass_nav_deliveries">Deliveries</string>
+    <string name="glass_nav_profile">Profile</string>
 </resources>

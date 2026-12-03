@@ -9,70 +9,83 @@ import androidx.compose.ui.unit.sp
 
 object BubuColor {
     val Blue = Color(0xFF075BFF)
-    val BlueDeep = Color(0xFF0647D1)
+    val BlueDeep = Color(0xFF0046CB)
     val BlueSoft = Color(0xFF3D8BFF)
     val Burgundy = Color(0xFF85003F)
-    val BurgundyDeep = Color(0xFF6A0032)
+    val BurgundyDeep = Color(0xFF65002E)
     val BurgundySoft = Color(0xFFA3174F)
     val White = Color(0xFFFFFFFF)
     val Background = Color(0xFFF7F8FC)
-    val BackgroundTop = Color(0xFFE6EBFD)
-    val BackgroundBottom = Color(0xFFF4F6FF)
+    val BackgroundTop = Color(0xFFEAF1FF)
+    val BackgroundBottom = Color(0xFFF7F8FC)
     val Navy = Color(0xFF101A3C)
-    val NavyDeep = Color(0xFF0B1330)
-    val NavyMid = Color(0xFF1F4FC0)
+    val NavyDeep = Color(0xFF061133)
+    val NavyMid = Color(0xFF1E284B)
     val LightBlue = Color(0xFFEAF1FF)
     val LightBurgundy = Color(0xFFF9EAF1)
     val TextPrimary = Color(0xFF101A3C)
-    val TextSecondary = Color(0xFF5B6788)
-    val TextTertiary = Color(0xFF98A2C0)
-    val Success = Color(0xFF12A150)
-    val SuccessSoft = Color(0xFFE3F6EC)
-    val Warning = Color(0xFFE8A317)
-    val WarningSoft = Color(0xFFFFF4DC)
-    val Danger = Color(0xFF85003F)
-    val DangerSoft = Color(0xFFF9EAF1)
+    val TextSecondary = Color(0xFF434656)
+    val TextTertiary = Color(0xFF737688)
+    val Success = Color(0xFF15803D)
+    val SuccessSoft = Color(0xFFDCFCE7)
+    val Warning = Color(0xFFB45309)
+    val WarningSoft = Color(0xFFFEF3C7)
+    val Danger = Color(0xFFBA1A1A)
+    val DangerSoft = Color(0xFFFFDAD6)
     val Star = Color(0xFFF5B301)
     val GlassFill = Color(0xFFFFFFFF)
     val GlassBorder = Color(0xFFFFFFFF)
-    val GlassShadow = Color(0xFF1E3A8A)
-    val SidebarNavy = Color(0xFF0F2466)
+    val GlassShadow = Color(0xFF075BFF)
+    val SidebarNavy = Color(0xFF101A3C)
+    val OnLightBlue = Color(0xFF00287D)
+    val OnLightBurgundy = Color(0xFF65002E)
+    val Outline = Color(0xFF737688)
+    val OutlineVariant = Color(0xFFC3C5D9)
+    val SurfaceLow = Color(0xFFF3F5FC)
+    val SurfaceContainer = Color(0xFFEAF1FF)
+    val SurfaceHigh = Color(0xFFDCE5FF)
+    val OnSuccessSoft = Color(0xFF14532D)
+    val OnWarningSoft = Color(0xFF78350F)
+    val OnDangerSoft = Color(0xFF93000A)
+    val Error = Color(0xFFBA1A1A)
+    val ErrorContainer = Color(0xFFFFDAD6)
+    val ShadowNavy = Color(0xFF101A3C)
 }
 
 object BubuAlpha {
-    const val Glass = 0.62f
-    const val GlassStrong = 0.82f
-    const val GlassSoft = 0.42f
-    const val GlassBorder = 0.85f
-    const val GlassBorderSoft = 0.55f
+    const val Glass = 0.8f
+    const val GlassStrong = 0.9f
+    const val GlassSoft = 0.6f
+    const val GlassBorder = 0.8f
+    const val GlassBorderSoft = 0.4f
     const val ShadowCard = 0.12f
-    const val ShadowFloat = 0.2f
+    const val ShadowFloat = 0.12f
     const val Scrim = 0.45f
 }
 
 object BubuGradient {
-    val PrimaryColors = listOf(Color(0xFF3D8BFF), Color(0xFF075BFF))
+    val PrimaryColors = listOf(Color(0xFF075BFF), Color(0xFF0046CB))
     fun primary(): Brush = Brush.linearGradient(PrimaryColors)
     fun primaryVertical(): Brush = Brush.verticalGradient(PrimaryColors)
-    val PrimaryDeepColors = listOf(Color(0xFF075BFF), Color(0xFF0647D1))
+    val PrimaryDeepColors = listOf(Color(0xFF0046CB), Color(0xFF00287D))
     fun primaryDeep(): Brush = Brush.linearGradient(PrimaryDeepColors)
     fun primaryDeepVertical(): Brush = Brush.verticalGradient(PrimaryDeepColors)
-    val BurgundyColors = listOf(Color(0xFFA3174F), Color(0xFF85003F))
+    val BurgundyColors = listOf(Color(0xFF85003F), Color(0xFF65002E))
     fun burgundy(): Brush = Brush.linearGradient(BurgundyColors)
     fun burgundyVertical(): Brush = Brush.verticalGradient(BurgundyColors)
-    val NavyHeaderColors = listOf(Color(0xFF102868), Color(0xFF1F4FC0))
+    val NavyHeaderColors = listOf(Color(0xFF0046CB), Color(0xFF075BFF))
     fun navyHeader(): Brush = Brush.linearGradient(NavyHeaderColors)
     fun navyHeaderVertical(): Brush = Brush.verticalGradient(NavyHeaderColors)
-    val WalletCardColors = listOf(Color(0xFF4B90FD), Color(0xFF0A5BFF))
+    val WalletCardColors = listOf(Color(0xFF075BFF), Color(0xFF0046CB))
     fun walletCard(): Brush = Brush.linearGradient(WalletCardColors)
     fun walletCardVertical(): Brush = Brush.verticalGradient(WalletCardColors)
-    val HeroCardColors = listOf(Color(0xFFDDE8FF), Color(0xFFB7D0FF))
+    val HeroCardColors = listOf(Color(0xFFEAF1FF), Color(0xFFDCE5FF))
     fun heroCard(): Brush = Brush.linearGradient(HeroCardColors)
     fun heroCardVertical(): Brush = Brush.verticalGradient(HeroCardColors)
-    val PageColors = listOf(Color(0xFFE6EBFD), Color(0xFFF7F8FC))
+    val PageColors = listOf(Color(0xFFEAF1FF), Color(0xFFF7F8FC))
     fun page(): Brush = Brush.linearGradient(PageColors)
     fun pageVertical(): Brush = Brush.verticalGradient(PageColors)
-    val SuccessColors = listOf(Color(0xFF34C98A), Color(0xFF12A150))
+    val SuccessColors = listOf(Color(0xFF15803D), Color(0xFF14532D))
     fun success(): Brush = Brush.linearGradient(SuccessColors)
     fun successVertical(): Brush = Brush.verticalGradient(SuccessColors)
 }
@@ -81,12 +94,13 @@ object BubuRadius {
     val Xs: Dp = 8.dp
     val Sm: Dp = 12.dp
     val Md: Dp = 16.dp
-    val Input: Dp = 18.dp
-    val Tile: Dp = 20.dp
+    val Input: Dp = 16.dp
+    val Tile: Dp = 16.dp
     val Card: Dp = 24.dp
-    val Sheet: Dp = 32.dp
+    val Sheet: Dp = 24.dp
     val Phone: Dp = 40.dp
     val Pill: Dp = 999.dp
+    val Lg: Dp = 20.dp
 }
 
 object BubuSpace {
@@ -98,54 +112,62 @@ object BubuSpace {
     val Xl: Dp = 20.dp
     val Xxl: Dp = 24.dp
     val Huge: Dp = 32.dp
-    val Screen: Dp = 20.dp
+    val Screen: Dp = 16.dp
+    val Section: Dp = 24.dp
 }
 
 object BubuSize {
-    val ButtonHeight: Dp = 56.dp
-    val InputHeight: Dp = 56.dp
-    val IconTile: Dp = 56.dp
-    val IconTileSm: Dp = 44.dp
+    val ButtonHeight: Dp = 52.dp
+    val InputHeight: Dp = 52.dp
+    val IconTile: Dp = 52.dp
+    val IconTileSm: Dp = 40.dp
     val Icon: Dp = 24.dp
-    val NavHeight: Dp = 72.dp
-    val Avatar: Dp = 48.dp
-    val AvatarLg: Dp = 96.dp
+    val NavHeight: Dp = 68.dp
+    val Avatar: Dp = 44.dp
+    val AvatarLg: Dp = 88.dp
 }
 
 object BubuElevation {
-    val CardY: Dp = 8.dp
-    val CardBlur: Dp = 24.dp
+    val CardY: Dp = 12.dp
+    val CardBlur: Dp = 32.dp
     const val CardAlpha = 0.12f
-    val FloatY: Dp = 14.dp
-    val FloatBlur: Dp = 36.dp
-    const val FloatAlpha = 0.2f
+    val FloatY: Dp = 10.dp
+    val FloatBlur: Dp = 30.dp
+    const val FloatAlpha = 0.12f
     val ButtonY: Dp = 8.dp
-    val ButtonBlur: Dp = 18.dp
-    const val ButtonAlpha = 0.3f
+    val ButtonBlur: Dp = 20.dp
+    const val ButtonAlpha = 0.25f
 }
 
 object BubuMotion {
-    const val Fast = 160
+    const val Fast = 150
     const val Base = 280
     const val Slow = 420
+    const val Exit = 180
     const val SpringDamping = 0.78f
     const val SpringStiffness = 380.0f
+    const val PressMs = 45
+    const val PressScale = 0.98f
 }
 
 /** Type scale: size (sp), weight (CSS 100-900) and line height (sp). */
-data class BubuTextSpec(val size: Int, val weight: Int, val lineHeight: Int)
+data class BubuTextSpec(val size: Int, val weight: Int, val lineHeight: Int, val family: String = "body", val letterSpacing: Float = 0f)
 object BubuTypeScale {
-    val Display = BubuTextSpec(32, 800, 38)
-    val Title = BubuTextSpec(26, 800, 32)
-    val Heading = BubuTextSpec(20, 700, 26)
-    val Section = BubuTextSpec(18, 700, 24)
-    val BodyLg = BubuTextSpec(16, 500, 24)
-    val Body = BubuTextSpec(15, 500, 22)
-    val BodySm = BubuTextSpec(13, 500, 18)
-    val Caption = BubuTextSpec(12, 500, 16)
-    val Label = BubuTextSpec(13, 600, 18)
-    val Button = BubuTextSpec(16, 700, 20)
-    val Price = BubuTextSpec(28, 800, 32)
-    val PriceSm = BubuTextSpec(16, 800, 20)
-    val Status = BubuTextSpec(12, 700, 16)
+    val DisplayLg = BubuTextSpec(40, 700, 48, "display", -0.75f)
+    val Display = BubuTextSpec(30, 700, 36, "display", -0.5f)
+    val Title = BubuTextSpec(28, 700, 34, "display", -0.4f)
+    val Heading = BubuTextSpec(22, 700, 28, "display", -0.25f)
+    val Section = BubuTextSpec(18, 600, 24, "display", -0.15f)
+    val BodyLg = BubuTextSpec(16, 500, 24, "body", 0.0f)
+    val Body = BubuTextSpec(14, 400, 20, "body", 0.0f)
+    val BodySm = BubuTextSpec(12, 400, 16, "body", 0.1f)
+    val Caption = BubuTextSpec(12, 400, 16, "body", 0.1f)
+    val Label = BubuTextSpec(14, 600, 20, "body", 0.1f)
+    val LabelMd = BubuTextSpec(12, 600, 16, "body", 0.2f)
+    val LabelSm = BubuTextSpec(11, 600, 14, "body", 0.3f)
+    val Button = BubuTextSpec(15, 600, 20, "body", 0.1f)
+    val Price = BubuTextSpec(28, 700, 34, "display", -0.4f)
+    val PriceSm = BubuTextSpec(16, 700, 20, "display", 0.0f)
+    val Status = BubuTextSpec(11, 600, 14, "body", 0.3f)
+    val MonoMd = BubuTextSpec(14, 600, 20, "mono", 0.5f)
 }

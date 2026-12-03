@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D33 — Active Ride | BUBU</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bubu-blue': '#075BFF',
+        'bubu-burgundy': '#85003F',
+        'bubu-white': '#FFFFFF',
+        'bubu-bg': '#F7F8FC',
+        'dark-navy': '#101A3C',
+        'light-blue': '#EAF1FF',
+        'light-burgundy': '#F9EAF1',
+        'on-light-blue': '#00287D',
+        'on-light-burgundy': '#65002E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'light-primary': '#0046CB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075BFF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#85003F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F9EAF1',
+        'light-on-secondary-container': '#65002E',
+        'light-background': '#F7F8FC',
+        'light-on-background': '#101A3C',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#101A3C',
+        'light-surface-container-low': '#F3F5FC',
+        'light-surface-container': '#EAF1FF',
+        'light-surface-container-high': '#DCE5FF',
+        'light-on-surface-variant': '#434656',
+        'light-outline': '#737688',
+        'light-outline-variant': '#C3C5D9',
+        'dark-primary': '#B6C4FF',
+        'dark-on-primary': '#00287D',
+        'dark-primary-container': '#075BFF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#FFB1C4',
+        'dark-on-secondary': '#65002E',
+        'dark-secondary-container': '#85003F',
+        'dark-on-secondary-container': '#FFD9E1',
+        'dark-background': '#061133',
+        'dark-on-background': '#DCE1FF',
+        'dark-surface': '#101A3C',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-container-low': '#0F193B',
+        'dark-surface-container': '#1E284B',
+        'dark-surface-container-high': '#2A3356',
+        'dark-on-surface-variant': '#C3C5D9',
+        'dark-outline': '#8D90A2',
+        'dark-outline-variant': '#434656',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface-container-low flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Live Map Backdrop -->
+    <div class="relative h-[420px] w-full overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDpR_aSZfSW7CIMqD0047hwQL-hfNIB23DcoJkuX26tHSjvIBwAsx5NSvW4WhDhxhPM8Xk4tvSuI1ZBhpOKVh_YL_J3OCoZHvuo-GqT6y5CyW1hrnd5k2Q_Jx6pr49-BnDFkOSBlSJhnKNkn8bs7vTPS_eTqi_hpIRyZ5vNUaAhrBpiObUZN6ZEQbGCMGZ8lpeScB6aozDfnsTfsz26cM5R-m4duy5nZFUi4xlCDSq5WshQixBgQw3a" alt="Algiers active ride route" class="h-full w-full object-cover">
+
+      <svg class="absolute inset-0 h-full w-full pointer-events-none" viewBox="0 0 390 420" fill="none">
+        <path d="M95 140 C 165 180, 210 230, 285 295" stroke="#85003F" stroke-width="6" stroke-linecap="round"></path>
+        <circle cx="95" cy="140" r="9" fill="#075BFF" stroke="#FFFFFF" stroke-width="3"></circle>
+        <circle cx="285" cy="295" r="10" fill="#85003F" stroke="#FFFFFF" stroke-width="3"></circle>
+      </svg>
+
+      <!-- Top Floating Status & SOS -->
+      <header class="absolute top-5 left-0 right-0 flex items-center justify-between px-page-margin">
+        <span class="inline-flex items-center gap-2 rounded-full bg-dark-navy/95 backdrop-blur-xl px-4 py-2 text-bubu-white shadow-sm">
+          <span class="h-2.5 w-2.5 rounded-full bg-success"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Trip Active • 7 min left</span>
+        </span>
+        <a href="../bubu-sos/BubuSosEmergency.html" class="inline-flex items-center gap-1 rounded-full bg-error px-3.5 py-2 text-on-error font-label text-label-sm shadow-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sos</span>
+          <span>SOS</span>
+        </a>
+      </header>
+    </div>
+
+    <!-- Active Ride Frosted Sheet -->
+    <main class="relative z-20 -mt-8 flex-1 rounded-t-xl bg-light-surface/95 backdrop-blur-xl border-t border-bubu-white px-page-margin pt-6 pb-8 shadow-[0_-16px_40px_-10px_rgba(16,26,60,0.14)] flex flex-col justify-between gap-5">
+      <div class="flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Drop-off Destination</span>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Belouizdad, Algiers</h1>
+          </div>
+          <span class="rounded-full bg-light-blue px-3 py-1 font-label text-label-sm text-on-light-blue tabular-nums">620 DZD Cash</span>
+        </div>
+
+        <!-- Live Trip Telemetry -->
+        <div class="grid grid-cols-3 gap-2.5 rounded-xl bg-light-surface-container-low border border-light-outline-variant/40 p-3.5 text-center">
+          <div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Elapsed</p>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">06:42</p>
+          </div>
+          <div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Remaining</p>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">3.1 km</p>
+          </div>
+          <div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Passenger</p>
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface truncate">Alex M.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Complete Ride CTA -->
+      <footer class="flex flex-col gap-2.5">
+        <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full rounded-full bg-bubu-blue py-4 px-6 text-bubu-white font-label text-label-lg shadow-[0_12px_28px_-6px_rgba(7,91,255,0.4)] transition-transform duration-state-change active:scale-[0.98]">
+          <span data-design-text-token="label-lg">Complete Ride</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>

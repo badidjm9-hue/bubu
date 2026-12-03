@@ -12,4 +12,14 @@
     <string name="glass_see_all">عرض الكل</string>
     <string name="glass_popular_rides_caption">سيارة أو دراجة نارية بالسعر الذي تقترحه</string>
     <string name="glass_popular_delivery_caption">طعام وبضائع إلى باب بيتك</string>
+    <string name="glass_ai_title">اسأل BUBU AI</string>
+    <string name="glass_ai_caption">احجز بالمحادثة أو الصوت وتحقق من المناطق المزدحمة</string>
+    <string name="glass_open">افتح</string>
+    <string name="glass_rides_card_caption">اقترح سعرك</string>
+    <string name="glass_delivery_card_caption">طعام وبضائع</string>
+    <string name="glass_from_per_km">ابتداءً من %1$d دج/كم</string>
+    <string name="glass_nav_home">الرئيسية</string>
+    <string name="glass_nav_trips">رحلاتي</string>
+    <string name="glass_nav_deliveries">التوصيل</string>
+    <string name="glass_nav_profile">حسابي</string>
 </resources>

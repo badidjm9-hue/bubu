@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P64 — Delete Account | BUBU</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bubu-blue': '#075BFF',
+        'bubu-burgundy': '#85003F',
+        'bubu-white': '#FFFFFF',
+        'bubu-bg': '#F7F8FC',
+        'dark-navy': '#101A3C',
+        'light-blue': '#EAF1FF',
+        'light-burgundy': '#F9EAF1',
+        'on-light-blue': '#00287D',
+        'on-light-burgundy': '#65002E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'light-primary': '#0046CB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075BFF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#85003F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F9EAF1',
+        'light-on-secondary-container': '#65002E',
+        'light-background': '#F7F8FC',
+        'light-on-background': '#101A3C',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#101A3C',
+        'light-surface-container-low': '#F3F5FC',
+        'light-surface-container': '#EAF1FF',
+        'light-surface-container-high': '#DCE5FF',
+        'light-on-surface-variant': '#434656',
+        'light-outline': '#737688',
+        'light-outline-variant': '#C3C5D9',
+        'dark-primary': '#B6C4FF',
+        'dark-on-primary': '#00287D',
+        'dark-primary-container': '#075BFF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#FFB1C4',
+        'dark-on-secondary': '#65002E',
+        'dark-secondary-container': '#85003F',
+        'dark-on-secondary-container': '#FFD9E1',
+        'dark-background': '#061133',
+        'dark-on-background': '#DCE1FF',
+        'dark-surface': '#101A3C',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-container-low': '#0F193B',
+        'dark-surface-container': '#1E284B',
+        'dark-surface-container-high': '#2A3356',
+        'dark-on-surface-variant': '#C3C5D9',
+        'dark-outline': '#8D90A2',
+        'dark-outline-variant': '#434656',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-light-burgundy/45 via-light-background to-light-background px-page-margin pt-6 pb-10 flex flex-col justify-between gap-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Task Flow Header -->
+    <header class="flex items-center gap-3">
+      <a href="#profile" aria-label="Back to Profile" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-surface/90 border border-bubu-white text-light-on-surface shadow-[0_6px_16px_-4px_rgba(16,26,60,0.08)]">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Delete Account</h1>
+    </header>
+
+    <main class="flex flex-col gap-5 my-auto">
+      <!-- Warning Banner Card -->
+      <section class="rounded-xl bg-light-surface/90 backdrop-blur-xl border border-bubu-white p-5 shadow-[0_12px_32px_-8px_rgba(133,0,63,0.12)] flex flex-col items-center text-center gap-3">
+        <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-error-container text-on-error-container">
+          <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">warning</span>
+        </span>
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface text-balance">Permanent Account Deletion</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Deleting your BUBU account for <span class="font-label text-label-md text-light-on-surface tabular-nums">+213 555 123 456</span> cannot be undone.
+        </p>
+      </section>
+
+      <!-- What Will Be Removed -->
+      <section class="rounded-xl bg-light-surface/85 backdrop-blur-xl border border-bubu-white p-5 shadow-[0_12px_32px_-8px_rgba(16,26,60,0.06)] flex flex-col gap-3">
+        <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">What will be permanently erased:</p>
+        <ul class="flex flex-col gap-2.5 text-body-sm text-light-on-surface-variant">
+          <li class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-bubu-burgundy shrink-0" aria-hidden="true">close</span>
+            <span>All ride, food delivery, and parcel history</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-bubu-burgundy shrink-0" aria-hidden="true">close</span>
+            <span>Saved Algiers addresses, favorites, and receipts</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-bubu-burgundy shrink-0" aria-hidden="true">close</span>
+            <span>Active promo credits and verified phone profile</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Confirmation Input -->
+      <div class="flex flex-col gap-2">
+        <label for="delete-confirm" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Type <span class="font-mono text-mono-md text-bubu-burgundy">DELETE</span> to confirm</label>
+        <input id="delete-confirm" type="text" placeholder="DELETE" class="w-full rounded-lg border border-light-outline-variant/60 bg-light-surface px-4 py-3 font-mono text-mono-md text-light-on-surface focus:border-bubu-burgundy focus:ring-2 focus:ring-bubu-burgundy/20 focus:outline-none">
+      </div>
+    </main>
+
+    <!-- Actions -->
+    <footer class="flex flex-col gap-3">
+      <button type="button" class="w-full rounded-full bg-error px-6 py-4 font-label text-label-lg text-on-error shadow-[0_12px_28px_-6px_rgba(186,26,26,0.35)]">
+        <span data-design-text-token="label-lg">Permanently Delete Account</span>
+      </button>
+      <a href="#profile" class="w-full text-center rounded-full bg-light-surface-container px-6 py-3.5 font-label text-label-lg text-light-on-surface">
+        <span data-design-text-token="label-lg">Keep My Account</span>
+      </a>
+    </footer>
+  </div>
+
+
+</body></html>

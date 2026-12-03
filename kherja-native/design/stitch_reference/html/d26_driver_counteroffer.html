@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D26 — Driver Counteroffer | BUBU</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bubu-blue': '#075BFF',
+        'bubu-burgundy': '#85003F',
+        'bubu-white': '#FFFFFF',
+        'bubu-bg': '#F7F8FC',
+        'dark-navy': '#101A3C',
+        'light-blue': '#EAF1FF',
+        'light-burgundy': '#F9EAF1',
+        'on-light-blue': '#00287D',
+        'on-light-burgundy': '#65002E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'light-primary': '#0046CB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075BFF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#85003F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F9EAF1',
+        'light-on-secondary-container': '#65002E',
+        'light-background': '#F7F8FC',
+        'light-on-background': '#101A3C',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#101A3C',
+        'light-surface-container-low': '#F3F5FC',
+        'light-surface-container': '#EAF1FF',
+        'light-surface-container-high': '#DCE5FF',
+        'light-on-surface-variant': '#434656',
+        'light-outline': '#737688',
+        'light-outline-variant': '#C3C5D9',
+        'dark-primary': '#B6C4FF',
+        'dark-on-primary': '#00287D',
+        'dark-primary-container': '#075BFF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#FFB1C4',
+        'dark-on-secondary': '#65002E',
+        'dark-secondary-container': '#85003F',
+        'dark-on-secondary-container': '#FFD9E1',
+        'dark-background': '#061133',
+        'dark-on-background': '#DCE1FF',
+        'dark-surface': '#101A3C',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-container-low': '#0F193B',
+        'dark-surface-container': '#1E284B',
+        'dark-surface-container-high': '#2A3356',
+        'dark-on-surface-variant': '#C3C5D9',
+        'dark-outline': '#8D90A2',
+        'dark-outline-variant': '#434656',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-light-blue/60 via-light-background to-light-surface flex flex-col justify-between px-page-margin pt-6 pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between">
+      <button type="button" aria-label="Go back" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-light-surface/90 backdrop-blur-xl border border-bubu-white text-light-on-surface shadow-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Counteroffer Fare</h1>
+      <span class="h-11 w-11"></span>
+    </header>
+
+    <main class="flex flex-col gap-5 my-auto">
+      <!-- Passenger Offer Reference -->
+      <section class="rounded-xl bg-light-surface/90 backdrop-blur-xl border border-bubu-white p-5 shadow-[0_12px_32px_-8px_rgba(16,26,60,0.08)] flex items-center justify-between">
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Passenger Offer</span>
+          <p data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">620 DZD</p>
+        </div>
+        <div class="text-right">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Route</span>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Hay Hydra → Belouizdad</p>
+        </div>
+      </section>
+
+      <!-- Driver Counteroffer Input Card -->
+      <section class="rounded-xl bg-light-surface/95 backdrop-blur-xl border border-bubu-white p-6 shadow-[0_16px_40px_-10px_rgba(7,91,255,0.14)] flex flex-col items-center gap-4">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-light-blue">Your Counteroffer (DZD)</span>
+        <div class="flex items-center justify-between w-full gap-4">
+          <button type="button" onclick="stepOffer(-50)" aria-label="Decrease offer" class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-light-surface-container text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">remove</span>
+          </button>
+          <div class="flex items-baseline gap-1.5">
+            <input id="driver-offer" type="number" value="750" min="200" step="50" aria-label="Driver counteroffer amount" class="w-28 border-0 bg-transparent text-center font-headline text-display-lg-mobile text-light-on-surface tabular-nums focus:ring-0 p-0">
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface-variant">DZD</span>
+          </div>
+          <button type="button" onclick="stepOffer(50)" aria-label="Increase offer" class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-bubu-blue text-bubu-white shadow-sm">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+          </button>
+        </div>
+
+        <!-- Quick Increment Chips -->
+        <div class="grid grid-cols-3 gap-2.5 w-full pt-2">
+          <button type="button" onclick="setOffer(600)" class="rounded-full bg-light-blue/70 py-2 font-label text-label-md text-on-light-blue tabular-nums">600 DZD</button>
+          <button type="button" onclick="setOffer(700)" class="rounded-full bg-light-blue/70 py-2 font-label text-label-md text-on-light-blue tabular-nums">700 DZD</button>
+          <button type="button" onclick="setOffer(750)" class="rounded-full bg-light-blue/70 py-2 font-label text-label-md text-on-light-blue tabular-nums">750 DZD</button>
+        </div>
+      </section>
+
+      <!-- Negotiation History & Non-Binding Status -->
+      <section class="rounded-xl bg-light-surface/90 backdrop-blur-xl border border-bubu-white p-4 shadow-[0_10px_24px_-8px_rgba(16,26,60,0.08)] flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Negotiation History</h2>
+          <span class="rounded-full bg-warning-container px-2.5 py-0.5 font-label text-label-sm text-on-warning-container">Awaiting Selection</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">17:50 • Passenger proposed 620 DZD</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">17:51 • You proposed 750 DZD</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-bubu-blue tabular-nums">17:52 • Passenger countered 700 DZD</p>
+      </section>
+    </main>
+
+    <footer class="flex flex-col gap-2.5">
+      <button type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-bubu-blue px-6 py-3.5 text-bubu-white shadow-[0_12px_28px_-6px_rgba(7,91,255,0.4)] transition-transform duration-state-change active:scale-[0.98]">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Send Counteroffer • <span id="offer-cta" class="tabular-nums">750</span> DZD</span>
+      </button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" class="rounded-full bg-light-burgundy py-3 px-4 font-label text-label-md text-on-light-burgundy">Reject</button>
+        <button type="button" class="rounded-full bg-success-container py-3 px-4 font-label text-label-md text-on-success-container">Accept 700 DZD</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function stepOffer(delta) {
+      const el = document.getElementById('driver-offer');
+      const val = Math.max(200, (parseInt(el.value, 10) || 200) + delta);
+      el.value = val;
+      document.getElementById('offer-cta').textContent = val;
+    }
+    function setOffer(val) {
+      document.getElementById('driver-offer').value = val;
+      document.getElementById('offer-cta').textContent = val;
+    }
+  </script>
+
+
+</body></html>

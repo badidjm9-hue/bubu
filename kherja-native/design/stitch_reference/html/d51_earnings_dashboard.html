@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D51 — Earnings Dashboard | BUBU</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'bubu-blue': '#075BFF',
+        'bubu-burgundy': '#85003F',
+        'bubu-white': '#FFFFFF',
+        'bubu-bg': '#F7F8FC',
+        'dark-navy': '#101A3C',
+        'light-blue': '#EAF1FF',
+        'light-burgundy': '#F9EAF1',
+        'on-light-blue': '#00287D',
+        'on-light-burgundy': '#65002E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'light-primary': '#0046CB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#075BFF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#85003F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F9EAF1',
+        'light-on-secondary-container': '#65002E',
+        'light-background': '#F7F8FC',
+        'light-on-background': '#101A3C',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#101A3C',
+        'light-surface-container-low': '#F3F5FC',
+        'light-surface-container': '#EAF1FF',
+        'light-surface-container-high': '#DCE5FF',
+        'light-on-surface-variant': '#434656',
+        'light-outline': '#737688',
+        'light-outline-variant': '#C3C5D9',
+        'dark-primary': '#B6C4FF',
+        'dark-on-primary': '#00287D',
+        'dark-primary-container': '#075BFF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#FFB1C4',
+        'dark-on-secondary': '#65002E',
+        'dark-secondary-container': '#85003F',
+        'dark-on-secondary-container': '#FFD9E1',
+        'dark-background': '#061133',
+        'dark-on-background': '#DCE1FF',
+        'dark-surface': '#101A3C',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-container-low': '#0F193B',
+        'dark-surface-container': '#1E284B',
+        'dark-surface-container-high': '#2A3356',
+        'dark-on-surface-variant': '#C3C5D9',
+        'dark-outline': '#8D90A2',
+        'dark-outline-variant': '#434656',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-light-blue/60 via-light-background to-light-background px-page-margin pt-6 pb-28 flex flex-col gap-5" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Earnings</h1>
+      <a href="#commission" class="rounded-full bg-light-blue px-3.5 py-1.5 font-label text-label-sm text-on-light-blue">Commission: 15%</a>
+    </header>
+
+    <!-- Period Tabs -->
+    <div class="grid grid-cols-3 gap-2 rounded-full bg-light-surface/85 p-1 border border-bubu-white shadow-sm">
+      <button type="button" class="rounded-full py-2 font-label text-label-md text-light-on-surface-variant">Daily</button>
+      <button type="button" class="rounded-full bg-bubu-blue py-2 font-label text-label-md text-bubu-white">Weekly</button>
+      <button type="button" class="rounded-full py-2 font-label text-label-md text-light-on-surface-variant">Monthly</button>
+    </div>
+
+    <!-- Weekly Earnings Hero -->
+    <section class="rounded-xl bg-gradient-to-br from-dark-navy to-light-primary p-6 text-bubu-white shadow-[0_18px_40px_-10px_rgba(7,91,255,0.3)] flex flex-col gap-4">
+      <div>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-bubu-white/90">Nov 26 – Dec 2 Earnings</span>
+        <p data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-bubu-white tabular-nums mt-0.5">18,400 DZD</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 pt-3 border-t border-bubu-white/20">
+        <div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-bubu-white/90">Rides</span>
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-bubu-white tabular-nums">42</p>
+        </div>
+        <div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-bubu-white/90">Deliveries</span>
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-bubu-white tabular-nums">19</p>
+        </div>
+        <div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-bubu-white/90">Net Cash</span>
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-bubu-white tabular-nums">15,640 DZD</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Financial Breakdown -->
+    <section class="rounded-xl bg-light-surface/90 backdrop-blur-xl border border-bubu-white p-5 shadow-sm flex flex-col gap-3">
+      <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Financial Summary</h2>
+      <div class="flex items-center justify-between py-1">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Cash Collected (Rides)</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">14,200 DZD</span>
+      </div>
+      <div class="flex items-center justify-between py-1">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Delivery &amp; Parcel Fees</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">4,200 DZD</span>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant/40">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-bubu-burgundy">Commission Due</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-bubu-burgundy tabular-nums">2,100 DZD</span>
+      </div>
+    </section>
+
+    <!-- Driver Bottom Navigation (Shell Parity) -->
+    <nav aria-label="Driver Navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-30 rounded-full bg-light-surface/95 backdrop-blur-xl border border-bubu-white px-4 py-2.5 shadow-[0_16px_40px_-8px_rgba(16,26,60,0.16)]">
+      <ul class="grid grid-cols-4 items-center">
+        <li>
+          <a href="#home" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="#trips" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">route</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">My Trips</span>
+          </a>
+        </li>
+        <li>
+          <a href="#earnings" class="flex flex-col items-center gap-0.5 text-bubu-blue">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Earnings</span>
+          </a>
+        </li>
+        <li>
+          <a href="#profile" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+
+</body></html>

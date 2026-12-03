@@ -30,6 +30,16 @@ val BubuLatinFamily = FontFamily(
     Font(R.font.plus_jakarta_sans_bold, FontWeight.W700),
     Font(R.font.plus_jakarta_sans_extrabold, FontWeight.W800),
 )
+val BubuDisplayFamily = FontFamily(
+    Font(R.font.instrument_sans_regular, FontWeight.W400),
+    Font(R.font.instrument_sans_medium, FontWeight.W500),
+    Font(R.font.instrument_sans_semibold, FontWeight.W600),
+    Font(R.font.instrument_sans_bold, FontWeight.W700),
+)
+val BubuMonoFamily = FontFamily(
+    Font(R.font.red_hat_mono_medium, FontWeight.W500),
+    Font(R.font.red_hat_mono_semibold, FontWeight.W600),
+)
 val BubuArabicFamily = FontFamily(
     Font(R.font.cairo_regular, FontWeight.W400),
     Font(R.font.cairo_medium, FontWeight.W500),
@@ -45,7 +55,10 @@ val LocalBubuIsArabic = compositionLocalOf { false }
 private fun spec(s: BubuTextSpec, color: androidx.compose.ui.graphics.Color = BubuColor.TextPrimary): TextStyle {
     val ar = LocalBubuIsArabic.current
     return TextStyle(
-        fontFamily = if (ar) BubuArabicFamily else BubuLatinFamily,
+        // Stitch: Instrument Sans (display/headline), Plus Jakarta Sans (body/label), Red Hat Mono (ids/PIN/amounts).
+        // Arabic always uses Cairo; PIN/ID mono keeps its Latin digits.
+        fontFamily = when { ar && s.family != "mono" -> BubuArabicFamily; s.family == "display" -> BubuDisplayFamily; s.family == "mono" -> BubuMonoFamily; else -> BubuLatinFamily },
+        letterSpacing = s.letterSpacing.sp,
         fontWeight = FontWeight(s.weight),
         fontSize = s.size.sp,
         // Cairo's tall ascent/descent needs a little more line height for clean Arabic shaping.
@@ -69,6 +82,10 @@ object BubuType {
     val price @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Price)
     val priceSm @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.PriceSm)
     val status @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Status)
+    val displayLg @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.DisplayLg)
+    val labelMd @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.LabelMd)
+    val labelSm @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.LabelSm)
+    val mono @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.MonoMd)
 }
 
 private val BubuLightScheme = lightColorScheme(
