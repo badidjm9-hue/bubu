@@ -256,6 +256,67 @@ class DriverViewModel(
         }
     }
 
+    private val _tripBusy = MutableStateFlow(false)
+    val tripBusy: StateFlow<Boolean> = _tripBusy.asStateFlow()
+
+    /** Adopts a ride the server confirmed as accepted (accept for any kind goes through DriverGlassViewModel). */
+    fun adoptAcceptedRide(ride: RideRequest?, trip: Trip) { _activeRide.value = ride; _activeTrip.value = trip; _tripError.value = null }
+
+    /** Restores the in-progress trip after a restart (GET /trips/active + GET /rides/{id}). */
+    fun restoreActiveTrip(onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val w = work ?: run { onDone(false); return@launch }
+            val t = w.activeTrip().okOrNull
+            if (t != null && t.status != TripStatus.COMPLETED && t.status != TripStatus.CANCELLED) {
+                _activeTrip.value = t
+                _activeRide.value = t.rideId?.let { w.getRide(it).okOrNull }
+                onDone(true)
+            } else onDone(false)
+        }
+    }
+
+    /** Walks the server's trip steps until [target] (matched → driver_en_route → arrived → in_progress). Stops on the first refusal. */
+    fun advanceTo(target: TripStatus, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            var trip = _activeTrip.value ?: run { onDone(false); return@launch }
+            _tripBusy.value = true
+            try {
+                while (trip.status != target) {
+                    val next = nextTripStatus(trip) ?: break
+                    val updated = repository.advanceTrip(trip, next) ?: run { _tripError.value = "trip_advance_failed"; onDone(false); return@launch }
+                    trip = updated; _activeTrip.value = updated
+                }
+                _tripError.value = null; onDone(true)
+            } finally { _tripBusy.value = false }
+        }
+    }
+
+    /** Finishes the trip (every remaining server step) and reports success; the local trip is cleared only on success. */
+    fun finishTrip(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            var trip = _activeTrip.value ?: run { onDone(false); return@launch }
+            _tripBusy.value = true
+            try {
+                while (true) {
+                    val next = nextTripStatus(trip) ?: break
+                    val updated = repository.advanceTrip(trip, next) ?: run { _tripError.value = "trip_advance_failed"; onDone(false); return@launch }
+                    trip = updated; _activeTrip.value = updated
+                }
+                _tripError.value = null; _activeRide.value = null; _activeTrip.value = null; onDone(true)
+            } finally { _tripBusy.value = false }
+        }
+    }
+
+    /** Driver cancels the ride (POST /rides/{id}/cancel) and drops the local trip on success. */
+    fun cancelActiveRide(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val id = _activeRide.value?.id ?: _activeTrip.value?.rideId ?: run { onDone(false); return@launch }
+            val ok = work?.cancelRide(id) is dz.kherja.app.data.repository.DResult.Ok
+            if (ok) { _activeRide.value = null; _activeTrip.value = null }
+            onDone(ok)
+        }
+    }
+
     fun decline(request: DriverRequest) {
         viewModelScope.launch { repository.decline(request) }
     }

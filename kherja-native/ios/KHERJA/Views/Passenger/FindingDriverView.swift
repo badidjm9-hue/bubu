@@ -19,6 +19,9 @@ struct FindingDriverState {
     var route: String
     var proposedFare: Int
     var offers: [RideOffer] = []
+    var threads: [DriverOfferThread] = []
+    var threadWorkingId: String? = nil
+    var threadMessage: String? = nil
     var driver: Driver? = nil
     var agreedFare: Int? = nil
     var errorMessage: String? = nil
@@ -34,6 +37,9 @@ struct FindingDriverActions {
     var onPropose: (Int) -> Void = { _ in }
     var onRefresh: () -> Void = {}
     var onViewTrip: () -> Void = {}
+    var onThreadAccept: (DriverOfferThread) -> Void = { _ in }
+    var onThreadCounter: (DriverOfferThread, Int) -> Void = { _, _ in }
+    var onThreadReject: (DriverOfferThread) -> Void = { _ in }
 }
 
 /// Stateless P21–P24/P31 content.
@@ -100,6 +106,7 @@ struct FindingDriverContent: View {
             }
             .frame(maxWidth: .infinity)
         }
+        threadCards
         NegotiationContent(offers: [], canPropose: state.canPropose, currentFare: state.proposedFare,
                            onAccept: actions.onAccept, onDecline: actions.onDecline,
                            onPropose: actions.onPropose, onRefresh: actions.onRefresh)
@@ -117,9 +124,19 @@ struct FindingDriverContent: View {
                 AmountPill(text: formatDZD(state.proposedFare), positive: true)
             }
         }
+        threadCards
         NegotiationContent(offers: state.offers, canPropose: state.canPropose, currentFare: state.proposedFare,
                            onAccept: actions.onAccept, onDecline: actions.onDecline,
                            onPropose: actions.onPropose, onRefresh: actions.onRefresh)
+    }
+
+    /// One card per driver (multi-driver negotiation), each with its own Accept / Counter / Reject.
+    @ViewBuilder private var threadCards: some View {
+        if state.threads.contains(where: { $0.isActive }) {
+            DriverThreadsContent(threads: state.threads, workingId: state.threadWorkingId, message: state.threadMessage,
+                                 onAccept: actions.onThreadAccept, onCounter: actions.onThreadCounter,
+                                 onReject: actions.onThreadReject)
+        }
     }
 
     // Offline: honest "not sent yet"
@@ -189,7 +206,7 @@ struct FindingDriverView: View {
         if ride.status == .cancelled { return .cancelled }
         if ride.status == .noDriverFound { return .noDriver }
         if ride.status.isNegotiating {
-            return vm.offers.contains(where: { $0.status == .pending }) ? .offers : .searching
+            return (vm.offers.contains(where: { $0.status == .pending }) || vm.threads.contains(where: { $0.isActive })) ? .offers : .searching
         }
         return .agreed
     }
@@ -201,6 +218,9 @@ struct FindingDriverView: View {
             route: ride.map { "\($0.pickup.name) → \($0.destination.name)" } ?? "",
             proposedFare: ride?.offeredFareDZD ?? vm.proposedFare,
             offers: vm.offers.filter { $0.status == .pending },
+            threads: vm.threads,
+            threadWorkingId: vm.workingThreadId,
+            threadMessage: vm.threadMessage,
             driver: ride?.driver,
             agreedFare: vm.agreedFare ?? ride?.fareDZD,
             errorMessage: vm.errorMessage,
@@ -226,12 +246,15 @@ struct FindingDriverView: View {
                 onDecline: { offer in Task { await vm.declineOffer(offer) } },
                 onPropose: { fare in Task { await vm.proposePrice(fare) } },
                 onRefresh: { Task { await vm.refreshOffers() } },
-                onViewTrip: { showActiveTrip = true }))
+                onViewTrip: { showActiveTrip = true },
+                onThreadAccept: { thread in Task { await vm.acceptThread(thread) } },
+                onThreadCounter: { thread, fare in Task { await vm.counterThread(thread, fare: fare) } },
+                onThreadReject: { thread in Task { await vm.rejectThread(thread) } }))
         .task { await vm.refreshOffers() }
         // Poll the offers list while negotiating (cancelled when this view disappears).
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(2.5))
                 guard !Task.isCancelled else { break }
                 guard let ride = vm.currentRide, ride.status.isNegotiating,
                       ride.syncState != .pendingSync else { break }

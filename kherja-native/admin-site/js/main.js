@@ -40,15 +40,16 @@ export { wordmark };
 function buildShell() {
   clear(root);
   const sidebar = h('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': t('nav.main') });
-  const navEl = h('nav', { class: 'nav', 'aria-label': t('nav.main') },
-    NAV.filter((n) => n.ok()).map((n) => h('a', { href: '#/' + n.id, 'data-nav': n.id, onclick: () => closeNav() }, h('span', { class: 'tile' }, icon(n.icon)), h('span', { class: 'lb' }, t('nav.' + n.id)), h('span', { class: 'nb', hidden: true, 'data-badge': n.id }))));
+  const navEl = h('nav', { class: 'nav', 'aria-label': t('nav.main') }, h('ul', null,
+    NAV.filter((n) => n.ok()).map((n) => h('li', null, h('a', { href: '#/' + n.id, 'data-nav': n.id, onclick: () => closeNav() }, icon(n.icon, 'nav-ic'), h('span', { class: 'lb' }, t('nav.' + n.id)), h('span', { class: 'nb', hidden: true, 'data-badge': n.id }))))));
   sidebar.append(
     h('button', { class: 'sb-close', type: 'button', 'aria-label': t('common.close'), onclick: () => closeNav() }, icon('close', 'sm')),
-    h('div', { class: 'sb-brand' }, h('img', { src: 'assets/bubu-logo.webp', alt: 'BUBU' }), h('div', { class: 'bt' }, h('div', { class: 'bn' }, 'BUBU Admin'), h('div', { class: 'bs' }, t('app.tagline')))),
-    navEl,
-    h('div', { class: 'sb-foot' },
-      h('a', { class: 'sb-user', href: '#/settings/profile', style: { color: '#fff', textDecoration: 'none' }, 'aria-label': t('settings.tab_profile') }, h('span', { class: 'avatar sm' }, (state.user.full_name || '?')[0]), h('div', null, h('div', { class: 'nm' }, state.user.full_name), h('div', { class: 'rl' }, t('role.' + state.user.role)))),
-      h('button', { class: 'sb-logout', type: 'button', onclick: () => logout() }, icon('logout', 'sm'), h('span', { class: 'lb' }, t('auth.logout')))));
+    h('div', { class: 'sb-top' },
+      h('div', { class: 'sb-brand' }, h('div', { class: 'mark' }, 'B'), h('div', { class: 'bt' }, h('div', { class: 'bn' }, 'BUBU Admin'), h('div', { class: 'bs' }, t('app.tagline')))),
+      navEl),
+    h('div', { class: 'sb-user' },
+      h('a', { class: 'who', href: '#/settings/profile', 'aria-label': t('settings.tab_profile') }, h('span', { class: 'avatar' }, (state.user.full_name || '?')[0]), h('div', null, h('div', { class: 'nm' }, state.user.full_name), h('div', { class: 'rl' }, t('role.' + state.user.role)))),
+      h('button', { class: 'sb-logout', type: 'button', 'aria-label': t('auth.logout'), title: t('auth.logout'), onclick: () => logout() }, icon('logout', 'sm'))));
 
   // top bar
   const searchInput = h('input', { class: 'input', type: 'search', id: 'gsearch', placeholder: t('search.placeholder'), 'aria-label': t('search.placeholder'), autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'sresults' });
@@ -72,16 +73,10 @@ function buildShell() {
   document.addEventListener('click', (e) => { if (!e.target.closest('.search')) results.hidden = true; });
 
   const langBtns = h('div', { class: 'lang', role: 'group', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { type: 'button', 'aria-pressed': l === currentLang() ? 'true' : 'false', 'data-lang': l, lang: l, onclick: () => switchLang(l) }, l.toUpperCase())));
-  const pmenu = h('div', { class: 'menu', hidden: true, role: 'menu' },
-    h('a', { href: '#/settings/profile', role: 'menuitem' }, icon('profile', 'sm'), t('settings.tab_profile')),
-    h('a', { href: '#/settings/security', role: 'menuitem' }, icon('security', 'sm'), t('settings.tab_security')),
-    h('a', { href: '#/settings/help', role: 'menuitem' }, icon('info', 'sm'), t('settings.tab_help')),
-    h('div', { class: 'sep' }), h('button', { type: 'button', role: 'menuitem', onclick: () => logout() }, icon('logout', 'sm'), t('auth.logout')));
-  const pbtn = h('button', { class: 'profile-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('nav.profile_menu'), onclick: () => { pmenu.hidden = !pmenu.hidden; pbtn.setAttribute('aria-expanded', String(!pmenu.hidden)); } }, h('span', { class: 'avatar sm' }, (state.user.full_name || '?')[0]), h('span', { class: 'nm' }, state.user.full_name));
-  document.addEventListener('click', (e) => { if (!e.target.closest('.profile-wrap')) { pmenu.hidden = true; pbtn.setAttribute('aria-expanded', 'false'); } });
-  const top = h('div', { class: 'topbar' },
+  const top = h('header', { class: 'topbar' },
     h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': t('nav.open_menu'), 'aria-controls': 'sidebar', onclick: () => openNav() }, icon('menu')),
-    wordmark(), h('div', { class: 'search' }, icon('search'), searchInput, results), langBtns, h('div', { class: 'rel profile-wrap' }, pbtn, pmenu));
+    h('div', { class: 'tb-title', id: 'tb-title' }),
+    h('div', { class: 'tb-right' }, h('div', { class: 'search' }, icon('search', 'sm'), searchInput, results), langBtns));
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' }, top, h('div', { class: 'page', id: 'page' }));
   root.append(h('div', { class: 'app' }, sidebar, main));
   document.querySelector('.skip-link').textContent = t('app.skip');
@@ -113,6 +108,7 @@ async function render() {
   const tok = ++renderToken;
   cleanups.forEach((f) => { try { f(); } catch (_) { /* ignore */ } }); cleanups = [];
   const page = document.getElementById('page'); if (!page) return;
+  const tbt = document.getElementById('tb-title'); if (tbt) clear(tbt);
   const m = match();
   if (location.hash === '' || location.hash === '#' || m.path === '/') { go('/' + firstAllowed(), {}, true); return; }
   clear(page);

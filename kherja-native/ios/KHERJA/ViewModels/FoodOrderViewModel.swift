@@ -25,6 +25,10 @@ final class FoodOrderViewModel: ObservableObject {
     @Published var isLoadingCatalogue = false
     @Published var isLoadingMenu = false
     /// The courier's assigned food orders (`GET /food-orders?scope=queue`).
+    /// Server delivery quote for the typed address (`POST /food-orders/estimate`); nil until fetched. Never computed client-side.
+    @Published var estimate: FoodDeliveryEstimate?
+    @Published var isEstimating = false
+    @Published var estimateFailed = false
     @Published var courierQueue: [FoodOrder] = []
     @Published var isLoadingCourierQueue = false
     @Published var courierMessage: String?
@@ -103,6 +107,20 @@ final class FoodOrderViewModel: ObservableObject {
         }
         if self.restaurant?.id == restaurant.id {
             self.restaurant?.menu = boardMenu
+        }
+    }
+
+    func refreshEstimate() async {
+        guard let restaurant, isServerCatalogue, NetworkMonitor.shared.isOnline else { return }
+        let address = deliveryAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !address.isEmpty else { estimate = nil; return }
+        isEstimating = true
+        defer { isEstimating = false }
+        do {
+            estimate = try await APIClient.shared.estimateFoodDelivery(restaurantId: restaurant.id, deliveryAddress: address)
+            estimateFailed = false
+        } catch {
+            estimateFailed = true
         }
     }
 
@@ -185,5 +203,36 @@ final class FoodOrderViewModel: ObservableObject {
             courierMessage = L("food.courier.failed")
             return false
         }
+    }
+
+    /// Courier claims an unassigned order (`POST /food-orders/:id/accept`). A 403 COMMISSION_OVERDUE sets `commissionBlocked`.
+    @Published var commissionBlocked = false
+    func acceptFood(order: FoodOrder) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else { courierMessage = L("error.offline"); return false }
+        do {
+            let updated = try await APIClient.shared.acceptFoodOrder(id: order.id)
+            if let i = courierQueue.firstIndex(where: { $0.id == order.id }) { courierQueue[i] = updated }
+            courierMessage = nil
+            return true
+        } catch {
+            if let api = error as? APIError, case .api(let code, _, _) = api, code == "COMMISSION_OVERDUE" {
+                commissionBlocked = true
+                courierMessage = L("driver.commission.blocked_banner")
+            } else {
+                courierMessage = L("driver.requests.accept_failed")
+            }
+            return false
+        }
+    }
+
+    /// Courier status step (ready -> picked_up). Delivery itself is PIN-only.
+    func markPickedUp(order: FoodOrder) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else { courierMessage = L("error.offline"); return false }
+        if let updated = try? await APIClient.shared.foodOrderStatus(id: order.id, status: "picked_up") {
+            if let i = courierQueue.firstIndex(where: { $0.id == order.id }) { courierQueue[i] = updated }
+            return true
+        }
+        courierMessage = L("driver.trip.advance_failed")
+        return false
     }
 }

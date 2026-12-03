@@ -16,58 +16,19 @@ enum DriverRole: String, Codable {
 struct DriverRoleChoiceView: View {
     var onContinue: (DriverRole) -> Void
     @State private var selected: DriverRole = .rideDriver
-    @State private var appeared = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                Image("BUBUHero").resizable().scaledToFit().frame(height: 120)
-                    .accessibilityLabel("BUBU")
-                Text(L("driver.role.title")).font(.title2).bold()
-                Text(L("driver.role.subtitle")).font(.subheadline)
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                roleCard(role: .rideDriver, systemImage: "car.fill",
-                         titleKey: "driver.role.ride", descKey: "driver.role.ride_desc")
-                    .bubuDominoAppear(index: 0, appeared: appeared)
-                roleCard(role: .courier, systemImage: "bicycle",
-                         titleKey: "driver.role.courier", descKey: "driver.role.courier_desc")
-                    .bubuDominoAppear(index: 1, appeared: appeared)
-                Button(L("driver.role.continue")) { onContinue(selected) }
-                    .kherjaPrimaryButton()
-                    .bubuDominoAppear(index: 2, appeared: appeared)
-                Spacer()
-            }
-            .padding()
+        BubuScreen(title: L("driver.role.title"), subtitle: L("driver.role.subtitle"), showsBack: false) {
+            BubuIllustration("photo_driver_banner_car", fill: true)
+                .frame(height: 140)
+                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+            BubuOptionCard(icon: "directions_car", title: L("driver.role.ride"), subtitle: L("driver.role.ride_desc"),
+                           selected: selected == .rideDriver) { BubuMotion.animate(BubuMotion.spring) { selected = .rideDriver } }
+            BubuOptionCard(icon: "two_wheeler", title: L("driver.role.courier"), subtitle: L("driver.role.courier_desc"),
+                           selected: selected == .courier) { BubuMotion.animate(BubuMotion.spring) { selected = .courier } }
         }
-        .navigationTitle(L("driver.role.title"))
-        .onAppear { appeared = true }
-    }
-
-    private func roleCard(role: DriverRole, systemImage: String,
-                          titleKey: String, descKey: String) -> some View {
-        Button {
-            BubuMotion.animate(BubuMotion.spring) { selected = role }
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: systemImage)
-                    .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L(titleKey)).font(.headline)
-                    Text(L(descKey)).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: selected == role
-                      ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected == role
-                                     ? KHERJAColor.royalBlue : .secondary)
-            }
-            .padding()
-            .background(selected == role ? KHERJAColor.royalBlue.opacity(0.08)
-                                         : KHERJAColor.lightGray,
-                        in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12)
-                .stroke(selected == role ? KHERJAColor.royalBlue : .clear, lineWidth: 2))
+        .bubuFooter {
+            BubuButton(L("driver.role.continue"), trailingIcon: "arrow_forward") { onContinue(selected) }
         }
-        .buttonStyle(.plain)
     }
 }

@@ -35,7 +35,7 @@ const filter = process.argv[2] || '';
     const name = `${id}_${st}_${lang}_${w}`; if (filter && !name.includes(filter)) continue;
     const p = await newPage(b, { session: sess, width: w, lang, height: w < 800 ? 900 : 900 }); await p.goto(BASE + '/admin/#/' + r); await p.waitForTimeout(2200);
     if (p.errors.length) console.log('ERR', name, p.errors[0]);
-    await p.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true }); await p.context().close(); console.log(name);
+    { const hh = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({ width: w, height: Math.max(900, hh) }); await p.waitForTimeout(250); } await p.screenshot({ path: path.join(OUT, name + '.png') }); await p.context().close(); console.log(name);
   }
   // login states
   for (const lang of ['en', 'ar']) { const p = await newPage(b, { width: 1440, lang }); await p.goto(BASE + '/admin/'); await p.waitForTimeout(1200); await p.screenshot({ path: path.join(OUT, `A01_phone_${lang}_1440.png`) }); await p.fill('input[name=phone]', '+213555000000'); await p.click('[data-testid=send-otp]'); await p.waitForTimeout(800); await p.screenshot({ path: path.join(OUT, `A02_otp_${lang}_1440.png`) }); await p.context().close(); }

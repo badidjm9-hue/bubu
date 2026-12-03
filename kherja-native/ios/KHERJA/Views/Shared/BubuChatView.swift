@@ -21,32 +21,18 @@ struct BubuChatView: View {
     var body: some View {
         NavigationStack {
             BubuBackground { VStack(spacing: 0) {
+                BubuTopBar(title: L("bubu.chat.title"), trailingIcon: "close", trailingLabel: L("bubu.chat.close"),
+                           onTrailing: { dismiss() })
                 OfflineBanner()
                 chatScroll
                 quickChips
                 if let error = vm.errorMessage {
-                    Text(error).font(.footnote).foregroundStyle(BubuColor.burgundy)
+                    Text(error).bubuText(.bodySm, color: BubuColor.burgundy)
                         .padding(.horizontal).padding(.top, 4)
                 }
                 inputBar
             } }
-            .navigationTitle(L("bubu.chat.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 8) {
-                        Image("BUBU").resizable().scaledToFit().frame(width: 28, height: 28)
-                            .clipShape(Circle())
-                        Text(L("bubu.chat.title")).font(.headline)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                    }
-                    .accessibilityLabel(L("bubu.chat.close"))
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .task { await vm.loadHistory() }
         }
     }
@@ -63,11 +49,10 @@ struct BubuChatView: View {
                         typingRow.id("typing")
                     }
                     if vm.hasPending {
-                        Button(L("bubu.chat.retry")) {
+                        BubuButton(L("bubu.chat.retry"), style: .glass, enabled: NetworkMonitor.shared.isOnline, height: 44) {
                             Task { await vm.retryPending() }
                         }
-                        .buttonStyle(.bordered)
-                        .disabled(!NetworkMonitor.shared.isOnline)
+                        .frame(maxWidth: 220)
                         .id("retry")
                     }
                 }
@@ -92,27 +77,36 @@ struct BubuChatView: View {
     private func messageRow(_ item: BubuChatViewModel.ChatItem) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
             if item.role == .bubu {
-                Image("BUBU").resizable().scaledToFit().frame(width: 32, height: 32)
-                    .clipShape(Circle())
+                ZStack {
+                    Circle().fill(BubuColor.blue)
+                    BubuIcon("auto_awesome", size: 16, tint: .white)
+                }
+                .frame(width: 32, height: 32)
             }
             VStack(alignment: item.role == .user ? .trailing : .leading, spacing: 4) {
                 Text(item.text)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .bubuText(.body, color: item.role == .user ? .white : BubuColor.textPrimary)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(
-                        item.role == .user ? BubuColor.blue : BubuColor.lightBlue,
-                        in: RoundedRectangle(cornerRadius: 16))
-                    .foregroundStyle(item.role == .user ? .white : .primary)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(item.role == .user ? BubuColor.blue : Color.white.opacity(0.9)))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(item.role == .user ? Color.clear : Color.white, lineWidth: 1))
                 if item.isOfflineCached {
-                    Label(L("bubu.chat.offline_cached"), systemImage: "wifi.slash")
-                        .font(.caption2).foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        BubuIcon("wifi_off", size: 12, tint: BubuColor.textSecondary)
+                        Text(L("bubu.chat.offline_cached")).bubuText(.labelSm, color: BubuColor.textSecondary)
+                    }
                 }
                 if item.isPending {
-                    Label(L("sync.pending"), systemImage: "clock.arrow.2.circlepath")
-                        .font(.caption2).foregroundStyle(.orange)
+                    HStack(spacing: 4) {
+                        BubuIcon("sync", size: 12, tint: BubuColor.warning)
+                        Text(L("sync.pending")).bubuText(.labelSm, color: BubuColor.warning)
+                    }
                 }
                 if let ticketId = item.ticketId {
                     Text(String(format: L("bubu.chat.ticket"), ticketId))
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .bubuText(.labelSm, color: BubuColor.textSecondary)
                 }
                 if !item.actions.isEmpty {
                     actionChips(item.actions)
@@ -136,11 +130,14 @@ struct BubuChatView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(BubuChatViewModel.quickChips, id: \.self) { key in
-                    Button(L(key)) { vm.sendChip(key) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .kherjaMinTouchTarget()
-                        .disabled(vm.isTyping || vm.isRateLimited)
+                    Button(action: { vm.sendChip(key) }) {
+                        Text(L(key)).bubuText(.labelMd, color: BubuColor.onLightBlue)
+                            .padding(.horizontal, 14).frame(minHeight: 44)
+                            .background(Capsule().fill(Color.white.opacity(0.9)))
+                            .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+                    }
+                    .buttonStyle(BubuPressStyle())
+                    .disabled(vm.isTyping || vm.isRateLimited)
                 }
             }
             .padding(.horizontal)
@@ -151,13 +148,22 @@ struct BubuChatView: View {
     private var inputBar: some View {
         HStack(spacing: 8) {
             TextField(L("bubu.chat.placeholder"), text: $vm.inputText, axis: .vertical)
+                .bubuText(.body)
                 .lineLimit(1...4)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous).fill(Color.white.opacity(0.8)))
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(Capsule().fill(Color.white.opacity(0.9)))
+                .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
                 .submitLabel(.send)
                 .onSubmit { vm.sendInput() }
-            BubuButton(L("bubu.chat.send"), enabled: vm.canSend, height: 48) { vm.sendInput() }
-                .frame(width: 110)
+            Button(action: { vm.sendInput() }) {
+                ZStack {
+                    Circle().fill(vm.canSend ? BubuColor.blue : BubuColor.textTertiary.opacity(0.5))
+                    BubuIcon("arrow_upward", size: 20, tint: .white)
+                }
+                .frame(width: 44, height: 44)
+            }
+            .buttonStyle(BubuPressStyle())
+            .disabled(!vm.canSend)
                 .accessibilityLabel(L("bubu.chat.send"))
                 .accessibilityHint(L("bubu.chat.placeholder"))
         }
@@ -166,11 +172,14 @@ struct BubuChatView: View {
 
     private var typingRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            Image("BUBU").resizable().scaledToFit().frame(width: 32, height: 32)
-                .clipShape(Circle())
+            ZStack {
+                Circle().fill(BubuColor.blue)
+                BubuIcon("auto_awesome", size: 16, tint: .white)
+            }
+            .frame(width: 32, height: 32)
             TypingDots(animationsAllowed: settings.animationsAllowed)
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(BubuColor.lightBlue, in: RoundedRectangle(cornerRadius: 16))
+                .background(Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             Spacer()
         }
         .accessibilityLabel(L("bubu.chat.typing"))
@@ -208,11 +217,12 @@ private struct FlowChips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                Button(action.label) { onTap(action) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .kherjaMinTouchTarget()
-                    .tint(BubuColor.blue)
+                Button(action: { onTap(action) }) {
+                    Text(action.label).bubuText(.labelMd, color: BubuColor.onLightBlue)
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .background(Capsule().fill(BubuColor.lightBlue))
+                }
+                .buttonStyle(BubuPressStyle())
             }
         }
     }

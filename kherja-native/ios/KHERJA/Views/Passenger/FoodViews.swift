@@ -186,7 +186,8 @@ struct FoodCartView: View {
     @StateObject private var placesVM = SavedPlacesViewModel()
     @State private var showTracking = false
 
-    private var deliveryFeeDZD: Int { foodVM.restaurant?.deliveryFeeDZD ?? 0 }
+    /// Server quote (`POST /food-orders/estimate`) once an address is typed; before that the restaurant's listed fee. Never client-computed.
+    private var deliveryFeeDZD: Int { foodVM.estimate?.deliveryFeeDZD ?? foodVM.restaurant?.deliveryFeeDZD ?? 0 }
     private var grandTotalDZD: Int { foodVM.totalDZD + deliveryFeeDZD }
     private var isAddressEmpty: Bool {
         foodVM.deliveryAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -242,7 +243,18 @@ struct FoodCartView: View {
                 GlassCard {
                     VStack(spacing: 8) {
                         totalRow(L("food.cart.items_total"), foodVM.totalDZD)
-                        totalRow(L("food.cart.delivery_fee"), deliveryFeeDZD)
+                        if foodVM.isEstimating {
+                            HStack { Text(L("food.cart.delivery_fee")).bubuText(.body, color: BubuColor.textSecondary); Spacer(); BubuSpinner(size: 16) }
+                        } else {
+                            totalRow(L("food.cart.delivery_fee"), deliveryFeeDZD)
+                        }
+                        if let estimate = foodVM.estimate {
+                            Text(estimate.distanceUnknown ? L("food.cart.estimate_default_distance")
+                                 : String(format: L("food.cart.estimate_distance"), estimate.distanceKm, Int(estimate.perKmDZD)))
+                                .bubuText(.caption)
+                        } else if foodVM.estimateFailed {
+                            Text(L("food.cart.estimate_failed")).bubuText(.caption, color: BubuColor.burgundy)
+                        }
                         Divider()
                         HStack {
                             Text(L("food.cart.total")).bubuText(.label)
@@ -271,6 +283,11 @@ struct FoodCartView: View {
             if let order = foodVM.placedOrder { FoodOrderTrackingView(order: order).environmentObject(foodVM) }
         }
         .task { await placesVM.refresh() }
+        .task(id: foodVM.deliveryAddress) {
+            // Debounced server quote for the typed address.
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if !Task.isCancelled { await foodVM.refreshEstimate() }
+        }
     }
 
     private func totalRow(_ title: String, _ amount: Int) -> some View {

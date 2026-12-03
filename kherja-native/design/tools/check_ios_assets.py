@@ -12,7 +12,14 @@ pascal = lambda s: ''.join(p[:1].upper() + p[1:] for p in s.split('_'))
 cat = json.load(open(os.path.join(root, 'KHERJA/Localizable.xcstrings'), encoding='utf-8'))['strings']
 DYNAMIC = {'ride.tier.': ['economy', 'comfort', 'moto'], 'payment.method.': ['cash', 'digital'],
            'payment.status.': ['pending', 'paid', 'failed', 'refunded'], 'delivery.status.': ['created','searching','matched','picked_up','in_transit','delivered','cancelled','failed','placed','confirmed','preparing','ready'],
-           'driver.approval.': [], 'driver.documents.': [], 'driver.trip.next_': [], 'trip.status.': []}
+           'driver.approval.': [], 'driver.documents.': [], 'driver.trip.next_': [], 'trip.status.': [],
+           'driver.commission.source.': ['ride', 'trip', 'parcel', 'goods', 'goods_delivery', 'food_order']}
+# Stitch Material Symbols: a legacy/alias name resolves through BubuSymbolAlias (Design/BubuTheme.swift) to MS_<Pascal> (or MS_<Pascal>Fill).
+_theme = open(os.path.join(root, 'KHERJA/Design/BubuTheme.swift'), encoding='utf-8').read()
+ALIAS = dict(re.findall(r'"([a-z0-9_]+)":\s*"([a-z0-9_]+)"', _theme[_theme.index('enum BubuSymbolAlias'):_theme.index('enum BubuAssets')]))
+def icon_ok(n):
+    sym = ALIAS.get(n, n)
+    return ('MS_' + pascal(sym)) in assets or ('BubuIc_' + pascal(n)) in assets
 missing_assets, missing_keys = set(), set()
 icon_re = re.compile(r'(?:BubuIcon|GlassIconTile|GlassIconButton|BubuIllustration)\(\s*"([a-z0-9_]+)"')
 lab_re = re.compile(r'\b(icon|leadingIcon|trailingIcon|illustration|actionIcon|tint)\s*:\s*"([a-z0-9_]+)"')
@@ -27,15 +34,17 @@ for f in swift:
     base = os.path.basename(f)
     for m in icon_re.finditer(t):
         n = m.group(1)
-        pre = 'BubuIll_' if 'BubuIllustration(' in m.group(0) else 'BubuIc_'
-        if pre + pascal(n) not in assets: missing_assets.add((pre + pascal(n), base))
+        if 'BubuIllustration(' in m.group(0):
+            if 'BubuIll_' + pascal(n) not in assets: missing_assets.add(('BubuIll_' + pascal(n), base))
+        elif not icon_ok(n): missing_assets.add(('MS_' + pascal(ALIAS.get(n, n)), base))
     for m in lab_re.finditer(t):
         k, n = m.groups()
         if k == 'tint': continue
-        pre = 'BubuIll_' if k == 'illustration' else 'BubuIc_'
-        if pre + pascal(n) not in assets: missing_assets.add((pre + pascal(n), base))
+        if k == 'illustration':
+            if 'BubuIll_' + pascal(n) not in assets: missing_assets.add(('BubuIll_' + pascal(n), base))
+        elif not icon_ok(n): missing_assets.add(('MS_' + pascal(ALIAS.get(n, n)), base))
     for m in menu_re.finditer(t):
-        if 'BubuIc_' + pascal(m.group(1)) not in assets: missing_assets.add(('BubuIc_' + pascal(m.group(1)), base))
+        if not icon_ok(m.group(1)): missing_assets.add(('MS_' + pascal(ALIAS.get(m.group(1), m.group(1))), base))
     for m in art_re.finditer(t):
         if 'BubuIll_' + pascal(m.group(1)) not in assets: missing_assets.add(('BubuIll_' + pascal(m.group(1)), base))
     for m in direct.finditer(t):

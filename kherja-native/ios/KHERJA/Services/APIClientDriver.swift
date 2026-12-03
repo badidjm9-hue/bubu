@@ -5,6 +5,32 @@ import Foundation
 
 private struct StatusBody: Encodable { var status: String }
 private struct PinBody: Encodable { var pin: String }
+private struct FoodEstimateBody: Encodable {
+    var restaurantId: String
+    var deliveryAddress: String
+    enum CodingKeys: String, CodingKey { case restaurantId = "restaurant_id", deliveryAddress = "delivery_address" }
+}
+
+/// `POST /food-orders/estimate` response: the server owns the pricing (food 90 DZD/km, courier 60).
+struct FoodDeliveryEstimate: Decodable, Equatable {
+    var distanceKm: Double
+    var distanceUnknown: Bool
+    var perKmDZD: Double
+    var baseDZD: Double
+    var deliveryFeeDZD: Int
+    enum CodingKeys: String, CodingKey {
+        case distanceKm = "distance_km", distanceUnknown = "distance_unknown"
+        case perKmDZD = "per_km_dzd", baseDZD = "base_dzd", deliveryFeeDZD = "delivery_fee_dzd"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        distanceKm = c.bubuNumber(.distanceKm)
+        distanceUnknown = (try? c.decodeIfPresent(Bool.self, forKey: .distanceUnknown)) ?? false
+        perKmDZD = c.bubuNumber(.perKmDZD)
+        baseDZD = c.bubuNumber(.baseDZD)
+        deliveryFeeDZD = Int(c.bubuNumber(.deliveryFeeDZD).rounded())
+    }
+}
 
 extension APIClient {
     // MARK: Requests queue (rides + parcels + goods, with commission_blocked)
@@ -62,5 +88,12 @@ extension APIClient {
     func foodOrderStatus(id: UUID, status: String) async throws -> FoodOrder {
         try await request("food-orders/\(id.uuidString)/status", method: "PATCH",
                           body: StatusBody(status: status), idempotencyKey: UUID().uuidString)
+    }
+
+    // MARK: Food delivery estimate (server-side pricing)
+
+    func estimateFoodDelivery(restaurantId: String, deliveryAddress: String) async throws -> FoodDeliveryEstimate {
+        try await request("food-orders/estimate", method: "POST",
+                          body: FoodEstimateBody(restaurantId: restaurantId, deliveryAddress: deliveryAddress))
     }
 }

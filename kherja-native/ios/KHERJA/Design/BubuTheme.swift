@@ -7,10 +7,11 @@ import UIKit
 
 // MARK: - Fonts
 
-/// Plus Jakarta Sans (EN/FR) and Cairo (AR). TTFs live in Resources/Fonts and are registered via
-/// Info.plist `UIAppFonts`. If a font fails to load, SwiftUI silently falls back to the system font.
+/// Stitch type system: display = Instrument Sans, body = Plus Jakarta Sans, mono = Red Hat Mono,
+/// Arabic (all families) = Cairo. TTFs live in Resources/Fonts and are registered via Info.plist `UIAppFonts`.
+/// If a font fails to load, SwiftUI silently falls back to the system font.
 enum BubuFont {
-    /// Snap an arbitrary CSS-style weight to one of the five bundled weights.
+    /// Snap an arbitrary CSS-style weight to one of the bundled weights (400/500/600/700/800).
     static func snapped(_ weight: Int) -> Int {
         switch weight {
         case ..<450: return 400
@@ -21,31 +22,44 @@ enum BubuFont {
         }
     }
 
-    /// PostScript names read from the bundled TTF `name` tables.
-    static func postScriptName(weight: Int, arabic: Bool) -> String {
-        let w = snapped(weight)
-        let suffix: String
+    private static func suffix(_ w: Int) -> String {
         switch w {
-        case 400: suffix = "Regular"
-        case 500: suffix = "Medium"
-        case 600: suffix = "SemiBold"
-        case 700: suffix = "Bold"
-        default: suffix = "ExtraBold"
+        case 400: return "Regular"
+        case 500: return "Medium"
+        case 600: return "SemiBold"
+        case 700: return "Bold"
+        default: return "ExtraBold"
         }
-        return (arabic ? "Cairo-" : "PlusJakartaSans-") + suffix
+    }
+
+    /// PostScript names read from the bundled TTF `name` tables (verified with a name-table parser).
+    /// Instrument Sans ships 400-700, Red Hat Mono 500/600 only, so weights are clamped per family.
+    static func postScriptName(weight: Int, arabic: Bool, family: String = "body") -> String {
+        var w = snapped(weight)
+        if arabic { return "Cairo-" + suffix(w) }
+        switch family {
+        case "display":
+            w = min(w, 700)
+            return "InstrumentSans-" + suffix(w)
+        case "mono":
+            w = w >= 600 ? 600 : 500
+            return "RedHatMono-" + suffix(w)
+        default:
+            return "PlusJakartaSans-" + suffix(w)
+        }
     }
 
     static func isArabic(_ locale: Locale) -> Bool {
         return locale.identifier.hasPrefix("ar")
     }
 
-    static func font(size: CGFloat, weight: Int, arabic: Bool) -> Font {
-        return Font.custom(postScriptName(weight: weight, arabic: arabic), size: size, relativeTo: .body)
+    static func font(size: CGFloat, weight: Int, arabic: Bool, family: String = "body") -> Font {
+        return Font.custom(postScriptName(weight: weight, arabic: arabic, family: family), size: size, relativeTo: .body)
     }
 
     /// True when the bundled fonts were registered (useful for diagnostics only).
     static var isRegistered: Bool {
-        return UIFont(name: "PlusJakartaSans-Bold", size: 12) != nil
+        return UIFont(name: "PlusJakartaSans-Bold", size: 12) != nil && UIFont(name: "InstrumentSans-Bold", size: 12) != nil
     }
 }
 
@@ -53,10 +67,11 @@ enum BubuFont {
 
 /// Mirrors Android `BubuType`. Use `Text("…").bubuText(.title)`.
 enum BubuTextStyle {
-    case display, title, heading, section, bodyLg, body, bodySm, caption, label, button, price, priceSm, status
+    case displayLg, display, title, heading, section, bodyLg, body, bodySm, caption, label, labelMd, labelSm, button, price, priceSm, status, mono
 
     var spec: BubuTextSpec {
         switch self {
+        case .displayLg: return BubuTypeScale.displayLg
         case .display: return BubuTypeScale.display
         case .title: return BubuTypeScale.title
         case .heading: return BubuTypeScale.heading
@@ -66,10 +81,13 @@ enum BubuTextStyle {
         case .bodySm: return BubuTypeScale.bodySm
         case .caption: return BubuTypeScale.caption
         case .label: return BubuTypeScale.label
+        case .labelMd: return BubuTypeScale.labelMd
+        case .labelSm: return BubuTypeScale.labelSm
         case .button: return BubuTypeScale.button
         case .price: return BubuTypeScale.price
         case .priceSm: return BubuTypeScale.priceSm
         case .status: return BubuTypeScale.status
+        case .mono: return BubuTypeScale.monoMd
         }
     }
 
@@ -96,7 +114,7 @@ struct BubuTextModifier: ViewModifier {
         let lineHeight = arabic ? spec.lineHeight * 1.18 : spec.lineHeight
         let extraSpacing = max(0, lineHeight - spec.size * 1.2)
         return content
-            .font(BubuFont.font(size: spec.size, weight: spec.weight, arabic: arabic))
+            .font(BubuFont.font(size: spec.size, weight: spec.weight, arabic: arabic, family: spec.family))
             .foregroundColor(color ?? style.defaultColor)
             .lineSpacing(extraSpacing)
     }
@@ -113,39 +131,33 @@ extension View {
     }
 }
 
-// MARK: - Glass helpers
+// MARK: - Glass helpers (Stitch card metrics)
 
 enum BubuGlassStyle {
-    /// 1 px white → transparent gradient border (reference: every card/tile).
-    static var border: LinearGradient {
-        LinearGradient(
-            colors: [Color.white.opacity(BubuAlpha.glassBorder), Color.white.opacity(0.25),
-                     Color.white.opacity(BubuAlpha.glassBorderSoft)],
-            startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Stitch border: solid 1 px white (`border-bubu-white`).
+    static var border: Color { Color.white }
+    /// Kept for call sites that still ask for a ShapeStyle gradient border (now plain white).
+    static var borderGradient: LinearGradient {
+        LinearGradient(colors: [Color.white, Color.white], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
 extension View {
-    /// Soft blue-tinted shadow (token: elevation.card by default).
+    /// Soft blue-tinted shadow. Defaults = Stitch card `0 12px 28px rgba(7,91,255,.12)` (CSS blur 28 ~ SwiftUI radius 14).
     func bubuShadow(color: Color = BubuColor.glassShadow, alpha: Double = BubuElevation.cardAlpha,
-                    y: CGFloat = BubuElevation.cardY, blur: CGFloat = BubuElevation.cardBlur) -> some View {
+                    y: CGFloat = 12, blur: CGFloat = 28) -> some View {
         self.shadow(color: color.opacity(alpha), radius: blur / 2, x: 0, y: y)
     }
 
-    /// Real glass: ultra-thin material blended with the token white-alpha fills, gradient border,
-    /// blue-tinted shadow. `strong` = more opaque (sheets, forms).
+    /// Stitch card surface: white @ 90 % (95 % when `strong`), 1 px white border, blue-tinted shadow.
+    /// No blur material (Stitch cards are flat translucent white).
     func glassSurface<S: InsettableShape>(_ shape: S, strong: Bool = false, shadowed: Bool = true) -> some View {
-        let fill = strong ? BubuAlpha.glassStrong : BubuAlpha.glass
-        let tint = LinearGradient(
-            colors: [Color.white.opacity(min(1, fill + 0.10)), Color.white.opacity(max(0, fill - 0.06))],
-            startPoint: .top, endPoint: .bottom)
+        let fill = strong ? 0.95 : BubuAlpha.glassStrong
         return self
-            .background(shape.fill(tint))
-            .background(.ultraThinMaterial, in: shape)
-            .overlay(shape.strokeBorder(BubuGlassStyle.border, lineWidth: 1))
+            .background(shape.fill(Color.white.opacity(fill)))
+            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
             .clipShape(shape)
-            .shadow(color: BubuColor.glassShadow.opacity(shadowed ? BubuElevation.cardAlpha : 0),
-                    radius: BubuElevation.cardBlur / 2, x: 0, y: BubuElevation.cardY)
+            .shadow(color: BubuColor.glassShadow.opacity(shadowed ? BubuElevation.cardAlpha : 0), radius: 14, x: 0, y: 12)
     }
 
     /// Mirrors directional glyphs (chevrons, back arrows) under RTL.
@@ -154,15 +166,17 @@ extension View {
     }
 }
 
-/// Subtle scale-spring press feedback used by every tappable glass element.
+/// Press feedback: scale .98 in 45 ms (ease-out), spring back. Disabled under Reduce Motion.
 struct BubuPressStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.97
+    var pressedScale: CGFloat = 0.98
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? pressedScale : 1)
             .animation(BubuMotion.animationsEnabled
-                       ? .spring(response: 0.3, dampingFraction: BubuMotionTokens.springDamping) : nil,
+                       ? (configuration.isPressed ? .easeOut(duration: 0.045)
+                          : .spring(response: 0.3, dampingFraction: BubuMotionTokens.springDamping))
+                       : nil,
                        value: configuration.isPressed)
     }
 }
@@ -216,7 +230,36 @@ extension View {
     }
 }
 
-// MARK: - Assets (BubuIc_<Pascal> / BubuIll_<Pascal> imagesets)
+// MARK: - Assets (MS_ Material Symbols, BubuIc_ legacy duotone, BubuIll_ illustrations)
+
+/// Maps the legacy BUBU icon names used by early screens to Material Symbols (twin of Android `BubuSymbolAlias`).
+/// A name that is already a Material Symbol passes through unchanged.
+enum BubuSymbolAlias {
+    private static let map: [String: String] = [
+        "back": "arrow_back", "plus": "add", "minus": "remove", "filter": "tune", "filter_admin": "tune",
+        "trend_up": "trending_up", "trend_down": "trending_up", "car": "directions_car", "trips": "directions_car",
+        "ride": "directions_car", "rides": "directions_car", "motorcycle": "two_wheeler", "delivery": "local_shipping",
+        "deliveries": "local_shipping", "food_delivery": "restaurant", "goods_delivery": "inventory_2",
+        "parcel": "inventory_2", "parcels": "inventory_2", "profile": "person", "passenger": "person", "driver": "badge",
+        "map_pin": "location_on", "pickup_location": "my_location", "destination": "location_on",
+        "error_circle": "error", "success_circle": "check_circle", "wallet": "account_balance_wallet",
+        "cash": "payments", "payment": "payments", "earnings": "payments", "support": "support_agent",
+        "receipt": "receipt_long", "documents": "description", "document": "description", "shield": "verified_user",
+        "security": "shield", "language": "translate", "camera": "photo_camera", "upload": "upload_file",
+        "tracking": "route", "phone": "call", "offers": "sell", "favorites": "favorite", "online": "radio_button_checked",
+        "offline": "wifi_off", "users": "group", "drivers": "local_taxi", "staff": "badge",
+        "permissions": "admin_panel_settings", "finance": "account_balance", "commission": "sell",
+        "commissions": "sell", "settlements": "account_balance", "pricing": "sell", "configuration": "settings",
+        "audit_log": "fact_check", "notifications_admin": "notifications", "pin_code": "pin", "parcel_pin": "pin",
+        // names used by the iOS screens
+        "clock": "schedule", "trash": "delete", "location_permission": "location_on", "bell_permission": "notifications",
+        "cancellation": "cancel", "counteroffer": "sell", "business": "work", "pending_review": "pending_actions",
+        "payment_due": "payments", "rejected_doc": "error", "ride_requests": "local_taxi", "success": "check_circle",
+        "bell": "notifications", "empty_box": "inventory_2", "edit_profile": "edit", "sync_queue": "sync",
+        "chat_bubble": "chat_bubble", "ai": "auto_awesome", "sparkle": "auto_awesome", "map": "map",
+    ]
+    static func resolve(_ name: String) -> String { map[name] ?? name }
+}
 
 enum BubuAssets {
     /// "audit_log" -> "AuditLog"
@@ -229,6 +272,10 @@ enum BubuAssets {
 
     static func iconAssetName(_ name: String) -> String { "BubuIc_" + pascal(name) }
     static func illustrationAssetName(_ name: String) -> String { "BubuIll_" + pascal(name) }
+    /// "directions_car" -> "MS_DirectionsCar" (or "MS_DirectionsCarFill" when `filled`).
+    static func symbolAssetName(_ name: String, filled: Bool) -> String {
+        "MS_" + pascal(name) + (filled ? "Fill" : "")
+    }
 
     /// Missing assets must never crash: callers check this and render a neutral placeholder.
     static func exists(_ assetName: String) -> Bool {
@@ -236,30 +283,41 @@ enum BubuAssets {
     }
 }
 
-/// Duotone BUBU icon by snake_case name (`BubuIcon("car")` -> asset `BubuIc_Car`).
-/// Missing asset -> neutral dot (never crashes; design/tools/check_ios_assets.py lists gaps).
+/// Stitch icon (Material Symbols Outlined as template SVG imagesets `MS_<Pascal>` / `MS_<Pascal>Fill`).
+/// Legacy names are mapped by `BubuSymbolAlias`; names without a symbol fall back to the old duotone
+/// `BubuIc_<Pascal>` asset, then to a neutral dot (never crashes).
 struct BubuIcon: View {
     let name: String
     var size: CGFloat = BubuSize.icon
     var tint: Color? = nil
     var mirror: Bool = false
+    var filled: Bool = false
 
-    init(_ name: String, size: CGFloat = BubuSize.icon, tint: Color? = nil, mirror: Bool = false) {
+    init(_ name: String, size: CGFloat = BubuSize.icon, tint: Color? = nil, mirror: Bool = false, filled: Bool = false) {
         self.name = name
         self.size = size
         self.tint = tint
         self.mirror = mirror
+        self.filled = filled
     }
 
     var body: some View {
-        let asset = BubuAssets.iconAssetName(name)
+        let symbol = BubuSymbolAlias.resolve(name)
+        let fillAsset = BubuAssets.symbolAssetName(symbol, filled: true)
+        let plainAsset = BubuAssets.symbolAssetName(symbol, filled: false)
+        let legacy = BubuAssets.iconAssetName(name)
         Group {
-            if BubuAssets.exists(asset) {
+            if filled && BubuAssets.exists(fillAsset) {
+                Image(fillAsset).renderingMode(.template).resizable().scaledToFit()
+                    .foregroundColor(tint ?? BubuColor.navy)
+            } else if BubuAssets.exists(plainAsset) {
+                Image(plainAsset).renderingMode(.template).resizable().scaledToFit()
+                    .foregroundColor(tint ?? BubuColor.navy)
+            } else if BubuAssets.exists(legacy) {
                 if let tint = tint {
-                    Image(asset).renderingMode(.template).resizable().scaledToFit()
-                        .foregroundColor(tint)
+                    Image(legacy).renderingMode(.template).resizable().scaledToFit().foregroundColor(tint)
                 } else {
-                    Image(asset).renderingMode(.original).resizable().scaledToFit()
+                    Image(legacy).renderingMode(.original).resizable().scaledToFit()
                 }
             } else {
                 Circle()
@@ -273,7 +331,7 @@ struct BubuIcon: View {
     }
 }
 
-/// Soft-3D illustration by snake_case name (`BubuIllustration("sedan_white")` -> `BubuIll_SedanWhite`).
+/// Soft-3D / photoreal illustration by snake_case name (`BubuIllustration("photo_car_road")` -> `BubuIll_PhotoCarRoad`).
 struct BubuIllustration: View {
     let name: String
     var fill: Bool = false

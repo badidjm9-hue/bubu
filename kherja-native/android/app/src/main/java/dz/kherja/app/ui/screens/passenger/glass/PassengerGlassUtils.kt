@@ -84,3 +84,31 @@ object TripLogic {
         )
     }
 }
+
+/** Maps the backend negotiation threads (one per driver) to the offer cards. Pure, unit-tested. */
+object OfferMapping {
+    fun parseExpiryMillis(iso: String?): Long? = iso?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
+
+    /** UI status: pending (open) | accepted | rejected | expired | closed_other | withdrawn. */
+    fun uiStatus(status: String): String = when (status) {
+        "pending", "countered", "driver_accepted" -> "pending"
+        "accepted" -> "accepted"
+        "rejected" -> "rejected"
+        "expired" -> "expired"
+        "closed_other_selected" -> "closed_other"
+        else -> "withdrawn" // closed_ride_cancelled and anything unknown
+    }
+
+    fun toItem(t: dz.kherja.app.data.model.PassengerOfferThread, nowMillis: Long, busy: Boolean): OfferItem {
+        val exp = parseExpiryMillis(t.expiresAt)
+        val left = exp?.let { ((it - nowMillis) / 1000L).toInt().coerceAtLeast(0) }
+        var ui = uiStatus(t.status)
+        if (ui == "pending" && left != null && left <= 0) ui = "expired"
+        val actor = if (t.status == "driver_accepted") "driver" else t.lastActor
+        return OfferItem(
+            id = t.id, priceDzd = t.currentFareDzd, isCounter = t.events.size > 1 || t.lastActor == "passenger",
+            driverName = t.driver?.fullName, rating = t.driver?.averageRating, vehicle = t.driver?.vehicleLabel,
+            lastActor = actor, status = ui, expiresInSeconds = if (ui == "pending") left else null, busy = busy,
+        )
+    }
+}

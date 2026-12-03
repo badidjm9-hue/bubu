@@ -5,7 +5,7 @@ import SwiftUI
 
 // MARK: - GlassCard
 
-/// Frosted glass card: ultra-thin material + translucent white fill + gradient border + blue-tinted shadow.
+/// Stitch card: white @ 90 %, 1 px white border, radius 24, blue shadow `0 12 28 .12` (flat, no blur material).
 struct GlassCard<Content: View>: View {
     var strong: Bool
     var radius: CGFloat
@@ -52,8 +52,8 @@ struct BubuSpinner: View {
     }
 }
 
-/// Pill buttons from the reference: blue gradient (Next / Share Ride), burgundy (Book a Ride),
-/// white glass (Go Online), burgundy-soft (Decline), ghost/text. 56 pt high, full pill.
+/// Stitch pill buttons: solid BUBU blue / burgundy (no gradient), white glass, burgundy-soft destructive, ghost.
+/// Full pill, token height 52, press = scale .98.
 struct BubuButton: View {
     let title: String
     var style: BubuButtonStyle
@@ -81,7 +81,7 @@ struct BubuButton: View {
         switch style {
         case .primary, .burgundy: return Color.white
         case .glass: return BubuColor.navy
-        case .destructive: return BubuColor.burgundy
+        case .destructive: return BubuColor.onLightBurgundy
         case .ghost: return BubuColor.blue
         }
     }
@@ -90,73 +90,59 @@ struct BubuButton: View {
         switch style {
         case .primary: return BubuColor.blue
         case .burgundy: return BubuColor.burgundy
-        default: return BubuColor.glassShadow
+        default: return BubuColor.shadowNavy
         }
     }
 
     @ViewBuilder private var background: some View {
         switch style {
         case .primary:
-            Capsule().fill(BubuGradient.primary)
+            Capsule().fill(BubuColor.blue)
         case .burgundy:
-            Capsule().fill(BubuGradient.burgundy)
+            Capsule().fill(BubuColor.burgundy)
         case .glass:
-            Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.95), Color.white.opacity(0.78)],
-                                          startPoint: .top, endPoint: .bottom))
-                .overlay(Capsule().strokeBorder(BubuGlassStyle.border, lineWidth: 1))
+            Capsule().fill(Color.white.opacity(0.92))
+                .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
         case .destructive:
             Capsule().fill(BubuColor.lightBurgundy)
-                .overlay(Capsule().strokeBorder(BubuColor.burgundy.opacity(0.18), lineWidth: 1))
         case .ghost:
-            Capsule().fill(Color.clear)
+            Capsule().strokeBorder(BubuColor.blue, lineWidth: 1.5)
         }
     }
 
-    private var hasShadow: Bool { style == .primary || style == .burgundy || style == .glass }
+    private var hasShadow: Bool { style == .primary || style == .burgundy }
 
     var body: some View {
         Button(action: {
             if enabled && !loading { action() }
         }) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 if loading {
                     BubuSpinner(color: foreground)
                 } else {
                     if let leadingIcon = leadingIcon {
-                        BubuIcon(leadingIcon, size: 22, tint: style == .primary || style == .burgundy ? foreground : nil)
+                        BubuIcon(leadingIcon, size: 20, tint: foreground)
                     }
                     Text(title)
                         .bubuText(.button, color: foreground)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     if let trailingIcon = trailingIcon {
-                        BubuIcon(trailingIcon, size: 20, tint: foreground, mirror: true)
+                        BubuIcon(trailingIcon, size: 18, tint: foreground, mirror: true)
                     }
                 }
             }
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background(background)
-            .overlay(sheen)
             .clipShape(Capsule())
-            .shadow(color: glow.opacity(hasShadow ? BubuElevation.buttonAlpha : 0),
-                    radius: BubuElevation.buttonBlur / 2, x: 0, y: BubuElevation.buttonY)
+            .shadow(color: glow.opacity(hasShadow ? 0.30 : 0), radius: 12, x: 0, y: 10)
             .contentShape(Capsule())
         }
         .buttonStyle(BubuPressStyle())
         .disabled(!enabled || loading)
         .opacity(enabled ? 1 : 0.5)
         .accessibilityLabel(title)
-    }
-
-    /// Top sheen: the 3D "lit from above" highlight on gradient buttons.
-    @ViewBuilder private var sheen: some View {
-        if style == .primary || style == .burgundy {
-            Capsule()
-                .fill(LinearGradient(colors: [Color.white.opacity(0.22), Color.clear],
-                                     startPoint: .top, endPoint: .center))
-                .allowsHitTesting(false)
-        }
     }
 }
 
@@ -183,21 +169,23 @@ struct BubuTextButton: View {
     }
 }
 
-/// Round glass icon button (bell, back, headset, call, chat).
+/// Stitch `button-icon`: 44 round, white @ 85 %, white border, shadow navy .12 `0 8 20`, 20 pt glyph; optional burgundy dot.
 struct GlassIconButton: View {
     let icon: String
     var size: CGFloat
     var badge: Int
+    var dot: Bool
     var accessibilityText: String?
     var mirror: Bool
     var tint: Color?
     let action: () -> Void
 
-    init(_ icon: String, size: CGFloat = 44, badge: Int = 0, accessibilityText: String? = nil,
+    init(_ icon: String, size: CGFloat = 44, badge: Int = 0, dot: Bool = false, accessibilityText: String? = nil,
          mirror: Bool = false, tint: Color? = nil, action: @escaping () -> Void) {
         self.icon = icon
         self.size = size
         self.badge = badge
+        self.dot = dot
         self.accessibilityText = accessibilityText
         self.mirror = mirror
         self.tint = tint
@@ -209,21 +197,25 @@ struct GlassIconButton: View {
             ZStack(alignment: .topTrailing) {
                 ZStack {
                     Circle()
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.97), Color.white.opacity(0.80)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .overlay(Circle().strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-                        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 7, x: 0, y: 4)
-                    BubuIcon(icon, size: size * 0.52, tint: tint, mirror: mirror)
+                        .fill(Color.white.opacity(0.85))
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
+                        .shadow(color: BubuColor.shadowNavy.opacity(0.12), radius: 10, x: 0, y: 8)
+                    BubuIcon(icon, size: 20, tint: tint, mirror: mirror)
                 }
                 .frame(width: size, height: size)
                 if badge > 0 {
                     BubuBadge(count: badge).offset(x: 4, y: -4)
+                } else if dot {
+                    Circle().fill(BubuColor.burgundy)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                        .padding(.top, 10).padding(.trailing, 10)
                 }
             }
             .frame(width: max(size, 44), height: max(size, 44))
             .contentShape(Rectangle())
         }
-        .buttonStyle(BubuPressStyle())
+        .buttonStyle(BubuPressStyle(pressedScale: 0.96))
         .accessibilityLabel(accessibilityText ?? icon)
     }
 }
@@ -312,7 +304,7 @@ struct BubuTextField: View {
     }
 }
 
-/// Reference search pill ("Search in BUBU…").
+/// Stitch search: full pill, h44, white @ 90 %, white border, 20 pt search glyph, optional 44 pt tune button.
 struct BubuSearchBar: View {
     @Binding var text: String
     let placeholder: String
@@ -326,33 +318,51 @@ struct BubuSearchBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            BubuTextField(placeholder, text: $text, leadingIcon: "search", minHeight: 52)
+            HStack(spacing: 10) {
+                BubuIcon("search", size: 20, tint: BubuColor.textSecondary)
+                TextField("", text: $text, prompt: Text(placeholder).foregroundColor(BubuColor.textSecondary))
+                    .bubuText(.body)
+                    .accessibilityLabel(placeholder)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            .background(Capsule().fill(Color.white.opacity(0.90)))
+            .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 12, x: 0, y: 8)
             if let onFilter = onFilter {
-                GlassIconButton("filter", size: 52, accessibilityText: placeholder, action: onFilter)
+                GlassIconButton("tune", size: 44, accessibilityText: placeholder, action: onFilter)
             }
         }
     }
 }
 
-/// Read-only search pill that launches a flow when tapped (home screen).
+/// Read-only search pill that launches a flow when tapped (home screen), with the optional 44 pt tune button.
 struct BubuSearchLauncher: View {
     let placeholder: String
+    var onFilter: (() -> Void)? = nil
     let action: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
-        Button(action: action) {
-            HStack(spacing: 10) {
-                BubuIcon("search", size: 22)
-                Text(placeholder).bubuText(.bodyLg, color: BubuColor.textTertiary)
-                Spacer(minLength: 0)
+        HStack(spacing: 10) {
+            Button(action: action) {
+                HStack(spacing: 10) {
+                    BubuIcon("search", size: 20, tint: BubuColor.textSecondary)
+                    Text(placeholder).bubuText(.body, color: BubuColor.textSecondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 44)
+                .background(Capsule().fill(Color.white.opacity(0.90)))
+                .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+                .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 12, x: 0, y: 8)
+                .contentShape(Capsule())
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .glassSurface(shape, strong: true)
+            .buttonStyle(BubuPressStyle())
+            .accessibilityLabel(placeholder)
+            if let onFilter = onFilter {
+                GlassIconButton("tune", size: 44, accessibilityText: placeholder, action: onFilter)
+            }
         }
-        .buttonStyle(BubuPressStyle())
-        .accessibilityLabel(placeholder)
     }
 }
 
@@ -387,9 +397,8 @@ struct GlassTile<Content: View>: View {
         let tile = ZStack { content }
             .frame(width: size, height: size)
             .background(shape.fill(fill))
-            .background(.ultraThinMaterial, in: shape)
             .overlay(
-                shape.strokeBorder(selected ? AnyShapeStyle(BubuColor.blue) : AnyShapeStyle(BubuGlassStyle.border),
+                shape.strokeBorder(selected ? BubuColor.blue : Color.white,
                                    lineWidth: selected ? 2 : 1))
             .clipShape(shape)
             .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 9, x: 0, y: 6)
@@ -464,7 +473,7 @@ struct StatusBadge: View {
     private var colors: (Color, Color) {
         switch status {
         case .success: return (BubuColor.successSoft, BubuColor.success)
-        case .warning: return (BubuColor.warningSoft, Color(bubuHex: 0x9A6A00))
+        case .warning: return (BubuColor.warningSoft, BubuColor.onWarningSoft)
         case .danger, .burgundy: return (BubuColor.dangerSoft, BubuColor.burgundy)
         case .info: return (BubuColor.lightBlue, BubuColor.blue)
         case .neutral: return (Color.white.opacity(0.8), BubuColor.textSecondary)
@@ -622,9 +631,122 @@ struct AmountPill: View {
     }
 }
 
+// MARK: - Home components (lifted 1:1 from the Stitch P13 frame; twin of Android BubuStitch.kt)
+
+/// "Ask BUBU AI" entry: radius-24 card, 40 pt blue circle with sparkle, title + caption, light-blue "Open ->" chip.
+struct BubuAiEntryCard: View {
+    let title: String
+    let caption: String
+    let openTitle: String
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(BubuColor.blue)
+                    BubuIcon("auto_awesome", size: 20, tint: .white)
+                }
+                .frame(width: 40, height: 40)
+                .shadow(color: BubuColor.blue.opacity(0.40), radius: 9, x: 0, y: 8)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).bubuText(.label)
+                    Text(caption).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    Text(openTitle).bubuText(.labelSm, color: BubuColor.onLightBlue)
+                    BubuIcon("arrow_forward", size: 14, tint: BubuColor.onLightBlue, mirror: true)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(BubuColor.lightBlue))
+            }
+            .padding(14)
+            .background(shape.fill(Color.white.opacity(0.90)))
+            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+            .shadow(color: BubuColor.blue.opacity(0.14), radius: 14, x: 0, y: 12)
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+    }
+}
+
+/// Core service shortcut: radius-20 card p10, 48 pt rounded-16 art, label-md caption (grid of 4, gap 12).
+struct BubuServiceShortcut: View {
+    let label: String
+    let art: String
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: 8) {
+                BubuIllustration(art, fill: true)
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
+                Text(label).bubuText(.labelMd).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity)
+            .background(shape.fill(Color.white.opacity(0.85)))
+            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+            .shadow(color: BubuColor.blue.opacity(0.10), radius: 12, x: 0, y: 10)
+        }
+        .buttonStyle(BubuPressStyle(pressedScale: 0.96))
+        .accessibilityLabel(label)
+    }
+}
+
+/// Popular-service card: radius-24 p14, 96 pt art, label title, body-sm caption, tinted price + 28 pt "+" circle.
+struct BubuServiceCard: View {
+    let title: String
+    let caption: String
+    let price: String
+    let art: String
+    var accent: Color = BubuColor.blue
+    var accentSoft: Color = BubuColor.lightBlue
+    var onAccentSoft: Color = BubuColor.onLightBlue
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                BubuIllustration(art, fill: true)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
+                Text(title).bubuText(.label).lineLimit(1).padding(.top, 12)
+                Text(caption).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
+                HStack {
+                    Text(price).bubuText(.labelMd, color: accent).lineLimit(1)
+                    Spacer(minLength: 4)
+                    ZStack {
+                        Circle().fill(accentSoft)
+                        BubuIcon("add", size: 16, tint: onAccentSoft)
+                    }
+                    .frame(width: 28, height: 28)
+                }
+                .padding(.top, 8)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(Color.white.opacity(0.90)))
+            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+            .shadow(color: BubuColor.blue.opacity(0.12), radius: 14, x: 0, y: 12)
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Hero & finance cards
 
-/// "Ride Smart — You set the fare" card: sky-blue gradient, headline, burgundy CTA, 3D art on the trailing edge.
+/// Stitch hero card: radius 24, p20, white @ 85 %, shadow `0 16 36 blue .16`; headline + body + burgundy pill CTA on the
+/// leading 7/12, art (112 pt, radius 20) on the trailing 5/12. `height` is accepted for source compatibility only.
 struct BubuHeroCard: View {
     let title: String
     var subtitle: String?
@@ -633,10 +755,8 @@ struct BubuHeroCard: View {
     var illustration: String
     var height: CGFloat
 
-    @Environment(\.layoutDirection) private var layoutDirection
-
     init(title: String, subtitle: String? = nil, ctaTitle: String? = nil, onCta: (() -> Void)? = nil,
-         illustration: String = "photo_car_road", height: CGFloat = 168) {
+         illustration: String = "photo_car_road", height: CGFloat = 112) {
         self.title = title
         self.subtitle = subtitle
         self.ctaTitle = ctaTitle
@@ -647,105 +767,129 @@ struct BubuHeroCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
-        let rtl = layoutDirection == .rightToLeft
-        ZStack(alignment: .leading) {
-            shape.fill(BubuGradient.heroCard)
-            BubuIllustration(illustration, fill: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .environment(\.layoutDirection, .leftToRight)
-            LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)],
-                           startPoint: rtl ? .trailing : .leading, endPoint: rtl ? .leading : .trailing)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(title).bubuText(.heading)
-                if let subtitle = subtitle {
-                    Text(subtitle).bubuText(.bodySm)
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).bubuText(.heading)
+                    if let subtitle = subtitle {
+                        Text(subtitle).bubuText(.bodyLg, color: BubuColor.textSecondary)
+                    }
                 }
                 if let ctaTitle = ctaTitle, let onCta = onCta {
-                    BubuButton(ctaTitle, style: .burgundy, trailingIcon: "chevron_right", height: 44, action: onCta)
-                        .frame(maxWidth: 190)
+                    Button(action: onCta) {
+                        HStack(spacing: 6) {
+                            Text(ctaTitle).bubuText(.labelMd, color: .white).lineLimit(1)
+                            BubuIcon("arrow_forward", size: 16, tint: .white, mirror: true)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(BubuColor.burgundy))
+                        .shadow(color: BubuColor.burgundy.opacity(0.35), radius: 12, x: 0, y: 10)
+                    }
+                    .buttonStyle(BubuPressStyle())
+                    .accessibilityLabel(ctaTitle)
                 }
             }
-            .padding(BubuSpace.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
+            BubuIllustration(illustration, fill: true)
+                .frame(width: 128, height: 112)
+                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous))
+                .shadow(color: BubuColor.shadowNavy.opacity(0.12), radius: 10, x: 0, y: 8)
+                .environment(\.layoutDirection, .leftToRight)
         }
-        .frame(height: height)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: BubuElevation.cardBlur / 2,
-                x: 0, y: BubuElevation.cardY)
+        .padding(20)
+        .background(shape.fill(Color.white.opacity(0.85)))
+        .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+        .shadow(color: BubuColor.blue.opacity(0.16), radius: 18, x: 0, y: 16)
     }
 }
 
-/// Blue wallet-style balance card with the white "+" button (reference "Balance 3,250 DZD").
+/// Blue balance-style card (P55 wallet header). Solid BUBU blue, white "+" action.
 struct BubuBalanceCard: View {
     let label: String
     let amount: String
-    var actionIcon: String = "plus"
+    var actionIcon: String = "add"
     var onAction: (() -> Void)? = nil
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(label).bubuText(.bodyLg, color: Color.white.opacity(0.92))
+                Text(label).bubuText(.body, color: Color.white.opacity(0.90))
                 Text(amount).bubuText(.display, color: .white)
             }
             Spacer()
             if let onAction = onAction {
-                GlassIconButton(actionIcon, size: 56, accessibilityText: label, action: onAction)
+                GlassIconButton(actionIcon, size: 44, accessibilityText: label, action: onAction)
             }
         }
         .padding(20)
         .frame(maxWidth: .infinity)
-        .background(shape.fill(BubuGradient.walletCard))
-        .overlay(
-            shape.fill(LinearGradient(colors: [Color.white.opacity(0.20), Color.clear], startPoint: .top, endPoint: .center))
-                .allowsHitTesting(false))
-        .clipShape(shape)
-        .shadow(color: BubuColor.blue.opacity(0.30), radius: 12, x: 0, y: 8)
+        .background(shape.fill(BubuColor.blue))
+        .shadow(color: BubuColor.blue.opacity(0.30), radius: 14, x: 0, y: 12)
     }
 }
 
-/// Driver header block: navy→blue gradient sheet with a frosted card inside.
+/// Driver home header block (Stitch D18): diagonal navyDeep -> blueDeep -> BUBU blue, rounded bottom 24, blue glow.
 struct BubuNavyHeader<Content: View>: View {
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(bottomLeadingRadius: BubuRadius.sheet, bottomTrailingRadius: BubuRadius.sheet,
+        let shape = UnevenRoundedRectangle(bottomLeadingRadius: BubuRadius.card, bottomTrailingRadius: BubuRadius.card,
                                            style: .continuous)
-        VStack(alignment: .leading, spacing: 14) { content }
+        VStack(alignment: .leading, spacing: 20) { content }
             .padding(.horizontal, BubuSpace.screen)
-            .padding(.vertical, BubuSpace.lg)
+            .padding(.top, 24)
+            .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(BubuGradient.navyHeaderVertical))
+            .background(
+                shape.fill(LinearGradient(colors: [BubuColor.navyDeep, BubuColor.blueDeep, BubuColor.blue],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .ignoresSafeArea(edges: .top))
+            .shadow(color: BubuColor.blue.opacity(0.35), radius: 20, x: 0, y: 18)
     }
 }
 
-/// Frosted-on-navy card ("Today Earnings 3,250 DZD" + chart glyph).
+/// Frosted-on-blue earnings card: navyDeep @ 35 %, white @ 25 % border, "Today's earnings" + chart tile + 3 KPIs.
 struct BubuEarningsCard: View {
     let label: String
     let amount: String
-    var icon: String = "analytics"
+    var icon: String = "bar_chart"
+    var kpis: [(String, String)] = []
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).bubuText(.bodyLg, color: Color.white.opacity(0.9))
-                Text(amount).bubuText(.display, color: .white)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).bubuText(.bodySm, color: Color.white.opacity(0.9))
+                    Text(amount).bubuText(.displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                Spacer()
+                ZStack {
+                    RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(Color.white.opacity(0.20))
+                    BubuIcon(icon, size: 22, tint: .white)
+                }
+                .frame(width: 40, height: 40)
             }
-            Spacer()
-            ZStack {
-                RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(Color.white.opacity(0.18))
-                BubuIcon(icon, size: 28, tint: .white)
+            if !kpis.isEmpty {
+                Rectangle().fill(Color.white.opacity(0.20)).frame(height: 1)
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(Array(kpis.enumerated()), id: \.offset) { _, kpi in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(kpi.0).bubuText(.bodySm, color: Color.white.opacity(0.9)).lineLimit(1)
+                            Text(kpi.1).bubuText(.label, color: .white).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
-            .frame(width: 52, height: 52)
         }
-        .padding(18)
-        .background(shape.fill(Color.white.opacity(0.14)))
+        .padding(20)
+        .background(shape.fill(BubuColor.navyDeep.opacity(0.35)))
+        .overlay(shape.strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
     }
 }
 

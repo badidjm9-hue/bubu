@@ -136,124 +136,9 @@ fun DriverFlow(
     foodVm: FoodViewModel? = null,
     navController: NavController
 ) {
-    val innerNav = rememberNavController()
-    // Deep-link routing (Phase 5): the RootScreen navigates to this flow
-    // first; the link is consumed here. Ride → Active Trip tab, parcel →
-    // Requests tab (which lists parcel requests). The ride id is carried
-    // on the link; the tab shows the driver's accepted trip, if any.
-    val pendingLink = appState.pendingDeepLink
-    LaunchedEffect(pendingLink) {
-        when (pendingLink) {
-            is DeepLink.Ride -> {
-                appState.consumeDeepLink()
-                innerNav.navigate(Routes.DRIVER_ACTIVE_TRIP) { launchSingleTop = true }
-            }
-            is DeepLink.Parcel -> {
-                appState.consumeDeepLink()
-                innerNav.navigate(Routes.DRIVER_REQUESTS) { launchSingleTop = true }
-            }
-            else -> Unit
-        }
-    }
-    val tabs = listOf(
-        Routes.DRIVER_DASHBOARD to R.string.tab_dashboard,
-        Routes.DRIVER_REQUESTS to R.string.tab_requests,
-        Routes.DRIVER_ACTIVE_TRIP to R.string.tab_active_trip,
-        Routes.DRIVER_EARNINGS to R.string.tab_earnings,
-        Routes.DRIVER_PROFILE to R.string.tab_profile
-    )
-    // Real selected state + icons (was: selected = false, icon = {}).
-    val tabIcons = mapOf(
-        Routes.DRIVER_DASHBOARD to (Icons.Filled.Dashboard to Icons.Outlined.Dashboard),
-        Routes.DRIVER_REQUESTS to (Icons.Filled.Inbox to Icons.Outlined.Inbox),
-        Routes.DRIVER_ACTIVE_TRIP to (Icons.Filled.Navigation to Icons.Outlined.Navigation),
-        Routes.DRIVER_EARNINGS to (Icons.Filled.AccountBalanceWallet to Icons.Outlined.AccountBalanceWallet),
-        Routes.DRIVER_PROFILE to (Icons.Filled.Person to Icons.Outlined.Person)
-    )
-    val navBackStackEntry by innerNav.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    // All five destinations are tabs: switch instantly, like iOS TabView
-    // (no animation — this kills the ghost-text overlap).
-    val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition =
-        { EnterTransition.None }
-    val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition =
-        { ExitTransition.None }
-    Scaffold(
-        bottomBar = {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(CardBorderGray)
-                )
-                NavigationBar(containerColor = Color.White) {
-                    tabs.forEach { (route, labelRes) ->
-                        val selected = currentRoute == route
-                        val (filledIcon, outlinedIcon) = tabIcons[route]
-                            ?: (Icons.Filled.Dashboard to Icons.Outlined.Dashboard)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                innerNav.navigate(route) {
-                                    popUpTo(Routes.DRIVER_DASHBOARD) { inclusive = false }
-                                    launchSingleTop = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) filledIcon else outlinedIcon,
-                                    contentDescription = null
-                                )
-                            },
-                            label = {
-                                Text(
-                                    stringResource(labelRes),
-                                    fontSize = 11.sp
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = RoyalBlue,
-                                selectedTextColor = RoyalBlue,
-                                unselectedIconColor = SecondaryGray,
-                                unselectedTextColor = SecondaryGray,
-                                indicatorColor = Color.Transparent
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    ) { padding ->
-        NavHost(
-            navController = innerNav,
-            startDestination = Routes.DRIVER_DASHBOARD,
-            modifier = Modifier.padding(padding),
-            enterTransition = noTransitionEnter,
-            exitTransition = noTransitionExit,
-            popEnterTransition = noTransitionEnter,
-            popExitTransition = noTransitionExit
-        ) {
-            composable(Routes.DRIVER_DASHBOARD) {
-                DriverDashboardScreen(appState, driverVm, navController, innerNav)
-            }
-            composable(Routes.DRIVER_REQUESTS) {
-                DriverRequestsScreen(driverVm, navController, foodVm, innerNav)
-            }
-            composable(Routes.DRIVER_FOOD_DELIVERIES) {
-                foodVm?.let { CourierFoodOrdersScreen(it, innerNav) }
-            }
-            composable(Routes.DRIVER_ACTIVE_TRIP) {
-                DriverActiveTripScreen(driverVm)
-            }
-            composable(Routes.DRIVER_EARNINGS) {
-                DriverEarningsScreen(driverVm)
-            }
-            composable(Routes.DRIVER_PROFILE) {
-                DriverProfileScreen(appState, driverVm, navController)
-            }
-        }
-    }
+    // BUBU glass redesign (Stitch d18–d68): Home · My Trips · Earnings · Profile. The previous board-based
+    // screens below stay in this file, unreferenced.
+    dz.kherja.app.ui.screens.driver.glass.DriverGlassFlow(appState, driverVm, settingsVm, navController)
 }
 
 /**
@@ -1054,6 +939,7 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
  */
 @Composable
 fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
+    if (true) { dz.kherja.app.ui.screens.driver.glass.DriverRoleScreenGlass(vm, navController); return }
     val role by vm.driverRole.collectAsState()
     Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
         OfflineBanner()
@@ -1120,6 +1006,7 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
 /** Driver registration (mirrors iOS DriverRegisterView). */
 @Composable
 fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, userName: String? = null) {
+    if (true) { dz.kherja.app.ui.screens.driver.glass.DriverRegisterScreenGlass(vm, navController); return }
     val done by vm.registrationDone.collectAsState()
     // Blank by default: no invented demo vehicle is ever prefilled.
     var make by remember { mutableStateOf("") }
@@ -1280,7 +1167,8 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
  * sees the reason here and can re-upload.
  */
 @Composable
-fun DriverDocumentsScreen(vm: DriverViewModel) {
+fun DriverDocumentsScreen(vm: DriverViewModel, navController: NavController? = null) {
+    if (true) { dz.kherja.app.ui.screens.driver.glass.DriverDocumentsScreenGlass(vm, navController); return }
     val scope = rememberCoroutineScope()
     val vehicleType by vm.registrationVehicleType.collectAsState()
     val approval by vm.approvalStatus.collectAsState()

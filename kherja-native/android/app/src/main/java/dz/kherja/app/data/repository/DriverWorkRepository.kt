@@ -114,5 +114,21 @@ class DriverWorkRepository(
     suspend fun tripStatus(tripId: String, status: TripStatus) = call { api.updateTripStatus(tripId, UUID.randomUUID().toString(), UpdateTripStatusRequest(status)) }
     suspend fun goOnline(lat: Double, lng: Double) = call { api.goOnline(LocationUpdateRequest(lat, lng)) }
     suspend fun goOffline() = call { api.goOffline() }
+    suspend fun unreadCount() = call { api.listNotifications(1, true).unreadCount }
+    suspend fun documents() = call { api.listDocuments().data }
+    suspend fun cancelRide(rideId: String) = call { api.cancelRide(rideId, UUID.randomUUID().toString(), CancelRideRequest(reason = "other")) }
+    suspend fun rateRider(tripId: String, stars: Int) =
+        call { api.createRating(UUID.randomUUID().toString(), CreateRatingRequest(targetType = "trip", targetId = tripId, stars = stars)) }
+    // ---- multi-driver negotiation
+    private fun body(fare: Double?, version: Int?) = kotlinx.serialization.json.buildJsonObject {
+        fare?.let { put("fare_dzd", kotlinx.serialization.json.JsonPrimitive(it)) }
+        version?.let { put("expected_version", kotlinx.serialization.json.JsonPrimitive(it)) }
+    }
+    /** fare == null accepts the passenger's fare as-is (thread driver_accepted); with a fare it is a counter-offer (pending). */
+    suspend fun openOffer(rideId: String, fare: Double?) = call { api.openDriverOffer(rideId, UUID.randomUUID().toString(), body(fare, null)) }
+    suspend fun myOffers() = call { api.listMyDriverOffers().data }
+    suspend fun counterThread(id: String, fare: Double, version: Int) = call { api.counterDriverOffer(id, UUID.randomUUID().toString(), body(fare, version)) }
+    suspend fun acceptThread(id: String, version: Int) = call { api.acceptDriverOffer(id, UUID.randomUUID().toString(), body(null, version)) }
+    suspend fun rejectThread(id: String, version: Int) = call { api.rejectDriverOffer(id, UUID.randomUUID().toString(), body(null, version)) }
     suspend fun decline(id: String) = call { api.declineRequest(id, DeclineRequest()) ; Unit }
 }

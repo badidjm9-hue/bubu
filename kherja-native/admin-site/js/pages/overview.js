@@ -24,54 +24,52 @@ function delta(cur, prev, label) { const p = pct(cur, prev); if (p === null) ret
 async function overview(body) {
   await loadInto(body, async () => {
     const days = dayList(7);
-    const [stats, rides, fin, deliveries, comm] = await Promise.all([
+    const tot = (path, perm) => (can(perm) ? get(path, { page_size: 1 }).then((r) => r.total).catch(() => null) : Promise.resolve(null));
+    const [stats, rides, deliveries, comm, totRides, totParcels, totGoods, totFood] = await Promise.all([
       get('/admin/stats'),
       can('rides.view') ? ridesPerDay(days).catch(() => null) : null,
-      can('finance.view') ? financePerDay(days.slice(-2)).catch(() => null) : null,
       latestDeliveries(100).catch(() => []),
       can('commissions.view') ? get('/admin/commissions/overview').catch(() => null) : null,
+      tot('/admin/rides', 'rides.view'), tot('/admin/parcels', 'parcels.view'), tot('/admin/goods-deliveries', 'goods.view'), tot('/admin/food-orders', 'goods.view'),
     ]);
     const recentRides = can('rides.view') ? await get('/admin/rides', { page_size: 6 }).catch(() => ({ data: [] })) : { data: [] };
-    return { days, stats, rides, fin, deliveries, comm, recentRides };
-  }, ({ days, stats, rides, fin, deliveries, comm, recentRides }) => {
-    const wrap = h('div', { class: 'stack', style: { gap: 'var(--bubu-s-xxl)' } });
-    const vs = t('overview.vs_yesterday');
-    wrap.append(h('div', { class: 'kpi-grid', 'data-testid': 'kpis' },
-      kpi({ label: t('kpi.total_orders'), value: fmtNum(stats.total_orders), icon: 'trips', note: t('kpi.total_orders_note') }),
-      kpi({ label: t('kpi.rides_today'), value: fmtNum(stats.rides_today), icon: 'rides', delta: rides ? delta(rides[6], rides[5], vs) : null }),
-      kpi({ label: t('kpi.revenue_today'), value: fmtNum(stats.revenue_today_dzd), unit: t('cur.dzd'), icon: 'earnings', tile: 'green', delta: fin ? delta(fin[1].gross_dzd, fin[0].gross_dzd, vs) : null }),
-      kpi({ label: t('kpi.active_drivers'), value: fmtNum(stats.active_drivers_now), icon: 'online', tile: 'green', note: t('kpi.of_drivers', { n: fmtNum(stats.total_drivers) }) }),
-      kpi({ label: t('kpi.total_users'), value: fmtNum(stats.total_users), icon: 'users' }),
-      kpi({ label: t('kpi.parcels_transit'), value: fmtNum(stats.parcels_in_transit), icon: 'parcels', tile: 'amber', href: can('parcels.view') ? '#/parcels' : null }),
-      kpi({ label: t('kpi.food_today'), value: fmtNum(stats.food_orders_today), icon: 'food_delivery', tile: 'burgundy', note: t('kpi.food_total', { n: fmtNum(stats.total_food_orders) }) }),
-      kpi({ label: t('kpi.pending_approvals'), value: fmtNum(stats.pending_driver_approvals), icon: 'pending_review', tile: 'burgundy', href: can('drivers.view') ? '#/drivers?status=under_review' : null, note: t('kpi.review_queue') })));
-    const svc = [['car', t('nav.rides'), t('svc.rides'), can('rides.view') ? '#/rides' : null], ['scooter', t('nav.deliveries'), t('svc.deliveries'), can('goods.view') ? '#/deliveries' : null], ['parcel', t('nav.parcels'), t('svc.parcels'), can('parcels.view') ? '#/parcels' : null], ['bag', t('nav.finance'), t('svc.business'), can('finance.view') ? '#/finance' : null]];
-    wrap.append(h('div', { class: 'svc-grid', 'data-testid': 'services' }, svc.map(([img, l, sub, href]) => h(href ? 'a' : 'div', { class: 'glass svc', href }, photo('tile_' + img), h('span', null, l), h('small', null, sub)))));
-    // chart + attention
-    const chartCard = h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('overview.activity')), h('p', { class: 'card-sub' }, t('overview.activity_sub')))));
+    return { days, stats, rides, deliveries, comm, recentRides, totRides, totDel: [totParcels, totGoods, totFood].some((x) => x !== null) ? [totParcels, totGoods, totFood].reduce((a, x) => a + (x || 0), 0) : null };
+  }, ({ days, stats, rides, deliveries, comm, recentRides, totRides, totDel }) => {
+    const wrap = h('div', { class: 'stack', style: { gap: '24px' } });
+    wrap.append(h('div', { class: 'kpi-grid k4', 'data-testid': 'kpis' },
+      kpi({ label: t('kpi.total_rides'), value: totRides === null ? '-' : fmtNum(totRides), icon: 'car', note: t('kpi.rides_today_note', { n: fmtNum(stats.rides_today) }), tone2: 'ok' }),
+      kpi({ label: t('kpi.total_deliveries'), value: totDel === null ? '-' : fmtNum(totDel), icon: 'motorcycle', tile: 'burgundy', note: t('kpi.parcels_transit_note', { n: fmtNum(stats.parcels_in_transit) }) }),
+      kpi({ label: t('kpi.active_drivers'), value: fmtNum(stats.active_drivers_now), icon: 'verified', tile: 'green', note: t('kpi.pending_review_note', { n: fmtNum(stats.pending_driver_approvals) }) }),
+      comm ? kpi({ label: t('kpi.commissions_due'), value: fmtNum(comm.outstanding_dzd), unit: t('cur.dzd'), icon: 'cash', tile: 'amber', tone2: 'burgundy', note: t('kpi.pending_payments_note', { n: fmtNum(comm.pending_payments) }), href: '#/commissions' })
+        : kpi({ label: t('kpi.revenue_today'), value: fmtNum(stats.revenue_today_dzd), unit: t('cur.dzd'), icon: 'earnings', tile: 'amber' })));
+    // weekly volume + recent activities (a04)
+    const chartCard = h('section', { class: 'glass card ov-chart' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('overview.weekly')), h('p', { class: 'card-sub' }, t('overview.weekly_sub'))), h('span', { class: 'badge plain' }, t('overview.live'))));
     const series = [];
     if (rides) series.push({ label: t('overview.rides'), values: rides, color: 'var(--bubu-blue)' });
     const dl = days.map((d) => deliveries.filter((x) => dayOf(x.created_at) === d).length);
     if (deliveries.length) series.push({ label: t('overview.deliveries'), values: dl, color: 'var(--bubu-burgundy)', fill: false });
-    if (series.length) { chartCard.append(areaChart({ labels: days.map((d) => d.slice(5)), series, ariaLabel: t('overview.activity') }), legend(series.map((s) => ({ label: s.label, color: s.color })))); if (deliveries.length) chartCard.append(h('p', { class: 'card-sub', style: { marginTop: '8px' } }, t('overview.sample_note', { n: fmtNum(deliveries.length) }))); }
+    if (series.length) { chartCard.append(areaChart({ labels: days.map((d) => d.slice(5)), series, ariaLabel: t('overview.weekly'), height: 230 }), legend(series.map((s) => ({ label: s.label, color: s.color })))); if (deliveries.length) chartCard.append(h('p', { class: 'card-sub', style: { marginTop: '8px' } }, t('overview.sample_note', { n: fmtNum(deliveries.length) }))); }
     else chartCard.append(stateView('forbidden', { compact: true, text: t('overview.no_chart_perm') }));
-    const attn = h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('overview.attention'))));
+    const acts = [...recentRides.data.map((r) => ({ at: r.created_at, id: r.id, svc: t('overview.act_ride'), route: place(r.pickup) + ' \u2192 ' + place(r.dropoff), st: r.status, amt: r.fare_dzd, href: '#/rides/' + r.id })),
+      ...deliveries.slice(0, 6).map((d) => ({ at: d.created_at, id: d.id, svc: t('overview.act_' + d.kind), route: d.kind === 'food' ? ((d.restaurant && d.restaurant.name) || '') : place(d.pickup) + ' \u2192 ' + place(d.dropoff), st: d.status, amt: d.kind === 'food' ? d.total_dzd : (d.price_dzd ?? d.fare_dzd), href: d.kind === 'food' ? '#/deliveries/food/' + d.id : d.kind === 'goods' ? '#/deliveries/goods/' + d.id : '#/parcels/' + d.id }))]
+      .sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 6);
+    const act = h('section', { class: 'glass card ov-recent' }, h('div', { class: 'card-head' }, h('h2', null, t('overview.recent')), can('rides.view') ? h('a', { href: '#/rides' }, t('common.see_all')) : null));
+    act.append(acts.length ? h('div', { 'data-testid': 'recent' }, table([
+      { label: t('col.id'), render: (a) => h('a', { class: 'id', href: a.href }, '#' + short(a.id).toUpperCase()) },
+      { label: t('col.service_route'), render: (a) => h('span', null, a.svc + ' \u2022 ' + a.route) },
+      { label: t('col.status'), render: (a) => badge(a.st) },
+      { label: t('col.amount'), cls: 'right', render: (a) => h('span', { class: 'amount' }, fmtDzd(a.amt)) },
+    ], acts, { label: t('overview.recent'), onRow: (a) => { location.hash = a.href; } })) : stateView('empty', { compact: true }));
+    wrap.append(h('div', { class: 'ov-grid' }, chartCard, act));
+    // needs attention (functional extra, same card language)
     const rows = [];
     if (can('drivers.view')) rows.push(['pending_review', t('overview.att_drivers'), stats.pending_driver_approvals, '#/drivers?status=under_review', 'burgundy']);
     if (comm) { rows.push(['payment_due', t('overview.att_payments'), comm.pending_payments, '#/commissions?tab=payments', 'amber']); rows.push(['warning', t('overview.att_blocked'), comm.blocked_drivers, '#/commissions?tab=unpaid', 'burgundy']); }
     if (can('tickets.view')) rows.push(['support', t('overview.att_tickets'), stats.open_support_tickets, '#/users?tab=tickets', 'amber']);
-    attn.append(h('ul', { class: 'activity' }, rows.map(([ic, label, n, href, tn]) => h('li', null, iconTile(ic, tn), h('div', { class: 'a-main' }, h('div', { class: 'a-title' }, label), h('div', { class: 'a-sub' }, n ? t('overview.att_open', { n: fmtNum(n) }) : t('overview.att_none'))), h('a', { class: 'btn glass-btn sm', href }, t('common.open'))))));
-    if (!rows.length) attn.append(stateView('empty', { compact: true }));
-    wrap.append(h('div', { class: 'grid g-main' }, chartCard, attn));
-    // recent activities
-    const acts = [...recentRides.data.map((r) => ({ at: r.created_at, ic: 'ride', title: t('overview.act_ride'), sub: place(r.pickup) + ' → ' + place(r.dropoff) + ' · ' + fmtDzd(r.fare_dzd), st: r.status, href: '#/rides/' + r.id })),
-      ...deliveries.slice(0, 6).map((d) => ({ at: d.created_at, ic: d.kind === 'food' ? 'food_delivery' : d.kind === 'goods' ? 'goods_delivery' : 'parcel', title: t('overview.act_' + d.kind), sub: (d.kind === 'food' ? ((d.restaurant && d.restaurant.name) || '') + ' · ' + fmtDzd(d.total_dzd) : place(d.pickup) + ' → ' + place(d.dropoff) + ' · ' + fmtDzd(d.price_dzd ?? d.fare_dzd)), st: d.status, href: d.kind === 'food' ? '#/deliveries/food/' + d.id : d.kind === 'goods' ? '#/deliveries/goods/' + d.id : '#/parcels/' + d.id }))]
-      .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 8);
-    const act = h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('overview.recent')), can('rides.view') ? h('a', { href: '#/rides' }, t('common.see_all')) : null));
-    act.append(acts.length ? h('ul', { class: 'activity', 'data-testid': 'recent' }, acts.map((a) => h('li', null, iconTile(a.ic), h('div', { class: 'a-main' }, h('div', { class: 'a-title' }, a.title), h('div', { class: 'a-sub' }, a.sub + ' · ' + fmtRel(a.at))), badge(a.st), h('a', { class: 'icon-btn sm', href: a.href, 'aria-label': t('common.open') }, icon('chevron_right', 'sm'))))) : stateView('empty', { compact: true }));
-    wrap.append(act);
+    if (rows.length) wrap.append(h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('overview.attention'))),
+      h('ul', { class: 'activity' }, rows.map(([ic, label, n, href, tn]) => h('li', null, iconTile(ic, tn), h('div', { class: 'a-main' }, h('div', { class: 'a-title' }, label), h('div', { class: 'a-sub' }, n ? t('overview.att_open', { n: fmtNum(n) }) : t('overview.att_none'))), h('a', { class: 'btn glass-btn sm', href }, t('common.open')))))));
     return wrap;
-  }, { skeleton: h('div', { class: 'stack' }, skeletonCards(8), skeletonBlock(260)) });
+  }, { skeleton: h('div', { class: 'stack' }, skeletonCards(4), skeletonBlock(260)) });
 }
 
 /* ---------- A05 live monitoring ---------- */

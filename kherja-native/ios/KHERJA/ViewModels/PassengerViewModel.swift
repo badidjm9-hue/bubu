@@ -25,6 +25,10 @@ final class PassengerViewModel: ObservableObject {
     @Published var phase: BookingPhase = .idle
     @Published var currentRide: Ride?
     @Published var offers: [RideOffer] = []
+    /// Multi-driver negotiation: one independent thread per driver (GET /rides/:id/driver-offers).
+    @Published var threads: [DriverOfferThread] = []
+    @Published var threadMessage: String?
+    @Published var workingThreadId: String?
     @Published var agreedFare: Int?
     @Published var errorMessage: String?
     /// Latest server view of the active trip (`GET /trips/active`), polled by ActiveTripView.
@@ -58,6 +62,8 @@ final class PassengerViewModel: ObservableObject {
                         createdAt: Date(), completedAt: nil)
         currentRide = await repository.book(ride, context: context)
         offers = []
+        threads = []
+        threadMessage = nil
         agreedFare = nil
         // Offline: the ride is Pending Synchronization — FindingDriver shows
         // that honestly instead of pretending a driver is being matched.
@@ -75,17 +81,73 @@ final class PassengerViewModel: ObservableObject {
     func cancelRide(context: ModelContext) async {
         guard let ride = currentRide else { return }
         await repository.cancel(ride, context: context)
-        currentRide = nil; offers = []; agreedFare = nil; phase = .idle
+        currentRide = nil; offers = []; threads = []; agreedFare = nil; phase = .idle
     }
 
     // MARK: - Negotiation
 
     func refreshOffers() async {
         guard let ride = currentRide else { return }
+        await refreshThreads()
         offers = await repository.offers(for: ride.id)
         if let accepted = offers.first(where: { $0.status == .accepted }) {
             agreedFare = accepted.fareDZD
         }
+    }
+
+    // MARK: - Multi-driver threads
+
+    func refreshThreads() async {
+        guard let ride = currentRide, ride.syncState != .pendingSync, NetworkMonitor.shared.isOnline else { return }
+        if let response = try? await APIClient.shared.rideDriverOffers(rideId: ride.id) {
+            threads = response.data
+        }
+    }
+
+    private func threadError(_ error: Error) {
+        if let api = error as? APIError, case .api(let code, _, let status) = api {
+            if status == 409 || code == "OFFER_EXPIRED" || status == 410 {
+                threadMessage = L("negotiation.thread_closed")
+            } else {
+                threadMessage = L("ride.sync_failed")
+            }
+        } else {
+            threadMessage = L("ride.sync_failed")
+        }
+    }
+
+    func counterThread(_ thread: DriverOfferThread, fare: Int) async {
+        workingThreadId = thread.id
+        defer { workingThreadId = nil }
+        do {
+            _ = try await APIClient.shared.counterDriverOffer(id: thread.id, fareDZD: fare, expectedVersion: thread.version)
+            threadMessage = nil
+        } catch { threadError(error) }
+        await refreshThreads()
+    }
+
+    /// Passenger confirms ONE driver's current price: the server creates the trip and closes the other threads.
+    func acceptThread(_ thread: DriverOfferThread) async {
+        workingThreadId = thread.id
+        defer { workingThreadId = nil }
+        do {
+            let response = try await APIClient.shared.passengerAcceptsOffer(id: thread.id, expectedVersion: thread.version)
+            currentRide = response.ride
+            agreedFare = response.ride.fareDZD
+            threadMessage = nil
+            phase = .activeTrip
+        } catch { threadError(error) }
+        await refreshThreads()
+    }
+
+    func rejectThread(_ thread: DriverOfferThread) async {
+        workingThreadId = thread.id
+        defer { workingThreadId = nil }
+        do {
+            _ = try await APIClient.shared.rejectDriverOffer(id: thread.id, expectedVersion: thread.version)
+            threadMessage = nil
+        } catch { threadError(error) }
+        await refreshThreads()
     }
 
     /// Propose a (new) price for the current ride.

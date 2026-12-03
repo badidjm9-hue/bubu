@@ -16,7 +16,8 @@
 .card-sub { color: var(--bubu-text-secondary); font: var(--bubu-t-bodySm); font-family: var(--font); margin-top: 2px; }
 
 /* icons */
-.ic { width: 24px; height: 24px; flex: none; display: inline-block; vertical-align: middle; }
+.ic { width: 24px; height: 24px; flex: none; display: inline-block; vertical-align: middle; background-color: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.ic.flipy { transform: scaleY(-1); }
 .ic.sm { width: 18px; height: 18px; } .ic.lg { width: 32px; height: 32px; } .ic.xl { width: 48px; height: 48px; }
 .ic.white { filter: brightness(0) invert(1); }
 [dir="rtl"] .ic.mirror { transform: scaleX(-1); }

@@ -229,28 +229,16 @@ private fun RootScreen(
     // Animated splash intro — shown once on cold start. rememberSaveable
     // keeps the dismissal across rotation; returning from background does
     // not recreate the activity, so the intro never replays on resume.
-    var showIntro by rememberSaveable { mutableStateOf(true) }
-    if (showIntro) {
-        SplashIntroScreen(onFinished = { showIntro = false })
-        return
-    }
-    // W-02 Onboarding — shown once after the splash on first launch
-    // (flow: splash → onboarding → role choice → phone entry). The
-    // "seen" flag lives in plain SharedPreferences so it survives
-    // process death; finishing or skipping both mark it seen.
     val context = LocalContext.current
-    val onboardingPrefs = remember {
-        context.getSharedPreferences("bubu_prefs", Context.MODE_PRIVATE)
-    }
-    var showOnboarding by rememberSaveable {
-        mutableStateOf(!onboardingPrefs.getBoolean("onboarding_seen", false))
-    }
-    if (showOnboarding) {
-        val markSeenAndContinue = {
+    val onboardingPrefs = remember { context.getSharedPreferences("bubu_prefs", Context.MODE_PRIVATE) }
+    var showIntro by rememberSaveable { mutableStateOf(true) }
+    val firstLaunch = rememberSaveable { !onboardingPrefs.getBoolean("onboarding_seen", false) }
+    if (showIntro) {
+        // Stitch/BUBU glass pre-login flow: P01 splash -> P02 welcome -> P03 intro -> P04-P06 pages -> P07 language.
+        dz.kherja.app.ui.screens.passenger.glass.GlassIntroFlow(settingsVm, firstLaunch) {
             onboardingPrefs.edit().putBoolean("onboarding_seen", true).apply()
-            showOnboarding = false
+            showIntro = false
         }
-        OnboardingScreen(onFinished = markSeenAndContinue, onSkip = markSeenAndContinue)
         return
     }
     Scaffold(
@@ -311,7 +299,7 @@ private fun RootScreen(
                 popExitTransition = pushPopExit
             ) {
                 composable(Routes.AUTH_PHONE) {
-                    AuthFlowScreen(
+                    dz.kherja.app.ui.screens.passenger.glass.AuthFlowGlass(
                         appState = appState,
                         authVm = authVm,
                         navController = navController
@@ -324,7 +312,7 @@ private fun RootScreen(
                     popEnterTransition = noTransitionEnter,
                     popExitTransition = noTransitionExit
                 ) {
-                    PassengerFlow(
+                    dz.kherja.app.ui.screens.passenger.glass.PassengerGlassFlow(
                         appState = appState,
                         passengerVm = passengerVm,
                         parcelVm = parcelVm,
@@ -335,6 +323,7 @@ private fun RootScreen(
                         bubuChatVm = bubuChatVm,
                         foodVm = foodVm,
                         savedPlacesVm = savedPlacesVm,
+                        legalVm = legalVm,
                         navController = navController
                     )
                 }
@@ -364,18 +353,16 @@ private fun RootScreen(
                     )
                 }
                 composable(Routes.DRIVER_DOCUMENTS) {
-                    DriverDocumentsScreen(vm = driverVm)
+                    DriverDocumentsScreen(vm = driverVm, navController = navController)
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(appState = appState, settingsVm = settingsVm, navController = navController)
                 }
                 composable(Routes.PRIVACY) {
-                    val language by settingsVm.language.collectAsState()
-                    LegalScreen(kind = "privacy", language = language, legalVm = legalVm)
+                    dz.kherja.app.ui.screens.passenger.glass.LegalScreenGlass("privacy", settingsVm, legalVm, navController)
                 }
                 composable(Routes.TERMS) {
-                    val language by settingsVm.language.collectAsState()
-                    LegalScreen(kind = "terms", language = language, legalVm = legalVm)
+                    dz.kherja.app.ui.screens.passenger.glass.LegalScreenGlass("terms", settingsVm, legalVm, navController)
                 }
                 composable(Routes.SAVED_PLACES) {
                     SavedPlacesScreen(vm = savedPlacesVm)

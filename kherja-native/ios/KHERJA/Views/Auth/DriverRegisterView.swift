@@ -11,13 +11,14 @@ struct DriverRegisterView: View {
     @ObservedObject var viewModel: AuthViewModel
     var onRegistered: (VehicleType) -> Void
     @StateObject private var driverVM = DriverViewModel()
-    @State private var make = "Toyota"
-    @State private var model = "Corolla"
-    @State private var year = "2021"
-    @State private var color = "White"
+    @State private var make = ""
+    @State private var model = ""
+    @State private var year = ""
+    @State private var color = ""
     @State private var plate = ""
     @State private var type: VehicleType
-    @State private var city = "Algiers"
+    @State private var city = ""
+    @State private var submitting = false
     @State private var errorMessage: String?
 
     init(viewModel: AuthViewModel, onRegistered: @escaping (VehicleType) -> Void) {
@@ -27,66 +28,70 @@ struct DriverRegisterView: View {
         _type = State(initialValue: viewModel.selectedDriverRole == .courier ? .motorcycle : .car)
     }
 
+    private var canSubmit: Bool {
+        !make.trimmingCharacters(in: .whitespaces).isEmpty && !model.trimmingCharacters(in: .whitespaces).isEmpty
+            && !plate.trimmingCharacters(in: .whitespaces).isEmpty && NetworkMonitor.shared.isOnline
+    }
+
     var body: some View {
-        // ScrollView: the registration form exceeds iPhone SE height at
-        // large Dynamic Type; a plain VStack clipped the submit button.
-        ScrollView {
-            VStack(spacing: 16) {
-            Text(L("driver.register_title")).font(.title2).bold()
-            // STEP 1 — vehicle type first, before any other field.
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("driver.register.vehicle_type")).font(.headline)
-                Picker(L("ride.vehicle"), selection: $type) {
-                    Text(L("vehicle.car")).tag(VehicleType.car)
-                    Text(L("vehicle.motorcycle")).tag(VehicleType.motorcycle)
-                }
-                .pickerStyle(.segmented)
-                if type == .motorcycle {
-                    Text(L("driver.register.moto_hint")).font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if viewModel.selectedDriverRole == .courier {
-                    Text(L("driver.register.courier_hint")).font(.footnote)
-                        .foregroundStyle(.secondary)
+        BubuScreen(title: L("driver.register_title"), subtitle: L("driver.register.vehicle_type")) {
+            // STEP 1 - vehicle type first, before any other field (D10 car / D11 motorcycle).
+            HStack(spacing: 12) {
+                typeCard(.car, icon: "directions_car", title: L("vehicle.car"))
+                typeCard(.motorcycle, icon: "two_wheeler", title: L("vehicle.motorcycle"))
+            }
+            if type == .motorcycle {
+                BubuNoticeBanner(text: L("driver.register.moto_hint"), status: .info, icon: "info")
+            }
+            if viewModel.selectedDriverRole == .courier {
+                BubuNoticeBanner(text: L("driver.register.courier_hint"), status: .info, icon: "info")
+            }
+            GlassCard {
+                VStack(spacing: 14) {
+                    BubuTextField(L("driver.vehicle_make"), text: $make, label: L("driver.vehicle_make"))
+                    BubuTextField(L("driver.vehicle_model"), text: $model, label: L("driver.vehicle_model"))
+                    BubuTextField(L("driver.vehicle_year"), text: $year, label: L("driver.vehicle_year"), keyboard: .numberPad)
+                    BubuTextField(L("driver.vehicle_color"), text: $color, label: L("driver.vehicle_color"))
+                    BubuTextField(L("driver.vehicle_plate"), text: $plate, label: L("driver.vehicle_plate"),
+                                  noAutocapitalization: true)
+                    BubuTextField(L("driver.city"), text: $city, label: L("driver.city"))
                 }
             }
-            .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
-            TextField(L("driver.vehicle_make"), text: $make)
-                .textFieldStyle(.roundedBorder).accessibilityLabel(L("driver.vehicle_make"))
-            TextField(L("driver.vehicle_model"), text: $model)
-                .textFieldStyle(.roundedBorder).accessibilityLabel(L("driver.vehicle_model"))
-            TextField(L("driver.vehicle_year"), text: $year)
-                .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                .accessibilityLabel(L("driver.vehicle_year"))
-            TextField(L("driver.vehicle_color"), text: $color)
-                .textFieldStyle(.roundedBorder).accessibilityLabel(L("driver.vehicle_color"))
-            TextField(L("driver.vehicle_plate"), text: $plate)
-                .textFieldStyle(.roundedBorder).accessibilityLabel(L("driver.vehicle_plate"))
-            TextField(L("driver.city"), text: $city)
-                .textFieldStyle(.roundedBorder).accessibilityLabel(L("driver.city"))
             if let error = errorMessage {
-                Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
             }
-            Button(L("driver.register_submit")) {
+        }
+        .bubuFooter {
+            BubuButton(L("driver.register_submit"), trailingIcon: "arrow_forward", loading: submitting, enabled: canSubmit) {
                 Task {
+                    submitting = true
                     let vehicle = Vehicle(id: UUID(), type: type, make: make, model: model,
-                                          color: color, plateNumber: plate,
-                                          year: Int(year) ?? 0)
-                    if await driverVM.registerDriver(vehicle: vehicle, city: city, wilaya: nil) {
-                        // Next step is the document upload for this vehicle
-                        // type — NOT the driver home yet.
+                                          color: color, plateNumber: plate, year: Int(year) ?? 0)
+                    let trimmedCity = city.trimmingCharacters(in: .whitespaces)
+                    if await driverVM.registerDriver(vehicle: vehicle, city: trimmedCity.isEmpty ? nil : trimmedCity, wilaya: nil) {
+                        // Next step is the document upload for this vehicle type, NOT the driver home yet.
                         onRegistered(type)
                     } else {
                         errorMessage = L("driver.register_failed")
                     }
+                    submitting = false
                 }
             }
-            .kherjaPrimaryButton()
-            .disabled(make.isEmpty || model.isEmpty || !NetworkMonitor.shared.isOnline)
-            Spacer()
-            }
         }
-        .padding()
-        .navigationTitle(L("driver.register_title"))
+    }
+
+    private func typeCard(_ option: VehicleType, icon: String, title: String) -> some View {
+        Button(action: { type = option }) {
+            VStack(spacing: 8) {
+                BubuIcon(icon, size: 32, tint: type == option ? BubuColor.blue : BubuColor.navy, filled: type == option)
+                Text(title).bubuText(.label, color: type == option ? BubuColor.blue : BubuColor.navy)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 18)
+            .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous), strong: type == option)
+            .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+                .strokeBorder(type == option ? BubuColor.blue : Color.clear, lineWidth: 2))
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityAddTraits(type == option ? [.isSelected] : [])
     }
 }

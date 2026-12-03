@@ -1,0 +1,108 @@
+package dz.kherja.app.ui.screens.passenger.glass
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dz.kherja.app.ui.glass.BubuBackground
+import dz.kherja.app.ui.glass.BubuColor
+import dz.kherja.app.ui.glass.BubuIcon
+import dz.kherja.app.ui.glass.BubuRadius
+import dz.kherja.app.ui.glass.BubuType
+import dz.kherja.app.ui.glass.GlassIconButton
+import dz.kherja.app.ui.glass.Text
+
+/**
+ * Stitch screen anatomy (every Stitch passenger frame): `px-page-margin pt-6 pb-8 flex flex-col justify-between` =
+ * header row, `main my-auto` (content vertically centred between header and footer) and a footer with the CTA.
+ * [centered] = false gives the list-style frames (My Trips, Profile, Wallet…) where content starts under the header.
+ */
+@Composable
+fun StitchPage(
+    modifier: Modifier = Modifier,
+    topPad: Dp = 24.dp,
+    bottomPad: Dp = 32.dp,
+    gap: Dp = 24.dp,
+    centered: Boolean = true,
+    header: (@Composable () -> Unit)? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    footerGap: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BubuBackground(modifier) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = topPad, bottom = bottomPad)) {
+            if (header != null) header()
+            val body = Modifier.weight(1f).fillMaxWidth()
+            Box(body, contentAlignment = if (centered) Alignment.Center else Alignment.TopStart) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = if (header != null) 16.dp else 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap), content = content
+                )
+            }
+            if (footer != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(footerGap), content = footer)
+        }
+    }
+}
+
+/** Stitch header row: 44 px glass back circle · centred headline-sm title (or any centre content) · 44 px end slot. */
+@Composable
+fun StitchHeader(
+    onBack: (() -> Unit)?,
+    backDescription: String? = null,
+    title: String? = null,
+    center: (@Composable () -> Unit)? = null,
+    endIcon: String? = null,
+    onEnd: (() -> Unit)? = null,
+    endDescription: String? = null,
+    endBadge: Int = 0,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        if (onBack != null) GlassIconButton("arrow_back", onBack, mirror = true, contentDescription = backDescription) else Spacer(Modifier.size(44.dp))
+        if (center != null) center() else if (title != null) Text(title, style = BubuType.section, maxLines = 1)
+        if (endIcon != null && onEnd != null) GlassIconButton(endIcon, onEnd, contentDescription = endDescription, badge = endBadge) else Spacer(Modifier.size(44.dp))
+    }
+}
+
+/** Small tinted pill (`rounded-full px-3 py-1 label-md`), optional leading glyph. */
+@Composable
+fun StitchPill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier, icon: String? = null) {
+    Row(
+        modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (icon != null) BubuIcon(icon, size = 16.dp, tint = fg)
+        Text(text, style = BubuType.labelMd.copy(color = fg), maxLines = 1)
+    }
+}
+
+/** Soft tinted square holding a glyph (`h-11 w-11 rounded-md bg-light-blue`). */
+@Composable
+fun StitchIconBox(icon: String, modifier: Modifier = Modifier, size: Dp = 44.dp, bg: Color = BubuColor.LightBlue, fg: Color = BubuColor.OnLightBlue, round: Boolean = false, filled: Boolean = false) {
+    Box(
+        modifier.size(size).clip(if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(BubuRadius.Md)).background(bg),
+        contentAlignment = Alignment.Center
+    ) { BubuIcon(icon, size = size * 0.5f, tint = fg, filled = filled) }
+}
+
+@Composable
+fun BoxScope.StitchCenter(content: @Composable () -> Unit) = Box(Modifier.align(Alignment.Center)) { content() }

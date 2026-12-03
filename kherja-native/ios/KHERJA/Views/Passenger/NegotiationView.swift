@@ -40,6 +40,110 @@ struct OfferRow: View {
     }
 }
 
+// MARK: - Multi-driver thread cards (one card per driver)
+
+/// One driver's negotiation thread: driver identity + rating + vehicle, current price, whose turn it is, countdown,
+/// and per-card Accept / Counter / Reject (Accept only when the driver made the last move).
+struct DriverThreadCard: View {
+    let thread: DriverOfferThread
+    var busy: Bool = false
+    let onAccept: () -> Void
+    let onCounter: (Int) -> Void
+    let onReject: () -> Void
+
+    @State private var showCounter = false
+    @State private var counterFare = 0
+
+    private var statusBadge: (String, BubuStatus) {
+        switch thread.status {
+        case "driver_accepted": return (L("negotiation.thread.driver_accepted"), .success)
+        case "accepted": return (L("negotiation.thread.accepted"), .success)
+        case "rejected": return (L("negotiation.thread.rejected"), .danger)
+        case "expired": return (L("negotiation.thread.expired"), .neutral)
+        case "closed_other_selected", "closed_ride_cancelled": return (L("negotiation.thread.closed"), .neutral)
+        default:
+            return thread.lastActor == "driver" ? (L("negotiation.thread.your_turn"), .warning)
+                                                 : (L("negotiation.thread.waiting_driver"), .info)
+        }
+    }
+
+    var body: some View {
+        GlassCard(strong: true) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    BubuAvatar(name: thread.driver?.fullName ?? "?", size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(thread.driver?.fullName ?? L("negotiation.driver")).bubuText(.label).lineLimit(1)
+                        HStack(spacing: 4) {
+                            BubuIcon("star", size: 14, tint: BubuColor.star, filled: true)
+                            Text(String(format: "%.1f", thread.driver?.averageRating ?? 0)).bubuText(.bodySm)
+                            if let trips = thread.driver?.totalTrips, trips > 0 {
+                                Text("\u{2022} \(trips)").bubuText(.bodySm, color: BubuColor.textSecondary)
+                            }
+                        }
+                        if let vehicle = thread.driver?.vehicle {
+                            Text("\(vehicle.displayName) \u{2022} \(vehicle.plateNumber)").bubuText(.caption).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 6)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(formatDZD(thread.currentFareDZD)).bubuText(.price, color: BubuColor.blue)
+                        StatusBadge(statusBadge.0, status: statusBadge.1)
+                    }
+                }
+                if thread.isActive {
+                    if thread.passengerCanAccept {
+                        BubuButton(String(format: L("negotiation.accept_price"), formatDZD(thread.currentFareDZD)),
+                                   loading: busy, height: 48, action: onAccept)
+                    }
+                    if showCounter {
+                        BubuAmountStepper(value: $counterFare, step: 50, minValue: 0)
+                        BubuButton(String(format: L("negotiation.send_counter"), formatDZD(counterFare)), enabled: counterFare > 0,
+                                   loading: busy, height: 48) {
+                            onCounter(counterFare)
+                            showCounter = false
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        if thread.passengerCanCounter && !showCounter {
+                            BubuButton(L("negotiation.counter"), style: .ghost, height: 44) {
+                                counterFare = thread.currentFareDZD
+                                showCounter = true
+                            }
+                        }
+                        BubuButton(L("negotiation.decline"), style: .destructive, height: 44, action: onReject)
+                    }
+                    if thread.lastActor == "passenger" {
+                        Text(L("negotiation.thread.waiting_driver_hint")).bubuText(.caption)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Stateless multi-driver block: one card per driver.
+struct DriverThreadsContent: View {
+    let threads: [DriverOfferThread]
+    var workingId: String? = nil
+    var message: String? = nil
+    let onAccept: (DriverOfferThread) -> Void
+    let onCounter: (DriverOfferThread, Int) -> Void
+    let onReject: (DriverOfferThread) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(String(format: L("negotiation.drivers_count"), threads.filter { $0.isActive }.count))
+            if let message = message { BubuNoticeBanner(text: message, status: .warning, icon: "info") }
+            ForEach(threads.filter { $0.isActive }) { thread in
+                DriverThreadCard(thread: thread, busy: workingId == thread.id,
+                                 onAccept: { onAccept(thread) }, onCounter: { onCounter(thread, $0) },
+                                 onReject: { onReject(thread) })
+            }
+        }
+    }
+}
+
 // MARK: - Negotiation block (offers + propose a new price)
 
 /// Stateless negotiation block: pending offers, waiting hint, propose-a-new-price field.

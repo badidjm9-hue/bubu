@@ -5,7 +5,7 @@ import { t, fmtDateTime, fmtNum, enumLabel, fmtRel } from '../i18n.js';
 import { get, post, patch } from '../api.js';
 import { isSuper } from '../state.js';
 import { go, setQuery } from '../router.js';
-import { permMatrix, PRESETS, ALL_PERMS, withDeps } from '../perms.js';
+import { permMatrix, PRESETS, ALL_PERMS, withDeps, CATEGORIES } from '../perms.js';
 
 export default async function (ctx) {
   if (!isSuper()) { ctx.el.append(stateView('forbidden', { text: t('staff.super_only') })); return; }
@@ -64,7 +64,16 @@ async function detail(ctx) {
 function roles(body) {
   body.append(banner(t('staff.roles_note'), '', 'info'), h('div', { class: 'grid g3' }, Object.entries(PRESETS).map(([k, perms]) => h('section', { class: 'glass card', 'data-preset-card': k }, h('div', { class: 'card-head' }, h('h2', null, iconTile('roles'), t('preset.' + k))), h('p', { class: 'muted' }, t('preset_d.' + k)), h('div', { class: 'row', style: { margin: '12px 0' } }, h('span', { class: 'chip' }, t('perm.count', { n: fmtNum(perms.length), total: fmtNum(ALL_PERMS.length) }))), h('button', { class: 'btn glass-btn sm', type: 'button', onclick: () => createDialog(k) }, t('staff.create_from_preset'))))));
 }
-function matrixRef(body) { body.append(banner(t('staff.matrix_note'), '', 'info'), h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('perm.matrix'))), permMatrix(ALL_PERMS, { editable: false }), h('p', { class: 'card-sub', style: { marginTop: '10px' } }, t('staff.staff_manage_note')))); }
+function matrixRef(body) {
+  const roles = ['full_admin', 'operations', 'finance_officer', 'support_agent', 'driver_verifier', 'pricing_manager', 'auditor'];
+  const catPerms = (c) => [...(c.view || []), ...(c.manage || []), ...(c.approve || []), ...(c.cancel || []), ...(c.other || [])];
+  const cell = (role, c) => { const have = catPerms(c).filter((x) => PRESETS[role].includes(x)).length; const all = catPerms(c).length; const full = have === all; return h('td', { class: 'rc', 'data-state': full ? 'full' : have ? 'part' : 'none' }, full ? icon('check_circle', 'sm fill on') : have ? icon('check_circle', 'sm part') : icon('radio_button_unchecked', 'sm off'), h('span', { class: 'sr-only' }, full ? t('common.yes') : have ? t('perm.partial') : t('common.no'))); };
+  const caps = h('section', { class: 'glass card', 'data-testid': 'role-caps' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('perm.role_caps')), h('p', { class: 'card-sub' }, t('perm.role_caps_sub')))),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'tbl role-caps' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, t('perm.category')), roles.map((r) => h('th', { scope: 'col', class: 'rc' }, t('preset.' + r))))),
+      h('tbody', null, CATEGORIES.map((c) => h('tr', null, h('td', null, t('permcat.' + c.id)), roles.map((r) => cell(r, c))))))),
+    h('p', { class: 'card-sub', style: { marginTop: '10px' } }, t('perm.role_caps_note')));
+  body.append(banner(t('staff.matrix_note'), '', 'info'), caps, h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('perm.matrix'))), permMatrix(ALL_PERMS, { editable: false }), h('p', { class: 'card-sub', style: { marginTop: '10px' } }, t('staff.staff_manage_note'))));
+}
 
 /** A53 activity log: audit entries; filtered by staff id when given. */
 export async function activity(el, staffId) {

@@ -393,6 +393,32 @@ interface ApiService {
         @Body body: CounterOfferRequest
     ): RideOffer
 
+
+    // ---------------------------------------------------------------- Multi-driver negotiation (one thread per driver)
+    @GET("rides/{rideId}/driver-offers")
+    suspend fun listPassengerDriverOffers(@Path("rideId") rideId: String): dz.kherja.app.data.model.PassengerOfferList
+
+    @POST("driver-offers/{id}/counter")
+    suspend fun counterPassengerOffer(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: dz.kherja.app.data.model.DriverOfferCounterBody
+    ): dz.kherja.app.data.model.PassengerOfferThread
+
+    @POST("driver-offers/{id}/accept")
+    suspend fun acceptPassengerOffer(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap())
+    ): dz.kherja.app.data.model.DriverOfferAccepted
+
+    @POST("driver-offers/{id}/reject")
+    suspend fun rejectPassengerOffer(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap())
+    ): dz.kherja.app.data.model.PassengerOfferThread
+
     @GET("rides/{rideId}/offers")
     suspend fun listOffers(@Path("rideId") rideId: String): DataList<RideOffer>
 
@@ -584,4 +610,35 @@ interface ApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: UpdateFoodStatusRequest
     ): FoodOrder
+
+    // ---- multi-driver negotiation (each driver has an independent thread with the passenger)
+    @POST("rides/{rideId}/driver-offers")
+    suspend fun openDriverOffer(
+        @Path("rideId") rideId: String, @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject
+    ): DriverOfferThread
+
+    @GET("driver-offers/mine")
+    suspend fun listMyDriverOffers(): DriverOfferList
+
+    @GET("rides/{rideId}/driver-offers")
+    suspend fun listRideDriverOffers(@Path("rideId") rideId: String): DriverOfferList
+
+    @POST("driver-offers/{id}/counter")
+    suspend fun counterDriverOffer(
+        @Path("id") id: String, @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject
+    ): DriverOfferThread
+
+    @POST("driver-offers/{id}/accept")
+    suspend fun acceptDriverOffer(
+        @Path("id") id: String, @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject
+    ): DriverOfferThread
+
+    @POST("driver-offers/{id}/reject")
+    suspend fun rejectDriverOffer(
+        @Path("id") id: String, @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: kotlinx.serialization.json.JsonObject
+    ): DriverOfferThread
 }

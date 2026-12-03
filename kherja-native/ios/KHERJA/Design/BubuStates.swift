@@ -162,15 +162,15 @@ struct BubuNoticeBanner: View {
     private var colors: (Color, Color) {
         switch status {
         case .danger, .burgundy: return (BubuColor.lightBurgundy, BubuColor.burgundy)
-        case .warning: return (BubuColor.warningSoft, Color(bubuHex: 0x9A6A00))
-        case .success: return (BubuColor.successSoft, BubuColor.success)
-        default: return (BubuColor.lightBlue, BubuColor.blue)
+        case .warning: return (BubuColor.warningSoft, BubuColor.onWarningSoft)
+        case .success: return (BubuColor.successSoft, BubuColor.onSuccessSoft)
+        default: return (BubuColor.lightBlue, BubuColor.onLightBlue)
         }
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            if let icon = icon { BubuIcon(icon, size: 22) }
+            if let icon = icon { BubuIcon(icon, size: 22, tint: colors.1) }
             Text(text).bubuText(.bodySm, color: colors.1).frame(maxWidth: .infinity, alignment: .leading)
             if let actionTitle = actionTitle, let action = action {
                 BubuTextButton(actionTitle, color: colors.1, action: action)
@@ -178,7 +178,9 @@ struct BubuNoticeBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(colors.0))
+        .background(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).fill(colors.0))
+        .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+            .strokeBorder(colors.1.opacity(0.25), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

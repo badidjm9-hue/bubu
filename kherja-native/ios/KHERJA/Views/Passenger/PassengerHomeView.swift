@@ -24,7 +24,7 @@ struct PassengerTabView: View {
                         })),
             BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "trips"),
                         content: AnyView(NavigationStack { MyRidesView() })),
-            BubuTabPage(item: BubuNavItem(key: "deliveries", label: L("tab.my_deliveries"), icon: "deliveries"),
+            BubuTabPage(item: BubuNavItem(key: "deliveries", label: L("tab.deliveries"), icon: "deliveries"),
                         content: AnyView(NavigationStack { MyDeliveriesView(segment: $deliveriesSegment) })),
             BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "profile"),
                         content: AnyView(NavigationStack { ProfileView() })),
@@ -63,12 +63,16 @@ struct PassengerHomeState {
     var isOffline: Bool = false
     /// Real server-saved places only (never the demo fallback).
     var savedPlaces: [Place] = []
+    /// Real per-km delivery rate from the server; nil hides the price (never invented).
+    var deliveryPerKmDZD: Int? = nil
 }
 
 struct PassengerHomeActions {
     var onBell: () -> Void = {}
     var onAvatar: () -> Void = {}
     var onSearch: () -> Void = {}
+    var onFilter: () -> Void = {}
+    var onAi: () -> Void = {}
     var onBookRide: () -> Void = {}
     var onRides: () -> Void = {}
     var onDelivery: () -> Void = {}
@@ -85,28 +89,41 @@ struct PassengerHomeContent: View {
     var body: some View {
         BubuBackground {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 24) {
                     BubuGreetingHeader(greeting: state.greeting, name: state.userName,
                                        notifications: state.unreadNotifications,
                                        onBell: actions.onBell, onAvatar: actions.onAvatar)
-                    VStack(spacing: 18) {
+                        .padding(.bottom, -24)
+                    VStack(spacing: 24) {
                         OfflineBanner()
-                        BubuSearchLauncher(placeholder: L("glass.search_placeholder"), action: actions.onSearch)
+                        BubuSearchLauncher(placeholder: L("glass.search_placeholder"),
+                                           onFilter: actions.onFilter, action: actions.onSearch)
+                        BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
+                                        openTitle: L("glass.open"), action: actions.onAi)
                         BubuHeroCard(title: L("glass.home.hero_title"), subtitle: L("glass.home.hero_sub"),
                                      ctaTitle: L("home.book_ride"), onCta: actions.onBookRide)
                         HStack(spacing: 12) {
-                            ServiceTile(label: L("glass.service.rides"), illustration: "photo_tile_car", action: actions.onRides)
-                            ServiceTile(label: L("glass.service.delivery"), illustration: "photo_tile_scooter", action: actions.onDelivery)
-                            ServiceTile(label: L("glass.service.parcels"), illustration: "photo_tile_parcel", action: actions.onParcels)
-                            ServiceTile(label: L("glass.service.business"), illustration: "photo_tile_bag", action: actions.onBusiness)
+                            BubuServiceShortcut(label: L("glass.service.rides"), art: "photo_tile_car", action: actions.onRides)
+                            BubuServiceShortcut(label: L("glass.service.delivery"), art: "photo_tile_scooter", action: actions.onDelivery)
+                            BubuServiceShortcut(label: L("glass.service.parcels"), art: "photo_tile_parcel", action: actions.onParcels)
+                            BubuServiceShortcut(label: L("glass.service.business"), art: "photo_tile_bag", action: actions.onBusiness)
                         }
-                        SectionHeader(L("glass.popular_services"), actionTitle: L("glass.see_all"),
-                                      action: actions.onSeeAllServices)
-                        HStack(alignment: .top, spacing: 14) {
-                            PopularServiceCard(word: L("glass.service.rides"), caption: L("glass.popular.rides_caption"),
-                                               illustration: "photo_tile_car", action: actions.onRides)
-                            PopularServiceCard(word: L("glass.service.delivery"), caption: L("glass.popular.delivery_caption"),
-                                               illustration: "photo_tile_scooter", action: actions.onDelivery)
+                        VStack(spacing: 12) {
+                            SectionHeader(L("glass.popular_services"), actionTitle: L("glass.see_all"),
+                                          action: actions.onSeeAllServices)
+                            HStack(alignment: .top, spacing: 12) {
+                                BubuServiceCard(title: "BUBU " + L("glass.service.rides"),
+                                                caption: L("glass.popular.rides_caption"),
+                                                price: L("glass.popular.rides_caption"),
+                                                art: "photo_car_road", action: actions.onRides)
+                                BubuServiceCard(title: "BUBU " + L("glass.service.delivery"),
+                                                caption: L("glass.popular.delivery_caption"),
+                                                price: state.deliveryPerKmDZD.map { String(format: L("glass.from_per_km"), $0) }
+                                                    ?? L("glass.popular.delivery_caption"),
+                                                art: "photo_courier_panel",
+                                                accent: BubuColor.burgundy, accentSoft: BubuColor.lightBurgundy,
+                                                onAccentSoft: BubuColor.burgundy, action: actions.onDelivery)
+                            }
                         }
                         if !state.savedPlaces.isEmpty {
                             SectionHeader(L("home.saved_places"))
@@ -125,48 +142,6 @@ struct PassengerHomeContent: View {
     }
 }
 
-/// Reference "BUBU Rides — Car or motorcycle (+)" card.
-struct PopularServiceCard: View {
-    let word: String
-    let caption: String
-    let illustration: String
-    let action: () -> Void
-
-    var body: some View {
-        GlassCard(padding: 12, onTap: action) {
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(BubuGradient.heroCard)
-                BubuIllustration(illustration, fill: true)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                ZStack {
-                    Circle().fill(Color.white.opacity(0.9))
-                    BubuIcon("map_pin", size: 16)
-                }
-                .frame(width: 26, height: 26)
-                .padding(8)
-            }
-            .frame(height: 86)
-            .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    (Text("BUBU").foregroundColor(BubuColor.burgundy) + Text(" ") + Text(word).foregroundColor(BubuColor.navy))
-                        .bubuText(.label)
-                        .lineLimit(1)
-                    Text(caption).bubuText(.bodySm).lineLimit(3)
-                }
-                Spacer(minLength: 6)
-                ZStack {
-                    Circle().fill(BubuGradient.primary)
-                    BubuIcon("plus", size: 18, tint: .white)
-                }
-                .frame(width: 34, height: 34)
-            }
-            .padding(.top, 10)
-        }
-    }
-}
-
 // MARK: - Wiring (P13)
 
 enum PassengerHomeRoute: Hashable {
@@ -179,6 +154,7 @@ struct PassengerHomeView: View {
     @EnvironmentObject private var appState: AppState
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @StateObject private var supportVM = SupportViewModel()
+    @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var showBookRide = false
     @State private var showBusiness = false
     @State private var route: PassengerHomeRoute?
@@ -206,11 +182,14 @@ struct PassengerHomeView: View {
             state: PassengerHomeState(greeting: greeting,
                                       userName: appState.currentUser?.fullName ?? "BUBU",
                                       unreadNotifications: supportVM.unreadCount,
+                                      isOffline: !monitor.isOnline,
                                       savedPlaces: serverPlaces),
             actions: PassengerHomeActions(
                 onBell: { route = .notifications },
                 onAvatar: onOpenProfile,
                 onSearch: { showBookRide = true },
+                onFilter: { route = .allServices },
+                onAi: { appState.openBubuChat = true },
                 onBookRide: { showBookRide = true },
                 onRides: { showBookRide = true },
                 onDelivery: { route = .delivery },

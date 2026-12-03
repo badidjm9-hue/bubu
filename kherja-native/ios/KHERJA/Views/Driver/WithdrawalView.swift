@@ -1,72 +1,76 @@
 import SwiftUI
 
-/// Earnings withdrawal: request a payout of driver earnings
-/// (`POST /drivers/withdrawals`, methods: bank_transfer / CCP / cash_pickup)
-/// and see past requests with their status. The payout itself is a V1
-/// placeholder — the request is recorded, no real transfer happens yet.
-/// The server rejects amounts above the available balance.
+// D63 Wallet / withdrawal: POST /drivers/withdrawals (bank_transfer / CCP / cash_pickup) + history.
+// The request is recorded; no real transfer happens until an admin processes it (honest copy). NOT VERIFIED (needs macOS).
 struct WithdrawalView: View {
     @EnvironmentObject private var vm: DriverViewModel
     @State private var amountText = ""
     @State private var method: Withdrawal.Method = .ccp
     @State private var accountReference = ""
     @State private var message: String?
+    @State private var isError = false
     @State private var isSubmitting = false
 
-    var availableBalance: Int { vm.repository.earnings?.netDZD ?? 0 }
-
     var body: some View {
-        VStack(spacing: 16) {
+        BubuScreen(title: L("withdrawal.title")) {
             OfflineBanner()
             if let earnings = vm.repository.earnings {
-                Text("\(L("withdrawal.available")): \(formatDZD(earnings.netDZD))")
-                    .font(.headline)
+                BubuBalanceCard(label: L("withdrawal.available"), amount: formatDZD(earnings.netDZD))
             }
-            TextField(L("withdrawal.amount"), text: $amountText)
-                .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-            Picker(L("withdrawal.method"), selection: $method) {
-                ForEach(Withdrawal.Method.allCases) { method in
-                    Text(L(method.labelKey)).tag(method)
+            GlassCard {
+                VStack(alignment: .leading, spacing: 14) {
+                    BubuTextField("0", text: $amountText, label: L("withdrawal.amount"), leadingIcon: "payments",
+                                  error: isError && Int(amountText) == nil ? L("withdrawal.invalid_amount") : nil,
+                                  keyboard: .numberPad)
+                    Text(L("withdrawal.method")).bubuText(.label, color: BubuColor.textSecondary)
+                    ForEach(Withdrawal.Method.allCases) { option in
+                        BubuOptionCard(icon: "account_balance", title: L(option.labelKey), selected: method == option) {
+                            method = option
+                        }
+                    }
+                    BubuTextField(L("withdrawal.account_reference"), text: $accountReference,
+                                  label: L("withdrawal.account_reference"), leadingIcon: "pin", noAutocapitalization: true)
                 }
             }
-            .pickerStyle(.segmented)
-            TextField(L("withdrawal.account_reference"), text: $accountReference)
-                .textFieldStyle(.roundedBorder)
-            if let message {
-                Text(message).font(.subheadline).multilineTextAlignment(.center)
-                    .foregroundStyle(KHERJAColor.burgundy)
+            BubuNoticeBanner(text: L("withdrawal.honest_note"), status: .info, icon: "info")
+            if let message = message {
+                BubuNoticeBanner(text: message, status: isError ? .danger : .success, icon: isError ? "error_circle" : "check_circle")
             }
-            Button(L("withdrawal.request")) {
-                Task {
-                    isSubmitting = true
-                    defer { isSubmitting = false }
-                    guard let amount = Int(amountText), amount > 0 else {
-                        message = L("withdrawal.invalid_amount"); return
-                    }
-                    if let withdrawal = await vm.repository.requestWithdrawal(
-                        amountDZD: amount, method: method,
-                        accountReference: accountReference.isEmpty ? nil : accountReference) {
-                        message = "\(L("withdrawal.requested")) (\(withdrawal.statusLabel))"
-                        amountText = ""; accountReference = ""
-                    } else {
-                        message = L("withdrawal.failed")
+            if !vm.repository.withdrawals.isEmpty {
+                SectionHeader(L("withdrawal.history"))
+                ForEach(vm.repository.withdrawals) { withdrawal in
+                    GlassListRow(title: formatDZD(withdrawal.amountDZD), subtitle: L(withdrawal.method.labelKey),
+                                 icon: "payments") {
+                        StatusBadge(withdrawal.statusLabel, status: .info)
                     }
                 }
             }
-            .kherjaPrimaryButton()
-            .disabled(isSubmitting || !NetworkMonitor.shared.isOnline)
-            List(vm.repository.withdrawals) { withdrawal in
-                HStack {
-                    Text(formatDZD(withdrawal.amountDZD)).bold()
-                    Text(L(withdrawal.method.labelKey)).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(withdrawal.statusLabel).font(.subheadline)
-                }
-            }
-            .listStyle(.plain)
         }
-        .padding()
-        .navigationTitle(L("withdrawal.title"))
-        .task { await vm.repository.refreshWithdrawals() }
+        .bubuFooter {
+            BubuButton(L("withdrawal.request"), loading: isSubmitting, enabled: NetworkMonitor.shared.isOnline) { submit() }
+        }
+        .task {
+            await vm.repository.refreshWithdrawals()
+            if vm.repository.earnings == nil { await vm.repository.refreshEarnings() }
+        }
+    }
+
+    private func submit() {
+        guard let amount = Int(amountText), amount > 0 else {
+            message = L("withdrawal.invalid_amount"); isError = true; return
+        }
+        Task {
+            isSubmitting = true
+            defer { isSubmitting = false }
+            if let withdrawal = await vm.repository.requestWithdrawal(
+                amountDZD: amount, method: method,
+                accountReference: accountReference.isEmpty ? nil : accountReference) {
+                message = "\(L("withdrawal.requested")) (\(withdrawal.statusLabel))"
+                isError = false
+                amountText = ""; accountReference = ""
+            } else {
+                message = L("withdrawal.failed"); isError = true
+            }
+        }
     }
 }

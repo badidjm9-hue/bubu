@@ -223,6 +223,37 @@ class RideRepository(
         }
     }
 
+
+    // ---------------------------------------------------------------- Multi-driver negotiation (driver-offers)
+    /** GET /rides/{id}/driver-offers; null when offline or on any error (the caller keeps its previous list). */
+    suspend fun listDriverOffers(rideId: String): dz.kherja.app.data.model.PassengerOfferList? {
+        if (!networkMonitor.isOnline.value) return null
+        return try { api.listPassengerDriverOffers(rideId) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+    }
+
+    private suspend fun <T> offerCall(block: suspend () -> T): Pair<T?, Int> {
+        if (!networkMonitor.isOnline.value) return null to 0
+        return try { block() to 200 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: retrofit2.HttpException) { null to e.code() } catch (e: Exception) { null to 0 }
+    }
+
+    suspend fun counterDriverOffer(threadId: String, fareDzd: Double, expectedVersion: Int?): dz.kherja.app.data.model.OfferActionResult {
+        val (r, code) = offerCall { api.counterPassengerOffer(threadId, UUID.randomUUID().toString(), dz.kherja.app.data.model.DriverOfferCounterBody(fareDzd, expectedVersion)) }
+        return dz.kherja.app.data.model.OfferActionResult(r != null, code, offer = r)
+    }
+
+    /** Passenger confirms the driver's CURRENT price; on success the returned ride is stored (the trip exists). */
+    suspend fun acceptDriverOffer(threadId: String): dz.kherja.app.data.model.OfferActionResult {
+        val (r, code) = offerCall { api.acceptPassengerOffer(threadId, UUID.randomUUID().toString()) }
+        r?.ride?.let { storeRide(it.copy(syncState = SyncState.CONFIRMED_ONLINE)) }
+        return dz.kherja.app.data.model.OfferActionResult(r != null, code, ride = r?.ride, offer = r?.offer)
+    }
+
+    suspend fun rejectDriverOffer(threadId: String): dz.kherja.app.data.model.OfferActionResult {
+        val (r, code) = offerCall { api.rejectPassengerOffer(threadId, UUID.randomUUID().toString()) }
+        return dz.kherja.app.data.model.OfferActionResult(r != null, code, offer = r)
+    }
+
     suspend fun declineOffer(rideId: String, offerId: String): RideRequest? {
         val idempotencyKey = UUID.randomUUID().toString()
         sync.enqueue(

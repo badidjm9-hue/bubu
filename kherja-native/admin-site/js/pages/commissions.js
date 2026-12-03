@@ -85,7 +85,13 @@ async function payments(body) {
     empty: stateView('empty', { title: t('commissions.no_payments_title'), text: t('commissions.no_payments_text') }),
   });
   const sel = select([['', t('common.all_statuses')], ...['pending', 'approved', 'rejected'].map((s) => [s, enumLabel('status', s)])], status, { 'aria-label': t('common.status'), 'data-testid': 'payment-status', onchange: (e) => { status = e.target.value; dl.reload(1); } });
-  body.append(banner(t('commissions.verify_note')), h('section', { class: 'glass card' }, h('div', { class: 'toolbar' }, sel), dl.el)); dl.reload(1);
+  const kp = h('div', { class: 'kpi-grid k3', 'data-testid': 'pay-kpis' });
+  Promise.all([get('/admin/commissions/overview'), get('/admin/commissions/payments', { status: 'approved', page_size: 1 }), get('/admin/commissions/payments', { status: 'rejected', page_size: 1 })]).then(([o, ap, rj]) => {
+    kp.append(kpi({ label: t('commissions.kpi_pending'), value: fmtNum(o.pending_payments), unit: t('commissions.receipts'), icon: 'payment_due', tile: 'amber', note: t('commissions.kpi_pending_note', { amt: fmtDzd(o.pending_payments_dzd) }) }),
+      kpi({ label: t('commissions.kpi_verified'), value: fmtNum(ap.total), unit: t('commissions.receipts'), icon: 'verified', tile: 'green', tone2: 'ok', note: t('commissions.kpi_verified_note', { amt: fmtDzd(o.total_paid_dzd) }) }),
+      kpi({ label: t('commissions.kpi_rejected'), value: fmtNum(rj.total), unit: t('commissions.receipts'), icon: 'receipt', tile: 'burgundy', tone2: 'burgundy', note: t('commissions.kpi_rejected_note') }));
+  }).catch(() => {});
+  body.append(kp, banner(t('commissions.verify_note')), h('section', { class: 'glass card' }, h('div', { class: 'toolbar' }, sel), dl.el)); dl.reload(1);
 }
 export function paymentDialog(p, done) {
   const may = can('commissions.review') && p.status === 'pending'; const url = p.proof_download_url; const same = url && (url.startsWith('/') || url.startsWith(location.origin));

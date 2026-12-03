@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="gs_driver_offers">
+        <item quantity="one">%d driver offer</item>
+        <item quantity="other">%d driver offers</item>
+    </plurals>
+</resources>

@@ -159,6 +159,7 @@ object Routes {
     const val LANGUAGE = "language"
     // Onboarding / auth (outer NavHost)
     const val ONBOARDING_FLOW = "onboarding_flow"
+    const val BUSINESS = "business"
 }
 
 /**

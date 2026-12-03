@@ -56,58 +56,48 @@ struct BubuNavItem: Identifiable {
     var id: String { key }
 }
 
-/// Floating glass bottom bar (reference: Home / My Trips / Wallet / Profile). Selected item = blue icon +
-/// label on a light-blue pill with a soft spring scale.
+/// Stitch floating tab bar: full pill, white @ 95 %, white border, px16 py10, shadow `0 16 40 navy .16`,
+/// 22 pt glyph + label-sm. Selected = BUBU blue + FILLED symbol; others = on-surface-variant. No highlight pill.
 struct BubuBottomBar: View {
     let items: [BubuNavItem]
     let selectedKey: String
     let onSelect: (String) -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: BubuRadius.card + 4, style: .continuous)
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let selected = item.key == selectedKey
+                let tint = selected ? BubuColor.blue : BubuColor.textSecondary
                 Button(action: { onSelect(item.key) }) {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 2) {
                         ZStack(alignment: .topTrailing) {
-                            BubuIcon(item.icon, size: 26, tint: selected ? BubuColor.blue : nil)
-                                .scaleEffect(selected ? 1.08 : 1)
+                            BubuIcon(item.icon, size: 22, tint: tint, filled: selected)
+                                .scaleEffect(selected ? 1.06 : 1)
                             if item.badge > 0 {
-                                BubuBadge(count: item.badge).offset(x: 8, y: -4)
+                                BubuBadge(count: item.badge).offset(x: 10, y: -6)
                             }
                         }
                         Text(item.label)
-                            .font(BubuFont.font(size: 11, weight: selected ? 700 : 600, arabic: false))
-                            .foregroundColor(selected ? BubuColor.blue : BubuColor.navy)
+                            .bubuText(.labelSm, color: tint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(
-                        RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                            .fill(selected ? BubuColor.lightBlue.opacity(0.85) : Color.clear))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(BubuPressStyle())
+                .buttonStyle(BubuPressStyle(pressedScale: 0.96))
                 .accessibilityLabel(item.label)
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
-        .padding(.horizontal, 6)
-        .frame(height: BubuSize.navHeight)
-        .background(
-            shape.fill(LinearGradient(colors: [Color.white.opacity(0.92), Color.white.opacity(0.74)],
-                                      startPoint: .top, endPoint: .bottom)))
-        .background(.ultraThinMaterial, in: shape)
-        .overlay(shape.strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-        .clipShape(shape)
-        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.floatAlpha), radius: BubuElevation.floatBlur / 2,
-                x: 0, y: BubuElevation.floatY)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .animation(BubuMotion.animationsEnabled ? .spring(response: 0.3, dampingFraction: 0.78) : nil, value: selectedKey)
+        .background(Capsule().fill(Color.white.opacity(0.95)))
+        .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 20, x: 0, y: 16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.15) : nil, value: selectedKey)
     }
 }
 
@@ -249,7 +239,7 @@ extension View {
     }
 }
 
-/// Large greeting header of the home screen: "Good morning," + blue name · bell · avatar.
+/// Stitch home header: px16 pt24 pb16; greeting body-sm secondary, name headline (navy), 44 pt bell with burgundy dot + 44 pt avatar.
 struct BubuGreetingHeader: View {
     let greeting: String
     let name: String
@@ -259,21 +249,22 @@ struct BubuGreetingHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greeting).bubuText(.bodyLg, color: BubuColor.textSecondary)
-                Text(name).bubuText(.title, color: BubuColor.blue).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(greeting).bubuText(.bodySm, color: BubuColor.textSecondary)
+                Text(name).bubuText(.heading).lineLimit(1)
             }
             Spacer(minLength: 8)
-            GlassIconButton("notifications", size: 48, badge: notifications,
+            GlassIconButton("notifications", size: 44, dot: notifications > 0,
                             accessibilityText: L("notifications.title"), action: onBell)
             Button(action: onAvatar) {
-                BubuAvatar(name: name, size: 52)
+                BubuAvatar(name: name, size: 44)
             }
             .buttonStyle(BubuPressStyle())
             .accessibilityLabel(L("profile.title"))
         }
         .padding(.horizontal, BubuSpace.screen)
-        .padding(.vertical, 12)
+        .padding(.top, 24)
+        .padding(.bottom, 16)
     }
 }
 
@@ -305,9 +296,9 @@ struct BubuSegmentedTabs: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(Color.white.opacity(0.7)))
-        .overlay(Capsule().strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 7, x: 0, y: 4)
+        .background(Capsule().fill(Color.white.opacity(0.9)))
+        .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 12, x: 0, y: 8)
     }
 }
 
@@ -325,7 +316,7 @@ struct BubuRouteProgress: View {
             let puck: CGFloat = 36
             ZStack(alignment: .leading) {
                 Capsule().fill(BubuColor.blue.opacity(0.18)).frame(height: 4)
-                Capsule().fill(BubuGradient.primary).frame(width: max(0, w * p), height: 4)
+                Capsule().fill(BubuColor.blue).frame(width: max(0, w * p), height: 4)
                 Circle().fill(BubuColor.burgundy).frame(width: 16, height: 16)
                     .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                 HStack {
@@ -334,7 +325,7 @@ struct BubuRouteProgress: View {
                         .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                 }
                 ZStack {
-                    Circle().fill(BubuGradient.primary)
+                    Circle().fill(BubuColor.blue)
                     Circle().strokeBorder(Color.white, lineWidth: 2)
                     BubuIcon(icon, size: 20, tint: .white)
                 }

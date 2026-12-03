@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import dz.kherja.app.ui.glass.BubuTheme
 import dz.kherja.app.ui.glass.FareStepper
 import dz.kherja.app.ui.glass.money
 import dz.kherja.app.ui.navigation.Routes
+import dz.kherja.app.ui.viewmodel.DriverOffersViewModel
 import dz.kherja.app.ui.viewmodel.NegotiationViewModel
 import dz.kherja.app.ui.viewmodel.PassengerViewModel
 import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
@@ -161,13 +163,14 @@ fun FareProposalScreenGlass(vm: PassengerViewModel, nav: NavController) {
     val ride by vm.currentRide.collectAsState()
     BubuTheme {
         FareProposalContent(
-            FareProposalUiState(routeSummary(vm), veh, estimate, proposed ?: estimate ?: 0.0, loadingEstimate = loading && estimate == null, submitting = submitting, error = failed,
+            FareProposalUiState(routeSummary(vm, est?.distanceKm, est?.durationMinutes ?: est?.etaMinutes), veh, estimate, proposed ?: estimate ?: 0.0, loadingEstimate = loading && estimate == null, submitting = submitting, error = failed,
                 etaMinutes = est?.etaMinutes, offline = offline),
             FareProposalActions(
                 onBack = { nav.popBackStack() },
                 onMinus = { estimate?.let { e -> proposed = FareStepper.step(proposed ?: e, false, e).toDouble() } },
                 onPlus = { estimate?.let { e -> proposed = FareStepper.step(proposed ?: e, true, e).toDouble() } },
                 onEditRoute = { nav.navigate(Routes.RIDE_PICKUP) },
+                onVehicle = { v -> if (v != veh) { vm.setVehicleType(v); proposed = null; vm.estimateFare() } },
                 onRequest = {
                     val p = proposed ?: return@FareProposalActions
                     submitting = true; failed = false
@@ -183,45 +186,80 @@ fun FareProposalScreenGlass(vm: PassengerViewModel, nav: NavController) {
     }
 }
 
-// ---- P21 / P22 : searching + offers; auto-continues to the trip once the ride is agreed
+// ---- P21 / P22 : searching + offers (multi-driver threads + the legacy single-offer flow); auto-continues once agreed
 @Composable
-fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationViewModel, nav: NavController) {
+fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationViewModel, driverOffersVm: DriverOffersViewModel, nav: NavController) {
     val ride by vm.currentRide.collectAsState()
     val offers by negotiationVm.offers.collectAsState()
     val agreed by negotiationVm.agreedRide.collectAsState()
     val message by negotiationVm.message.collectAsState()
+    val threads by driverOffersVm.threads.collectAsState()
+    val busyThreads by driverOffersVm.busyThreads.collectAsState()
+    val threadRideStatus by driverOffersVm.rideStatus.collectAsState()
+    val agreedThread by driverOffersVm.agreedRide.collectAsState()
+    val threadMsg by driverOffersVm.message.collectAsState()
     val online by rememberOnline()
     val r = ride
     var busyOffer by remember { mutableStateOf(false) }
+    var counterId by remember { mutableStateOf<String?>(null) }
+    var counterDzd by remember { mutableStateOf(0.0) }
+    val now by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000L) } }
     LaunchedEffect(r?.id) { if (r != null && r.syncState != SyncState.PENDING_SYNC && r.syncState != SyncState.SYNC_FAILED) negotiationVm.pollOffers(r.id) }
+    LaunchedEffect(r?.id) { if (r != null && r.syncState != SyncState.PENDING_SYNC && r.syncState != SyncState.SYNC_FAILED) driverOffersVm.poll(r.id) }
     // Also refresh the ride itself so a driver's acceptance (status change) is noticed.
     LaunchedEffect(r?.id) { while (r != null) { vm.refreshActiveTrip(); kotlinx.coroutines.delay(6_000L) } }
-    LaunchedEffect(agreed, r?.status) {
-        val moved = agreed != null || r?.status in setOf(RideStatus.ACCEPTED, RideStatus.MATCHED, RideStatus.DRIVER_EN_ROUTE, RideStatus.ARRIVED, RideStatus.IN_PROGRESS)
-        if (moved) { agreed?.let { vm.adoptRide(it) }; negotiationVm.clearAgreed(); nav.navigate(Routes.ACTIVE_TRIP) { popUpTo(Routes.FINDING_DRIVER) { inclusive = true } } }
+    LaunchedEffect(agreed, agreedThread, threadRideStatus, r?.status) {
+        val moved = agreed != null || agreedThread != null || threadRideStatus == "accepted" ||
+            r?.status in setOf(RideStatus.ACCEPTED, RideStatus.MATCHED, RideStatus.DRIVER_EN_ROUTE, RideStatus.ARRIVED, RideStatus.IN_PROGRESS)
+        if (moved) {
+            agreed?.let { vm.adoptRide(it) }; agreedThread?.let { vm.adoptRide(it) }
+            negotiationVm.clearAgreed(); driverOffersVm.clearAgreed()
+            nav.navigate(Routes.ACTIVE_TRIP) { popUpTo(Routes.FINDING_DRIVER) { inclusive = true } }
+        }
     }
     LaunchedEffect(message) { if (message != null) busyOffer = false }
     val pending = offers.filter { it.status == "pending" }
+    val threadItems = threads.map { OfferMapping.toItem(it, now, it.id in busyThreads) }
+    val legacyItems = pending.map { OfferItem(it.id, it.priceDzd, it.isCounterOffer) }
+    val items = if (threadItems.isNotEmpty()) threadItems else legacyItems
+    val anyOpen = items.any { it.status == "pending" }
     val phase = when {
         r == null -> SearchPhase.SEARCHING
         r.syncState == SyncState.SYNC_FAILED -> SearchPhase.SYNC_FAILED
         r.syncState == SyncState.PENDING_SYNC -> SearchPhase.PENDING_SYNC
         r.status == RideStatus.NO_DRIVER_FOUND -> SearchPhase.NO_DRIVER
         busyOffer -> SearchPhase.ACCEPTING
-        pending.isNotEmpty() -> SearchPhase.OFFERS
+        items.isNotEmpty() && (anyOpen || threadItems.isNotEmpty()) -> SearchPhase.OFFERS
         else -> SearchPhase.SEARCHING
     }
     val summary = RouteSummary(r?.pickup?.displayName.orEmpty(), r?.dropoff?.displayName.orEmpty())
+    val proposed = r?.proposedFare ?: r?.fareDzd ?: 0.0
+    val counterItem = items.firstOrNull { it.id == counterId }
+    val key = when { threadMsg == "bounds" -> "bounds"; threadMsg == "stale" -> null; threadMsg != null -> "failed"; message == "failed" -> "failed"; else -> null }
     BubuTheme {
         RideSearchContent(
-            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, r?.proposedFare ?: r?.fareDzd ?: 0.0,
-                pending.map { OfferItem(it.id, it.priceDzd, it.isCounterOffer) }, !online, if (message == "failed") "failed" else null),
+            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, proposed, items, !online, key, counterFor = counterItem, counterDzd = counterDzd),
             RideSearchActions(
                 onBack = { nav.popBackStack() },
                 onCancel = { nav.navigate(Routes.RIDE_CANCEL) },
-                onOpenOffer = { nav.navigate("counter_offer/${it.id}") },
-                onAccept = { o -> r?.let { rr -> offers.firstOrNull { it.id == o.id }?.let { busyOffer = true; negotiationVm.acceptOffer(rr.id, it) } } },
-                onDecline = { o -> r?.let { rr -> offers.firstOrNull { it.id == o.id }?.let { negotiationVm.declineOffer(rr.id, it) } } },
+                onOpenOffer = { if (threadItems.isEmpty()) nav.navigate("counter_offer/${it.id}") },
+                onAccept = { o ->
+                    r?.let { rr ->
+                        threads.firstOrNull { it.id == o.id }?.let { driverOffersVm.accept(rr.id, it) }
+                            ?: offers.firstOrNull { it.id == o.id }?.let { busyOffer = true; negotiationVm.acceptOffer(rr.id, it) }
+                    }
+                },
+                onDecline = { o ->
+                    r?.let { rr ->
+                        threads.firstOrNull { it.id == o.id }?.let { driverOffersVm.reject(rr.id, it) }
+                            ?: offers.firstOrNull { it.id == o.id }?.let { negotiationVm.declineOffer(rr.id, it) }
+                    }
+                },
+                onCounter = { o -> if (threads.any { it.id == o.id }) { counterId = o.id; counterDzd = FareStepper.clamp(o.priceDzd, proposed).toDouble() } },
+                onCounterMinus = { counterDzd = FareStepper.step(counterDzd, false, proposed).toDouble() },
+                onCounterPlus = { counterDzd = FareStepper.step(counterDzd, true, proposed).toDouble() },
+                onCounterSend = { r?.let { rr -> threads.firstOrNull { it.id == counterId }?.let { driverOffersVm.counter(rr.id, it, counterDzd) } }; counterId = null },
+                onCounterDismiss = { counterId = null },
                 onRetry = { r?.let { vm.bookRide(paymentMethod = it.paymentMethod, proposedFare = it.proposedFare) } ?: nav.popBackStack() },
             )
         )
@@ -283,6 +321,7 @@ fun ActiveTripScreenGlass(vm: PassengerViewModel, nav: NavController) {
             ActiveTripUiState(
                 phase, driver, r.pickup.displayName, r.dropoff.displayName, r.etaMinutes, r.fareDzd,
                 TripLogic.progress(phase, r.etaMinutes, r.durationMinutes), r.vehicleType, paying, payFailed, paymentConfirmed, !online,
+                distanceKm = r.distanceKm, durationMin = r.durationMinutes,
             ),
             ActiveTripActions(
                 onBack = { nav.navigate(Routes.PASSENGER_HOME) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } },
@@ -293,6 +332,7 @@ fun ActiveTripScreenGlass(vm: PassengerViewModel, nav: NavController) {
                 onCancel = { nav.navigate(Routes.RIDE_CANCEL) },
                 onConfirmCash = { paying = true; payFailed = false; vm.confirmCashPayment { ok -> paying = false; payFailed = !ok } },
                 onRate = { nav.navigate(Routes.RIDE_RATING) },
+                onReceipt = { nav.navigate(Routes.RIDE_RECEIPT) },
                 onHome = { vm.finishRide(); nav.navigate(Routes.PASSENGER_HOME) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } },
             )
         )
@@ -313,7 +353,7 @@ fun RideRatingScreenGlass(vm: PassengerViewModel, nav: NavController) {
     val name = ride?.driver?.user?.fullName ?: stringResource(R.string.gp_driver)
     BubuTheme {
         RideRatingContent(
-            RatingUiState(name, stars, tagLabels, tags, comment, submitting, err, submitted),
+            RatingUiState(name, stars, tagLabels, tags, comment, submitting, err, submitted, subtitle = ride?.let { listOfNotNull(TripLogic.driverInfo(it.driver)?.vehicle, money(it.fareDzd)).joinToString(" • ") }),
             RatingActions(
                 onStars = { stars = it }, onTag = { t -> tags = if (t in tags) tags - t else tags + t }, onComment = { comment = it },
                 onSubmit = {

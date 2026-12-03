@@ -7,25 +7,27 @@ import { setUser } from '../state.js';
 export function renderLogin(root, { onSuccess, initial }) {
   clear(root);
   let phone = ''; let step = 'phone'; let demoOtp = null; let notice = initial === 'denied' ? 'denied' : null; let timer = null; let left = 0;
-  const mount = h('div', { class: 'login-side' });
-  const langs = h('div', { class: 'lang login-lang', role: 'group', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { type: 'button', 'aria-pressed': l === currentLang() ? 'true' : 'false', lang: l, onclick: async () => { await setLang(l); renderLogin(root, { onSuccess, initial }); } }, l.toUpperCase())));
+  const mount = h('div', { class: 'lg-right' });
+  const langs = h('div', { class: 'lang', role: 'group', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { type: 'button', 'aria-pressed': l === currentLang() ? 'true' : 'false', lang: l, onclick: async () => { await setLang(l); renderLogin(root, { onSuccess, initial }); } }, l.toUpperCase())));
   const wm = () => h('div', { class: 'wordmark', style: { justifyContent: 'center' } }, h('span', null, h('span', { class: 'b' }, 'B'), h('span', { class: 'u' }, 'U'), h('span', { class: 'b' }, 'B'), h('span', { class: 'u' }, 'U')), h('span', { class: 'adm' }, 'Admin'));
-  root.append(h('div', { class: 'login-wrap' },
-    h('section', { class: 'login-hero photo-hero', 'aria-hidden': 'true' }, photo('splash_city', 'art-photo'), h('div', { class: 'wm' }, h('img', { src: 'assets/bubu-logo.webp', alt: '' }), 'BUBU'), h('div', { class: 'hero-copy' }, h('h2', null, t('login.hero_title')), h('p', null, t('login.hero_text')))),
-    h('main', { class: 'login-side', id: 'main' }, langs, mount)));
-  const main = root.querySelector('.login-side');
-  main.replaceChildren(langs, mount);
+  const feat = (ic, tx) => h('li', null, h('span', { class: 'ft' }, icon(ic, 'sm')), h('span', null, tx));
+  root.append(h('div', { class: 'lg-page' },
+    h('header', { class: 'lg-top' }, h('div', { class: 'lg-brand' }, h('div', { class: 'mark' }, 'B'), h('span', null, 'BUBU Admin')), langs),
+    h('main', { class: 'lg-card', id: 'main' },
+      h('section', { class: 'lg-left' }, h('span', { class: 'lg-badge' }, icon('verified_user', 'sm'), t('login.badge')), h('h2', null, t('login.hero_title')), h('p', null, t('login.hero_text')),
+        h('ul', null, feat('drivers', t('login.feat1')), feat('payments', t('login.feat2')), feat('staff', t('login.feat3')))),
+      mount),
+    h('footer', { class: 'lg-foot' }, t('login.footer'))));
 
   function draw() {
     clear(mount);
-    const card = h('form', { class: 'glass glass-strong login-card', novalidate: true, 'aria-labelledby': 'login-h' });
-    card.append(wm(), h('div', { class: 'step-dots', 'aria-hidden': 'true' }, h('i', { class: 'on' }), h('i', { class: step === 'otp' ? 'on' : '' })));
+    const card = h('form', { class: 'login-card', novalidate: true, 'aria-labelledby': 'login-h' });
     if (notice === 'denied') card.append(h('div', { class: 'banner bad', role: 'alert' }, icon('lock', 'sm'), h('div', null, t('login.not_admin'))));
     if (step === 'phone') {
       const inp = h('input', { class: 'input', type: 'tel', inputmode: 'tel', autocomplete: 'tel', dir: 'ltr', placeholder: '+213555000000', value: phone, name: 'phone', 'aria-required': 'true' });
       const f = field(t('login.phone'), inp, { hint: t('login.phone_hint') });
-      const btn = h('button', { class: 'btn primary block', type: 'submit', 'data-testid': 'send-otp' }, t('login.send_code'), icon('chevron_right', 'sm white'));
-      card.prepend(); card.append(h('div', null, h('h1', { id: 'login-h', style: { fontSize: '24px', lineHeight: '30px' } }, t('login.title')), h('p', { class: 'muted', style: { marginTop: '6px' } }, t('login.sub'))), f, btn);
+      const btn = h('button', { class: 'btn primary block lg-btn', type: 'submit', 'data-testid': 'send-otp' }, t('login.send_code'));
+      card.prepend(); card.append(h('div', null, h('h1', { id: 'login-h' }, t('login.title')), h('p', { class: 'muted', style: { marginTop: '6px' } }, t('login.sub'))), f, btn);
       card.addEventListener('submit', async (e) => {
         e.preventDefault(); const v = inp.value.replace(/\s+/g, '');
         if (!/^\+213\d{9}$/.test(v)) { f.setError(t('val.phone')); inp.focus(); return; } f.setError('');
@@ -47,7 +49,7 @@ export function renderLogin(root, { onSuccess, initial }) {
         b.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
         b.addEventListener('paste', (e) => { const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (!d) return; e.preventDefault(); d.split('').forEach((c, j) => { if (boxes[j]) boxes[j].value = c; }); (boxes[Math.min(d.length, 3)]).focus(); });
       });
-      card.append(h('div', null, h('h1', { id: 'login-h', style: { fontSize: '24px', lineHeight: '30px' } }, t('login.verify_title')), h('p', { class: 'muted', style: { marginTop: '6px' } }, t('login.verify_sub', { phone: '⁦' + phone + '⁩' }))),
+      card.append(h('div', null, h('h1', { id: 'login-h' }, t('login.verify_title')), h('p', { class: 'muted', style: { marginTop: '6px' } }, t('login.verify_sub', { phone: '⁦' + phone + '⁩' }))),
         demoOtp ? h('div', { class: 'banner warn', role: 'note', 'data-testid': 'demo-otp' }, icon('info', 'sm'), h('div', null, t('login.demo_hint', { code: demoOtp }))) : null,
         row, err, btn, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { step = 'phone'; draw(); } }, icon('back', 'sm'), t('login.change_phone')), resend));
       card.addEventListener('submit', async (e) => {

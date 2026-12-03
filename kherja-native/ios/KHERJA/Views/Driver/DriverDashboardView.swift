@@ -22,9 +22,9 @@ struct DriverTabView: View {
                         content: AnyView(NavigationStack {
                             DriverDashboardView(onSelectTab: { selectedTab = $0 })
                         })),
-            BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "trips"),
+            BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "route"),
                         content: AnyView(NavigationStack { DriverTripsView() })),
-            BubuTabPage(item: BubuNavItem(key: "earnings", label: L("tab.earnings"), icon: "earnings"),
+            BubuTabPage(item: BubuNavItem(key: "earnings", label: L("tab.earnings"), icon: "payments"),
                         content: AnyView(NavigationStack { DriverEarningsView() })),
             BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "profile"),
                         content: AnyView(NavigationStack { DriverProfileView() })),
@@ -53,6 +53,10 @@ struct DriverTabView: View {
 
 struct DriverDashboardState {
     var name: String = ""
+    var rating: Double = 0
+    var weeklyNet: Int? = nil
+    var weeklyTrips: Int? = nil
+    var weeklyCommission: Int? = nil
     var isOnline: Bool = false
     var approval: DriverApprovalStatus = .pendingDocuments
     var rejectionReason: String? = nil
@@ -86,54 +90,72 @@ struct DriverDashboardContent: View {
 
     var body: some View {
         BubuBackground {
-            GeometryReader { geo in
-                ZStack(alignment: .top) {
-                    ScrollView {
-                        VStack(spacing: 16) {
-                            header
-                            VStack(spacing: 16) {
-                                banners
-                                tiles
-                                if let trip = state.activeTripTitle {
-                                    GlassListRow(title: L("driver.dash.active_trip"), subtitle: trip, icon: "ride",
-                                                 showChevron: true, onTap: { actions.onOpen(.activeTrip) })
-                                }
-                                GlassListRow(title: L("driver.dash.map"), subtitle: L("driver.dash.map_sub"), icon: "map_pin",
-                                             showChevron: true, onTap: { actions.onOpen(.map) })
-                                BubuHeroCard(title: L("driver.dash.hero_title"), subtitle: nil,
-                                             illustration: "photo_driver_banner_car", height: 150)
-                            }
-                            .padding(.horizontal, BubuSpace.screen)
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    VStack(spacing: BubuSpace.section) {
+                        banners
+                        tiles
+                        if let trip = state.activeTripTitle {
+                            GlassListRow(title: L("driver.dash.active_trip"), subtitle: trip, icon: "ride",
+                                         showChevron: true, onTap: { actions.onOpen(.activeTrip) })
                         }
-                        .padding(.bottom, 24)
+                        mapPreview
                     }
-                    // Navy strip behind the status bar so the header reads as one block.
-                    VStack(spacing: 0) {
-                        BubuColor.navy.frame(height: geo.safeAreaInsets.top)
-                        Spacer()
-                    }
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
+                    .padding(.horizontal, BubuSpace.screen)
+                    .padding(.top, BubuSpace.section)
                 }
+                .padding(.bottom, 24)
             }
+            .ignoresSafeArea(edges: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
+    private var ratingLine: String {
+        var parts = [state.name]
+        if state.rating > 0 { parts.append(String(format: "%.1f \u{2605}", state.rating)) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " \u{2022} ")
+    }
+
     private var header: some View {
         BubuNavyHeader {
-            HStack {
-                HStack(spacing: 0) {
-                    Text("B").bubuText(.title, color: BubuColor.blueSoft)
-                    Text("UBU").bubuText(.title, color: .white)
-                    Text(" " + L("driver.dash.brand_suffix")).bubuText(.bodyLg, color: Color.white.opacity(0.9))
+            HStack(spacing: 12) {
+                BubuAvatar(name: state.name, size: 44)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        Text(L("driver.dash.title")).bubuText(.section, color: .white)
+                        if state.approval == .approved {
+                            BubuIcon("verified", size: 16, tint: .white, filled: true)
+                        }
+                    }
+                    Text(ratingLine).bubuText(.bodySm, color: .white).lineLimit(1)
                 }
-                Spacer()
-                GlassIconButton("notifications", badge: state.unreadNotifications,
-                                accessibilityText: L("notifications.title")) { actions.onOpen(.notifications) }
+                Spacer(minLength: 8)
+                ZStack(alignment: .topTrailing) {
+                    Button(action: { actions.onOpen(.notifications) }) {
+                        ZStack {
+                            Circle().fill(Color.white.opacity(0.15))
+                            Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                            BubuIcon("notifications", size: 20, tint: .white)
+                        }
+                        .frame(width: 40, height: 40)
+                    }
+                    .buttonStyle(BubuPressStyle(pressedScale: 0.96))
+                    .accessibilityLabel(L("notifications.title"))
+                    if state.unreadNotifications > 0 {
+                        Circle().fill(BubuColor.burgundy).frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                            .padding(6).allowsHitTesting(false)
+                    }
+                }
             }
+            .padding(.top, 44)
             BubuEarningsCard(label: L("driver.dash.today_earnings"),
-                             amount: state.todayNet.map { formatDZD($0) } ?? "—")
+                             amount: state.todayNet.map { formatDZD($0) } ?? "\u{2014}",
+                             kpis: [(L("driver.dash.weekly"), state.weeklyNet.map { formatDZD($0) } ?? "\u{2014}"),
+                                    (L("driver.dash.rides"), state.weeklyTrips.map { String($0) } ?? "\u{2014}"),
+                                    (L("earnings.commission"), state.weeklyCommission.map { formatDZD($0) } ?? "\u{2014}")])
             BubuGoOnlinePill(title: state.isOnline ? L("driver.dash.go_offline") : L("driver.dash.go_online"),
                              isOnline: state.isOnline, loading: state.toggling, enabled: canGoOnline,
                              action: actions.onToggleOnline)
@@ -144,6 +166,42 @@ struct DriverDashboardContent: View {
                     .bubuText(.bodySm, color: Color.white.opacity(0.85))
             }
         }
+    }
+
+    private var mapPreview: some View {
+        let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+        return Button(action: { actions.onOpen(.map) }) {
+            ZStack(alignment: .bottom) {
+                Map(initialPosition: .userLocation(fallback: .automatic)) { UserAnnotation() }
+                    .allowsHitTesting(false)
+                    .frame(height: 144)
+                LinearGradient(colors: [BubuColor.navyDeep.opacity(0.95), BubuColor.navyDeep.opacity(0.6), .clear],
+                               startPoint: .bottom, endPoint: .top)
+                    .frame(height: 144)
+                    .allowsHitTesting(false)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(L("driver.dash.map")).bubuText(.labelMd, color: .white)
+                        Text(L("driver.dash.map_sub")).bubuText(.bodySm, color: Color.white.opacity(0.9)).lineLimit(2)
+                    }
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) {
+                        BubuIcon("navigation", size: 16, tint: BubuColor.blue)
+                        Text(L("driver.dash.open_map")).bubuText(.labelSm)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white))
+                }
+                .padding(16)
+                .frame(height: 144, alignment: .bottom)
+            }
+            .frame(height: 144)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.10), radius: 16, x: 0, y: 12)
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityLabel(L("driver.dash.map"))
     }
 
     @ViewBuilder private var banners: some View {
@@ -185,16 +243,21 @@ struct DriverDashboardContent: View {
     }
 
     private var tiles: some View {
-        let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
-        return LazyVGrid(columns: columns, spacing: 14) {
-            DriverActionTile(icon: "ride_requests", title: L("driver.dash.ride_requests"), badge: state.rideRequests) {
-                actions.onOpen(.requests)
-            }
-            DriverActionTile(icon: "deliveries", title: L("driver.dash.deliveries"), badge: state.deliveryRequests) {
-                actions.onOpen(.deliveries)
-            }
-            DriverActionTile(icon: "wallet", title: L("driver.dash.my_balance")) { actions.onSelectTab("earnings") }
-            DriverActionTile(icon: "profile", title: L("tab.profile")) { actions.onSelectTab("profile") }
+        let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+        return LazyVGrid(columns: columns, spacing: 12) {
+            DriverActionTile(icon: "directions_car", title: L("driver.dash.ride_requests"),
+                             subtitle: String(format: L("driver.dash.nearby"), state.rideRequests),
+                             subtitleColor: BubuColor.blue, badge: 0) { actions.onOpen(.requests) }
+            DriverActionTile(icon: "two_wheeler", title: L("driver.dash.deliveries"),
+                             subtitle: L("driver.dash.deliveries_sub"),
+                             iconBackground: BubuColor.lightBurgundy, iconColor: BubuColor.burgundy) { actions.onOpen(.deliveries) }
+            DriverActionTile(icon: "account_balance_wallet", title: L("driver.dash.my_balance"),
+                             subtitle: L("driver.dash.settlements"),
+                             iconBackground: BubuColor.surfaceContainer, iconColor: BubuColor.navy) { actions.onOpen(.commission) }
+            DriverActionTile(icon: "badge", title: L("tab.profile"),
+                             subtitle: state.approval == .approved ? L("driver.dash.docs_verified") : L(state.approval.labelKey),
+                             subtitleColor: state.approval == .approved ? BubuColor.success : BubuColor.textSecondary,
+                             iconBackground: BubuColor.surfaceContainer, iconColor: BubuColor.navy) { actions.onSelectTab("profile") }
         }
     }
 }
@@ -219,6 +282,12 @@ struct DriverDashboardView: View {
         s.approval = vm.approvalStatus
         s.rejectionReason = vm.driver?.rejectionReason ?? vm.repository.rejectionReason
         s.todayNet = vm.todayNet
+        s.rating = vm.driver?.user.rating ?? 0
+        if let week = vm.repository.earnings, week.period == "week" {
+            s.weeklyNet = week.netDZD
+            s.weeklyTrips = week.tripsCount
+            s.weeklyCommission = week.commissionDZD
+        }
         s.commission = vm.commission?.state ?? (vm.commissionBlocked ? .overdueBlocked : .none)
         s.overdueDZD = vm.commission?.overdueDZD ?? vm.overdueDZD
         s.outstandingDZD = vm.commission?.outstandingDZD ?? 0

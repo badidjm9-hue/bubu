@@ -37,6 +37,9 @@ final class DriverViewModel: ObservableObject {
     @Published var activeParcel: Parcel?
     @Published var activeGoods: GoodsDelivery?
     @Published var deliveryMessage: String?
+    /// Multi-driver negotiation: this driver's own threads (`GET /driver-offers/mine`).
+    @Published var myThreads: [DriverOfferThread] = []
+    @Published var negotiationMessage: String?
     /// Today's net earnings (`GET /drivers/earnings?period=today`); nil until loaded (never invented).
     @Published var todayNet: Int?
     @Published var lastCompletedFare: Int?
@@ -220,6 +223,85 @@ final class DriverViewModel: ObservableObject {
     }
 
     func decline(_ ride: Ride) async { await repository.decline(ride) }
+
+    // MARK: - Multi-driver negotiation (POST /rides/:id/driver-offers, /driver-offers/:id/...)
+
+    func thread(for rideId: UUID) -> DriverOfferThread? {
+        myThreads.first(where: { $0.rideId.lowercased() == rideId.uuidString.lowercased() })
+    }
+
+    private func negotiationError(_ error: Error) {
+        if commissionOverdue(error) {
+            negotiationMessage = L("driver.commission.blocked_banner")
+        } else if let api = error as? APIError, case .api(_, let message, let status) = api, status == 409 || status == 410 {
+            negotiationMessage = message
+        } else {
+            negotiationMessage = L("negotiation.counter_failed")
+        }
+    }
+
+    /// Open a thread: `fare == nil` agrees to the passenger's fare as-is (thread -> driver_accepted; the ride is NOT confirmed).
+    @discardableResult
+    func offer(_ ride: Ride, fare: Int?) async -> DriverOfferThread? {
+        negotiationMessage = nil
+        do {
+            let thread = try await APIClient.shared.createDriverOffer(rideId: ride.id, fareDZD: fare)
+            upsert(thread)
+            return thread
+        } catch {
+            negotiationError(error)
+            return nil
+        }
+    }
+
+    func counter(_ thread: DriverOfferThread, fare: Int) async -> Bool {
+        negotiationMessage = nil
+        do {
+            upsert(try await APIClient.shared.counterDriverOffer(id: thread.id, fareDZD: fare, expectedVersion: thread.version))
+            return true
+        } catch { negotiationError(error); return false }
+    }
+
+    /// Driver agrees to the passenger's counter (-> driver_accepted).
+    func agree(_ thread: DriverOfferThread) async -> Bool {
+        negotiationMessage = nil
+        do {
+            upsert(try await APIClient.shared.driverAcceptsOffer(id: thread.id, expectedVersion: thread.version))
+            return true
+        } catch { negotiationError(error); return false }
+    }
+
+    func withdraw(_ thread: DriverOfferThread) async -> Bool {
+        negotiationMessage = nil
+        do {
+            upsert(try await APIClient.shared.rejectDriverOffer(id: thread.id, expectedVersion: thread.version))
+            return true
+        } catch { negotiationError(error); return false }
+    }
+
+    private func upsert(_ thread: DriverOfferThread) {
+        if let i = myThreads.firstIndex(where: { $0.id == thread.id }) {
+            var merged = thread
+            if merged.ride == nil { merged.ride = myThreads[i].ride }
+            myThreads[i] = merged
+        } else {
+            myThreads.insert(thread, at: 0)
+        }
+    }
+
+    /// Polls the driver's threads; when the passenger confirmed one (`accepted`) the trip is adopted so the active-trip screen opens.
+    func refreshMyOffers() async {
+        guard NetworkMonitor.shared.isOnline, let threads = try? await APIClient.shared.myDriverOffers() else { return }
+        myThreads = threads
+        if activeTrip == nil, let won = threads.first(where: { $0.status == "accepted" }), let trip = try? await APIClient.shared.activeTrip() {
+            activeTrip = trip
+            if var ride = won.ride {
+                ride.fareDZD = won.currentFareDZD
+                activeRide = ride
+            }
+            location.startDriverLocationPosting()
+        }
+    }
 
     /// Counter-offer on a ride: the driver proposes their price instead of
     /// accepting the passenger's. The passenger then accepts or declines.

@@ -187,13 +187,30 @@ struct BookRideContent: View {
             VStack(spacing: 12) {
                 Text(L("negotiation.your_price")).bubuText(.label, color: BubuColor.textSecondary)
                 HStack(spacing: 16) {
-                    GlassIconButton("minus", size: 48, accessibilityText: L("ride.fare.decrease")) { adjust(-50) }
-                    Text(formatDZD(fare))
-                        .bubuText(.price, color: BubuColor.blue)
-                        .minimumScaleFactor(0.7)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                    GlassIconButton("plus", size: 48, accessibilityText: L("ride.fare.increase")) { adjust(50) }
+                    Button(action: { adjust(-50) }) {
+                        ZStack {
+                            Circle().fill(Color.white).shadow(color: BubuColor.shadowNavy.opacity(0.12), radius: 8, x: 0, y: 6)
+                            BubuIcon("remove", size: 24)
+                        }
+                        .frame(width: 48, height: 48)
+                    }
+                    .buttonStyle(BubuPressStyle(pressedScale: 0.96))
+                    .accessibilityLabel(L("ride.fare.decrease"))
+                    HStack(alignment: .lastTextBaseline, spacing: 6) {
+                        Text("\(fare)").bubuText(.displayLg).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("DZD").bubuText(.bodyLg, color: BubuColor.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    Button(action: { adjust(50) }) {
+                        ZStack {
+                            Circle().fill(BubuColor.blue)
+                            BubuIcon("add", size: 24, tint: .white)
+                        }
+                        .frame(width: 48, height: 48)
+                        .shadow(color: BubuColor.blue.opacity(0.30), radius: 8, x: 0, y: 6)
+                    }
+                    .buttonStyle(BubuPressStyle(pressedScale: 0.96))
+                    .accessibilityLabel(L("ride.fare.increase"))
                 }
                 Slider(value: Binding(get: { Double(fare) },
                                       set: { fare = Int($0) }),

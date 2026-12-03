@@ -47,6 +47,15 @@ class DriverGlassViewModel(private val repo: DriverWorkRepository) : ViewModel()
     private val _counterFare = MutableStateFlow<Double?>(null); val counterFare: StateFlow<Double?> = _counterFare.asStateFlow()
     private val _submitted = MutableStateFlow<CommissionPayment?>(null); val submitted: StateFlow<CommissionPayment?> = _submitted.asStateFlow()
     private val _submitError = MutableStateFlow<String?>(null); val submitError: StateFlow<String?> = _submitError.asStateFlow()
+    private val _today = MutableStateFlow(Load<EarningsSummary>(loading = true)); val today: StateFlow<Load<EarningsSummary>> = _today.asStateFlow()
+    private val _week = MutableStateFlow(Load<EarningsSummary>(loading = true)); val week: StateFlow<Load<EarningsSummary>> = _week.asStateFlow()
+    private val _unread = MutableStateFlow(0); val unread: StateFlow<Int> = _unread.asStateFlow()
+    private val _docs = MutableStateFlow(Load<List<Document>>(loading = true)); val docs: StateFlow<Load<List<Document>>> = _docs.asStateFlow()
+    private val _offers = MutableStateFlow<List<RideOffer>>(emptyList()); val offers: StateFlow<List<RideOffer>> = _offers.asStateFlow()
+    private val _ratingDone = MutableStateFlow(false); val ratingDone: StateFlow<Boolean> = _ratingDone.asStateFlow()
+    private val _threads = MutableStateFlow(Load<List<DriverOfferThread>>(loading = true)); val threads: StateFlow<Load<List<DriverOfferThread>>> = _threads.asStateFlow()
+    private val _negoBusy = MutableStateFlow(false); val negoBusy: StateFlow<Boolean> = _negoBusy.asStateFlow()
+    private val _negoError = MutableStateFlow<DriverApiError?>(null); val negoError: StateFlow<DriverApiError?> = _negoError.asStateFlow()
     private val _acceptedRide = MutableStateFlow<Trip?>(null); val acceptedRide: StateFlow<Trip?> = _acceptedRide.asStateFlow()
 
     private fun <T> MutableStateFlow<Load<T>>.set(r: DResult<T>) {
@@ -58,6 +67,43 @@ class DriverGlassViewModel(private val repo: DriverWorkRepository) : ViewModel()
     fun loadSettlements() = viewModelScope.launch { _settlements.start(); _settlements.set(repo.settlements()) }
     fun loadPayments() = viewModelScope.launch { _payments.start(); _payments.set(repo.commissionPayments()) }
     fun loadSettlement(id: String) = viewModelScope.launch { _settlement.value = Load(loading = true); _settlement.set(repo.settlement(id)) }
+    fun loadDashboard() {
+        loadCommission(); loadQueue()
+        viewModelScope.launch { _today.start(); _today.set(repo.earnings("today")) }
+        viewModelScope.launch { _week.start(); _week.set(repo.earnings("week")) }
+        viewModelScope.launch { repo.unreadCount().okOrNull?.let { _unread.value = it } }
+    }
+    fun loadDocs() = viewModelScope.launch { _docs.start(); _docs.set(repo.documents()) }
+    fun loadOffers(rideId: String) = viewModelScope.launch { repo.offers(rideId).okOrNull?.let { _offers.value = it } }
+    fun rateRider(tripId: String, stars: Int) = viewModelScope.launch {
+        when (val r = repo.rateRider(tripId, stars)) { is DResult.Ok -> _ratingDone.value = true; is DResult.Err -> _error.value = r.error }
+    }
+    fun resetRating() { _ratingDone.value = false }
+    fun clearAcceptedRide() { _acceptedRide.value = null }
+    // ---- negotiation threads (GET /driver-offers/mine, polled by the screens every ~2.5 s)
+    fun loadThreads() = viewModelScope.launch { _threads.start(); _threads.set(repo.myOffers()) }
+    fun clearNegoError() { _negoError.value = null }
+
+    private fun applyThread(t: DriverOfferThread) {
+        _threads.update { l -> val cur = l.value.orEmpty(); l.copy(loading = false, error = null, value = listOf(t.copy(ride = t.ride ?: cur.firstOrNull { it.id == t.id }?.ride)) + cur.filterNot { it.id == t.id }) }
+    }
+    private fun negoDone(r: DResult<DriverOfferThread>, onOk: (DriverOfferThread) -> Unit) {
+        when (r) { is DResult.Ok -> { _negoError.value = null; applyThread(r.value); onOk(r.value) }; is DResult.Err -> _negoError.value = r.error }
+    }
+    /** Offer on a ride: [fare] null = accept the passenger's fare as-is (driver_accepted), otherwise a counter-offer (pending). */
+    fun openOffer(rideId: String, fare: Double?, onOk: (DriverOfferThread) -> Unit = {}) = viewModelScope.launch {
+        _negoBusy.value = true; negoDone(repo.openOffer(rideId, fare), onOk); _negoBusy.value = false
+    }
+    fun counterThread(t: DriverOfferThread, fare: Double) = viewModelScope.launch {
+        _negoBusy.value = true; negoDone(repo.counterThread(t.id, fare, t.version)) {}; _negoBusy.value = false
+    }
+    fun acceptThread(t: DriverOfferThread) = viewModelScope.launch {
+        _negoBusy.value = true; negoDone(repo.acceptThread(t.id, t.version)) {}; _negoBusy.value = false
+    }
+    fun rejectThread(t: DriverOfferThread, onOk: () -> Unit = {}) = viewModelScope.launch {
+        _negoBusy.value = true; negoDone(repo.rejectThread(t.id, t.version)) { onOk() }; _negoBusy.value = false
+    }
+
     fun loadAllCommission() { loadCommission(); loadSettlements(); loadPayments() }
     fun loadHistory(kind: String) = viewModelScope.launch { _history.value = Load(loading = true); _history.set(repo.history(kind)) }
     fun loadQueue() = viewModelScope.launch { _queue.start(); _queue.set(repo.requests()) }

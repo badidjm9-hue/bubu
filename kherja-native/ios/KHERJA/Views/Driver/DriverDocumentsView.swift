@@ -65,116 +65,79 @@ struct DriverDocumentsView: View {
         return L("driver.documents.status.missing")
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                OfflineBanner()
-                // Approval status banner — PENDING is explicit, never hidden.
-                VStack(spacing: 6) {
-                    Text(L("driver.approval.\(vm.approvalStatus.rawValue)"))
-                        .font(.headline)
-                        .foregroundStyle(vm.approvalStatus == .approved ? .green : .orange)
-                    switch vm.approvalStatus {
-                    case .pendingDocuments:
-                        Text(L("driver.approval.pending_documents_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    case .underReview:
-                        Text(L("driver.approval.under_review_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    case .rejected:
-                        if let reason = rejectionReason {
-                            Text("\(L("driver.approval.rejected_reason")): \(reason)")
-                                .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                                .multilineTextAlignment(.center)
-                        }
-                        Text(L("driver.approval.rejected_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    case .approved:
-                        Text(L("driver.approval.approved_hint"))
-                            .font(.subheadline).foregroundStyle(.green)
-                            .multilineTextAlignment(.center)
-                    case .suspended:
-                        Text(L("driver.approval.suspended_hint"))
-                            .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+    private func icon(for kind: DriverDocument.Kind) -> String {
+        switch kind {
+        case .nationalId: return "badge"
+        case .drivingLicence: return "description"
+        case .vehicleRegistration: return effectiveVehicleType == .motorcycle ? "two_wheeler" : "directions_car"
+        case .insurance: return "verified_user"
+        case .profilePhoto: return "person"
+        }
+    }
 
-                Text(L("driver.documents.required"))
-                    .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                // Required-documents checklist (Stroke Checklist port):
-                // each row draws its check when the document is uploaded,
-                // and shows its review state + per-document upload buttons.
-                ForEach(requiredKinds, id: \.self) { kind in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            BubuStrokeCheckRow(
-                                title: label(for: kind),
-                                done: vm.repository.documents.contains { $0.kind == kind })
-                            Spacer()
-                            Text(statusText(for: kind))
-                                .font(.caption)
-                                .foregroundStyle(vm.isDocumentVerified(kind) ? .green
-                                    : uploadingKinds.contains(kind) ? KHERJAColor.royalBlue : .secondary)
-                        }
-                        HStack(spacing: 8) {
-                            Button {
-                                selectedKind = kind
-                                showPhotoPicker = true
-                            } label: {
-                                Label(L("driver.documents.gallery"), systemImage: "photo")
-                            }
-                            .buttonStyle(.bordered).controlSize(.small).kherjaMinTouchTarget()
-                            .disabled(!NetworkMonitor.shared.isOnline)
-                            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                                Button {
+    private func docState(_ kind: DriverDocument.Kind) -> BubuDocState {
+        if uploadingKinds.contains(kind) { return .uploading }
+        guard let doc = vm.repository.documents.first(where: { $0.kind == kind }) else { return .missing }
+        switch doc.status {
+        case .approved: return .approved
+        case .rejected: return .rejected
+        case .pending: return .pending
+        }
+    }
+
+    private var approvalBanner: some View {
+        Group {
+            switch vm.approvalStatus {
+            case .pendingDocuments:
+                BubuNoticeBanner(text: L("driver.approval.pending_documents_hint"), status: .warning, icon: "documents")
+            case .underReview:
+                BubuNoticeBanner(text: L("driver.approval.under_review_hint"), status: .info, icon: "pending_actions")
+            case .rejected:
+                BubuNoticeBanner(text: [L("driver.approval.rejected_hint"),
+                                        rejectionReason.map { "\(L("driver.approval.rejected_reason")): \($0)" }]
+                                    .compactMap { $0 }.joined(separator: "\n"),
+                                 status: .danger, icon: "error")
+            case .approved:
+                BubuNoticeBanner(text: L("driver.approval.approved_hint"), status: .success, icon: "verified")
+            case .suspended:
+                BubuNoticeBanner(text: L("driver.approval.suspended_hint"), status: .danger, icon: "warning")
+            }
+        }
+    }
+
+    var body: some View {
+        BubuScreen(title: L("driver.documents.title"), subtitle: L("driver.documents.required")) {
+            OfflineBanner()
+            approvalBanner
+            ForEach(requiredKinds, id: \.self) { kind in
+                BubuDocumentRow(icon: icon(for: kind), title: label(for: kind), state: docState(kind),
+                                note: vm.repository.documents.first(where: { $0.kind == kind })?.rejectionReason,
+                                actionTitle: L("driver.documents.gallery"),
+                                onAction: NetworkMonitor.shared.isOnline ? {
+                                    selectedKind = kind
+                                    showPhotoPicker = true
+                                } : nil,
+                                onCamera: (UIImagePickerController.isSourceTypeAvailable(.camera) && NetworkMonitor.shared.isOnline) ? {
                                     selectedKind = kind
                                     showCamera = true
-                                } label: {
-                                    Label(L("driver.documents.camera"), systemImage: "camera")
-                                }
-                                .buttonStyle(.bordered).controlSize(.small).kherjaMinTouchTarget()
-                                .disabled(!NetworkMonitor.shared.isOnline)
-                            }
-                            if uploadingKinds.contains(kind) {
-                                ProgressView().controlSize(.small)
-                            }
-                        }
-                    }
-                    .padding().background(.white, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(radius: 1)
-                }
-                if let msg = statusMessage {
-                    Text(msg).font(.subheadline).multilineTextAlignment(.center)
-                }
-                if !NetworkMonitor.shared.isOnline {
-                    Text(L("driver.documents.offline")).font(.footnote)
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                // Submit for review: enabled only when all 5 are uploaded.
-                // The server then moves the profile to under_review; there
-                // is no separate submit endpoint — the 5th upload does it.
-                if let onFinished {
-                    Button(L("driver.documents.submit_review")) {
-                        onFinished()
-                    }
-                    .kherjaPrimaryButton()
-                    .disabled(!vm.allRequiredDocumentsUploaded)
-                    if !vm.allRequiredDocumentsUploaded {
-                        Text(L("driver.documents.submit_hint"))
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                Spacer()
+                                } : nil)
             }
-            .padding()
+            if let msg = statusMessage {
+                Text(msg).bubuText(.bodySm, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+            }
+            if !NetworkMonitor.shared.isOnline {
+                Text(L("driver.documents.offline")).bubuText(.bodySm, color: BubuColor.textSecondary)
+            }
+            // Submit for review (auth flow): enabled only when all 5 are uploaded; the 5th upload moves the profile
+            // to under_review server-side, there is no separate submit endpoint.
+            if let onFinished {
+                BubuButton(L("driver.documents.submit_review"), trailingIcon: "arrow_forward",
+                           enabled: vm.allRequiredDocumentsUploaded) { onFinished() }
+                if !vm.allRequiredDocumentsUploaded {
+                    Text(L("driver.documents.submit_hint")).bubuText(.bodySm, color: BubuColor.textSecondary)
+                }
+            }
         }
-        .navigationTitle(L("driver.documents.title"))
         .task { await vm.repository.refreshDocuments() }
         .photosPicker(isPresented: $showPhotoPicker, selection: $selectedItem, matching: .images)
         .sheet(isPresented: $showCamera) {

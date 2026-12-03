@@ -22,26 +22,44 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.ParcelSize
 import dz.kherja.app.data.model.ParcelStage
 import dz.kherja.app.ui.glass.*
 import dz.kherja.app.ui.glass.Text
 
-// ============================================================================ P40 — parcel home (reference "Parcels" phone)
+// ============================================================================ P40 — parcel home (Stitch p40_parcel_home)
 data class ParcelHomeUiState(val activeCount: Int = 0, val offline: Boolean = false)
 data class ParcelHomeActions(val onBack: () -> Unit = {}, val onSend: () -> Unit = {}, val onMyParcels: () -> Unit = {})
 
 @Composable
 fun ParcelHomeContent(state: ParcelHomeUiState, actions: ParcelHomeActions) {
-    BubuPage(stringResource(R.string.gp_parcels_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), spacing = 12.dp) {
+    StitchPage(
+        gap = 16.dp,
+        header = { StitchHeader(actions.onBack, stringResource(R.string.gp_back), title = stringResource(R.string.gp_parcels_title)) },
+        footer = { BubuTextButton(if (state.activeCount > 0) stringResource(R.string.gs_view_active_parcels_n, state.activeCount) else stringResource(R.string.gs_view_active_parcels), actions.onMyParcels, modifier = Modifier.fillMaxWidth()) },
+    ) {
         OfflineStrip(state.offline)
-        BubuIllustration("photo_parcel_panel", Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
-        Text(stringResource(R.string.gp_parcels_hero_title), style = BubuType.heading, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.gp_parcels_hero_sub), style = BubuType.body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        BubuButton(stringResource(R.string.gp_send_parcel), actions.onSend, trailingIcon = "chevron_right")
-        GlassListRow(stringResource(R.string.gp_my_parcels), subtitle = if (state.activeCount > 0) stringResource(R.string.gp_parcels_active, state.activeCount) else stringResource(R.string.gp_parcels_track_sub), icon = "parcels", onClick = actions.onMyParcels, showChevron = true)
-        BubuIllustration("photo_trolley_panel", Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
+        GlassCard(Modifier.fillMaxWidth(), contentPadding = 20.dp) {
+            BubuIllustration("photo_parcel_panel", Modifier.fillMaxWidth().height(192.dp).clip(RoundedCornerShape(BubuRadius.Lg)), ContentScale.Crop)
+            Spacer(Modifier.height(16.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.gs_parcels_hero_title), style = BubuType.heading, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.gs_parcels_hero_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(16.dp))
+            BubuButton(stringResource(R.string.gp_send_parcel), actions.onSend, trailingIcon = "arrow_forward")
+        }
+        GlassCard(Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StitchIconBox("pin", size = 44.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.gs_pin_handover_title), style = BubuType.section.copy(fontSize = 17.sp))
+                    Text(stringResource(R.string.gs_pin_handover_body), style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                }
+            }
+        }
     }
 }
 

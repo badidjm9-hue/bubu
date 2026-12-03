@@ -32,12 +32,17 @@ export const $ = (sel, root) => (root || document).querySelector(sel);
 
 /* ---------- icons ---------- */
 const MIRROR = new Set(['back', 'chevron_left', 'chevron_right', 'navigation', 'logout', 'trend_up', 'trend_down', 'export', 'share']);
+const SYM = { dashboard: 'dashboard', users: 'group', drivers: 'local_taxi', rides: 'route', deliveries: 'two_wheeler', parcels: 'inventory_2', finance: 'account_balance', commissions: 'payments', pricing: 'sell', staff: 'admin_panel_settings', analytics: 'analytics', settings: 'settings',
+  accept: 'check_circle', audit_log: 'fact_check', back: 'arrow_back', balance: 'account_balance_wallet', baridimob: 'credit_card', bell_permission: 'notifications', business: 'work', calendar: 'schedule', camera: 'photo_camera', cancellation: 'cancel', car: 'directions_car', cash: 'payments', chargily: 'credit_card', chat: 'chat', check: 'check', chevron_left: 'chevron_left', chevron_right: 'chevron_right', clock: 'schedule', close: 'close', commission: 'payments', completed_ride: 'check_circle', configuration: 'tune', counteroffer: 'sync', delivery: 'two_wheeler', destination: 'location_on', document: 'description', documents: 'description', driver: 'local_taxi', driver_license: 'badge', earnings: 'payments', edit: 'edit', error_circle: 'error', export: 'download', favorites: 'favorite', filter: 'filter_list', filter_admin: 'filter_list', flexy: 'sms', food_delivery: 'restaurant', goods_delivery: 'local_shipping', history: 'history', home: 'home', incoming_request: 'notifications', info: 'info', language: 'language', live_monitor: 'graphic_eq', location_permission: 'my_location', lock: 'lock', logout: 'logout', map: 'map', map_pin: 'location_on', menu: 'menu', minus: 'remove', motorcycle: 'two_wheeler', motorcycle_vehicle: 'two_wheeler', navigation: 'navigation', notifications: 'notifications', notifications_admin: 'notifications', offers: 'sell', offline: 'wifi_off', online: 'radio_button_unchecked', parcel: 'inventory_2', parcel_pin: 'pin', passenger: 'person', payment: 'credit_card', payment_confirmed: 'check_circle', payment_due: 'pending_actions', pending_review: 'hourglass_top', permissions: 'shield_lock', phone: 'call', pickup_location: 'my_location', pin_code: 'pin', plus: 'add', privacy: 'privacy_tip', profile: 'person', proof_upload: 'upload_file', receipt: 'receipt_long', reject: 'cancel', rejected_doc: 'cancel', reports: 'bar_chart', ride: 'directions_car', ride_requests: 'notifications', roles: 'shield', route: 'route', search: 'search', security: 'shield_lock', settlements: 'receipt_long', share: 'share', shield: 'shield', speed: 'trending_up', star: 'star', success_circle: 'check_circle', support: 'support_agent', tracking: 'navigation', trash: 'delete', trend_down: 'trending_up', trend_up: 'trending_up', trips: 'route', upload: 'upload_file', vehicle: 'directions_car', verified: 'verified', wallet: 'account_balance_wallet', warning: 'warning', weekly_settlement: 'receipt_long', add: 'add', refresh: 'refresh', visibility: 'visibility', visibility_off: 'visibility_off', hub: 'hub' };
+const FLIP = new Set(['trend_down']);
 export function icon(name, cls, label) {
-  return h('img', { class: 'ic' + (cls ? ' ' + cls : '') + (MIRROR.has(name) ? ' mirror' : ''), src: 'assets/icons/ic_' + name + '.svg', alt: label || '', 'aria-hidden': label ? null : 'true', draggable: 'false' });
+  const sym = SYM[name] || name; const fill = cls && /\bfill\b/.test(cls);
+  const u = 'url(assets/symbols/' + sym + (fill ? '-fill' : '') + '.svg)';
+  return h('span', { class: 'ic' + (cls ? ' ' + cls : '') + (MIRROR.has(name) ? ' mirror' : '') + (FLIP.has(name) ? ' flipy' : ''), role: label ? 'img' : null, 'aria-label': label || null, 'aria-hidden': label ? null : 'true', style: { webkitMaskImage: u, maskImage: u } });
 }
 export function photo(name, cls, alt) { return h('img', { class: 'photo ' + (cls || ''), src: 'assets/ill/photo_' + name + '.png', alt: alt || '', 'aria-hidden': alt ? null : 'true', loading: 'lazy' }); }
 /** Photoreal banner panel (rounded 24, object-fit cover) used in page headers, as in the reference board. */
-export function photoBand(name, title, sub) { return h('div', { class: 'glass photo-band' }, h('div', { class: 'pb-text' }, h('div', { class: 'pb-title' }, title), sub ? h('div', { class: 'pb-sub' }, sub) : null), photo(name, 'pb-img')); }
+export function photoBand() { return h('div', { hidden: true, 'aria-hidden': 'true' }); } // Stitch admin list/detail pages carry no hero art
 export function iconTile(name, tone) { return h('span', { class: 'icon-tile ' + (tone || '') }, icon(name)); }
 export function illus(name, cls, alt) { return h('img', { class: cls || '', src: 'assets/ill/ill_' + name + '.png', alt: alt || '', 'aria-hidden': alt ? null : 'true' }); }
 
@@ -215,18 +220,21 @@ export function tabs(items, active, onChange, label) {
   return bar;
 }
 export function pageHead({ title, sub, actions, crumbs }) {
-  return h('header', { class: 'page-head' }, h('div', null,
-    crumbs ? h('nav', { class: 'crumbs', 'aria-label': 'breadcrumb' }, crumbs.map((c, i) => [i ? icon('chevron_right', 'sm') : null, c.href ? h('a', { href: c.href }, c.label) : h('span', null, c.label)])) : null,
-    h('h1', { id: 'page-title', tabindex: '-1' }, title), sub ? h('p', { class: 'sub' }, sub) : null), actions ? h('div', { class: 'actions' }, actions) : null);
+  const tb = document.getElementById('tb-title');
+  const hd = h('h1', { id: 'page-title', tabindex: '-1' }, title);
+  if (tb) { clear(tb); tb.append(hd, sub ? h('p', { class: 'sub' }, sub) : null); }
+  const extra = [crumbs ? h('nav', { class: 'crumbs', 'aria-label': 'breadcrumb' }, crumbs.map((c, i) => [i ? icon('chevron_right', 'sm') : null, c.href ? h('a', { href: c.href }, c.label) : h('span', null, c.label)])) : null, actions ? h('div', { class: 'actions' }, actions) : null];
+  if (!tb) return h('header', { class: 'page-head' }, h('div', null, crumbs ? extra[0] : null, hd, sub ? h('p', { class: 'sub' }, sub) : null), extra[1]);
+  return h('header', { class: 'page-head slim', hidden: !(crumbs || actions) }, extra[0], extra[1]);
 }
 export function kv(pairs) { return h('dl', { class: 'kv' }, pairs.filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, v === null || v === undefined || v === '' ? '-' : v)])); }
 export function banner(text, tone2, ic) { return h('div', { class: 'banner ' + (tone2 || ''), role: 'note' }, icon(ic || 'info', 'sm'), h('div', null, text)); }
-export function kpi({ label, value, unit, delta, note, icon: ic, tone: tn, href, tile }) {
+export function kpi({ label, value, unit, delta, note, icon: ic, tone: tn, href, tile, tone2 }) {
   const el = h(href ? 'a' : 'div', { class: 'glass kpi ' + (tn || ''), href: href || null },
     h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, label), ic ? (tn ? icon(ic, 'white') : iconTile(ic, tile)) : null),
-    h('div', { class: 'kpi-value num' }, value, unit ? h('small', null, unit) : null),
+    h('div', { class: 'kpi-value num ' + (tone2 || '') }, value, unit ? h('small', null, unit) : null),
     delta ? h('div', { class: 'kpi-delta ' + (delta.dir || '') }, icon(delta.dir === 'down' ? 'trend_down' : 'trend_up', 'sm'), delta.text) : null,
-    note ? h('div', { class: 'kpi-note' }, note) : null);
+    note ? h('div', { class: 'kpi-note ' + (tone2 === 'ok' ? 'ok' : '') }, note) : null);
   return el;
 }
 export function downloadCsv(name, rows) {

@@ -54,6 +54,12 @@
 		<string>PlusJakartaSans_600SemiBold.ttf</string>
 		<string>PlusJakartaSans_700Bold.ttf</string>
 		<string>PlusJakartaSans_800ExtraBold.ttf</string>
+		<string>InstrumentSans_400Regular.ttf</string>
+		<string>InstrumentSans_500Medium.ttf</string>
+		<string>InstrumentSans_600SemiBold.ttf</string>
+		<string>InstrumentSans_700Bold.ttf</string>
+		<string>RedHatMono_500Medium.ttf</string>
+		<string>RedHatMono_600SemiBold.ttf</string>
 	</array>
 	<key>CFBundleLocalizations</key>
 	<array>

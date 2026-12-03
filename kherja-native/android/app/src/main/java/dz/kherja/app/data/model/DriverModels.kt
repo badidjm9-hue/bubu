@@ -122,6 +122,50 @@ data class DriverRequestsResponse(
 @Serializable data class UpdateGoodsStatusRequest(val status: String)
 @Serializable data class UpdateFoodStatusRequest(val status: String)
 
+// ---------------------------------------------------------------- multi-driver negotiation (backend: POST /rides/:id/driver-offers, /driver-offers/:id/*)
+@Serializable
+data class DriverOfferEvent(
+    @SerialName("actor_role") val actorRole: String = "",
+    @SerialName("event_type") val eventType: String = "",
+    @SerialName("fare_dzd") val fareDzd: Double? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+/** One driver's own negotiation thread with the passenger. status: pending | countered | driver_accepted | accepted | rejected | expired | closed_other_selected | closed_ride_cancelled. */
+@Serializable
+data class DriverOfferThread(
+    val id: String,
+    @SerialName("ride_id") val rideId: String,
+    @SerialName("current_fare_dzd") val currentFareDzd: Double = 0.0,
+    @SerialName("last_actor") val lastActor: String = "driver",
+    val status: String = "pending",
+    val version: Int = 1,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    val events: List<DriverOfferEvent> = emptyList(),
+    val ride: RideRequest? = null,
+)
+
+@Serializable
+data class DriverOfferList(
+    val data: List<DriverOfferThread> = emptyList(),
+    @SerialName("ride_status") val rideStatus: String? = null,
+    @SerialName("passenger_fare_dzd") val passengerFareDzd: Double? = null,
+    @SerialName("offer_ttl_sec") val offerTtlSec: Int? = null,
+)
+
+object OfferLogic {
+    val ACTIVE = setOf("pending", "countered", "driver_accepted")
+    fun isActive(t: DriverOfferThread) = t.status in ACTIVE
+    /** Seconds until [expiresAt] (ISO-8601) from [nowMs]; null when unknown, never negative. */
+    fun secondsLeft(expiresAt: String?, nowMs: Long): Int? = try {
+        expiresAt?.let { ((java.time.Instant.parse(it).toEpochMilli() - nowMs) / 1000L).toInt().coerceAtLeast(0) }
+    } catch (e: Exception) { null }
+    /** Server turn-taking: the driver may counter / accept only when the passenger acted last (status countered). */
+    fun canDriverAct(t: DriverOfferThread) = t.status == "countered" && t.lastActor == "passenger"
+    /** The passenger's price the driver may agree to as-is. */
+    fun passengerCounter(t: DriverOfferThread): Double? = if (canDriverAct(t)) t.currentFareDzd else null
+}
+
 // ---------------------------------------------------------------- pure logic (unit-tested)
 
 /** What the commission screens show, derived ONLY from API data. */

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="gs_driver_offers">
+        <item quantity="zero">%d عروض من السائقين</item>
+        <item quantity="one">عرض واحد من سائق</item>
+        <item quantity="two">عرضان من السائقين</item>
+        <item quantity="few">%d عروض من السائقين</item>
+        <item quantity="many">%d عرضًا من السائقين</item>
+        <item quantity="other">%d عرض من السائقين</item>
+    </plurals>
+</resources>
