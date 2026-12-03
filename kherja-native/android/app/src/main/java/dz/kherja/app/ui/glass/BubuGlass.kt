@@ -164,6 +164,7 @@ fun BubuButton(
     leadingIcon: String? = null,
     trailingIcon: String? = null,
     height: Dp = BubuSize.ButtonHeight,
+    danger: Boolean = false,
 ) {
     // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
     val shape = RoundedCornerShape(BubuRadius.Pill)
@@ -171,7 +172,7 @@ fun BubuButton(
         BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), Color.White, null)
         BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), Color.White, null)
         BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White.copy(alpha = 0.92f)), BubuColor.Navy, BorderStroke(1.dp, Color.White))
-        BubuButtonStyle.Destructive -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
+        BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), Color.White, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
         BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.Blue, BorderStroke(1.5.dp, BubuColor.Blue))
     }
     val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
@@ -234,7 +235,7 @@ fun BubuTextField(
     trailing: (@Composable () -> Unit)? = null, minHeight: Dp = BubuSize.InputHeight,
 ) {
     val shape = RoundedCornerShape(BubuRadius.Input)
-    val borderColor = if (error != null) BubuColor.Burgundy else Color.White.copy(alpha = 0.9f)
+    val borderColor = if (error != null) BubuColor.Burgundy else BubuColor.OutlineVariant.copy(alpha = 0.6f)
     Column(modifier) {
         if (label != null) {
             Text(label, style = BubuType.label.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
@@ -243,7 +244,7 @@ fun BubuTextField(
             Modifier.fillMaxWidth().height(minHeight)
                 .bubuShadow(y = 4.dp, blur = 14.dp, shape = shape)
                 .clip(shape)
-                .background(Color.White.copy(alpha = 0.78f))
+                .background(Color.White)
                 .border(1.dp, borderColor, shape)
                 .padding(horizontal = 16.dp).alpha(if (enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically

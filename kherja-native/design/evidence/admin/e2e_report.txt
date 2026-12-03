@@ -1,16 +1,16 @@
-BUBU admin e2e  2026-12-03T09:48:13.221Z  base http://localhost:8095
-PASS  A01/A02 login: phone + OTP 1234 through the UI (678ms)
-PASS  login validation: bad phone shows an inline error; wrong code is rejected (595ms)
-PASS  sidebar: all 12 items visible for super admin; each opens without error or console errors (11774ms)
-PASS  language switch EN->AR sets dir=rtl and persists; AR->FR; back to EN (1698ms)
-PASS  A15 driver documents: approve one document and reject another (reason) through the UI (3635ms)
-PASS  A22 ride cancel with mandatory reason through the UI; backend status becomes cancelled (2994ms)
-FAIL  A39 commission payment: approve one and reject another (reason) through the UI :: need 2 pending payments, have 1
-PASS  A41-A46 pricing: change with confirmation dialog (diff), persisted, appears in history; then restored (4687ms)
-PASS  pricing validation: negative number is refused client-side (no request) (542ms)
-PASS  A48 staff creation with a limited preset (support agent) through the UI (9074ms)
+BUBU admin e2e  2026-12-03T10:00:17.865Z  base http://localhost:8095
+PASS  A01/A02 login: phone + OTP 1234 through the UI (664ms)
+PASS  login validation: bad phone shows an inline error; wrong code is rejected (584ms)
+PASS  sidebar: all 12 items visible for super admin; each opens without error or console errors (11615ms)
+PASS  language switch EN->AR sets dir=rtl and persists; AR->FR; back to EN (1682ms)
+PASS  A15 driver documents: approve one document and reject another (reason) through the UI (2874ms)
+PASS  A22 ride cancel with mandatory reason through the UI; backend status becomes cancelled (2916ms)
+PASS  A39 commission payment: approve one and reject another (reason) through the UI (3415ms)
+PASS  A41-A46 pricing: change with confirmation dialog (diff), persisted, appears in history; then restored (5143ms)
+PASS  pricing validation: negative number is refused client-side (no request) (476ms)
+PASS  A48 staff creation with a limited preset (support agent) through the UI (9406ms)
       staff sidebar: users, drivers, rides, deliveries, parcels, settings
-PASS  staff login: UI hides finance/commissions/pricing/staff; direct URL shows 403 state (4197ms)
+PASS  staff login: UI hides finance/commissions/pricing/staff; direct URL shows 403 state (3906ms)
       GET /admin/finance -> 403
       GET /admin/commissions/overview -> 403
       GET /admin/commissions/payments -> 403
@@ -22,10 +22,10 @@ PASS  staff login: UI hides finance/commissions/pricing/staff; direct URL shows 
       POST /admin/staff -> 403
       POST /admin/commissions/run-settlement -> 403
       GET /admin/stats -> 403
-PASS  backend enforces permissions: restricted staff gets real 403 on direct API calls (71ms)
-PASS  staff management: suspend then reactivate the e2e staff member through the UI (2934ms)
-PASS  audit log shows the staff / pricing / document actions made above (37ms)
-PASS  responsive: 1024/768/390 render overview with no horizontal page scroll; mobile drawer opens (3226ms)
-PASS  logout returns to login (50ms)
+PASS  backend enforces permissions: restricted staff gets real 403 on direct API calls (98ms)
+PASS  staff management: suspend then reactivate the e2e staff member through the UI (2947ms)
+PASS  audit log shows the staff / pricing / document actions made above (170ms)
+PASS  responsive: 1024/768/390 render overview with no horizontal page scroll; mobile drawer opens (3607ms)
+PASS  logout returns to login (108ms)
 
-RESULT: 1 step(s) FAILED
+RESULT: all steps passed

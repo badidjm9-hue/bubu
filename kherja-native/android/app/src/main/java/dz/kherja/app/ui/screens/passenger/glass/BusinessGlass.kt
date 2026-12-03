@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +40,7 @@ fun BusinessHubContent(onBack: () -> Unit) {
         header = { StitchHeader(onBack, stringResource(R.string.gs_back), title = stringResource(R.string.gs_business_title), endIcon = null) },
     ) {
         GlassCard(Modifier.fillMaxWidth(), contentPadding = 16.dp) {
-            BubuIllustration("photo_tile_bag", Modifier.fillMaxWidth().height(176.dp).clip(RoundedCornerShape(BubuRadius.Lg)), ContentScale.Crop)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { BubuIllustration("photo_tile_bag", Modifier.size(120.dp).clip(RoundedCornerShape(BubuRadius.Lg)), ContentScale.Crop) }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.gs_business_soon_title), style = BubuType.heading)

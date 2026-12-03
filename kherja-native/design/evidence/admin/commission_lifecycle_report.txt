@@ -1,0 +1,24 @@
+Commission lifecycle  2026-12-03T10:02:51.216Z
+PASS  setup: new approved driver (5 documents approved via admin API) + rider
+      accrued commission this week: 59.82 DZD (rate 0.15)
+PASS  accrual: driver completes a cash ride -> commission accrual exists for the driver
+      settlement 6298206b status overdue
+PASS  settlement + overdue: run settlement from the admin UI -> settlement created, driver flagged overdue/blocked
+PASS  driver blocked: cannot go online (403 COMMISSION_OVERDUE)
+PASS  payment submitted by driver (pending) shows in the admin payments tab
+PASS  REJECT via admin UI with reason; driver remains blocked
+PASS  RESUBMIT then APPROVE via admin UI -> settlement paid, driver reactivated (can go online)
+      POST /admin/commissions/payments/:id/approve -> 403
+      POST /admin/commissions/payments/:id/reject -> 403
+      POST /admin/commissions/run-settlement -> 403
+      POST /admin/commissions/settlements/:id/waive -> 403
+      PATCH /admin/drivers/:id/commission-rate -> 403
+PASS  limited staff: commissions.view only -> UI hides approve/reject, API 403 on approve/reject/run-settlement/waive
+PASS  pricing.edit enforced: config.view staff sees read-only pricing UI; PATCH /admin/config -> 403
+      POST /admin/rides/:id/cancel -> 403
+      POST /admin/parcels/:id/cancel -> 403
+      POST /admin/goods-deliveries/:id/cancel -> 403
+PASS  *.cancel enforced: rides/parcels/goods without cancel permission -> 403 and hidden cancel buttons; with rides.cancel -> allowed
+PASS  commissions.review (without manage) can approve/reject but not run settlement; super admin can do all
+
+RESULT: all lifecycle steps passed

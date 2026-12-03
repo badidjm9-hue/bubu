@@ -277,7 +277,7 @@
     <string name="gs_offer_status_rejected">Refusé</string>
     <string name="gs_offer_status_expired">Expiré</string>
     <string name="gs_offer_status_withdrawn">Retiré</string>
-    <string name="gs_offer_waiting_driver">Votre contre-offre est envoyée — en attente du chauffeur</string>
+    <string name="gs_offer_waiting_driver">Contre-offre envoyée — en attente</string>
     <string name="gs_offer_expires">Expire dans %1$s</string>
     <string name="gs_reject">Refuser</string>
     <string name="gs_counter">Contre-offre</string>
@@ -292,4 +292,15 @@
     <string name="gs_parcels_hero_sub">Suivi en direct et remise au destinataire vérifiée par PIN.</string>
     <string name="gs_pin_handover_title">Remise protégée par PIN</string>
     <string name="gs_pin_handover_body">Le destinataire confirme la livraison avec un code PIN à 4 chiffres.</string>
+    <string name="gs_rating_how">Comment était %1$s ?</string>
+    <string name="gs_delete_permanently">Supprimer définitivement le compte</string>
+    <string name="gs_keep_account">Garder mon compte</string>
+    <string name="gs_delete_title">Suppression définitive du compte</string>
+    <string name="gs_delete_body">La suppression de votre compte BUBU pour le %1$s est irréversible.</string>
+    <string name="gs_delete_erased">Ce qui sera effacé définitivement :</string>
+    <string name="gs_delete_i1">Votre historique de trajets, livraisons et colis</string>
+    <string name="gs_delete_i2">Adresses enregistrées et votre profil</string>
+    <string name="gs_delete_i3">Votre téléphone vérifié et vos codes de connexion</string>
+    <string name="gs_help_how">Comment pouvons-nous vous aider ?</string>
+    <string name="gs_help_how_sub">Demandez à BUBU une réponse rapide, ou ouvrez un ticket : notre équipe répondra ici.</string>
 </resources>

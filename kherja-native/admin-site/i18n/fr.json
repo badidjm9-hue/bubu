@@ -947,5 +947,11 @@
  "commissions.receipts": "reçus",
  "commissions.kpi_pending_note": "{amt} en attente de revue",
  "commissions.kpi_verified_note": "{amt} réglés au total",
- "commissions.kpi_rejected_note": "Montant ou référence non conforme"
+ "commissions.kpi_rejected_note": "Montant ou référence non conforme",
+ "analytics.hubs": "Répartition par hub régional",
+ "analytics.hub": "Hub (ville)",
+ "analytics.hub_drivers": "Chauffeurs",
+ "analytics.hub_approved": "Approuvés",
+ "analytics.hub_online": "En ligne",
+ "analytics.hub_trips": "Courses"
 }

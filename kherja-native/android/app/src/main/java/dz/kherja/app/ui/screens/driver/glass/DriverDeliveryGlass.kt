@@ -145,7 +145,7 @@ fun DriverPinContent(s: DriverPinUi, a: DriverPinActions) {
 fun DriverDeliveryDoneContent(kind: RequestKind, ref: String?, amountDzd: Double?, cashCollected: Boolean, onHome: () -> Unit) {
     DriverFormPage(title = "", onBack = null, footer = { BubuButton(stringResource(R.string.gd_back_home), onHome, height = 52.dp) }) {
         Spacer(Modifier.height(48.dp))
-        BubuStatusHero(
+        DriverStatusHero(
             "check_circle", stringResource(if (kind == RequestKind.PARCEL) R.string.gd_parcel_done else R.string.gd_delivery_done),
             body = ref?.let { "#$it" }, tone = BubuTone.Success
         )

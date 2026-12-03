@@ -947,5 +947,11 @@
  "commissions.receipts": "إيصالات",
  "commissions.kpi_pending_note": "{amt} بانتظار المراجعة",
  "commissions.kpi_verified_note": "{amt} تمت تسويتها إجمالاً",
- "commissions.kpi_rejected_note": "عدم تطابق المبلغ أو المرجع"
+ "commissions.kpi_rejected_note": "عدم تطابق المبلغ أو المرجع",
+ "analytics.hubs": "توزيع المراكز الإقليمية",
+ "analytics.hub": "المركز (المدينة)",
+ "analytics.hub_drivers": "السائقون",
+ "analytics.hub_approved": "المعتمدون",
+ "analytics.hub_online": "متصلون الآن",
+ "analytics.hub_trips": "الرحلات"
 }

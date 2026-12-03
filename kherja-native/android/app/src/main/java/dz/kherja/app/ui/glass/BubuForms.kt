@@ -293,7 +293,7 @@ fun BubuStarRating(stars: Int, onChange: ((Int) -> Unit)?, modifier: Modifier = 
             Box(
                 Modifier.size(size).let { m -> if (onChange != null) m.pressScale({ onChange(i) }) else m }.semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center
-            ) { BubuIcon("star", size = size * 0.78f, tint = if (on) BubuColor.Star else BubuColor.TextTertiary.copy(alpha = 0.55f)) }
+            ) { BubuIcon("star", size = size * 0.78f, filled = on, tint = if (on) BubuColor.Blue else BubuColor.OutlineVariant) }
         }
     }
 }
@@ -314,8 +314,8 @@ fun BubuCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier 
                     val focus = i == value.length
                     Box(
                         Modifier.size(width = 62.dp, height = 68.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = shape).clip(shape)
-                            .background(Color.White.copy(alpha = 0.85f))
-                            .border(if (error) 2.dp else if (focus) 2.dp else 1.dp, if (error) BubuColor.Burgundy else if (focus) BubuColor.Blue else Color.White, shape),
+                            .background(if (c != null) BubuColor.LightBlue.copy(alpha = 0.3f) else Color.White)
+                            .border(if (error) 2.dp else if (focus) 2.dp else 1.dp, if (error) BubuColor.Burgundy else if (focus || c != null) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.6f), shape),
                         contentAlignment = Alignment.Center
                     ) { Text(c?.toString() ?: "", style = BubuType.title) }
                 }
@@ -344,7 +344,7 @@ fun BubuPageDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0 until count) {
             val sel = i == selected
-            Box(Modifier.height(8.dp).width(if (sel) 28.dp else 8.dp).clip(CircleShape).background(if (sel) BubuColor.Blue else BubuColor.Blue.copy(alpha = 0.22f)))
+            Box(Modifier.height(8.dp).width(if (sel) 28.dp else 8.dp).clip(CircleShape).background(if (sel) BubuColor.Blue else BubuColor.OutlineVariant))
         }
     }
 }

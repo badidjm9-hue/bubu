@@ -118,9 +118,9 @@ fun DriverMapBackdrop(
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             // faint street grid
-            val road = Color.White.copy(alpha = 0.9f)
-            for (i in 1..5) drawLine(road, Offset(0f, h * i / 6f), Offset(w, h * i / 6f), 8.dp.toPx())
-            for (i in 1..4) drawLine(road, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 8.dp.toPx())
+            val road = Color.White.copy(alpha = 0.55f)
+            for (i in 1..5) drawLine(road, Offset(0f, h * i / 6f), Offset(w, h * i / 6f), 5.dp.toPx())
+            for (i in 1..4) drawLine(road, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 5.dp.toPx())
             if (start != null && end != null) {
                 val a = Offset(w * start.x, h * start.y); val b = Offset(w * end.x, h * end.y)
                 val path = Path().apply {
@@ -288,5 +288,22 @@ fun LabeledAmountRow(label: String, value: String, modifier: Modifier = Modifier
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = (if (bold) BubuType.label else BubuType.bodyLg).copy(color = labelColor), modifier = Modifier.weight(1f))
         Text(value, style = BubuType.label.copy(color = valueColor), maxLines = 1)
+    }
+}
+
+/** Stitch status hero: 64 dp tinted circle with a 32 dp glyph, headline-md title and a secondary body (d15 / d35 / d60 frames). */
+@Composable
+fun DriverStatusHero(icon: String, title: String, modifier: Modifier = Modifier, body: String? = null, tone: BubuTone = BubuTone.Info) {
+    val (bg, fg) = when (tone) {
+        BubuTone.Success -> BubuColor.SuccessSoft to BubuColor.OnSuccessSoft
+        BubuTone.Warning -> BubuColor.WarningSoft to BubuColor.OnWarningSoft
+        BubuTone.Danger -> BubuColor.DangerSoft to BubuColor.OnDangerSoft
+        BubuTone.Info -> BubuColor.LightBlue to BubuColor.OnLightBlue
+        BubuTone.Neutral -> BubuColor.SurfaceHigh to BubuColor.Navy
+    }
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(64.dp).bubuShadow(y = 6.dp, blur = 18.dp, shape = CircleShape).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 32.dp, tint = fg, filled = true) }
+        Text(title, style = BubuType.heading, textAlign = TextAlign.Center)
+        if (body != null) Text(body, style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
     }
 }

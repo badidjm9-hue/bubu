@@ -1,0 +1,9 @@
+Backend suites after the admin-site serving change (server: DEMO_OTP=true PORT=8095, fresh DB /tmp/admin-suite.db)
+test-smoke.js            153 / 153  ALL PASS   (KHERJA_BASE=http://localhost:8095/api/v1)
+test-security.js         171 / 171  ALL PASS
+test-pricing.js           57 / 57   ALL PASS
+test-providers.js         37 / 37   ALL PASS
+test-commission-engine.js 46 / 46   ALL PASS
+test-commission.js        65 / 65   ALL PASS   (KHERJA_DB=/tmp/admin-suite.db)
+verify-spec.py           164 server routes = 164 spec operations, 0 diffs
+GET /admin/ -> 200 (admin-site)   GET /admin-legacy -> 200 (backend/admin/admin.html, untouched)

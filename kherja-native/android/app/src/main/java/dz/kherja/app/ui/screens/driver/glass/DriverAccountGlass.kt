@@ -110,7 +110,7 @@ fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> U
         if (s.error != null) { ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = onRetry); return@DriverFormPage }
         WhiteCard(padding = 16.dp) {
             Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(BubuRadius.Lg))) {
-                BubuIllustration(if (s.moto) "photo_tile_scooter" else "photo_tile_car", Modifier.fillMaxSize(), ContentScale.Crop)
+                BubuIllustration(if (s.moto) "photo_courier_panel" else "photo_car_road", Modifier.fillMaxSize(), ContentScale.Crop)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(s.title, style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 2); Text(s.subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 1) }

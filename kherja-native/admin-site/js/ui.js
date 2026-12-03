@@ -231,7 +231,7 @@ export function kv(pairs) { return h('dl', { class: 'kv' }, pairs.filter(Boolean
 export function banner(text, tone2, ic) { return h('div', { class: 'banner ' + (tone2 || ''), role: 'note' }, icon(ic || 'info', 'sm'), h('div', null, text)); }
 export function kpi({ label, value, unit, delta, note, icon: ic, tone: tn, href, tile, tone2 }) {
   const el = h(href ? 'a' : 'div', { class: 'glass kpi ' + (tn || ''), href: href || null },
-    h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, label), ic ? (tn ? icon(ic, 'white') : iconTile(ic, tile)) : null),
+    h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, label), ic ? iconTile(ic, tile) : null),
     h('div', { class: 'kpi-value num ' + (tone2 || '') }, value, unit ? h('small', null, unit) : null),
     delta ? h('div', { class: 'kpi-delta ' + (delta.dir || '') }, icon(delta.dir === 'down' ? 'trend_down' : 'trend_up', 'sm'), delta.text) : null,
     note ? h('div', { class: 'kpi-note ' + (tone2 === 'ok' ? 'ok' : '') }, note) : null);

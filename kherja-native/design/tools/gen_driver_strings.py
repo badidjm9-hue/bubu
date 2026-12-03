@@ -53,7 +53,7 @@ gd_online_note|You are online. New requests will appear here.|Vous êtes en lign
 gd_tile_requests|Ride Requests|Demandes de course|طلبات الرحلات
 gd_tile_requests_nearby|%1$d nearby|%1$d à proximité|%1$d قريبة
 gd_tile_requests_none|No requests|Aucune demande|لا طلبات
-gd_tile_requests_offline|Go online to receive|Passez en ligne pour recevoir|ابدأ العمل للاستقبال
+gd_tile_requests_offline|Go online|Passez en ligne|ابدأ العمل
 gd_tile_deliveries|Deliveries|Livraisons|التوصيل
 gd_tile_deliveries_sub|Food & Parcels|Repas et colis|الطعام والطرود
 gd_tile_balance|My Balance|Mon solde|رصيدي

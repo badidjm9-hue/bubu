@@ -51,7 +51,7 @@
     <string name="gd_tile_requests">Demandes de course</string>
     <string name="gd_tile_requests_nearby">%1$d à proximité</string>
     <string name="gd_tile_requests_none">Aucune demande</string>
-    <string name="gd_tile_requests_offline">Passez en ligne pour recevoir</string>
+    <string name="gd_tile_requests_offline">Passez en ligne</string>
     <string name="gd_tile_deliveries">Livraisons</string>
     <string name="gd_tile_deliveries_sub">Repas et colis</string>
     <string name="gd_tile_balance">Mon solde</string>

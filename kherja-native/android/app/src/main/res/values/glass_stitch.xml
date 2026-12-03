@@ -277,7 +277,7 @@
     <string name="gs_offer_status_rejected">Rejected</string>
     <string name="gs_offer_status_expired">Expired</string>
     <string name="gs_offer_status_withdrawn">Withdrawn</string>
-    <string name="gs_offer_waiting_driver">Your counter sent — waiting for the driver</string>
+    <string name="gs_offer_waiting_driver">Counter sent — waiting</string>
     <string name="gs_offer_expires">Expires in %1$s</string>
     <string name="gs_reject">Reject</string>
     <string name="gs_counter">Counter</string>
@@ -292,4 +292,15 @@
     <string name="gs_parcels_hero_sub">Live tracking and PIN-verified recipient handover.</string>
     <string name="gs_pin_handover_title">PIN-Protected Handover</string>
     <string name="gs_pin_handover_body">Recipient confirms delivery using a 4-digit PIN.</string>
+    <string name="gs_rating_how">How was %1$s?</string>
+    <string name="gs_delete_permanently">Permanently Delete Account</string>
+    <string name="gs_keep_account">Keep My Account</string>
+    <string name="gs_delete_title">Permanent Account Deletion</string>
+    <string name="gs_delete_body">Deleting your BUBU account for %1$s cannot be undone.</string>
+    <string name="gs_delete_erased">What will be permanently erased:</string>
+    <string name="gs_delete_i1">Your ride, delivery and parcel history</string>
+    <string name="gs_delete_i2">Saved addresses and your profile</string>
+    <string name="gs_delete_i3">Your verified phone and login codes</string>
+    <string name="gs_help_how">How can we help?</string>
+    <string name="gs_help_how_sub">Ask BUBU for quick answers, or open a ticket and our team will reply here.</string>
 </resources>

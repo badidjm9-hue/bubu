@@ -129,3 +129,8 @@ html[lang="ar"] .tb-title h1 { font-family: var(--font); }
 .kpi-grid.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } @media (max-width: 800px) { .kpi-grid.k3 { grid-template-columns: minmax(0,1fr); } }
 .btn.danger { background: var(--bubu-light-burgundy); color: var(--bubu-on-light-burgundy); border-color: transparent; }
 .badge.bad { background: var(--bubu-light-burgundy); color: var(--bubu-on-light-burgundy); }
+/* finance (a33): white KPI cards only, bounded donut */
+.kpi.accent, .kpi.navy { background: rgba(255,255,255,0.85); color: inherit; border-color: #fff; }
+.kpi.accent .kpi-label, .kpi.navy .kpi-label { color: var(--bubu-text-secondary); } .kpi.accent .kpi-value, .kpi.navy .kpi-value { color: var(--bubu-text-primary); } .kpi.accent .kpi-value small, .kpi.accent .kpi-note, .kpi.navy .kpi-note { color: var(--bubu-text-secondary); }
+svg.chart[viewBox="0 0 180 180"] { max-width: 220px; height: auto; margin-inline: auto; }
+svg.chart { max-height: 320px; }

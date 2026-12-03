@@ -273,7 +273,7 @@ fun CommissionResultContent(confirmed: Boolean, amountDzd: Double, method: Strin
         }
     ) {
         Spacer(Modifier.height(48.dp))
-        BubuStatusHero(
+        DriverStatusHero(
             if (rejected) "error" else if (confirmed) "check_circle" else "hourglass_top",
             stringResource(if (rejected) R.string.gd_pay_rejected_title else if (confirmed) R.string.gd_pay_confirmed_title else R.string.gd_pay_pending_title),
             body = if (rejected && !reason.isNullOrBlank()) reason else stringResource(if (rejected) R.string.gd_pay_rejected_body else if (confirmed) R.string.gd_pay_confirmed_body else R.string.gd_pay_pending_body),

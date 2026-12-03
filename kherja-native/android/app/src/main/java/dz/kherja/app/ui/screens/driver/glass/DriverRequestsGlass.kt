@@ -168,7 +168,7 @@ private fun requestMeta(s: DriverRequestUi): String {
 
 @Composable
 private fun OutcomeBlock(icon: String, tone: BubuTone, title: Int, body: Int) {
-    BubuStatusHero(icon, stringResource(title), body = stringResource(body), tone = tone)
+    DriverStatusHero(icon, stringResource(title), body = stringResource(body), tone = tone)
 }
 
 // ============================================================================ D37 / D45 / D70 — request queue (rides, parcels, goods, food)
@@ -298,7 +298,7 @@ fun DriverCounterContent(state: DriverCounterUi, actions: DriverCounterActions) 
             }
         }
     ) {
-        if (state.secondsLeft != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { DriverChip("${state.secondsLeft}s") } else Spacer(Modifier.height(8.dp))
+        if (state.secondsLeft != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { DriverChip("${state.secondsLeft}s") } else Spacer(Modifier.height(48.dp))
         WhiteCard(padding = 20.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -394,7 +394,7 @@ fun DriverCounterStatusContent(state: DriverCounterUi, actions: DriverCounterAct
         }
     ) {
         Spacer(Modifier.height(48.dp))
-        BubuStatusHero(icon, stringResource(title), body = stringResource(body), tone = tone)
+        DriverStatusHero(icon, stringResource(title), body = stringResource(body), tone = tone)
         if (state.phase == CounterUiPhase.WAITING || state.phase == CounterUiPhase.SENDING) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(); state.secondsLeft?.let { DriverChip("${it}s") } }
         }

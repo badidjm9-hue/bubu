@@ -152,6 +152,13 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
 @Composable
 private fun nowMs(): Long = produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }.value
 
+private fun rangeLabel(period: Int): String? {
+    if (period == 0) return null
+    val end = java.time.LocalDate.now(); val start = end.minusDays(if (period == 1) 6L else 29L)
+    val f = java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.getDefault())
+    return start.format(f) + " – " + end.format(f)
+}
+
 private fun placeName(p: Place?) = p?.displayName ?: ""
 
 @Composable
@@ -543,7 +550,7 @@ private fun EarningsRoute(c: Ctx) {
     val byDate = v?.trips.orEmpty().groupBy { it.date }.toSortedMap().entries.toList().takeLast(7)
     DriverEarningsContent(
         DriverEarningsUi(
-            period, null, v?.grossDzd ?: 0.0, v?.commissionDzd ?: 0.0, v?.netDzd ?: 0.0, v?.tripsCount ?: 0, comm.value?.ratePercent,
+            period, rangeLabel(period), v?.grossDzd ?: 0.0, v?.commissionDzd ?: 0.0, v?.netDzd ?: 0.0, v?.tripsCount ?: 0, comm.value?.ratePercent,
             byDate.map { en -> en.value.sumOf { it.fareDzd }.toFloat() }, byDate.map { isoShort(it.key) }, e.loading && v == null, if (e.error != null && v == null) errText(e.error) else null, !c.online, v != null,
         ),
         DriverEarningsActions(onPeriod = { period = it }, onRetry = { c.gvm.loadEarnings(keys[period]) }, onCommission = { c.nav.navigate(DR.COMM) }, onWithdraw = { c.nav.navigate(DR.WITHDRAW) }, onTransactions = { c.nav.goTab(DR.TRIPS) })

@@ -267,7 +267,7 @@ data class RideRequest(
     val dropoff: Place,
     @SerialName("vehicle_type") val vehicleType: VehicleType = VehicleType.CAR,
     val status: RideStatus = RideStatus.SEARCHING,
-    @SerialName("fare_dzd") val fareDzd: Double = 320.0,
+    @SerialName("fare_dzd") val fareDzd: Double = 0.0,
     @SerialName("proposed_fare") val proposedFare: Double? = null,
     @SerialName("distance_km") val distanceKm: Double? = null,
     @SerialName("duration_minutes") val durationMinutes: Int? = null,

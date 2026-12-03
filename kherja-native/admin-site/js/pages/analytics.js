@@ -34,6 +34,13 @@ async function analytics(out, st) {
     const right = statuses ? h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('analytics.by_status'))), h('div', { class: 'row', style: { justifyContent: 'center' } }, donut({ items: statuses.filter((x) => x.n).map((x, i) => ({ label: enumLabel('status', x.s), value: x.n, color: PALETTE[i % PALETTE.length] })), center: { value: fmtNum(total), label: t('common.total') } })), legend(statuses.filter((x) => x.n).map((x, i) => ({ label: enumLabel('status', x.s), value: x.n, color: PALETTE[i % PALETTE.length] })))) : null;
     wrap.append(h('div', { class: 'grid g-main' }, left, right));
     if (finDays) wrap.append(h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('analytics.revenue_per_day')), h('span', { class: 'chip' }, t('analytics.last14'))), areaChart({ labels: days.slice(-14).map((d) => d.slice(5)), series: [{ label: t('finance.gross'), values: finDays.map((x) => x.gross_dzd) }, { label: t('finance.commission'), values: finDays.map((x) => x.commission_dzd), color: 'var(--bubu-burgundy)', fill: false }], ariaLabel: t('analytics.revenue_per_day') }), legend([{ label: t('finance.gross'), color: 'var(--bubu-blue)' }, { label: t('finance.commission'), color: 'var(--bubu-burgundy)' }])));
+    if (can('drivers.view')) {
+      const hubs = h('section', { class: 'glass card', 'data-testid': 'hubs' }, h('div', { class: 'card-head' }, h('h2', null, t('analytics.hubs'))), h('div', { class: 'skeleton', style: { height: '90px' } })); wrap.append(hubs);
+      get('/admin/drivers', { page_size: 100 }).then((r) => {
+        const m = new Map(); for (const d of r.data) { const k = d.city || d.wilaya || '-'; const e = m.get(k) || { city: k, total: 0, approved: 0, online: 0, trips: 0 }; e.total++; if (d.approval_status === 'approved') e.approved++; if (d.is_online) e.online++; e.trips += Number(d.total_trips || 0); m.set(k, e); }
+        const rows = [...m.values()].sort((a, b) => b.total - a.total); hubs.lastChild.replaceWith(rows.length ? table([{ label: t('analytics.hub'), render: (x) => x.city }, { label: t('analytics.hub_drivers'), render: (x) => fmtNum(x.total) }, { label: t('analytics.hub_approved'), render: (x) => fmtNum(x.approved) }, { label: t('analytics.hub_online'), render: (x) => fmtNum(x.online) }, { label: t('analytics.hub_trips'), cls: 'right', render: (x) => fmtNum(x.trips) }], rows, { label: t('analytics.hubs') }) : h('p', { class: 'muted' }, t('state.empty_text')));
+      }).catch((e) => hubs.lastChild.replaceWith(h('p', { class: 'muted' }, errMsg(e))));
+    }
     return wrap;
   }, { skeleton: h('div', { class: 'stack' }, skeletonCards(4), skeletonBlock(260)) });
 }

@@ -179,7 +179,7 @@ fun DriverVerificationContent(s: DriverVerificationUi, a: DriverVerificationActi
         }
     ) {
         Spacer(Modifier.height(24.dp))
-        BubuStatusHero(
+        DriverStatusHero(
             when { approved -> "verified"; rejected -> "error"; reviewing -> "hourglass_top"; else -> "description" },
             stringResource(when { approved -> R.string.gd_ver_approved; rejected -> R.string.gd_ver_rejected; reviewing -> R.string.gd_ver_review; else -> R.string.gd_ver_docs }),
             body = if (rejected && !s.rejectionReason.isNullOrBlank()) s.rejectionReason else stringResource(when { approved -> R.string.gd_ver_approved_body; rejected -> R.string.gd_ver_rejected_body; reviewing -> R.string.gd_ver_review_body; else -> R.string.gd_ver_docs_body }),

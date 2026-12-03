@@ -85,7 +85,6 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
                             }
                         }
                     }
-                    if (s.chartValues.size > 1) item { WhiteCard(padding = 16.dp) { BubuBarChart(s.chartValues, s.chartLabels) } }
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -96,6 +95,7 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
                         }
                     }
                 }
+                if (s.trips > 0 && s.chartValues.size > 1) item { WhiteCard(padding = 16.dp) { BubuBarChart(s.chartValues, s.chartLabels) } }
             }
         }
     }

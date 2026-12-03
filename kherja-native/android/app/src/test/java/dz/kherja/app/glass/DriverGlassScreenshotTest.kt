@@ -204,6 +204,35 @@ class DriverGlassScreenshotTest {
     }
 }
 
+/** Arabic / RTL renders of the priority driver screens (dashboard, request, counter-offer, commission payment, earnings). */
+class DriverGlassArabicScreenshotTest {
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = com.android.resources.LayoutDirection.RTL),
+        theme = "android:Theme.Material.Light.NoActionBar", supportsRtl = true,
+    )
+    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { content() } }
+    private fun tab(name: String, key: String, content: @Composable () -> Unit) = snap(name) {
+        Box(Modifier) { content(); BubuBottomBar(driverNavItems(), key, {}, Modifier.align(Alignment.BottomCenter)) }
+    }
+
+    @Test
+    fun arabic() {
+        tab("ar_d18_dashboard", "home") { DriverDashboardContent(DriverSamples.dash.copy(name = "ياسين بن علي", online = true), DriverDashboardActions()) }
+        tab("ar_d18_dashboard_blocked", "home") { DriverDashboardContent(DriverSamples.dash.copy(name = "ياسين بن علي", commissionBlockedDzd = 2100.0), DriverDashboardActions()) }
+        snap("ar_d22_request") { DriverRequestContent(DriverSamples.ride.copy(partyName = "أليكس مورغان"), DriverRequestActions()) }
+        snap("ar_d26_counter") { DriverCounterContent(DriverSamples.counter.copy(passengerCounterDzd = 700.0), DriverCounterActions()) }
+        snap("ar_d27_waiting") { DriverCounterStatusContent(DriverSamples.counter.copy(phase = CounterUiPhase.WAITING, secondsLeft = 90), DriverCounterActions()) }
+        snap("ar_d54_commission") { CommissionDashboardContent(DriverSamples.commission, CommissionActions()) }
+        snap("ar_d55_pay_method") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("chargily", true), MethodOption("flexy", true)), "baridimob"), {}, {}, {}) }
+        snap("ar_d56_pay_instructions") { CommissionInstructionsContent(PayInstructionsUi("baridimob", "00799999 0012345678 12", "BUBU", "2100", 2100.0), PayInstructionsActions()) }
+        snap("ar_d60_overdue") { CommissionOverdueContent(OverdueUi(2100.0, "2026-11-27"), {}, {}, {}) }
+        tab("ar_d51_earnings", "earnings") { DriverEarningsContent(DriverSamples.earnings, DriverEarningsActions()) }
+        snap("ar_d49_pin") { DriverPinContent(DriverPinUi(RequestKind.PARCEL, "PR-0832", "Amine K.", "El Biar", "4829"), DriverPinActions()) }
+        tab("ar_d64_profile", "profile") { DriverProfileContent(DriverSamples.profile.copy(name = "ياسين بن علي"), DriverProfileActions()) }
+    }
+}
+
 /** Deterministic sample states for the Paparazzi renders. NOT app data. */
 object DriverSamples {
     val dash = DriverDashboardState(

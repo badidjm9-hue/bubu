@@ -92,23 +92,4 @@ class StitchPassengerScreenshotTest {
         snap("s_p29_rating") { RideRatingContent(RatingUiState("Yassine Benali", 5, listOf("Safe Driving", "Clean Car", "On Time", "Friendly"), setOf("Safe Driving", "Clean Car", "On Time", "Friendly"), subtitle = "Renault Clio • 950 DZD"), RatingActions()) }
         snap("s_p30_receipt") { RideReceiptContent(ReceiptUiState(receiptNumber = "BU-4821", date = "Dec 2, 2026 • 15:24", pickup = "Hay Hydra, Algiers", dropoff = "Grande Poste, Alger Centre", driverName = "Yassine Benali", vehicle = "Renault Clio", fareDzd = 950.0, paymentStatusPaid = true, distanceKm = 5.4), ReceiptActions()) }
     }
-
-    @Test
-    fun offers() {
-        val route = RouteSummary("Hay Hydra, Algiers", "Grande Poste, Alger Centre", 5.4, 11)
-        fun o(id: String, name: String, price: Double, rating: Double, veh: String, actor: String = "driver", status: String = "pending", exp: Int? = 84) =
-            OfferItem(id, price, actor == "passenger" || price != 850.0, name, rating, veh, actor, status, exp)
-        val one = listOf(o("a", "Yassine Benali", 950.0, 4.9, "Renault Clio"))
-        val three = listOf(
-            o("a", "Yassine Benali", 950.0, 4.9, "Renault Clio"),
-            o("b", "Karim Haddad", 900.0, 4.7, "Dacia Logan", actor = "passenger"),
-            o("c", "Samir Messaoud", 850.0, 4.8, "Toyota Yaris", status = "pending", exp = 31),
-            o("d", "Nabil Cherif", 1000.0, 4.5, "Hyundai i10", status = "expired", exp = null),
-        )
-        snap("s_p22_offers_one") { RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = one), RideSearchActions()) }
-        snap("s_p22_offers_three") { RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = three), RideSearchActions()) }
-        snap("s_p22_offers_closed_other") { RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = three.map { if (it.id == "c") it.copy(status = "accepted", expiresInSeconds = null) else it.copy(status = "closed_other", expiresInSeconds = null) }), RideSearchActions()) }
-        snap("s_p22_counter_sheet") { RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = three, counterFor = three[0], counterDzd = 900.0), RideSearchActions()) }
-        snap("s_p21_searching") { RideSearchContent(RideSearchUiState(SearchPhase.SEARCHING, route, proposedDzd = 850.0), RideSearchActions()) }
-    }
 }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import dz.kherja.app.ui.glass.BubuRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -217,13 +219,13 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
                 StatusBadge(stringResource(R.string.gs_phone_verified), BubuStatus.Success)
             }
             GlassCard(Modifier.fillMaxWidth(), contentPadding = 6.dp) {
-                MenuRow("trips", stringResource(R.string.gs_tab_trips), actions.onTrips)
-                MenuRow("delivery", stringResource(R.string.gs_tab_deliveries), actions.onDeliveries)
-                MenuRow("parcels", stringResource(R.string.gp_my_parcels), actions.onParcels)
-                MenuRow("favorites", stringResource(R.string.gp_saved_places), actions.onSaved)
-                MenuRow("payment", stringResource(R.string.gs_payment_methods), actions.onPayments)
+                MenuRow("directions_car", stringResource(R.string.gs_tab_trips), actions.onTrips)
+                MenuRow("local_shipping", stringResource(R.string.gs_tab_deliveries), actions.onDeliveries)
+                MenuRow("inventory_2", stringResource(R.string.gp_my_parcels), actions.onParcels)
+                MenuRow("favorite", stringResource(R.string.gp_saved_places), actions.onSaved)
+                MenuRow("payments", stringResource(R.string.gs_payment_methods), actions.onPayments)
                 MenuRow("settings", stringResource(R.string.gs_settings_title), actions.onSettings)
-                MenuRow("support", stringResource(R.string.gs_help_support), actions.onSupport)
+                MenuRow("help", stringResource(R.string.gs_help_support), actions.onSupport)
             }
             BubuButton(stringResource(R.string.gs_sign_out), actions.onSignOut, style = BubuButtonStyle.Destructive, height = 50.dp, leadingIcon = "logout")
         }
@@ -232,9 +234,12 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
 
 @Composable
 private fun MenuRow(icon: String, title: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 10.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        BubuIcon(icon, size = 24.dp); Text(title, style = BubuType.label.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
-        BubuIcon("chevron_right", size = 18.dp, mirror = true)
+    Column {
+        Row(Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 14.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            BubuIcon(icon, size = 24.dp, tint = BubuColor.Blue); Text(title, style = BubuType.label.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
+            BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = BubuColor.TextSecondary)
+        }
+        dz.kherja.app.ui.glass.BubuDivider(Modifier.padding(horizontal = 2.dp))
     }
 }
 
@@ -315,6 +320,11 @@ fun SupportContent(state: SupportUiState, actions: SupportActions) {
     BubuPage(stringResource(R.string.gs_help_support), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = { BubuButton(stringResource(R.string.gs_new_ticket), actions.onNew, leadingIcon = "plus") }) {
         OfflineStrip(state.offline)
+        GlassCard(Modifier.fillMaxWidth(), contentPadding = 20.dp) {
+            StitchIconBox("support_agent", size = 44.dp)
+            Text(stringResource(R.string.gs_help_how), style = BubuType.heading, modifier = Modifier.padding(top = 12.dp))
+            Text(stringResource(R.string.gs_help_how_sub), style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 4.dp))
+        }
         GlassListRow(stringResource(R.string.gs_ask_bubu), subtitle = stringResource(R.string.gs_ask_bubu_sub), icon = "chat", onClick = actions.onBubu, showChevron = true)
         SectionHeader(stringResource(R.string.gs_my_tickets))
         when {
@@ -461,18 +471,35 @@ data class DeleteAccountActions(val onBack: () -> Unit = {}, val onSendCode: () 
 
 @Composable
 fun DeleteAccountContent(state: DeleteAccountUiState, actions: DeleteAccountActions) {
-    BubuPage(stringResource(R.string.delete_account_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
+    // Stitch p64: back + title (start) · warning card (error circle, title, phone) · "what will be erased" list · confirm · red CTA + Keep
+    StitchPage(
+        centered = false, gap = 16.dp, topPad = 24.dp, bottomPad = 32.dp,
+        header = { StitchHeader(actions.onBack, stringResource(R.string.gp_back), title = stringResource(R.string.delete_account_title)) },
         footer = {
-            if (!state.codeSent) BubuButton(stringResource(R.string.delete_account_send_code), actions.onSendCode, loading = state.busy, enabled = state.phone.isNotBlank(), style = BubuButtonStyle.Burgundy)
-            else BubuButton(stringResource(R.string.delete_account_confirm_delete), actions.onDelete, loading = state.busy, enabled = BubuValidation.otp(state.otp), style = BubuButtonStyle.Burgundy)
-        }) {
-        GlassCard(Modifier.fillMaxWidth()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconTile("warning", size = 52.dp, tint = BubuColor.LightBurgundy)
-                Text(stringResource(R.string.delete_account_what_erased), style = BubuType.body, modifier = Modifier.weight(1f))
+            if (!state.codeSent) BubuButton(stringResource(R.string.gs_delete_permanently), actions.onSendCode, loading = state.busy, enabled = state.phone.isNotBlank(), style = BubuButtonStyle.Destructive, danger = true)
+            else BubuButton(stringResource(R.string.gs_delete_permanently), actions.onDelete, loading = state.busy, enabled = BubuValidation.otp(state.otp), style = BubuButtonStyle.Destructive, danger = true)
+            Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).pressScale(actions.onBack), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.gs_keep_account), style = BubuType.label.copy(fontSize = 15.sp))
             }
         }
-        Text(stringResource(R.string.delete_account_otp_hint), style = BubuType.bodySm)
+    ) {
+        GlassCard(Modifier.fillMaxWidth(), contentPadding = 24.dp) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StitchIconBox("warning", size = 56.dp, bg = BubuColor.ErrorContainer, fg = BubuColor.OnDangerSoft, round = true, filled = true)
+                Text(stringResource(R.string.gs_delete_title), style = BubuType.section, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.gs_delete_body, state.phone), style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+            }
+        }
+        GlassCard(Modifier.fillMaxWidth(), contentPadding = 20.dp) {
+            Text(stringResource(R.string.gs_delete_erased), style = BubuType.labelMd)
+            Spacer(Modifier.height(12.dp))
+            listOf(R.string.gs_delete_i1, R.string.gs_delete_i2, R.string.gs_delete_i3).forEach {
+                Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BubuIcon("close", size = 18.dp, tint = BubuColor.Burgundy); Text(stringResource(it), style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                }
+            }
+            Text(stringResource(R.string.delete_account_otp_hint), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
+        }
         if (state.codeSent) {
             Text(stringResource(R.string.delete_account_otp_prompt, state.phone), style = BubuType.body)
             BubuCodeBoxes(state.otp, actions.onOtp, error = state.error)

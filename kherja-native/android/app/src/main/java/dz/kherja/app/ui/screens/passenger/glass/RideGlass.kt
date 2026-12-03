@@ -428,7 +428,13 @@ fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
         }
     }
     val cf = state.counterFor
-    if (cf != null) dz.kherja.app.ui.glass.BubuBottomSheet(actions.onCounterDismiss) {
+    if (cf != null) dz.kherja.app.ui.glass.BubuBottomSheet(actions.onCounterDismiss) { CounterSheetBody(cf, state, actions) }
+}
+
+/** Body of the per-driver counter sheet (kept separate so it can be rendered without a Dialog window in screenshots). */
+@Composable
+fun CounterSheetBody(cf: OfferItem, state: RideSearchUiState, actions: RideSearchActions) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(stringResource(R.string.gs_counter_sheet_title, cf.driverName ?: stringResource(R.string.gp_driver)), style = BubuType.heading)
         Text(stringResource(R.string.gs_counter_sheet_sub, money(cf.priceDzd)), style = BubuType.body.copy(color = BubuColor.TextSecondary))
         BubuStepper(
@@ -491,7 +497,7 @@ fun OfferCard(o: OfferItem, proposed: Double, busy: Boolean, actions: RideSearch
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BubuButton(stringResource(R.string.gs_reject), { actions.onDecline(o) }, Modifier.weight(1f), style = BubuButtonStyle.Destructive, height = 44.dp, enabled = open)
-                BubuButton(stringResource(R.string.gs_counter), { actions.onCounter(o) }, Modifier.weight(1f), style = BubuButtonStyle.Glass, height = 44.dp, enabled = open && !waitingForDriver)
+                BubuButton(stringResource(R.string.gs_counter), { actions.onCounter(o) }, Modifier.weight(1f), style = BubuButtonStyle.Ghost, height = 44.dp, enabled = open && !waitingForDriver)
                 BubuButton(stringResource(R.string.gp_accept), { actions.onAccept(o) }, Modifier.weight(1f), height = 44.dp, enabled = open && !waitingForDriver, loading = busy || o.busy)
             }
         }
@@ -727,7 +733,7 @@ fun RideRatingContent(state: RatingUiState, actions: RatingActions) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 dz.kherja.app.ui.glass.BubuAvatar(state.driverName, size = 64.dp)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.gp_rating_question, state.driverName), style = BubuType.section.copy(fontSize = 20.sp), textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.gs_rating_how, state.driverName), style = BubuType.section.copy(fontSize = 20.sp), textAlign = TextAlign.Center)
                     if (state.subtitle != null) Text(state.subtitle, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
                 }
                 BubuStarRating(state.stars, actions.onStars, size = 40.dp, starDescription = { stringResource(R.string.gp_rate_n_stars, it) })

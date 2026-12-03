@@ -51,7 +51,7 @@
     <string name="gd_tile_requests">طلبات الرحلات</string>
     <string name="gd_tile_requests_nearby">%1$d قريبة</string>
     <string name="gd_tile_requests_none">لا طلبات</string>
-    <string name="gd_tile_requests_offline">ابدأ العمل للاستقبال</string>
+    <string name="gd_tile_requests_offline">ابدأ العمل</string>
     <string name="gd_tile_deliveries">التوصيل</string>
     <string name="gd_tile_deliveries_sub">الطعام والطرود</string>
     <string name="gd_tile_balance">رصيدي</string>

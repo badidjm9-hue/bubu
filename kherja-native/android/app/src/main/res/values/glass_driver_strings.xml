@@ -51,7 +51,7 @@
     <string name="gd_tile_requests">Ride Requests</string>
     <string name="gd_tile_requests_nearby">%1$d nearby</string>
     <string name="gd_tile_requests_none">No requests</string>
-    <string name="gd_tile_requests_offline">Go online to receive</string>
+    <string name="gd_tile_requests_offline">Go online</string>
     <string name="gd_tile_deliveries">Deliveries</string>
     <string name="gd_tile_deliveries_sub">Food &amp; Parcels</string>
     <string name="gd_tile_balance">My Balance</string>

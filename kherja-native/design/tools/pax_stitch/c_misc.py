@@ -42,7 +42,7 @@ S += [
 ("gs_offer_status_rejected", "Rejected", "مرفوض", "Refusé"),
 ("gs_offer_status_expired", "Expired", "انتهى", "Expiré"),
 ("gs_offer_status_withdrawn", "Withdrawn", "تم سحبه", "Retiré"),
-("gs_offer_waiting_driver", "Your counter sent — waiting for the driver", "أُرسل عرضك المقابل — بانتظار السائق", "Votre contre-offre est envoyée — en attente du chauffeur"),
+("gs_offer_waiting_driver", "Counter sent — waiting", "أُرسل عرضك — بانتظار السائق", "Contre-offre envoyée — en attente"),
 ("gs_offer_expires", "Expires in %1$s", "ينتهي خلال %1$s", "Expire dans %1$s"),
 ("gs_reject", "Reject", "رفض", "Refuser"),
 ("gs_counter", "Counter", "عرض مقابل", "Contre-offre"),
@@ -61,4 +61,21 @@ S += [
 ("gs_parcels_hero_sub", "Live tracking and PIN-verified recipient handover.", "تتبع مباشر وتسليم للمستلم بالتحقق برمز PIN.", "Suivi en direct et remise au destinataire vérifiée par PIN."),
 ("gs_pin_handover_title", "PIN-Protected Handover", "تسليم محمي برمز PIN", "Remise protégée par PIN"),
 ("gs_pin_handover_body", "Recipient confirms delivery using a 4-digit PIN.", "يؤكد المستلم التسليم برمز PIN من 4 أرقام.", "Le destinataire confirme la livraison avec un code PIN à 4 chiffres."),
+]
+S += [
+("gs_rating_how", "How was %1$s?", "كيف كانت رحلتك مع %1$s؟", "Comment était %1$s ?"),
+]
+S += [
+("gs_delete_permanently", "Permanently Delete Account", "حذف الحساب نهائيًا", "Supprimer définitivement le compte"),
+("gs_keep_account", "Keep My Account", "الإبقاء على حسابي", "Garder mon compte"),
+("gs_delete_title", "Permanent Account Deletion", "حذف الحساب نهائيًا", "Suppression définitive du compte"),
+("gs_delete_body", "Deleting your BUBU account for %1$s cannot be undone.", "حذف حسابك في BUBU للرقم %1$s لا يمكن التراجع عنه.", "La suppression de votre compte BUBU pour le %1$s est irréversible."),
+("gs_delete_erased", "What will be permanently erased:", "ما سيُمحى نهائيًا:", "Ce qui sera effacé définitivement :"),
+("gs_delete_i1", "Your ride, delivery and parcel history", "سجل رحلاتك وتوصيلاتك وطرودك", "Votre historique de trajets, livraisons et colis"),
+("gs_delete_i2", "Saved addresses and your profile", "العناوين المحفوظة وملفك الشخصي", "Adresses enregistrées et votre profil"),
+("gs_delete_i3", "Your verified phone and login codes", "هاتفك الموثّق ورموز الدخول", "Votre téléphone vérifié et vos codes de connexion"),
+]
+S += [
+("gs_help_how", "How can we help?", "كيف يمكننا مساعدتك؟", "Comment pouvons-nous vous aider ?"),
+("gs_help_how_sub", "Ask BUBU for quick answers, or open a ticket and our team will reply here.", "اسأل BUBU للحصول على إجابات سريعة، أو افتح تذكرة وسيرد فريقنا هنا.", "Demandez à BUBU une réponse rapide, ou ouvrez un ticket : notre équipe répondra ici."),
 ]

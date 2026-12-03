@@ -277,7 +277,7 @@
     <string name="gs_offer_status_rejected">مرفوض</string>
     <string name="gs_offer_status_expired">انتهى</string>
     <string name="gs_offer_status_withdrawn">تم سحبه</string>
-    <string name="gs_offer_waiting_driver">أُرسل عرضك المقابل — بانتظار السائق</string>
+    <string name="gs_offer_waiting_driver">أُرسل عرضك — بانتظار السائق</string>
     <string name="gs_offer_expires">ينتهي خلال %1$s</string>
     <string name="gs_reject">رفض</string>
     <string name="gs_counter">عرض مقابل</string>
@@ -292,4 +292,15 @@
     <string name="gs_parcels_hero_sub">تتبع مباشر وتسليم للمستلم بالتحقق برمز PIN.</string>
     <string name="gs_pin_handover_title">تسليم محمي برمز PIN</string>
     <string name="gs_pin_handover_body">يؤكد المستلم التسليم برمز PIN من 4 أرقام.</string>
+    <string name="gs_rating_how">كيف كانت رحلتك مع %1$s؟</string>
+    <string name="gs_delete_permanently">حذف الحساب نهائيًا</string>
+    <string name="gs_keep_account">الإبقاء على حسابي</string>
+    <string name="gs_delete_title">حذف الحساب نهائيًا</string>
+    <string name="gs_delete_body">حذف حسابك في BUBU للرقم %1$s لا يمكن التراجع عنه.</string>
+    <string name="gs_delete_erased">ما سيُمحى نهائيًا:</string>
+    <string name="gs_delete_i1">سجل رحلاتك وتوصيلاتك وطرودك</string>
+    <string name="gs_delete_i2">العناوين المحفوظة وملفك الشخصي</string>
+    <string name="gs_delete_i3">هاتفك الموثّق ورموز الدخول</string>
+    <string name="gs_help_how">كيف يمكننا مساعدتك؟</string>
+    <string name="gs_help_how_sub">اسأل BUBU للحصول على إجابات سريعة، أو افتح تذكرة وسيرد فريقنا هنا.</string>
 </resources>

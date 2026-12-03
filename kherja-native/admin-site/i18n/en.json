@@ -947,5 +947,11 @@
  "commissions.receipts": "receipts",
  "commissions.kpi_pending_note": "{amt} awaiting review",
  "commissions.kpi_verified_note": "{amt} cleared in total",
- "commissions.kpi_rejected_note": "Amount or reference mismatch"
+ "commissions.kpi_rejected_note": "Amount or reference mismatch",
+ "analytics.hubs": "Regional hubs breakdown",
+ "analytics.hub": "City hub",
+ "analytics.hub_drivers": "Drivers",
+ "analytics.hub_approved": "Approved",
+ "analytics.hub_online": "Online now",
+ "analytics.hub_trips": "Trips"
 }
