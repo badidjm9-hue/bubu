@@ -118,18 +118,18 @@ on the launch screen and login header.
    → device token POSTed to `POST /notifications/devices` on sign-in.
    Delivery can only be verified on a real device, not in the simulator.
 
-### 3.4 Production API base URL — **BLOCKED on the backend being deployed**
+### 3.4 Production API base URL — **live on Render**
 
-1. Deploy the backend first (see `backend/PRODUCTION.md`).
+1. The backend is already deployed on Render (see `backend/PRODUCTION.md`).
 2. In `KHERJA/Info.plist`, change `KHERJA_API_BASE_URL` from
-   `http://localhost:8080/api/v1` to `https://api.kherja.dz/api/v1`.
-   (The production host is **not live yet** — do not ship a build pointing
-   at it until the deployment is verified, and do not ship a build pointing
-   at `localhost` to TestFlight/App Store.)
+   `http://localhost:8080/api/v1` to `https://bubu-api.onrender.com/api/v1`.
+   (The production host is **live** — verify it is reachable before
+   shipping, and do not ship a build pointing at `localhost` to
+   TestFlight/App Store.)
 3. How the app picks the URL (verified in `Services/APIClient.swift`):
    `APIClient.baseURL` reads `KHERJA_API_BASE_URL` from the bundle's
    Info.plist; if the key is missing it falls back to
-   `http://localhost:8080/api/v1`, then to `https://api.kherja.dz/api/v1`.
+   `http://localhost:8080/api/v1`, then to `https://bubu-api.onrender.com/api/v1`.
    The fallback is only a safety net — the Info.plist value is the source
    of truth for a release build.
 4. `NSAppTransportSecurity.NSAllowsLocalNetworking` in `Info.plist` allows
@@ -247,7 +247,7 @@ Store privacy "nutrition labels" are generated from this file.
       (`User.demoPassenger`, `Ride.demo()`, …) are not referenced by any
       view — they are never shown in the UI (verified by grep).
 - [ ] **Production API URL:** `KHERJA_API_BASE_URL` =
-      `https://api.kherja.dz/api/v1` and the backend is deployed and
+      `https://bubu-api.onrender.com/api/v1` and the backend is deployed and
       reachable (§3.4). Never submit a build pointing at `localhost`.
 - [ ] **Push:** capability added in Xcode (§3.3); `.p8` + Key ID + Team ID
       with the backend team.
@@ -301,8 +301,8 @@ Run 2026-11-29, all in `~/workspace/kherja-native/ios/`:
    is in all `AppIcon.appiconset` slots, including 1024×1024.
 3. **APNs** — blocked on an Apple Developer account + `.p8` key + Key ID +
    Team ID, and the Push Notifications capability in Xcode.
-4. **Production API** — blocked on the backend being deployed at
-   `https://api.kherja.dz/api/v1`.
+4. **Production API** — live on Render at
+   `https://bubu-api.onrender.com/api/v1` (verify reachability before release).
 5. **Signing** — no Team ID, provisioning profile, or certificate exists
    or is recorded anywhere; all are EMPTY placeholders by design.
 6. **No device/simulator testing** of any kind was possible on this VM

@@ -4,6 +4,9 @@ import SwiftUI
 /// The server requires a size (small/medium/large) and generates the
 /// delivery PIN at creation; the client never invents one.
 /// Names match Android (ParcelBooking, ParcelTracking).
+///
+/// Premium restyle (Phase 3): parcel-boxes art, white form cards,
+/// 7-stage tracker in a BubuCard. PIN-only confirmation — never QR/scan.
 struct ParcelBookingView: View {
     @EnvironmentObject private var vm: ParcelViewModel
     @EnvironmentObject private var appState: AppState
@@ -12,12 +15,42 @@ struct ParcelBookingView: View {
     @State private var showTracking = false
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 16) {
             OfflineBanner()
-            TextField(L("parcel.recipient_name"), text: $vm.recipientName).textFieldStyle(.roundedBorder)
+            Image("bubu_parcel_boxes").resizable().scaledToFit()
+                .frame(height: 110).accessibilityHidden(true)
+            // Stitch P40 hub header: title + subtitle. The "from
+            // 60 DZD/km" figure is REMOVED — parcel price comes from the
+            // server estimate below, never a per-km figure.
+            VStack(spacing: 4) {
+                Text(L("parcel.hub_subtitle")).font(BubuType.screenTitle)
+                    .multilineTextAlignment(.center)
+                Text(L("parcel.hub_desc"))
+                    .font(BubuType.subheadline).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            // PIN-Protected Handover card (P40) — the 4-digit PIN the
+            // recipient uses at handover. PIN-only, never QR/scan.
+            BubuCard {
+                HStack(spacing: 12) {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(KHERJAColor.royalBlue)
+                        .frame(width: 40, height: 40)
+                        .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("parcel.pin_card_title")).font(BubuType.section)
+                        Text(L("parcel.pin_card_body"))
+                            .font(BubuType.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button(L("parcel.view_active")) { showTracking = true }
+                .buttonStyle(BubuSecondaryButtonStyle())
+            TextField(L("parcel.recipient_name"), text: $vm.recipientName).textFieldStyle(BubuTextFieldStyle())
             TextField(L("parcel.recipient_phone"), text: $vm.recipientPhone)
-                .keyboardType(.phonePad).textFieldStyle(.roundedBorder)
-            TextField(L("parcel.description"), text: $vm.description).textFieldStyle(.roundedBorder)
+                .keyboardType(.phonePad).textFieldStyle(BubuTextFieldStyle())
+            TextField(L("parcel.description"), text: $vm.description).textFieldStyle(BubuTextFieldStyle())
             Picker(L("parcel.size"), selection: $vm.size) {
                 ForEach(ParcelSize.allCases) { size in
                     Text(L(size.labelKey)).tag(size)
@@ -62,7 +95,9 @@ struct ParcelBookingView: View {
             .disabled(vm.recipientName.isEmpty || vm.recipientPhone.isEmpty)
             Spacer()
         }
+        }
         .padding()
+        .bubuScreenBackground()
         .navigationTitle(L("parcel.book_title"))
         .task {
             await savedPlacesVM.refresh()
@@ -78,22 +113,28 @@ struct ParcelTrackingView: View {
     @State private var confirmMessage: String?
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 16) {
             OfflineBanner()
             if let parcel = vm.tracking ?? vm.bookedParcel {
                 Text("\(parcel.recipientName) · \(formatDZD(parcel.priceDZD))").font(.headline)
                 SyncStateBadge(state: parcel.syncState)
                 // 7-stage tracker; stages advance only on server confirmation.
-                ForEach(ParcelStage.allCases) { stage in
-                    HStack {
-                        Image(systemName: stage.order <= parcel.stage.order
-                              ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(stage.order <= parcel.stage.order
-                                             ? KHERJAColor.royalBlue : .secondary)
-                        Text(L(stage.labelKey))
-                        Spacer()
+                VStack(spacing: 10) {
+                    ForEach(ParcelStage.allCases) { stage in
+                        HStack {
+                            Image(systemName: stage.order <= parcel.stage.order
+                                  ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(stage.order <= parcel.stage.order
+                                                 ? KHERJAColor.royalBlue : .secondary)
+                            Text(L(stage.labelKey))
+                                .font(stage.order <= parcel.stage.order ? .subheadline.bold() : .subheadline)
+                                .foregroundStyle(stage.order <= parcel.stage.order ? .primary : .secondary)
+                            Spacer()
+                        }
                     }
                 }
+                .padding().bubuFormCard()
                 if !vm.trackingEvents.isEmpty {
                     Divider()
                     ForEach(vm.trackingEvents) { event in
@@ -115,8 +156,9 @@ struct ParcelTrackingView: View {
                 }
                 Divider()
                 Text(L("parcel.pin.prompt")).font(.subheadline)
-                TextField("••••", text: $pin).keyboardType(.numberPad)
-                    .textFieldStyle(.roundedBorder).multilineTextAlignment(.center)
+                // PIN-only confirmation (never QR/scan): the same 4-box
+                // input as the auth OTP, bound to the same `pin` string.
+                BubuOTPBoxes(code: $pin)
                     .accessibilityLabel(L("parcel.pin.label"))
                 Button(L("parcel.pin.confirm")) {
                     Task {
@@ -133,7 +175,9 @@ struct ParcelTrackingView: View {
             }
             Spacer()
         }
+        }
         .padding()
+        .bubuScreenBackground()
         .navigationTitle(L("parcel.tracking_title"))
         .task { await vm.refreshTracking() }
     }

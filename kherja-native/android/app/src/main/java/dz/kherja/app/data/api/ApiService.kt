@@ -483,6 +483,30 @@ interface ApiService {
         @Body body: ConfirmFoodDeliveryRequest
     ): FoodOrder
 
+    /**
+     * Courier claims an unassigned placed order (POST
+     * /food-orders/:id/accept, placed → confirmed, atomic — the server
+     * rejects it if another courier just took it). Only for orders with
+     * status "placed" in the courier queue.
+     */
+    @POST("food-orders/{orderId}/accept")
+    suspend fun acceptFoodOrder(
+        @Path("orderId") orderId: String,
+        @Header("Idempotency-Key") idempotencyKey: String
+    ): FoodOrder
+
+    /**
+     * Courier advances a food order along the server state machine
+     * (PATCH /food-orders/:id/status). Valid transitions are
+     * confirmed → preparing → ready → picked_up; "delivered" is
+     * forbidden here — delivery is confirmed only with the PIN.
+     */
+    @PATCH("food-orders/{orderId}/status")
+    suspend fun updateFoodOrderStatus(
+        @Path("orderId") orderId: String,
+        @Body body: UpdateFoodOrderStatusRequest
+    ): FoodOrder
+
     // ---------------------------------------------------------------- BUBU Offline (SMS)
     // POST stores the request as `pending_sms` — NOT a booking. It only
     // becomes a ride after an online driver accepts and a confirmation SMS

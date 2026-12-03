@@ -80,6 +80,15 @@ object Routes {
     const val PARCEL = "parcel"
     const val ACTIVITY = "activity"
     const val PROFILE = "profile"
+    // Stitch passenger phase (P32/P40/P55/P64): delivery hub, parcel
+    // home + booking, honest wallet (no balance API), delete-account
+    // screen. All passenger-inner except DELETE_ACCOUNT (outer).
+    const val DELIVERY_HUB = "delivery_hub"
+    const val PARCEL_HOME = "parcel_home"
+    const val PARCEL_BOOK = "parcel_book"
+    const val WALLET = "wallet"
+    const val RIDE_RECEIPT = "ride_receipt"
+    const val DELETE_ACCOUNT = "delete_account"
     // Passenger flows
     const val BOOK_RIDE = "book_ride"
     const val CHOOSE_RIDE = "choose_ride?fare={fare}&payment={payment}"
@@ -108,7 +117,40 @@ object Routes {
     const val DRIVER_DOCUMENTS = "driver_documents"
     /** Courier food-order queue (GET /food-orders?scope=queue). */
     const val DRIVER_FOOD_DELIVERIES = "driver_food_deliveries"
+    // Stitch driver phase (D07–D68): document steps + pending are OUTER
+    // routes (reached from registration, above the tab host); the rest
+    // are INNER tab-host routes (DriverFlow NavHost).
+    const val DRIVER_DOC_LICENCE = "driver_doc_licence"
+    const val DRIVER_DOC_REGISTRATION = "driver_doc_registration"
+    const val DRIVER_DOC_INSURANCE = "driver_doc_insurance"
+    const val DRIVER_PENDING = "driver_pending"
+    const val DRIVER_REQUEST_DETAIL = "driver_request_detail/{requestId}"
+    const val DRIVER_COUNTEROFFER = "driver_counteroffer/{rideId}"
+    const val DRIVER_NAVIGATE = "driver_navigate"
+    const val DRIVER_RIDE_COMPLETED = "driver_ride_completed"
+    const val DRIVER_FOOD_DETAIL = "driver_food_detail/{orderId}"
+    const val DRIVER_PARCEL_DETAIL = "driver_parcel_detail/{requestId}"
+    const val DRIVER_PARCEL_PIN = "driver_parcel_pin/{parcelId}"
+    const val DRIVER_COMMISSION = "driver_commission"
+    const val DRIVER_COMMISSION_PAY = "driver_commission_pay"
+    const val DRIVER_COMMISSION_WARNING = "driver_commission_warning"
+    const val DRIVER_SETTLEMENTS = "driver_settlements"
+    const val DRIVER_VEHICLE = "driver_vehicle"
+    const val DRIVER_LANGUAGE_SUPPORT = "driver_language_support"
+    // Stitch BUBU AI (AI01–AI04) + Offline Mesh (M01–M08): outer routes.
+    const val BUBU_AI_HOME = "bubu_ai_home"
+    const val BUBU_AI_DEMAND = "bubu_ai_demand"
+    const val BUBU_AI_VOICE = "bubu_ai_voice"
+    const val MESH_PASSENGER = "mesh_passenger"
+    const val MESH_DRIVER = "mesh_driver"
+    const val MESH_BLE = "mesh_ble"
+    const val MESH_PROGRESS = "mesh_progress"
+    const val MESH_OFFER = "mesh_offer"
+    const val MESH_TRIP = "mesh_trip"
+    const val MESH_SOS = "mesh_sos"
+    const val MESH_CONTACTS = "mesh_contacts"
     // Shared
+    const val LANGUAGE = "language"
     const val SETTINGS = "settings"
     const val SYNC_LIST = "sync_list"
     const val SUPPORT = "support"

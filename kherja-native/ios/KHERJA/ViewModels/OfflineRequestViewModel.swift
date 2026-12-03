@@ -21,7 +21,9 @@ final class OfflineRequestViewModel: ObservableObject {
     @Published var pickup: String = "Hay Hydra"
     @Published var dropoff: String = "Grande Poste"
     @Published var vehicleType: VehicleType = .car
-    @Published var proposedFare: Int = 700
+    /// Default proposed fare follows the selected vehicle tier (Economy
+    /// car 320 / Moto 250 DZD) — never an invented figure.
+    @Published var proposedFare: Int = 320
     @Published var request: OfflineRequest?
     @Published var errorMessage: String?
     @Published var isSubmitting = false

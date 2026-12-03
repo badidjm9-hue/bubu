@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,7 +34,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,14 +50,18 @@ import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.BubuPaperPlaneIconButton
 import dz.kherja.app.ui.theme.CardBorderGray
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.softCardShadow
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.BubuChatItem
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.theme.PremiumAmber
+import dz.kherja.app.ui.theme.PremiumInk
+import dz.kherja.app.ui.theme.PremiumSuccessGreen
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * BUBU AI chat screen (mirrors iOS BubuChatView).
@@ -78,7 +80,18 @@ import dz.kherja.app.ui.viewmodel.SettingsViewModel
 fun BubuChatScreen(
     vm: BubuChatViewModel,
     settingsVm: SettingsViewModel,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    /**
+     * AI02 "Ready to Request?" card: shown when BUBU's latest reply
+     * carries a book/negotiate action (the real rule-based backend).
+     * Confirming opens the real fare-proposal flow via this callback
+     * (MainActivity routes it to the passenger home for riders, the
+     * driver home for drivers) — nothing is booked from the chat
+     * itself. Null = no prep card (e.g. in contexts without booking).
+     */
+    onBookRide: (() -> Unit)? = null,
+    /** AI01 entry: opens the BUBU AI home screen. Null hides the button. */
+    onAiHomeClick: (() -> Unit)? = null
 ) {
     val messages by vm.messages.collectAsState()
     val inputText by vm.inputText.collectAsState()
@@ -97,9 +110,9 @@ fun BubuChatScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().screenBackground()) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground()) {
         OfflineBanner()
-        KherjaCard(
+        BubuCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(
@@ -122,10 +135,17 @@ fun BubuChatScreen(
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .background(Color(0xFF22C55E), CircleShape)
+                        .background(PremiumSuccessGreen, CircleShape)
                         .border(1.dp, Color.White, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+                // AI01 entry (Stitch): BUBU AI home, next to the close button.
+                if (onAiHomeClick != null) {
+                    OutlinedButton(onClick = onAiHomeClick) {
+                        Text(stringResource(R.string.stitch_ai_title))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 // The close button is icon-only ("×"): without a label TalkBack
                 // announces nothing useful.
                 val closeLabel = stringResource(R.string.bubu_chat_close)
@@ -186,6 +206,41 @@ fun BubuChatScreen(
             )
         }
 
+        // AI02 "Ready to Request?" card (Stitch): BUBU's latest reply
+        // carried a book/negotiate action, so the ride can be prepared —
+        // but nothing is booked until the user confirms in the real
+        // fare-proposal flow (onBookRide). The server fare and driver
+        // dispatch are validated on submission, never here.
+        val hasBookAction = onBookRide != null && messages.any { item ->
+            !item.isUser && item.actions.any { it.type == "book_ride" || it.type == "negotiate" }
+        }
+        if (hasBookAction) {
+            BubuCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.stitch_ai_ready),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.stitch_ai_not_booked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                )
+                Text(
+                    text = stringResource(R.string.stitch_ai_prepared),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                OutlinedButton(onClick = { onBookRide?.invoke() }) {
+                    Text(stringResource(R.string.stitch_ai_confirm_request))
+                }
+            }
+        }
+
         // Quick actions WRAP (FlowRow) instead of scrolling: in the
         // build #15 screenshot the row was a LazyRow and "Track my parcel"
         // was clipped at the right screen edge. All five chips are now
@@ -207,7 +262,7 @@ fun BubuChatScreen(
             }
         }
 
-        KherjaCard(
+        BubuCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             Row(
@@ -292,7 +347,7 @@ private fun MessageRow(
             ) {
                 Text(
                     text = text,
-                    color = if (item.isUser) Color.White else Color(0xFF111827)
+                    color = if (item.isUser) Color.White else PremiumInk
                 )
             }
             if (item.isOfflineCached) {
@@ -300,7 +355,7 @@ private fun MessageRow(
                 Text(
                     text = stringResource(R.string.bubu_chat_offline_cached),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = SecondaryGray
                 )
             }
             if (item.isPending) {
@@ -308,7 +363,7 @@ private fun MessageRow(
                 Text(
                     text = stringResource(R.string.sync_pending),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFED8A00)
+                    color = PremiumAmber
                 )
             }
             item.ticketId?.let { ticketId ->
@@ -316,7 +371,7 @@ private fun MessageRow(
                 Text(
                     text = stringResource(R.string.bubu_chat_ticket, ticketId),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = SecondaryGray
                 )
             }
             // Action cards from the server: tapping one sends its label as
@@ -370,7 +425,7 @@ fun TypingDots(settingsVm: SettingsViewModel) {
                 modifier = Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(Color.Gray.copy(alpha = alpha.value))
+                    .background(SecondaryGray.copy(alpha = alpha.value))
             )
         }
     }

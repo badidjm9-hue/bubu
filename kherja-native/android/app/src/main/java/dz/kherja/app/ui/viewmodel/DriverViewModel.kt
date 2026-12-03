@@ -9,11 +9,13 @@ import dz.kherja.app.data.model.Document
 import dz.kherja.app.data.model.DriverProfile
 import dz.kherja.app.data.model.DriverRequest
 import dz.kherja.app.data.model.Rating
+import dz.kherja.app.data.model.RideOffer
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.Trip
 import dz.kherja.app.data.model.TripStatus
 import dz.kherja.app.data.model.VehicleInput
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.data.model.Withdrawal
 import dz.kherja.app.data.repository.DriverRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -152,6 +154,80 @@ class DriverViewModel(
     val requests = repository.requests
     val earnings = repository.earnings
 
+    // -- Stitch driver phase (D26/D35/D49/D51/D54/D61) ---------------------
+
+    /** Real negotiation history for one ride (GET /rides/{id}/offers). */
+    private val _offers = MutableStateFlow<List<RideOffer>>(emptyList())
+    val offers: StateFlow<List<RideOffer>> = _offers.asStateFlow()
+
+    fun loadOffers(rideId: String) {
+        viewModelScope.launch { _offers.value = repository.listOffers(rideId) }
+    }
+
+    /** Earnings period for the D51 dashboard tabs (server: today/week/month). */
+    private val _earningsPeriod = MutableStateFlow("week")
+    val earningsPeriod: StateFlow<String> = _earningsPeriod.asStateFlow()
+
+    fun refreshEarnings(period: String) {
+        _earningsPeriod.value = period
+        viewModelScope.launch { repository.refreshEarnings(period) }
+    }
+
+    /** Real withdrawal requests (GET /drivers/withdrawals) — D54/D61. */
+    private val _withdrawals = MutableStateFlow<List<Withdrawal>>(emptyList())
+    val withdrawals: StateFlow<List<Withdrawal>> = _withdrawals.asStateFlow()
+
+    fun loadWithdrawals() {
+        viewModelScope.launch { _withdrawals.value = repository.listWithdrawals() }
+    }
+
+    /**
+     * The just-completed trip (D35): kept when completeTrip() finishes so
+     * the completed screen can show the real gross / 15% commission / net
+     * and rate the passenger. Cleared when the driver leaves the screen.
+     */
+    private val _completedTrip = MutableStateFlow<Pair<Trip, RideRequest?>?>(null)
+    val completedTrip: StateFlow<Pair<Trip, RideRequest?>?> = _completedTrip.asStateFlow()
+    fun clearCompletedTrip() { _completedTrip.value = null }
+
+    /** Parcel PIN result: "confirmed" | "failed" | "queued" (offline). */
+    private val _parcelPinResult = MutableStateFlow<String?>(null)
+    val parcelPinResult: StateFlow<String?> = _parcelPinResult.asStateFlow()
+    fun clearParcelPinResult() { _parcelPinResult.value = null }
+
+    /** Driver-side parcel PIN confirmation (D49) — true only on server confirmation. */
+    fun confirmParcelPin(parcelId: String, pin: String) {
+        viewModelScope.launch {
+            _parcelPinResult.value = null
+            val ok = repository.confirmParcelDelivery(parcelId, pin)
+            _parcelPinResult.value = when {
+                ok -> "confirmed"
+                repository.lastConfirmQueued -> "queued"
+                else -> "failed"
+            }
+        }
+    }
+
+    /** Driver rates the passenger after a completed trip (D35). */
+    fun ratePassenger(riderId: String, stars: Int, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            onDone(repository.submitRating(riderId, stars, null) != null)
+        }
+    }
+
+    /** Cancels the active ride (D30) and clears the local trip on success. */
+    fun cancelActiveTrip(onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ride = _activeRide.value ?: run { onDone(false); return@launch }
+            val cancelled = repository.cancelRide(ride.id) != null
+            if (cancelled) {
+                _activeRide.value = null
+                _activeTrip.value = null
+            }
+            onDone(cancelled)
+        }
+    }
+
     /**
      * Approval gate: going online first checks GET /drivers/approval-status.
      * Unapproved drivers are refused (error shown on the dashboard) and the
@@ -269,6 +345,15 @@ class DriverViewModel(
         }
     }
 
+    /** Saves edited vehicle details (D08) and refreshes the local profile. */
+    fun updateVehicle(vehicle: VehicleInput, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val profile = repository.updateVehicle(vehicle)
+            if (profile != null) _driver.value = profile
+            onDone(profile != null)
+        }
+    }
+
     fun advanceTrip(status: TripStatus) {
         viewModelScope.launch {
             val trip = _activeTrip.value ?: return@launch
@@ -304,6 +389,9 @@ class DriverViewModel(
                 _activeTrip.value = updated
             }
             _tripError.value = null
+            // Keep the finished trip + ride for the D35 completed screen
+            // (real gross / 15% commission / net + rate the passenger).
+            _completedTrip.value = trip to _activeRide.value
             _activeRide.value = null
             _activeTrip.value = null
         }

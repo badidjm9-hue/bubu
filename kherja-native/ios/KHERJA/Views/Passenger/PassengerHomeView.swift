@@ -2,6 +2,9 @@ import SwiftUI
 import MapKit
 
 /// Passenger tabs (names match Android): Home, My Rides, Parcel, Activity, Profile.
+///
+/// Premium restyle (Phase 3): frosted glass tab bar (`.bubuTabBar()`),
+/// royal-blue accent.
 struct PassengerTabView: View {
     @EnvironmentObject private var appState: AppState
     @StateObject private var passengerVM = PassengerViewModel()
@@ -11,21 +14,22 @@ struct PassengerTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack { PassengerHomeView() }
-                .tabItem { Label(L("tab.home"), systemImage: "house") }
+                .tabItem { Label(L("tab.home"), systemImage: "house.fill") }
                 .tag(0)
             NavigationStack { MyRidesView() }
-                .tabItem { Label(L("tab.my_rides"), systemImage: "car") }
+                .tabItem { Label(L("tab.my_rides"), systemImage: "car.fill") }
                 .tag(1)
             NavigationStack { ParcelBookingView() }
-                .tabItem { Label(L("tab.parcel"), systemImage: "shippingbox") }
+                .tabItem { Label(L("tab.parcel"), systemImage: "shippingbox.fill") }
                 .tag(2)
             NavigationStack { ActivityView() }
-                .tabItem { Label(L("tab.activity"), systemImage: "clock") }
+                .tabItem { Label(L("tab.activity"), systemImage: "clock.fill") }
                 .tag(3)
             NavigationStack { ProfileView() }
-                .tabItem { Label(L("tab.profile"), systemImage: "person") }
+                .tabItem { Label(L("tab.profile"), systemImage: "person.fill") }
                 .tag(4)
         }
+        .bubuTabBar()
         .environmentObject(passengerVM)
         .environmentObject(parcelVM)
         .onChange(of: appState.pendingDeepLink) { _, link in
@@ -55,6 +59,10 @@ struct PassengerTabView: View {
 /// Home: live map + saved places (from the server) + Book Ride entry.
 /// Board tabs (Ride / Food / Delivery) use the Leaf Tabs port
 /// (UI Moments): a royal-blue pill glides between tabs.
+///
+/// Premium restyle (Phase 3): soft-blue page background, glass search
+/// bar, blue-gradient Special Offer card, BubuCard rows for places,
+/// BubuPrimaryButton for Book Ride. LiveMapView stays (real MapKit).
 struct PassengerHomeView: View {
     @EnvironmentObject private var passengerVM: PassengerViewModel
     @EnvironmentObject private var appState: AppState
@@ -62,6 +70,7 @@ struct PassengerHomeView: View {
     @State private var showBookRide = false
     /// 0 Ride, 1 Food, 2 Delivery.
     @State private var homeTab = 0
+    @State private var appeared = false
 
     /// Saved places from the server (`GET /users/me/addresses`); the
     /// reference places are only a fallback before the first load.
@@ -75,6 +84,22 @@ struct PassengerHomeView: View {
         return server.isEmpty ? [.hayHydra, .grandePoste, .airport] : server
     }
 
+    /// Stitch P13: "Good morning, Samira" — time-of-day greeting with
+    /// the real rider's name (never the Stitch sample "Alex Morgan").
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        let key = hour < 12 ? "home.greeting.morning"
+            : hour < 18 ? "home.greeting.afternoon" : "home.greeting.evening"
+        return String(format: L(key), appState.currentUser?.fullName ?? "")
+    }
+
+    /// Stitch P13 service fares (approved real data, never the sample
+    /// "From 150 DZD" / "From 90 DZD/km"): Economy 320 / Comfort 470 /
+    /// Moto 250 DZD, food delivery 150 DZD flat.
+    private var rideFaresLine: String {
+        "Economy \(formatDZD(320)) · Comfort \(formatDZD(470)) · Moto \(formatDZD(250))"
+    }
+
     var body: some View {
         // ScrollView: the map stays at the top, the content below it
         // scrolls on iPhone SE / large Dynamic Type instead of clipping
@@ -83,71 +108,135 @@ struct PassengerHomeView: View {
             VStack(spacing: 0) {
                 OfflineBanner()
                 LiveMapView()
-            VStack(alignment: .leading, spacing: 12) {
-                // Greeting: interpolate AFTER localisation — the key is
-                // "home.hello" ("Hello") with a %@ placeholder (Phase 2).
-                Text(String(format: L("home.hello"), appState.currentUser?.fullName ?? ""))
-                    .font(.title2).bold()
-                Text(L("home.where_to")).font(.headline)
+            VStack(alignment: .leading, spacing: BubuSpacing.cardGap) {
+                // Greeting: time-of-day + the real rider's name
+                // (Stitch P13: "Good morning, Samira").
+                Text(greeting)
+                    .font(BubuType.screenTitle)
+                    .foregroundStyle(KHERJAColor.darkNavy)
+                    .bubuEntrance(index: 0, appeared: appeared)
+                Text(L("home.where_to")).font(BubuType.section)
+                    .bubuEntrance(index: 1, appeared: appeared)
                 // Board search bar — opens the same Book Ride sheet as
                 // "Where to today?".
                 Button { showBookRide = true } label: {
                     HStack {
-                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        Image(systemName: "magnifyingglass").foregroundStyle(KHERJAColor.royalBlue)
                         Text(L("home.search")).foregroundStyle(.secondary)
                         Spacer()
                     }
                     .padding()
-                    .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                    .bubuGlass()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("home.search"))
+                .bubuEntrance(index: 2, appeared: appeared)
                 BubuLeafTabs(tabs: [L("home.tabs.ride"), L("home.tabs.food"), L("home.tabs.delivery")],
                              selected: $homeTab)
-                // Special Offer card (board: "Special Offer — Get 50% OFF").
-                Button { showBookRide = true } label: {
-                    HStack {
+                // Stitch P13: "Ask BUBU AI" card — opens the REAL BUBU
+                // chat (BubuChatView via appState.openBubuChat).
+                Button { appState.openBubuChat = true } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 20))
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                            .frame(width: 40, height: 40)
+                            .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L("home.offer.title")).font(.headline).foregroundStyle(.white)
-                            Text(L("home.offer.discount")).font(.subheadline).foregroundStyle(.white)
+                            Text(L("home.ask_bubu.title")).font(BubuType.section)
+                            Text(L("home.ask_bubu.subtitle"))
+                                .font(BubuType.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image("BUBU").resizable().scaledToFit().frame(height: 44)
-                            .accessibilityHidden(true)
+                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
                     }
                     .padding()
-                    .background(KHERJAColor.royalBlue, in: RoundedRectangle(cornerRadius: 12))
+                    .bubuGlass()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("home.ask_bubu.title"))
+                .bubuEntrance(index: 3, appeared: appeared)
+                // Special Offer card REMOVED (coordinator fix): the board's
+                // "Get 50% OFF" claim has no promo engine behind it, so the
+                // card would be a false claim. Restore only with a real promo.
+                // Stitch P13: Popular Services — Ride / Food / Delivery /
+                // Parcels only (NO Business tile: no business backend).
+                // Real fares, never the Stitch samples.
+                BubuSectionHeader(text: L("home.services.title"))
+                Button { showBookRide = true } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "car.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                            .frame(width: 40, height: 40)
+                            .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("home.services.rides")).font(BubuType.section)
+                            Text(L("home.services.rides_sub"))
+                                .font(BubuType.subheadline).foregroundStyle(.secondary)
+                            Text(rideFaresLine)
+                                .font(BubuType.subheadline).foregroundStyle(KHERJAColor.royalBlue)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                    }
+                    .padding()
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: BubuRadius.card))
+                    .bubuSoftShadow()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(L("home.services.rides")) — \(rideFaresLine)")
+                NavigationLink { DeliveryHomeView() } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "shippingbox.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                            .frame(width: 40, height: 40)
+                            .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("home.services.delivery")).font(BubuType.section)
+                            Text(L("home.services.delivery_sub"))
+                                .font(BubuType.subheadline).foregroundStyle(.secondary)
+                            Text("\(L("food.cart.delivery_fee")): \(formatDZD(150))")
+                                .font(BubuType.subheadline).foregroundStyle(KHERJAColor.royalBlue)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                    }
+                    .padding()
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: BubuRadius.card))
+                    .bubuSoftShadow()
                 }
                 .buttonStyle(.plain)
                 switch homeTab {
                 case 1:
                     // Food tab: featured restaurants + full list.
-                    Text(L("home.food.featured")).font(.headline)
+                    BubuSectionHeader(text: L("home.food.featured"))
                     NavigationLink {
                         RestaurantsView()
                     } label: {
                         Label(L("food.title"), systemImage: "fork.knife")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(BubuSecondaryButtonStyle())
                     NavigationLink {
                         RestaurantsView()
                     } label: {
-                        HStack {
-                            Text("Pizza House").font(.headline)
-                            Spacer()
-                            Text("★ 4.7 · 30 min").font(.subheadline).foregroundStyle(.secondary)
+                        BubuCard {
+                            HStack {
+                                Text("Pizza House").font(BubuType.section)
+                                Spacer()
+                                BubuRatingLabel(rating: 4.7)
+                                Text("· 30 min").font(BubuType.subheadline).foregroundStyle(.secondary)
+                            }
                         }
-                        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 case 2:
-                    // Delivery tab: parcel booking + goods delivery.
-                    Text(L("home.delivery.title")).font(.headline)
-                    NavigationLink(L("goods.title")) { GoodsDeliveryView() }
-                        .buttonStyle(.bordered).frame(maxWidth: .infinity)
-                    NavigationLink(L("tab.parcel")) { ParcelBookingView() }
-                        .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                    // Delivery tab: the delivery hub (Stitch P32) linking
+                    // food ordering and goods delivery.
+                    NavigationLink(L("home.delivery_hub.title")) { DeliveryHomeView() }
+                        .buttonStyle(BubuSecondaryButtonStyle())
                 default:
                     // Ride tab: Popular places (board) + Book Ride
                     // (existing flow). Home = Hay Hydra and Work =
@@ -155,72 +244,43 @@ struct PassengerHomeView: View {
                     // saved places follow below. There is no "Your week
                     // at a glance" card on the board, and none here.
                     HStack {
-                        Text(L("home.popular.places")).font(.headline)
+                        Text(L("home.popular.places")).font(BubuType.section)
                         Spacer()
                         NavigationLink(L("home.popular.see_all")) { SavedPlacesView() }
-                            .font(.subheadline)
+                            .font(BubuType.subheadline)
+                            .foregroundStyle(KHERJAColor.royalBlue)
                     }
-                    Button {
+                    BubuListRow(title: L("home.popular.home"), subtitle: Place.hayHydra.name,
+                                systemImage: "house.fill") {
                         passengerVM.destination = .hayHydra
                         showBookRide = true
-                    } label: {
-                        Label {
-                            HStack {
-                                Text(L("home.popular.home")).font(.headline)
-                                Spacer()
-                                Text(Place.hayHydra.name).font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "house.fill")
-                                .foregroundStyle(KHERJAColor.royalBlue)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
-                    Button {
+                    BubuListRow(title: L("home.popular.work"), subtitle: Place.grandePoste.name,
+                                systemImage: "briefcase.fill") {
                         passengerVM.destination = .grandePoste
                         showBookRide = true
-                    } label: {
-                        Label {
-                            HStack {
-                                Text(L("home.popular.work")).font(.headline)
-                                Spacer()
-                                Text(Place.grandePoste.name).font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "briefcase.fill")
-                                .foregroundStyle(KHERJAColor.royalBlue)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
-                    Text(L("home.saved_places")).font(.headline)
+                    BubuSectionHeader(text: L("home.saved_places"))
                     ForEach(savedPlaces) { place in
-                        Button {
+                        BubuListRow(title: place.name, systemImage: "mappin.circle.fill") {
                             passengerVM.destination = place
                             showBookRide = true
-                        } label: {
-                            Label(place.name, systemImage: "mappin.circle.fill")
-                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(.bordered)
                     }
-                    Button(L("home.book_ride")) { showBookRide = true }
-                        .kherjaPrimaryButton().frame(maxWidth: .infinity)
+                    BubuPrimaryButton(label: L("home.book_ride")) { showBookRide = true }
                     HStack(spacing: 12) {
                         NavigationLink(L("goods.title")) { GoodsDeliveryView() }
-                            .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                            .buttonStyle(BubuSecondaryButtonStyle())
                         NavigationLink(L("offline.title")) { OfflineRequestView() }
-                            .buttonStyle(.bordered).frame(maxWidth: .infinity)
+                            .buttonStyle(BubuSecondaryButtonStyle())
                     }
                 }
             }
-            .padding()
+            .padding(BubuSpacing.screen)
             }
             .animation(BubuMotion.animationsEnabled ? BubuMotion.screen : nil, value: homeTab)
         }
+        .bubuScreenBackground()
         .navigationTitle("BUBU")
         .toolbar {
             NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
@@ -228,12 +288,18 @@ struct PassengerHomeView: View {
         }
         .sheet(isPresented: $showBookRide) { BookRideView() }
         .task { await savedPlacesVM.refresh() }
+        .onAppear { appeared = true }
     }
 }
 
 /// Live map (MapKit, iOS 17 `Map` + `MapCameraPosition`) with the driver's
 /// annotation when a driver is assigned. `MapPlaceholderView` below is kept
 /// only as the static fallback when MapKit cannot render.
+///
+/// Phase 3 fix (c): the debug coordinate readout overlay ("Alger —
+/// 36.7538, 3.0588") is removed from every map — it was not on the board.
+/// The map centre coordinates below are the live camera position, not a
+/// displayed overlay.
 struct LiveMapView: View {
     var driverLatitude: Double? = nil
     var driverLongitude: Double? = nil
@@ -254,23 +320,18 @@ struct LiveMapView: View {
         }
         .frame(height: 240)
         .accessibilityLabel(L("map.accessibility"))
-        .overlay(alignment: .bottomLeading) {
-            Text("Alger — 36.7538, 3.0588").font(.caption)
-                .padding(6).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
-                .padding(8)
-        }
     }
 }
 
 /// Static fallback map, used only when the live MapKit map cannot render
 /// (e.g. no location services). The live map is `LiveMapView` above.
+/// Phase 3: no coordinate readout here either (see LiveMapView).
 struct MapPlaceholderView: View {
     var body: some View {
         ZStack {
-            KHERJAColor.lightGray
+            KHERJAColor.softBlue
             VStack(spacing: 8) {
-                Image(systemName: "map").font(.largeTitle).foregroundStyle(.secondary)
-                Text("Alger — 36.7538, 3.0588").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "map").font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
             }
         }
         .frame(height: 240)

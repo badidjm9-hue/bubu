@@ -5,17 +5,65 @@ import SwiftUI
 struct SupportView: View {
     /// The ride/parcel this ticket is about, when opened from a ride/parcel.
     var referenceId: UUID? = nil
+    @EnvironmentObject private var appState: AppState
     @StateObject private var vm = SupportViewModel()
     @State private var submitted = false
+    /// Stitch P62 FAQ: which topic is expanded (nil = none).
+    @State private var expandedFAQ: String? = nil
+
+    /// Stitch P62 FAQ topics, each with its real answer (no dead rows).
+    private var faqTopics: [(key: String, question: String, answer: String)] {
+        [
+            ("fare", L("support.faq.fare_q"), L("support.faq.fare_a")),
+            ("pin", L("support.faq.pin_q"), L("support.faq.pin_a")),
+            ("lost", L("support.faq.lost_q"), L("support.faq.lost_a")),
+        ]
+    }
 
     var body: some View {
-        VStack(spacing: 16) {
-            OfflineBanner()
+        // ScrollView (was a fixed VStack + inner ticket ScrollView): the
+        // added FAQ section makes the whole screen taller than small
+        // phones, so everything scrolls together instead of clipping.
+        ScrollView {
+            VStack(spacing: 16) {
+                OfflineBanner()
+            // Stitch P62: "Start Live Support Chat" opens the REAL BUBU
+            // chat (BubuChatView via appState.openBubuChat) — the live
+            // chat surface, not a fake chat screen.
+            BubuPrimaryButton(label: L("support.live_chat")) {
+                appState.openBubuChat = true
+            }
             NavigationLink(L("support.chat.title")) { SupportChatView() }
-                .buttonStyle(.bordered)
+                .buttonStyle(BubuSecondaryButtonStyle())
+            // Stitch P62 FAQ: expandable topics with real text.
+            VStack(alignment: .leading, spacing: BubuSpacing.cardGap) {
+                BubuSectionHeader(text: L("support.faq.title"))
+                ForEach(faqTopics, id: \.key) { topic in
+                    BubuCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Button {
+                                withAnimation { expandedFAQ = expandedFAQ == topic.key ? nil : topic.key }
+                            } label: {
+                                HStack {
+                                    Text(topic.question).font(BubuType.section)
+                                        .multilineTextAlignment(.leading)
+                                    Spacer()
+                                    Image(systemName: expandedFAQ == topic.key ? "chevron.up" : "chevron.down")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            if expandedFAQ == topic.key {
+                                Text(topic.answer)
+                                    .font(BubuType.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
             VStack(spacing: 12) {
                 TextField(L("support.subject"), text: $vm.subject)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(BubuTextFieldStyle())
                 Picker(L("support.category"), selection: $vm.category) {
                     ForEach(SupportTicket.Category.allCases) { category in
                         Text(L(category.labelKey)).tag(category)
@@ -23,35 +71,42 @@ struct SupportView: View {
                 }
                 .pickerStyle(.menu)
                 TextField(L("support.message"), text: $vm.message, axis: .vertical)
-                    .lineLimit(4...8).textFieldStyle(.roundedBorder)
-                Button(L("support.submit")) {
-                    Task {
-                        submitted = await vm.submitTicket(referenceId: referenceId)
-                    }
-                }
-                .kherjaPrimaryButton()
-                .disabled(!vm.canSubmitTicket || !NetworkMonitor.shared.isOnline)
+                    .lineLimit(4...8).textFieldStyle(BubuTextFieldStyle())
+                BubuPrimaryButton(label: L("support.submit"),
+                                  action: { Task { submitted = await vm.submitTicket(referenceId: referenceId) } },
+                                  isEnabled: vm.canSubmitTicket && NetworkMonitor.shared.isOnline)
                 if submitted {
-                    Text(L("support.submitted")).font(.subheadline).foregroundStyle(.green)
+                    Text(L("support.submitted")).font(.subheadline).foregroundStyle(KHERJAColor.success)
                 }
                 if let error = vm.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
                 }
             }
-            List(vm.tickets) { ticket in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ticket.subject).font(.headline)
-                    Text("\(L(ticket.category.labelKey)) · \(ticket.statusLabel)")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    ForEach(ticket.messages) { message in
-                        Text("\(message.author == "admin" ? L("support.admin") : L("support.you")): \(message.message)")
-                            .font(.subheadline)
+            .padding().bubuFormCard()
+            VStack(spacing: BubuSpacing.cardGap) {
+                ForEach(vm.tickets) { ticket in
+                        BubuCard {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(ticket.subject).font(BubuType.section)
+                                    Spacer()
+                                    BubuStatusPill(text: ticket.statusLabel,
+                                                   color: ticket.status == "resolved" || ticket.status == "closed" ? KHERJAColor.success : KHERJAColor.warning)
+                                }
+                                Text(L(ticket.category.labelKey))
+                                    .font(BubuType.subheadline).foregroundStyle(.secondary)
+                                ForEach(ticket.messages) { message in
+                                    Text("\(message.author == "admin" ? L("support.admin") : L("support.you")): \(message.message)")
+                                        .font(BubuType.subheadline)
+                                }
+                            }
+                        }
                     }
                 }
             }
-            .listStyle(.plain)
         }
-        .padding()
+        .padding(BubuSpacing.screen)
+        .bubuScreenBackground()
         .navigationTitle(L("support.title"))
         .task { await vm.refreshTickets() }
     }
@@ -82,15 +137,14 @@ struct SupportChatView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 8) {
-                        ForEach(messages.indices, id: \.self) { index in
-                            let message = messages[index]
+                        ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
                             let isAdmin = message.author == "admin"
                             HStack {
                                 if !isAdmin { Spacer() }
                                 Text(message.message)
                                     .font(.subheadline)
                                     .padding(10)
-                                    .background(isAdmin ? KHERJAColor.lightGray
+                                    .background(isAdmin ? KHERJAColor.softBlue
                                                         : KHERJAColor.royalBlue,
                                                 in: RoundedRectangle(cornerRadius: 14))
                                     .foregroundStyle(isAdmin ? .primary : .white)
@@ -106,7 +160,7 @@ struct SupportChatView: View {
                 .padding(.horizontal)
             HStack(spacing: 8) {
                 TextField(L("support.chat.placeholder"), text: $draft, axis: .vertical)
-                    .lineLimit(1...4).textFieldStyle(.roundedBorder)
+                    .lineLimit(1...4).textFieldStyle(BubuTextFieldStyle())
                     .disabled(sending || !NetworkMonitor.shared.isOnline)
                 // Paper Plane Send port (UI Moments): the plane flies off
                 // when the message sends.
@@ -130,6 +184,7 @@ struct SupportChatView: View {
             }
             .padding()
         }
+        .bubuScreenBackground()
         .navigationTitle(L("support.chat.title"))
         .task { await vm.refreshTickets() }
     }
@@ -144,21 +199,27 @@ struct NotificationsView: View {
     @EnvironmentObject private var settings: SettingsViewModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            OfflineBanner()
-            Form {
-                Section(L("settings.notifications")) {
-                    Toggle(L("settings.notifications.enabled"), isOn: $settings.notificationsEnabled)
-                    // Bell Toggle port (UI Moments): the bell rings on change.
-                    Toggle(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
-                        .toggleStyle(BubuBellToggleStyle())
-                    Toggle(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
-                    // Bloom Toggle port (UI Moments): petals bloom on enable.
-                    Toggle(L("notifications.promo"), isOn: $settings.promoNotificationsEnabled)
-                        .toggleStyle(BubuBloomToggleStyle())
+        ScrollView {
+            VStack(alignment: .leading, spacing: BubuSpacing.cardGap) {
+                OfflineBanner()
+                BubuSectionHeader(text: L("settings.notifications"))
+                BubuCard {
+                    VStack(spacing: 12) {
+                        Toggle(L("settings.notifications.enabled"), isOn: $settings.notificationsEnabled)
+                        Divider()
+                        // Bell Toggle port (UI Moments): the bell rings on change.
+                        Toggle(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
+                            .toggleStyle(BubuBellToggleStyle())
+                        Divider()
+                        Toggle(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
+                        Divider()
+                        // Bloom Toggle port (UI Moments): petals bloom on enable.
+                        Toggle(L("notifications.promo"), isOn: $settings.promoNotificationsEnabled)
+                            .toggleStyle(BubuBloomToggleStyle())
+                    }
                 }
-                Section(header: HStack {
-                    Text(L("notifications.title"))
+                HStack {
+                    BubuSectionHeader(text: L("notifications.title"))
                     Spacer()
                     if vm.unreadCount > 0 {
                         Text("\(vm.unreadCount)").font(.caption).bold()
@@ -166,26 +227,29 @@ struct NotificationsView: View {
                             .background(KHERJAColor.burgundy, in: Capsule())
                             .foregroundStyle(.white)
                     }
-                }) {
-                    if vm.notifications.isEmpty {
-                        Text(L("notifications.empty")).foregroundStyle(.secondary)
-                    }
-                    ForEach(vm.notifications) { notification in
-                        Button {
-                            Task { await vm.markRead(notification) }
-                        } label: {
+                }
+                if vm.notifications.isEmpty {
+                    Text(L("notifications.empty")).foregroundStyle(.secondary)
+                }
+                ForEach(vm.notifications) { notification in
+                    Button {
+                        Task { await vm.markRead(notification) }
+                    } label: {
+                        BubuCard {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(notification.title).font(.headline)
+                                Text(notification.title).font(BubuType.section)
                                     .foregroundStyle(notification.isRead ? .secondary : .primary)
-                                Text(notification.body).font(.subheadline)
+                                Text(notification.body).font(BubuType.subheadline)
                                     .foregroundStyle(.secondary)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(BubuSpacing.screen)
         }
+        .bubuScreenBackground()
         .navigationTitle(L("notifications.title"))
         .task { await vm.refreshNotifications() }
         .refreshable { await vm.refreshNotifications() }

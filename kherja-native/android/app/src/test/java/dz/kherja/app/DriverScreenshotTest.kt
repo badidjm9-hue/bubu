@@ -1,5 +1,11 @@
 package dz.kherja.app
 
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
 import androidx.navigation.compose.rememberNavController
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -37,6 +43,28 @@ class DriverScreenshotTest {
 
     private fun driverVm() = DriverViewModel(ScreenshotFakes.mockDriverRepository())
 
+    /**
+     * Paparazzi has no Activity, so a screen using
+     * rememberLauncherForActivityResult crashes at composition
+     * (IllegalStateException: no ActivityResultRegistryOwner). The
+     * dashboard and documents screens request permissions / pick files,
+     * so their snapshots run with this no-op registry instead. Launches
+     * are no-ops in screenshots: no permission dialog can be shown.
+     */
+    private val fakeActivityResultRegistryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry: ActivityResultRegistry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?
+                ) {
+                    // No-op in screenshots.
+                }
+            }
+    }
+
     private fun signedInAsAhmed() = AppState().also { it.signIn(ScreenshotFakes.ahmedUser) }
 
     /** D-01 Driver home — online toggle, greeting, earnings summary. */
@@ -46,7 +74,11 @@ class DriverScreenshotTest {
         val vm = driverVm()
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) {
-                DriverDashboardScreen(appState, vm, rememberNavController())
+                CompositionLocalProvider(
+                    LocalActivityResultRegistryOwner provides fakeActivityResultRegistryOwner
+                ) {
+                    DriverDashboardScreen(appState, vm, rememberNavController())
+                }
             }
         }
     }
@@ -124,7 +156,13 @@ class DriverScreenshotTest {
     fun driver_documents() {
         val vm = driverVm()
         paparazzi.snapshot {
-            KherjaTheme(darkTheme = false) { DriverDocumentsScreen(vm) }
+            KherjaTheme(darkTheme = false) {
+                CompositionLocalProvider(
+                    LocalActivityResultRegistryOwner provides fakeActivityResultRegistryOwner
+                ) {
+                    DriverDocumentsScreen(vm)
+                }
+            }
         }
     }
 }

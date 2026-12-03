@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,11 +36,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -65,16 +64,19 @@ import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.theme.BubuCarHeroCard
 import dz.kherja.app.ui.theme.BubuOdometerDigit
 import dz.kherja.app.ui.theme.KherjaTextButton
-import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.KherjaAvatar
-import dz.kherja.app.ui.theme.KherjaCard
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.LightGray
 import dz.kherja.app.ui.theme.RoyalBlue
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuFeedbackBanner
+import dz.kherja.app.ui.shared.BubuFeedbackKind
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.theme.PremiumCardCorner
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * Auth flow: phone entry → OTP → profile setup (mirrors iOS AuthFlowView).
@@ -117,7 +119,11 @@ fun AuthFlowScreen(appState: AppState, authVm: AuthViewModel, navController: Nav
     }
     when (step) {
         AuthViewModel.Step.CREATE_ACCOUNT -> CreateAccountScreen(authVm)
-        AuthViewModel.Step.PHONE -> PhoneEntryScreen(authVm)
+        AuthViewModel.Step.PHONE -> PhoneEntryScreen(
+            authVm,
+            onOpenTerms = { navController.navigate(Routes.TERMS) },
+            onOpenPrivacy = { navController.navigate(Routes.PRIVACY) }
+        )
         AuthViewModel.Step.OTP -> OtpVerificationScreen(authVm, onSignedIn = otpSignedIn)
         AuthViewModel.Step.PROFILE_SETUP -> ProfileSetupScreen(authVm) { user ->
             pendingUser = user
@@ -141,7 +147,7 @@ fun LocationAccessScreen(onDone: () -> Unit) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { onDone() }
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().premiumPageBackground().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AuthLogoBadge(sizeDp = 72)
@@ -172,11 +178,11 @@ fun LocationAccessScreen(onDone: () -> Unit) {
             Text(
                 stringResource(R.string.auth_location_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray,
+                color = SecondaryGray,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(24.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.auth_location_allow),
                 onClick = {
                     launcher.launch(
@@ -193,19 +199,6 @@ fun LocationAccessScreen(onDone: () -> Unit) {
                 onClick = onDone
             )
         }
-    }
-}
-
-/** Burgundy-tinted error chip (replaces bare red text). */
-@Composable
-private fun ErrorChip(text: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Burgundy.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        Text(text, color = Burgundy, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -242,7 +235,7 @@ internal fun CreateAccountScreen(vm: AuthViewModel) {
     val loading by vm.isLoading.collectAsState()
     var role by remember { mutableStateOf(UserRole.RIDER) }
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().premiumPageBackground().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         AuthLogoBadge()
@@ -259,11 +252,11 @@ internal fun CreateAccountScreen(vm: AuthViewModel) {
             Text(
                 stringResource(R.string.auth_create_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray,
+                color = SecondaryGray,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
             )
-            KherjaCard {
+            BubuCard {
                 OutlinedTextField(
                     value = name,
                     onValueChange = vm::setFullName,
@@ -291,7 +284,7 @@ internal fun CreateAccountScreen(vm: AuthViewModel) {
                 )
                 error?.let {
                     Spacer(modifier = Modifier.height(12.dp))
-                    ErrorChip(it)
+                    BubuFeedbackBanner(kind = BubuFeedbackKind.Error, message = it)
                 }
             }
             Text(
@@ -318,7 +311,7 @@ internal fun CreateAccountScreen(vm: AuthViewModel) {
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.auth_create_signup),
                 onClick = { vm.requestOtp(purpose = "register") {} },
                 enabled = name.isNotBlank() && vm.canRequestOtp && !loading
@@ -332,13 +325,17 @@ internal fun CreateAccountScreen(vm: AuthViewModel) {
 }
 
 @Composable
-internal fun PhoneEntryScreen(vm: AuthViewModel) {
+internal fun PhoneEntryScreen(
+    vm: AuthViewModel,
+    onOpenTerms: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {}
+) {
     val phone by vm.phone.collectAsState()
     val error by vm.errorMessage.collectAsState()
     val loading by vm.isLoading.collectAsState()
     var role by remember { mutableStateOf(UserRole.RIDER) }
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().premiumPageBackground().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Start screen (approved): BU badge over the car hero — the cute
@@ -358,7 +355,11 @@ internal fun PhoneEntryScreen(vm: AuthViewModel) {
                 modifier = Modifier.padding(bottom = 16.dp)
             )
             // P-09 phone card: the number field on its own card.
-            KherjaCard {
+            // Stitch P08 shows the +213 country prefix beside the field;
+            // the label already carries it ("+213 5XX XX XX XX") and the
+            // note below states the 4-digit SMS code (Stitch says
+            // "6-digit" — the real OTP is 4 digits, demo 1234).
+            BubuCard {
                 OutlinedTextField(
                     value = phone,
                     onValueChange = vm::setPhone,
@@ -366,10 +367,16 @@ internal fun PhoneEntryScreen(vm: AuthViewModel) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.auth_phone_otp_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray
+                )
             }
             error?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                ErrorChip(it)
+                BubuFeedbackBanner(kind = BubuFeedbackKind.Error, message = it)
             }
             // Role selection (rider / driver) — W-03: two full-width
             // option cards stacked vertically, selected card outlined in
@@ -400,7 +407,7 @@ internal fun PhoneEntryScreen(vm: AuthViewModel) {
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.auth_phone_send_otp),
                 onClick = { vm.requestOtp {} },
                 enabled = vm.canRequestOtp && !loading
@@ -408,6 +415,45 @@ internal fun PhoneEntryScreen(vm: AuthViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = { vm.goToCreateAccount() }) {
                 Text(stringResource(R.string.auth_phone_create_account))
+            }
+            // Stitch P08: "By continuing, you agree to BUBU's Terms of
+            // Service and Privacy Policy." — both links open the real
+            // legal screens (outer nav, via AuthFlowScreen).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            ) {
+                Text(
+                    stringResource(R.string.auth_agree_prefix),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray
+                )
+                TextButton(
+                    onClick = onOpenTerms,
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.legal_terms_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RoyalBlue
+                    )
+                }
+                Text(
+                    stringResource(R.string.auth_agree_and),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray
+                )
+                TextButton(
+                    onClick = onOpenPrivacy,
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.legal_privacy_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RoyalBlue
+                    )
+                }
             }
         }
     }
@@ -428,9 +474,9 @@ private fun RoleOptionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    KherjaCard(
+    BubuCard(
         modifier = modifier.then(
-            if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+            if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
             else Modifier
         ),
         onClick = onClick
@@ -445,7 +491,7 @@ private fun RoleOptionCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) RoyalBlue else Color.Gray,
+                    tint = if (selected) RoyalBlue else SecondaryGray,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -459,7 +505,7 @@ private fun RoleOptionCard(
                 Text(
                     description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = SecondaryGray
                 )
             }
             if (selected) {
@@ -555,7 +601,7 @@ internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app
         }
     }
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().premiumPageBackground().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // P-09 header: BU badge only — no car hero on the OTP step (the
@@ -573,22 +619,33 @@ internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
-            KherjaCard {
-                // Board Row 1: "Verify your number / Enter the code sent
-                // to +213 ..." — the phone is shown so the user can see
-                // where the code went.
+            BubuCard {
+                // Stitch P10: "Enter 6-Digit Code / Sent via SMS to
+                // +213 555 123 456" — the real OTP is 4 digits (demo
+                // 1234), so the copy says 4-digit and shows the real
+                // phone the code went to.
                 Text(
-                    stringResource(R.string.auth_otp_prompt, phone),
+                    stringResource(R.string.auth_otp_enter_4digit, phone),
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 OtpBoxes(otp = otp, onOtpChange = vm::setOtpCode, label = otpLabel)
+                if (otp.length == 4) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.auth_otp_ready),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryGray,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 // AuthService reports OTP failures as sentinels ("auth.otp.invalid" /
                 // "auth.otp.expired") so the message is localised here; any other
                 // error is shown as returned by the server.
                 error?.let {
                     Spacer(modifier = Modifier.height(12.dp))
-                    ErrorChip(
+                    BubuFeedbackBanner(kind = BubuFeedbackKind.Error, message = 
                         when (it) {
                             "auth.otp.invalid" -> stringResource(R.string.auth_otp_invalid)
                             "auth.otp.expired" -> stringResource(R.string.auth_otp_expired)
@@ -598,7 +655,7 @@ internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.auth_otp_verify),
                 onClick = { vm.verifyOtp(onSignedIn) },
                 // The server requires exactly 4 digits; the button stays disabled
@@ -631,7 +688,7 @@ internal fun OtpVerificationScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app
             if (resent) {
                 Text(
                     stringResource(R.string.auth_otp_resent),
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -646,7 +703,7 @@ internal fun ProfileSetupScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app.da
     val error by vm.errorMessage.collectAsState()
     val loading by vm.isLoading.collectAsState()
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().premiumPageBackground().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // P-09 header: BU badge only, as on the OTP step.
@@ -667,7 +724,7 @@ internal fun ProfileSetupScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app.da
             // Board Row 1 signup form: Full name, Phone number,
             // Email (optional) — the phone was entered on the first step,
             // so the email field sits here, under the name.
-            KherjaCard {
+            BubuCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KherjaAvatar(name)
                     OutlinedTextField(
@@ -688,11 +745,11 @@ internal fun ProfileSetupScreen(vm: AuthViewModel, onSignedIn: (dz.kherja.app.da
                 )
                 error?.let {
                     Spacer(modifier = Modifier.height(12.dp))
-                    ErrorChip(it)
+                    BubuFeedbackBanner(kind = BubuFeedbackKind.Error, message = it)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.auth_profile_continue),
                 onClick = { vm.completeProfile(onSignedIn) },
                 enabled = name.isNotBlank() && !loading

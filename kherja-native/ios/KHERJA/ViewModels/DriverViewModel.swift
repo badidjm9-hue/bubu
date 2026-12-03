@@ -94,6 +94,19 @@ final class DriverViewModel: ObservableObject {
 
     func decline(_ ride: Ride) async { await repository.decline(ride) }
 
+    /// Cancels the active ride (`POST /rides/{id}/cancel`, D30). Clears
+    /// the active trip state on success.
+    func cancelActiveRide() async -> Bool {
+        guard let ride = activeRide else { return false }
+        guard NetworkMonitor.shared.isOnline else { return false }
+        guard (try? await APIClient.shared.cancelRide(id: ride.id,
+                                                      idempotencyKey: UUID().uuidString)) != nil else { return false }
+        activeRide = nil
+        activeTrip = nil
+        location.stopDriverLocationPosting()
+        return true
+    }
+
     /// Counter-offer on a ride: the driver proposes their price instead of
     /// accepting the passenger's. The passenger then accepts or declines.
     func counterOffer(_ ride: Ride, fare: Int) async -> RideOffer? {
@@ -150,6 +163,19 @@ final class DriverViewModel: ObservableObject {
         }
     }
 
+    /// Updates the registered vehicle (`PATCH /drivers/me`, D65). The
+    /// driver profile is refreshed on success so the new vehicle shows
+    /// everywhere immediately.
+    func updateVehicle(_ vehicle: Vehicle) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else { return false }
+        do {
+            driver = try await APIClient.shared.updateDriverProfile(vehicle: vehicle, city: nil)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Driver parcel flow
 
     /// Advances a parcel one stage (driver side).
@@ -165,6 +191,16 @@ final class DriverViewModel: ObservableObject {
     func confirmParcelDelivery(parcelId: UUID, pin: String) async -> Bool {
         lastPinConfirmQueued = !NetworkMonitor.shared.isOnline
         return await repository.confirmParcelDelivery(parcelId: parcelId, pin: pin)
+    }
+
+    /// Driver rates the rider after a completed ride (`POST /ratings`,
+    /// target_type "rider"). Real rating, same endpoint as the passenger
+    /// rating the driver — no invented review.
+    func rateRider(ride: Ride, stars: Int, comment: String?) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else { return false }
+        return (try? await APIClient.shared.createRating(
+            targetType: "rider", targetId: ride.riderId, stars: stars,
+            comment: comment)) != nil
     }
 
     /// Confirms cash received for a ride (driver side, after handover).

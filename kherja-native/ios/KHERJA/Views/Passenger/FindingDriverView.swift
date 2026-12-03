@@ -5,69 +5,86 @@ import SwiftUI
 /// While negotiating, the driver offers list is shown (accept / counter
 /// with your price); once an offer is accepted, `AgreedView` shows the
 /// final fare and the trip starts.
+///
+/// Premium restyle (Phase 3): searching radar art, glass status pills,
+/// BubuCard driver card with avatar + star rating, Call/Message as
+/// compact primary/secondary pills, burgundy destructive Cancel.
 struct FindingDriverView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var showActiveTrip = false
     @State private var showAgreed = false
+    /// Set when "View trip" is tapped inside AgreedView: the agreed
+    /// sheet dismisses first, then the trip opens — one tap total
+    /// (Phase 3 fix (b): the old code only dismissed the sheet and the
+    /// user had to tap "View trip" a second time).
+    @State private var pendingShowTrip = false
 
     var body: some View {
         // ScrollView: the negotiation list + counter field can exceed a
         // small screen (and the sheet has no other scroll container).
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: BubuSpacing.section) {
                 OfflineBanner()
                 if let ride = vm.currentRide {
                     SyncStateBadge(state: ride.syncState)
                     if let error = vm.errorMessage {
-                        Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                            .multilineTextAlignment(.center)
+                        BubuFeedbackView(state: .error, message: error)
                     }
                     switch ride.syncState {
                     case .pendingSync:
-                        Text(L("ride.waiting_sync")).multilineTextAlignment(.center)
-                        Text(L("ride.waiting_sync.detail")).font(.subheadline)
+                        Text(L("ride.waiting_sync")).font(BubuType.section)
+                            .multilineTextAlignment(.center)
+                        Text(L("ride.waiting_sync.detail")).font(BubuType.subheadline)
                             .foregroundStyle(.secondary).multilineTextAlignment(.center)
                         // Download Ring port (UI Moments): pending-sync progress.
                         BubuDownloadRing(progress: 0.5)
                     case .syncFailed:
-                        Text(L("ride.sync_failed")).foregroundStyle(KHERJAColor.burgundy)
+                        Text(L("ride.sync_failed")).foregroundStyle(KHERJAColor.error)
                             .multilineTextAlignment(.center)
-                        Button(L("common.retry")) {
+                        BubuPrimaryButton(label: L("common.retry")) {
                             Task {
                                 await vm.bookRide(riderId: ride.riderId, context: context)
                             }
                         }
-                        .kherjaPrimaryButton()
                     default:
                         if ride.status.isNegotiating {
-                            Text(L("ride.finding_driver")).multilineTextAlignment(.center)
+                            // Searching art: `bubu_searching_radar` when the
+                            // parallel assets builder has delivered it,
+                            // otherwise the car hero (BubuSafeImage).
+                            BubuSafeImage(name: "bubu_searching_radar")
+                                .scaledToFit()
+                                .frame(height: 140)
+                                .accessibilityHidden(true)
+                            Text(L("ride.finding_driver")).font(BubuType.section)
+                                .multilineTextAlignment(.center)
                             // Tide Progress port (UI Moments): rising wave
                             // while searching for a driver.
                             BubuTideProgress()
                             Text("\(formatDZD(ride.offeredFareDZD)) · \(ride.pickup.name) → \(ride.destination.name)")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(BubuType.subheadline).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
                             NegotiationView()
                         } else if let agreed = vm.agreedFare {
-                            Text(L("negotiation.agreed_title")).font(.headline)
+                            Text(L("negotiation.agreed_title")).font(BubuType.section)
                             Text(formatDZD(agreed)).font(.largeTitle).bold()
                                 .foregroundStyle(KHERJAColor.royalBlue)
-                            Button(L("ride.view_trip")) { showActiveTrip = true }
-                                .kherjaPrimaryButton()
+                            BubuPrimaryButton(label: L("ride.view_trip")) { showActiveTrip = true }
                         } else {
                             ProgressView()
-                            Text(L("ride.finding_driver")).multilineTextAlignment(.center)
+                            Text(L("ride.finding_driver")).font(BubuType.section)
+                                .multilineTextAlignment(.center)
                             Text("\(formatDZD(ride.fareDZD)) · \(ride.pickup.name) → \(ride.destination.name)")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(BubuType.subheadline).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
                         }
                     }
                 if let driver = ride.driver {
                     DriverCard(driver: driver)
-                    Button(L("ride.view_trip")) { showActiveTrip = true }
-                        .kherjaPrimaryButton()
+                    BubuPrimaryButton(label: L("ride.view_trip")) { showActiveTrip = true }
                 }
-                Button(L("ride.cancel"), role: .destructive) {
+                BubuDestructiveButton(label: L("ride.cancel")) {
                     Task { await vm.cancelRide(context: context); dismiss() }
                 }
             } else {
@@ -76,7 +93,8 @@ struct FindingDriverView: View {
             Spacer()
             }
         }
-        .padding()
+        .padding(BubuSpacing.screen)
+        .bubuScreenBackground()
         .navigationTitle(L("ride.finding_title"))
         .task { await vm.refreshOffers() }
         // Poll the offers list while negotiating (cancelled on leave —
@@ -91,28 +109,39 @@ struct FindingDriverView: View {
             }
         }
         .sheet(isPresented: $showActiveTrip) { ActiveTripView() }
-        .sheet(isPresented: $showAgreed) { AgreedView() }
+        .sheet(isPresented: $showAgreed) {
+            AgreedView(onViewTrip: { pendingShowTrip = true })
+        }
         .onChange(of: vm.agreedFare) { _, fare in
             if fare != nil { showAgreed = true }
+        }
+        .onChange(of: showAgreed) { _, agreed in
+            // The agreed sheet just dismissed after "View trip" — open
+            // the trip now, so one tap is enough (fix (b)).
+            if !agreed && pendingShowTrip {
+                pendingShowTrip = false
+                showActiveTrip = true
+            }
         }
     }
 }
 
+/// Driver found card (board): avatar with initials, name, vehicle +
+/// plate, star rating, Call / Message. Driver identity comes from the
+/// server — Ahmed B. / Toyota Corolla (4.9, plate 12345 112 16).
 struct DriverCard: View {
     var driver: Driver
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "person.circle.fill").font(.largeTitle)
-                    .foregroundStyle(KHERJAColor.royalBlue)
-                VStack(alignment: .leading) {
-                    Text(driver.user.fullName).font(.headline)
+        BubuCard {
+            HStack(spacing: 12) {
+                BubuAvatar(name: driver.user.fullName)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(driver.user.fullName).font(BubuType.section)
                     Text(driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text("★ \(String(format: "%.1f", driver.user.rating))")
-                        .font(.subheadline)
+                        .font(BubuType.subheadline).foregroundStyle(.secondary)
+                    BubuRatingLabel(rating: driver.user.rating)
                 }
                 Spacer()
             }
@@ -123,8 +152,7 @@ struct DriverCard: View {
                         Label(L("ride.call"), systemImage: "phone.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent).tint(KHERJAColor.royalBlue)
-                    .controlSize(.small)
+                    .buttonStyle(BubuCompactPrimaryButtonStyle())
                 }
                 Button {
                     // Message goes to BUBU chat with this ride as context.
@@ -133,9 +161,8 @@ struct DriverCard: View {
                     Label(L("ride.message"), systemImage: "message.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered).controlSize(.small)
+                .buttonStyle(BubuCompactSecondaryButtonStyle())
             }
         }
-        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
     }
 }

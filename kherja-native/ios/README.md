@@ -46,7 +46,7 @@ node server.js            # listens on http://localhost:8080/api/v1
 
 - Default base URL: `http://localhost:8080/api/v1` (see `APIClient.baseURL`).
   Override with the `KHERJA_API_BASE_URL` key in `KHERJA/Info.plist`; the
-  production placeholder is `https://api.kherja.dz/api/v1` (not yet deployed).
+  production base URL is `https://bubu-api.onrender.com/api/v1` (live Render backend).
   `Info.plist` also sets `NSAppTransportSecurity.NSAllowsLocalNetworking`
   so cleartext HTTP to localhost is allowed; production HTTPS needs no exception.
 - Auth: `Authorization: Bearer <token>` (15-min access token + 30-day refresh
@@ -132,7 +132,7 @@ real value, and no placeholder value will work.
 | SMS OTP provider | **Not integrated.** `AuthService` only calls the backend OTP endpoints; a real Algerian SMS gateway must be wired server-side. The server returns a demo OTP only when `DEMO_OTP=true` (local dev) | Needed for production auth |
 | SMS gateway for BUBU Offline + gateway number | **Placeholder server-side.** The server simulates receipt and logs the outbound confirmation text; wire a real provider (Djezzy/Mobilis/Ooredoo aggregator) before launch, and supply the gateway number the app's SMS composer should text | Needed for production BUBU Offline |
 | Payments (card / EDAHABIA / CCP) | **Placeholder only.** Cash works end-to-end in the flow; digital methods show an explicit "coming soon" note until a provider is connected via the backend | Needed for card payments |
-| Backend API (production base URL) | **Implemented locally** — see "Backend" above. Deploy the API, then set the production base URL (`https://api.kherja.dz/api/v1` — not yet deployed) in the `KHERJA_API_BASE_URL` key in `KHERJA/Info.plist` | Needed for anything online |
+| Backend API (production base URL) | **Live** — the backend is deployed at `https://bubu-api.onrender.com/api/v1`; set that production base URL in the `KHERJA_API_BASE_URL` key in `KHERJA/Info.plist` | Needed for anything online |
 | Deep links — production domain (later) | The `kherja://` scheme works now (see "Deep links" below). HTTPS Universal Links need a real domain + `apple-app-site-association` file on that domain — no domain is claimed here | Later step, not blocking |
 
 ## Push notifications (APNs) — wiring status (Phase 5)

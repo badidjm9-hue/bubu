@@ -10714,6 +10714,8058 @@
      }
     }
    }
+  },
+  "driver.status.online": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Online"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En ligne"
+     }
+    },
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "متصل"
+     }
+    }
+   }
+  },
+  "driver.status.offline": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hors ligne"
+     }
+    },
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "غير متصل"
+     }
+    }
+   }
+  },
+  "driver.online.hint": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You can receive ride and delivery requests."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous pouvez recevoir des demandes de courses et de livraisons."
+     }
+    },
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يمكنك استقبال طلبات الرحلات والتوصيل."
+     }
+    }
+   }
+  },
+  "earnings.trips": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trips"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Courses"
+     }
+    },
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الرحلات"
+     }
+    }
+   }
+  },
+  "onboarding.delivery.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "توصيل سريع بالدراجة النارية"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fast Moto & Courier Delivery"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livraison rapide par moto et coursier"
+     }
+    }
+   }
+  },
+  "onboarding.delivery.subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب وجبات أو أرسل طلبات محلية بالدراجة النارية بأسعار واضحة وتتبع مباشر للساعي."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Order meals or send local errands by motorcycle with transparent pricing and live rider tracking."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commandez des repas ou envoyez des courses locales par moto, avec des tarifs transparents et un suivi en direct."
+     }
+    }
+   }
+  },
+  "onboarding.delivery.chip_food": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طعام بالدراجة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moto Food"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moto Food"
+     }
+    }
+   }
+  },
+  "onboarding.delivery.chip_courier": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ساعي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Courier"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Coursier"
+     }
+    }
+   }
+  },
+  "onboarding.parcel.detail": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "كل تسليم طرد محمي برمز PIN خاص من 4 أرقام يعرفه المستلم فقط ويشاركه مع الساعي."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Every parcel handover is protected by a private 4-digit PIN that only your recipient shares with the courier."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chaque remise de colis est protégée par un code PIN privé à 4 chiffres, connu uniquement de votre destinataire et du coursier."
+     }
+    }
+   }
+  },
+  "settings.language.subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اختر لغتك المفضلة للرحلات والتوصيل والدعم. يمكنك تغييرها في أي وقت من الإعدادات."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Select your preferred language for rides, deliveries, and support. You can change this anytime in Settings."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Choisissez votre langue préférée pour les courses, les livraisons et l'assistance. Vous pouvez la modifier à tout moment dans les réglages."
+     }
+    }
+   }
+  },
+  "language.direction.en": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Left-to-right (LTR)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Left-to-right (LTR)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Left-to-right (LTR)"
+     }
+    }
+   }
+  },
+  "language.direction.fr": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gauche à droite (LTR)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gauche à droite (LTR)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gauche à droite (LTR)"
+     }
+    }
+   }
+  },
+  "language.direction.ar": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "من اليمين إلى اليسار (RTL)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "من اليمين إلى اليسار (RTL)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "من اليمين إلى اليسار (RTL)"
+     }
+    }
+   }
+  },
+  "common.continue": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "متابعة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Continue"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Continuer"
+     }
+    }
+   }
+  },
+  "home.greeting.morning": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "صباح الخير، %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Good morning, %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bonjour, %@"
+     }
+    }
+   }
+  },
+  "home.greeting.afternoon": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طاب يومك، %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Good afternoon, %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bon après-midi, %@"
+     }
+    }
+   }
+  },
+  "home.greeting.evening": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مساء الخير، %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Good evening, %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bonsoir, %@"
+     }
+    }
+   }
+  },
+  "home.services.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "خدمات شائعة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Popular Services"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Services populaires"
+     }
+    }
+   }
+  },
+  "home.services.rides": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رحلات BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Rides"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Rides"
+     }
+    }
+   }
+  },
+  "home.services.rides_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترح سعرك"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Propose your fare"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposez votre tarif"
+     }
+    }
+   }
+  },
+  "home.services.delivery": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "توصيل BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Delivery"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Livraison"
+     }
+    }
+   }
+  },
+  "home.services.delivery_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طعام وبضائع"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Food & goods"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Repas et colis"
+     }
+    }
+   }
+  },
+  "home.ask_bubu.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اسأل BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ask BUBU AI"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demander à BUBU IA"
+     }
+    }
+   }
+  },
+  "home.ask_bubu.subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "احجز عبر الدردشة وتحقق من المناطق المزدحمة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Book by chat, voice & check busy zones"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réservez par chat et vérifiez les zones chargées"
+     }
+    }
+   }
+  },
+  "home.delivery_hub.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التوصيل"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delivery"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livraison"
+     }
+    }
+   }
+  },
+  "home.delivery_hub.subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب الطعام والبضائع"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Order Food & Goods"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commander repas et colis"
+     }
+    }
+   }
+  },
+  "home.delivery_hub.desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "توصيل سريع من الباب إلى الباب عبر ساعي في مدينتك."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fast door-to-door courier delivery across your city."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livraison rapide par coursier, de porte à porte, dans toute votre ville."
+     }
+    }
+   }
+  },
+  "home.delivery_hub.deliver_to": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التوصيل إلى"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deliver to"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livrer à"
+     }
+    }
+   }
+  },
+  "home.delivery_hub.change_address": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اضغط لتغيير العنوان"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap to change address"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Touchez pour changer d'adresse"
+     }
+    }
+   }
+  },
+  "negotiation.propose_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترح سعرك"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Propose Your Fare"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposez votre tarif"
+     }
+    }
+   }
+  },
+  "negotiation.ai_tip": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "غير متأكد من الرحلة؟ اسأل BUBU عن الخيار الأسرع لهذا المسار."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Not sure which ride to pick? Ask BUBU for the fastest option on this route."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous hésitez ? Demandez à BUBU l'option la plus rapide pour ce trajet."
+     }
+    }
+   }
+  },
+  "negotiation.tier_car": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سيارة BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Car"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Voiture"
+     }
+    }
+   }
+  },
+  "negotiation.tier_moto": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دراجة BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Moto"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Moto"
+     }
+    }
+   }
+  },
+  "negotiation.submit_offer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرسل العرض"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Submit Offer"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyer l'offre"
+     }
+    }
+   }
+  },
+  "trip.completed_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لقد وصلت!"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You've Arrived!"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous êtes arrivé !"
+     }
+    }
+   }
+  },
+  "trip.completed_subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "شكرًا لركوبك مع BUBU."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Thanks for riding with BUBU."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Merci d'avoir voyagé avec BUBU."
+     }
+    }
+   }
+  },
+  "trip.final_fare": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "السعر النهائي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Final Fare"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tarif final"
+     }
+    }
+   }
+  },
+  "trip.cash_paid": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم الدفع نقدًا"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cash Paid"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Payé en espèces"
+     }
+    }
+   }
+  },
+  "trip.distance": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المسافة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Distance"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Distance"
+     }
+    }
+   }
+  },
+  "trip.duration": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المدة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Duration"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Durée"
+     }
+    }
+   }
+  },
+  "trip.rate_driver": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قيّم السائق"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rate Your Driver"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Noter votre chauffeur"
+     }
+    }
+   }
+  },
+  "trip.view_receipt": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض الإيصال"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "View Receipt"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voir le reçu"
+     }
+    }
+   }
+  },
+  "rating.driver_prompt": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "كيف كان %@؟"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "How was %@?"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comment était %@ ?"
+     }
+    }
+   }
+  },
+  "rating.tag.safe": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قيادة آمنة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Safe Driving"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Conduite prudente"
+     }
+    }
+   }
+  },
+  "rating.tag.clean": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سيارة نظيفة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Clean Car"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voiture propre"
+     }
+    }
+   }
+  },
+  "rating.tag.ontime": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "في الوقت"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "On Time"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "À l'heure"
+     }
+    }
+   }
+  },
+  "rating.tag.friendly": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ودود"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Friendly"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aimable"
+     }
+    }
+   }
+  },
+  "receipt.driver": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "السائق"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Driver"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chauffeur"
+     }
+    }
+   }
+  },
+  "receipt.distance_time": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المسافة والمدة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Distance & Time"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Distance et durée"
+     }
+    }
+   }
+  },
+  "receipt.total_paid": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المجموع المدفوع"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Total Paid"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Total payé"
+     }
+    }
+   }
+  },
+  "receipt.back_home": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العودة إلى الرئيسية"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back to Home"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retour à l'accueil"
+     }
+    }
+   }
+  },
+  "wallet.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "محفظتي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My Wallet"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mon portefeuille"
+     }
+    }
+   }
+  },
+  "wallet.cash_default": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يتم دفع الرحلات نقدًا افتراضيًا"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rides are paid in cash by default"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les courses sont payées en espèces par défaut"
+     }
+    }
+   }
+  },
+  "wallet.cash_info": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "معلومات الدفع النقدي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cash Info"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Infos espèces"
+     }
+    }
+   }
+  },
+  "wallet.cash_info_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ادفع للسائق نقدًا في نهاية كل رحلة. لا حاجة لبطاقة ولا يتم حفظ أي رصيد في التطبيق."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pay the driver in cash at the end of each ride. No card is needed and no balance is stored in the app."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Payez le chauffeur en espèces à la fin de chaque course. Aucune carte n'est nécessaire et aucun solde n'est conservé dans l'app."
+     }
+    }
+   }
+  },
+  "wallet.history": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المعاملات الأخيرة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recent Transactions"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Transactions récentes"
+     }
+    }
+   }
+  },
+  "wallet.empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد معاملات بعد — ستظهر رحلاتك وطرودك المكتملة هنا."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No transactions yet — your completed rides and parcels will appear here."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucune transaction pour l'instant — vos courses et colis terminés apparaîtront ici."
+     }
+    }
+   }
+  },
+  "wallet.ride_payment": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دفع رحلة (نقدًا)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ride Payment (Cash)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paiement de course (espèces)"
+     }
+    }
+   }
+  },
+  "wallet.parcel_payment": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دفع طرد (نقدًا)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parcel Payment (Cash)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paiement de colis (espèces)"
+     }
+    }
+   }
+  },
+  "support.faq.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الأسئلة الشائعة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Frequently asked questions"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Questions fréquentes"
+     }
+    }
+   }
+  },
+  "support.faq.fare_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقتراح السعر والدفع النقدي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fare Proposal & Cash Payment"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposition de tarif et paiement en espèces"
+     }
+    }
+   }
+  },
+  "support.faq.fare_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترح سعرك ويقبله السائقون أو يرسلون عرضًا مضادًا. تدفع السعر المتفق عليه نقدًا للسائق في نهاية الرحلة."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You propose your fare and drivers accept it or send a counter-offer. You pay the agreed fare in cash to the driver at the end of the ride."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous proposez votre tarif et les chauffeurs l'acceptent ou envoient une contre-offre. Vous payez le tarif convenu en espèces au chauffeur à la fin de la course."
+     }
+    }
+   }
+  },
+  "support.faq.pin_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تسليم الطرد برمز PIN من 4 أرقام"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parcel 4-Digit PIN Handover"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Remise de colis par code PIN à 4 chiffres"
+     }
+    }
+   }
+  },
+  "support.faq.pin_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عند إرسال طرد، يظهر رمز PIN خاص من 4 أرقام مرة واحدة. شاركه مع المستلم فقط — يكمل الساعي التسليم عندما يعطي المستلم هذا الرمز."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "When you send a parcel, a private 4-digit PIN is shown once. Share it only with your recipient — the courier completes the delivery when the recipient gives that PIN."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lorsque vous envoyez un colis, un code PIN privé à 4 chiffres s'affiche une seule fois. Partagez-le uniquement avec votre destinataire — le coursier termine la livraison quand le destinataire donne ce code."
+     }
+    }
+   }
+  },
+  "support.faq.lost_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الإبلاغ عن غرض مفقود في رحلة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Report a Lost Item in a Ride"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Signaler un objet perdu dans une course"
+     }
+    }
+   }
+  },
+  "support.faq.lost_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "افتح تذكرة دعم من رحلاتي على الرحلة، وصف الغرض، وسيتواصل فريق الجزائر مع السائق من أجلك."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open a support ticket from My Trips on the ride, describe the item, and our Algiers team will contact the driver for you."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ouvrez un ticket d'assistance depuis Mes courses sur la course concernée, décrivez l'objet, et notre équipe d'Alger contactera le chauffeur pour vous."
+     }
+    }
+   }
+  },
+  "support.live_chat": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ابدأ دردشة الدعم المباشرة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start Live Support Chat"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Démarrer le chat d'assistance"
+     }
+    }
+   }
+  },
+  "account.delete_type": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اكتب DELETE للتأكيد"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Type DELETE to confirm"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tapez DELETE pour confirmer"
+     }
+    }
+   }
+  },
+  "parcel.hub_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الطرود"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parcels"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Colis"
+     }
+    }
+   }
+  },
+  "parcel.hub_subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرسل طرودك بأمان"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Send Your Parcels Safely & Securely"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyez vos colis en toute sécurité"
+     }
+    }
+   }
+  },
+  "parcel.hub_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تتبع مباشر وتسليم مؤكد برمز PIN."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Live tracking and PIN-verified recipient handover."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suivi en direct et remise vérifiée par code PIN."
+     }
+    }
+   }
+  },
+  "parcel.pin_card_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تسليم محمي برمز PIN"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN-Protected Handover"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Remise protégée par PIN"
+     }
+    }
+   }
+  },
+  "parcel.pin_card_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يؤكد المستلم التسليم باستخدام رمز PIN من 4 أرقام."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recipient confirms delivery using a 4-digit PIN."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le destinataire confirme la livraison avec un code PIN à 4 chiffres."
+     }
+    }
+   }
+  },
+  "parcel.view_active": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض طرودي النشطة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "View My Active Parcels"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voir mes colis en cours"
+     }
+    }
+   }
+  },
+  "rides.filter.all": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الكل"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "All"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tous"
+     }
+    }
+   }
+  },
+  "rides.filter.active": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "نشطة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Active"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En cours"
+     }
+    }
+   }
+  },
+  "rides.filter.completed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مكتملة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Completed"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Terminées"
+     }
+    }
+   }
+  },
+  "rides.filter.cancelled": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ملغاة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancelled"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annulées"
+     }
+    }
+   }
+  },
+  "rides.cancelled_by": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ألغاها الراكب"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancelled by passenger"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annulée par le passager"
+     }
+    }
+   }
+  },
+  "places.suggested": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عناوين مقترحة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggested places"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Adresses suggérées"
+     }
+    }
+   }
+  },
+  "places.suggested_hint": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اضغط لإضافتها إلى عناوينك المحفوظة."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap to add one to your saved places."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Touchez pour l'ajouter à vos adresses."
+     }
+    }
+   }
+  },
+  "places.reference.home": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay Hydra, Rue des Frères Bouadou"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay Hydra, Rue des Frères Bouadou"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay Hydra, Rue des Frères Bouadou"
+     }
+    }
+   }
+  },
+  "places.reference.work": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bab Ezzouar Business District"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bab Ezzouar Business District"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bab Ezzouar Business District"
+     }
+    }
+   }
+  },
+  "places.reference.family": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El Biar, Place Kennedy"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El Biar, Place Kennedy"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El Biar, Place Kennedy"
+     }
+    }
+   }
+  },
+  "places.label.family": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العائلة"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Family"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Famille"
+     }
+    }
+   }
+  },
+  "profile.verified": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "حساب موثّق"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verified Account"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compte vérifié"
+     }
+    }
+   }
+  },
+  "profile.my_deliveries": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "توصيلاتي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My Deliveries"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mes livraisons"
+     }
+    }
+   }
+  },
+  "profile.my_parcels": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طرودي"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My Parcels"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mes colis"
+     }
+    }
+   }
+  },
+  "profile.payment_methods": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طرق الدفع"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Payment Methods"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moyens de paiement"
+     }
+    }
+   }
+  },
+  "auth.otp.sent_to": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم الإرسال عبر SMS إلى %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sent via SMS to %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyé par SMS au %@"
+     }
+    }
+   }
+  },
+  "negotiation.decrease": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إنقاص السعر المقترح"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Decrease offered fare"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Diminuer le tarif proposé"
+     }
+    }
+   }
+  },
+  "negotiation.increase": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "زيادة السعر المقترح"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Increase offered fare"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Augmenter le tarif proposé"
+     }
+    }
+   }
+  },
+  "driver.documents.step1": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الخطوة 1 من 3 — رخصة السياقة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étape 1 sur 3 — Permis de conduire"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Step 1 of 3 — Driver's License"
+     }
+    }
+   }
+  },
+  "driver.documents.step2": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الخطوة 2 من 3 — البطاقة الرمادية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étape 2 sur 3 — Carte grise"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Step 2 of 3 — Vehicle Registration"
+     }
+    }
+   }
+  },
+  "driver.documents.step3": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الخطوة 3 من 3 — تأمين المركبة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étape 3 sur 3 — Assurance véhicule"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Step 3 of 3 — Vehicle Insurance"
+     }
+    }
+   }
+  },
+  "driver.documents.identity": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "وثائق الهوية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pièces d'identité"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Identity Documents"
+     }
+    }
+   }
+  },
+  "driver.documents.registered_vehicle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المركبة المسجلة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Véhicule enregistré"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Registered vehicle"
+     }
+    }
+   }
+  },
+  "driver.documents.licence_front_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ارفع صورة واضحة للوجه الأمامي لرخصتك. يتم حفظ صورة واحدة لكل وثيقة — إعادة الرفع تستبدلها."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyez une photo nette du recto de votre permis. Une seule photo est conservée par document — un nouvel envoi la remplace."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Upload a clear photo of the front side of your licence. One photo is stored per document — re-uploading replaces it."
+     }
+    }
+   }
+  },
+  "driver.documents.insurance_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يتم التحقق من تفاصيل البوليصة من الشهادة نفسها — لا يتم حفظ رقم بوليصة منفصل."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les détails de la police sont vérifiés à partir du certificat lui-même — aucun numéro de police séparé n'est enregistré."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The policy details are verified from the certificate itself — no separate policy number is stored."
+     }
+    }
+   }
+  },
+  "driver.verification.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التحقق قيد المراجعة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vérification en cours"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verification Under Review"
+     }
+    }
+   }
+  },
+  "driver.verification.body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "فريقنا يراجع وثائقك يدويًا. ستتلقى إشعارًا عند الموافقة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Notre équipe examine manuellement vos documents. Vous recevrez une notification une fois approuvé."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Our team is manually reviewing your documents. You will receive a notification once approved."
+     }
+    }
+   }
+  },
+  "driver.verification.documents": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "وثائقك"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vos documents"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your Documents"
+     }
+    }
+   }
+  },
+  "driver.verification.refresh": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحديث الحالة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Actualiser le statut"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Refresh Status"
+     }
+    }
+   }
+  },
+  "driver.verification.support": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اتصل بدعم السائقين"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contacter le support chauffeur"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contact Driver Support"
+     }
+    }
+   }
+  },
+  "driver.dashboard.header": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سائق BUBU"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chauffeur BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Driver"
+     }
+    }
+   }
+  },
+  "driver.dashboard.today_earnings": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرباح اليوم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gains du jour"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Today's Earnings"
+     }
+    }
+   }
+  },
+  "driver.dashboard.week_earnings": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أسبوعي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Semaine"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weekly"
+     }
+    }
+   }
+  },
+  "driver.dashboard.commission": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission"
+     }
+    }
+   }
+  },
+  "driver.dashboard.requests": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طلبات الرحلات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demandes de course"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ride Requests"
+     }
+    }
+   }
+  },
+  "driver.dashboard.nearby": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قريب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "à proximité"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "nearby"
+     }
+    }
+   }
+  },
+  "driver.dashboard.deliveries": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التوصيل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livraisons"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deliveries"
+     }
+    }
+   }
+  },
+  "driver.dashboard.deliveries_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طعام وطرود"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Repas & Colis"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Food & Parcels"
+     }
+    }
+   }
+  },
+  "driver.dashboard.balance": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رصيدي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mon solde"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My Balance"
+     }
+    }
+   }
+  },
+  "driver.dashboard.balance_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التسويات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Règlements"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settlements"
+     }
+    }
+   }
+  },
+  "driver.dashboard.open_map": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "افتح الخريطة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ouvrir la carte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open Map"
+     }
+    }
+   }
+  },
+  "driver.profile.verified": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سائق موثّق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chauffeur vérifié"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verified Driver"
+     }
+    }
+   }
+  },
+  "driver.profile.vehicle_details": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تفاصيل المركبة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Détails du véhicule"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vehicle Details"
+     }
+    }
+   }
+  },
+  "driver.profile.commission": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولات والتسويات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commissions & Règlements"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission & Settlements"
+     }
+    }
+   }
+  },
+  "driver.profile.commission_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عمولة 15٪ تُخصم تلقائيًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission 15 %, déduite automatiquement"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "15% commission, deducted automatically"
+     }
+    }
+   }
+  },
+  "driver.profile.language_support": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اللغة والدعم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Langue & Support"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Language & Support"
+     }
+    }
+   }
+  },
+  "driver.profile.language_support_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "English, Français, العربية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "English, Français, العربية"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "English, Français, العربية"
+     }
+    }
+   }
+  },
+  "driver.profile.offline_mesh": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "شبكة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mesh hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline Mesh"
+     }
+    }
+   }
+  },
+  "driver.profile.offline_mesh_sub": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قائمة المزامنة والحالة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "File de synchro & statut hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sync queue & offline status"
+     }
+    }
+   }
+  },
+  "driver.vehicle.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تفاصيل المركبة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Détails du véhicule"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vehicle Details"
+     }
+    }
+   }
+  },
+  "driver.vehicle.approved_docs": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الوثائق المعتمدة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Documents approuvés"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Approved Documents"
+     }
+    }
+   }
+  },
+  "driver.vehicle.service_modes": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أوضاع الخدمة النشطة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modes de service actifs"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Active Service Modes"
+     }
+    }
+   }
+  },
+  "driver.vehicle.mode_car": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رحلات بالسيارة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Courses en voiture"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Car Rides"
+     }
+    }
+   }
+  },
+  "driver.vehicle.mode_parcel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طرود PIN"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Colis PIN"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN Parcels"
+     }
+    }
+   }
+  },
+  "driver.vehicle.mode_moto_food": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طعام بالدراجة (سكوتر فقط)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Repas moto (scooter uniquement)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moto Food (Scooter Only)"
+     }
+    }
+   }
+  },
+  "driver.vehicle.update": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحديث معلومات المركبة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modifier les infos du véhicule"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Update Vehicle Info"
+     }
+    }
+   }
+  },
+  "driver.vehicle.save": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "حفظ المركبة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Enregistrer le véhicule"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save Vehicle"
+     }
+    }
+   }
+  },
+  "driver.support.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اللغة والدعم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Langue & Support"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Language & Support"
+     }
+    }
+   }
+  },
+  "driver.support.language": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لغة تطبيق السائق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Langue de l'app chauffeur"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Driver App Language"
+     }
+    }
+   }
+  },
+  "driver.support.faq_commission_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة الأسبوعية وBaridiMob"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission hebdomadaire & BaridiMob"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weekly Commission & BaridiMob"
+     }
+    }
+   }
+  },
+  "driver.support.faq_commission_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة 15٪ من أجور رحلاتك وتُخصم تلقائيًا من أرباحك النقدية بواسطة الخادم — لا يوجد دفع أسبوعي منفصل داخل التطبيق. التسوية اليدوية، عند الحاجة، تتم عبر الدعم."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La commission est de 15 % de vos courses et est déduite automatiquement de vos gains en espèces par le serveur — aucun paiement hebdomadaire séparé n'est à faire dans l'app. Un règlement manuel, si nécessaire, s'organise avec le support."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission is 15% of your fares and is deducted automatically from your cash earnings by the server — there is no separate weekly payment to make in the app. Manual settlement, if ever needed, is arranged with support."
+     }
+    }
+   }
+  },
+  "driver.support.faq_pin_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مشكلة تسليم الطرد بالرمز PIN"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Problème de remise PIN colis"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parcel PIN Handover Issue"
+     }
+    }
+   }
+  },
+  "driver.support.faq_pin_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب من المستلم رمز PIN المكوّن من 4 أرقام وأدخله في شاشة الطرد. لا يتم تأكيد التسليم إلا بعد أن يتحقق الخادم من الرمز. بعد 5 محاولات خاطئة يُقفل الرمز — اتصل بالدعم."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demandez au destinataire son code PIN à 4 chiffres et saisissez-le dans l'écran colis. La livraison n'est confirmée qu'après validation du PIN par le serveur. Après 5 erreurs, le PIN se bloque — contactez le support."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ask the recipient for their 4-digit PIN and enter it in the parcel screen. Delivery is confirmed only after the backend validates the PIN. After 5 wrong attempts the PIN locks — contact support."
+     }
+    }
+   }
+  },
+  "driver.support.faq_docs_q": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تجديد البطاقة الرمادية أو التأمين"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Renouveler carte grise ou assurance"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Renewing Carte Grise or Insurance"
+     }
+    }
+   }
+  },
+  "driver.support.faq_docs_a": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ارفع الوثيقة الجديدة من شاشة وثائق السائق — إعادة الرفع تستبدل الملف القديم وتعيده للمراجعة. تبقى معتمدًا أثناء مراجعة الوثيقة الجديدة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyez le nouveau document depuis l'écran Documents chauffeur — un nouvel envoi remplace l'ancien et le renvoie en vérification. Vous restez approuvé pendant la vérification du nouveau document."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Upload the new document from the Driver Documents screen — a re-upload replaces the old file and returns it to review. You stay approved while the new document is reviewed."
+     }
+    }
+   }
+  },
+  "driver.support.chat": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دردشة مع دعم السائقين"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Discuter avec le support chauffeur"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chat with Driver Support"
+     }
+    }
+   }
+  },
+  "driver.support.ticket": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "افتح تذكرة دعم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ouvrir un ticket support"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open a Support Ticket"
+     }
+    }
+   }
+  },
+  "driver.request.new": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طلب رحلة جديد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nouvelle demande de course"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New Ride Request"
+     }
+    }
+   }
+  },
+  "driver.request.seconds_suffix": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ث"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "s"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "s"
+     }
+    }
+   }
+  },
+  "driver.request.expired": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "منتهي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Expirée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Expired"
+     }
+    }
+   }
+  },
+  "driver.request.distance_time": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ كم • ~%d دقيقة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ km • ~%d min"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ km • ~%d min"
+     }
+    }
+   }
+  },
+  "driver.request.pickup_away": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ كم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ km"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ km away"
+     }
+    }
+   }
+  },
+  "driver.request.rider": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "راكب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Passager"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rider"
+     }
+    }
+   }
+  },
+  "driver.request.proposed_fare": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "السعر المقترح"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tarif proposé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposed Fare"
+     }
+    }
+   }
+  },
+  "driver.request.offer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اعرض"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposer"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offer"
+     }
+    }
+   }
+  },
+  "driver.request.propose_price": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترح سعرًا مختلفًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proposer un autre prix"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Propose Different Price"
+     }
+    }
+   }
+  },
+  "driver.counter.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض سعر مضاد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contre-offre de tarif"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Counteroffer Fare"
+     }
+    }
+   }
+  },
+  "driver.counter.passenger_offer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض الراكب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offre du passager"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Passenger Offer"
+     }
+    }
+   }
+  },
+  "driver.counter.your_counter": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرضك المضاد (دج)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Votre contre-offre (DZD)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your Counteroffer (DZD)"
+     }
+    }
+   }
+  },
+  "driver.counter.history": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سجل التفاوض"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Historique de négociation"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Negotiation History"
+     }
+    }
+   }
+  },
+  "driver.counter.awaiting": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "في انتظار الاختيار"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En attente de sélection"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Awaiting Selection"
+     }
+    }
+   }
+  },
+  "driver.counter.you_proposed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترحتَ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous avez proposé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You proposed"
+     }
+    }
+   }
+  },
+  "driver.counter.passenger_proposed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقترح الراكب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le passager a proposé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Passenger proposed"
+     }
+    }
+   }
+  },
+  "driver.counter.send": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرسل العرض المضاد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyer la contre-offre"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Send Counteroffer"
+     }
+    }
+   }
+  },
+  "driver.counter.accept_offer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقبل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accepter"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accept"
+     }
+    }
+   }
+  },
+  "driver.counter.reject": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ارفض"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Refuser"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Reject"
+     }
+    }
+   }
+  },
+  "driver.counter.accepted": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم قبول العرض — الرحلة الآن تنتظر قبولك في الطلبات."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offre acceptée — la course attend votre acceptation dans Demandes."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offer accepted — the ride is now waiting for your accept in Requests."
+     }
+    }
+   }
+  },
+  "driver.counter.accept_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر إتمام هذا الإجراء. حاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'effectuer cette action. Réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not complete that action. Please try again."
+     }
+    }
+   }
+  },
+  "driver.counter.rejected": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم رفض العرض."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offre refusée."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offer rejected."
+     }
+    }
+   }
+  },
+  "negotiation.offer.status.pending": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قيد الانتظار"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En attente"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pending"
+     }
+    }
+   }
+  },
+  "negotiation.offer.status.accepted": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مقبول"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Acceptée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accepted"
+     }
+    }
+   }
+  },
+  "negotiation.offer.status.declined": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مرفوض"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Refusée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Declined"
+     }
+    }
+   }
+  },
+  "driver.trip.heading_pickup": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "في الطريق إلى نقطة الانطلاق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En route vers le point de départ"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Heading to Pickup"
+     }
+    }
+   }
+  },
+  "driver.trip.cash_fare": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الأجرة نقدًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tarif en espèces"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cash Fare"
+     }
+    }
+   }
+  },
+  "driver.trip.call_passenger": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اتصل بالراكب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Appeler le passager"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Call passenger"
+     }
+    }
+   }
+  },
+  "driver.trip.cancel_ride": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إلغاء الرحلة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annuler la course"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancel Ride"
+     }
+    }
+   }
+  },
+  "driver.trip.cancelled": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم إلغاء الرحلة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Course annulée."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ride cancelled."
+     }
+    }
+   }
+  },
+  "driver.trip.cancel_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر إلغاء الرحلة. حاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'annuler la course. Réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not cancel the ride. Please try again."
+     }
+    }
+   }
+  },
+  "driver.trip.active": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الرحلة جارية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Course en cours"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trip Active"
+     }
+    }
+   }
+  },
+  "driver.trip.dropoff": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "وجهة النزول"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Destination"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Drop-off Destination"
+     }
+    }
+   }
+  },
+  "driver.trip.elapsed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المنقضي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Écoulé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elapsed"
+     }
+    }
+   }
+  },
+  "driver.trip.remaining": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المتبقي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Restant"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Remaining"
+     }
+    }
+   }
+  },
+  "driver.trip.km_format": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ كم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ km"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ km"
+     }
+    }
+   }
+  },
+  "driver.trip.completed_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اكتملت الرحلة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Course terminée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ride Completed"
+     }
+    }
+   }
+  },
+  "driver.trip.completed_ref": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مرجع الرحلة: %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réf. course : %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ride ref: %@"
+     }
+    }
+   }
+  },
+  "driver.trip.collect_cash": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "استلم النقد من الراكب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encaissez les espèces du passager"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Collect Cash from Passenger"
+     }
+    }
+   }
+  },
+  "driver.trip.gross": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "النقد الإجمالي المستلم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Espèces brutes encaissées"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gross Cash Collected"
+     }
+    }
+   }
+  },
+  "driver.trip.commission": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة الأسبوعية (15٪)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission hebdomadaire (15 %)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weekly Commission (15%)"
+     }
+    }
+   }
+  },
+  "driver.trip.net": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "صافي أرباحك"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vos gains nets"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your Net Earnings"
+     }
+    }
+   }
+  },
+  "driver.trip.rate_passenger": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قيّم %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Notez %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rate %@"
+     }
+    }
+   }
+  },
+  "driver.trip.submit_rating": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرسل التقييم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyer la note"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Submit Rating"
+     }
+    }
+   }
+  },
+  "driver.trip.rate_submitted": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم إرسال التقييم. شكرًا!"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Note envoyée. Merci !"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rating submitted. Thank you!"
+     }
+    }
+   }
+  },
+  "driver.trip.rate_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر إرسال التقييم. حاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'envoyer la note. Réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not submit the rating. Please try again."
+     }
+    }
+   }
+  },
+  "driver.trip.back_home": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عودة إلى الرئيسية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retour à l'accueil chauffeur"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back to Driver Home"
+     }
+    }
+   }
+  },
+  "food.courier.new_request": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طلب توصيل طعام جديد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nouvelle livraison de repas"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New Food Delivery"
+     }
+    }
+   }
+  },
+  "food.courier.collect_cash": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "استلم النقد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encaisser"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Collect cash"
+     }
+    }
+   }
+  },
+  "food.courier.delivery_fee": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رسوم التوصيل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Frais de livraison"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delivery Fee"
+     }
+    }
+   }
+  },
+  "food.courier.accept": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقبل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accepter"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accept"
+     }
+    }
+   }
+  },
+  "food.courier.accepted": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم قبول الطلب."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commande acceptée."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Order accepted."
+     }
+    }
+   }
+  },
+  "food.courier.accept_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر قبول الطلب. قد يكون أخذه سائق آخر."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'accepter la commande. Elle est peut-être déjà prise."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not accept the order. It may already be taken."
+     }
+    }
+   }
+  },
+  "food.courier.no_decline_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا حاجة للرفض — الطلبات غير المقبولة تبقى في القائمة لسعاة آخرين."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pas besoin de refuser — les commandes non acceptées restent dans la file pour d'autres livreurs."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No need to decline — unaccepted orders stay in the queue for other couriers."
+     }
+    }
+   }
+  },
+  "food.courier.picked_up": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم الاستلام"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Récupéré"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Picked Up"
+     }
+    }
+   }
+  },
+  "food.courier.picked_up_done": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم استلام الطلب."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commande récupérée."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Order picked up."
+     }
+    }
+   }
+  },
+  "food.courier.confirm_delivered": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تأكيد النقد والتسليم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirmer espèces & livré"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirm Cash & Delivered"
+     }
+    }
+   }
+  },
+  "food.courier.status_updated": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم تحديث الحالة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Statut mis à jour."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Status updated."
+     }
+    }
+   }
+  },
+  "food.courier.status_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر تحديث الحالة. حاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible de mettre à jour le statut. Réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not update the status. Please try again."
+     }
+    }
+   }
+  },
+  "driver.parcels.request_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "طلب طرد جديد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nouvelle demande de colis"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New Parcel Request"
+     }
+    }
+   }
+  },
+  "driver.parcels.pin_required": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يلزم PIN عند التسليم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN requis à la livraison"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PIN required at drop-off"
+     }
+    }
+   }
+  },
+  "driver.parcels.courier_fee": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رسوم التوصيل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Frais de livraison"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Courier Fee"
+     }
+    }
+   }
+  },
+  "driver.parcels.verify_pin": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحقق من PIN"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vérifier le PIN"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verify PIN"
+     }
+    }
+   }
+  },
+  "driver.parcels.weight_format": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%.1f كغ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%.1f kg"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%.1f kg"
+     }
+    }
+   }
+  },
+  "parcel.pin.verify_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحقق من رمز PIN للتسليم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vérifier le PIN de livraison"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verify Delivery PIN"
+     }
+    }
+   }
+  },
+  "parcel.pin.verify_subtitle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب من المستلم رمز PIN المكوّن من 4 أرقام. لا يتم تأكيد التسليم إلا بعد أن يتحقق الخادم من الرمز."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demandez au destinataire son code PIN à 4 chiffres. La livraison n'est confirmée qu'après validation du PIN par le serveur."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ask the recipient for their 4-digit PIN. Delivery is confirmed only after the backend validates this PIN."
+     }
+    }
+   }
+  },
+  "parcel.pin.parcel_ref": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الطرد: %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Colis : %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parcel: %@"
+     }
+    }
+   }
+  },
+  "parcel.pin.recipient": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المستلم: %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Destinataire : %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recipient: %@"
+     }
+    }
+   }
+  },
+  "parcel.pin.ask": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب من المستلم رمز PIN المكوّن من 4 أرقام"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demandez au destinataire son code PIN à 4 chiffres"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ask the recipient for their 4-digit PIN"
+     }
+    }
+   }
+  },
+  "parcel.pin.verify_button": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحقق من PIN وأكمل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vérifier le PIN et terminer"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verify PIN & Complete"
+     }
+    }
+   }
+  },
+  "earnings.deliveries": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التوصيلات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Livraisons"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deliveries"
+     }
+    }
+   }
+  },
+  "earnings.summary": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الملخص المالي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Résumé financier"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Financial Summary"
+     }
+    }
+   }
+  },
+  "earnings.cash_collected": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "النقد المستلم (رحلات)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Espèces encaissées (courses)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cash Collected (Rides)"
+     }
+    }
+   }
+  },
+  "earnings.delivery_fees": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رسوم التوصيل والطرود"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Frais de livraison & colis"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delivery & Parcel Fees"
+     }
+    }
+   }
+  },
+  "earnings.commission_due": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة المستحقة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission due"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission Due"
+     }
+    }
+   }
+  },
+  "commission.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولات والتسويات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commissions & Règlements"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission & Settlements"
+     }
+    }
+   }
+  },
+  "commission.rate": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "نسبة 15٪"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Taux 15 %"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "15% Rate"
+     }
+    }
+   }
+  },
+  "commission.outstanding": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "العمولة المستحقة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission impayée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Outstanding Commission"
+     }
+    }
+   }
+  },
+  "commission.week_label": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عمولة هذا الأسبوع"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission de cette semaine"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This week's commission"
+     }
+    }
+   }
+  },
+  "commission.total_due": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الإجمالي المستحق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Total dû"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Total Due"
+     }
+    }
+   }
+  },
+  "commission.deducted_week": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المخصوم هذا الأسبوع"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Déduit cette semaine"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deducted This Week"
+     }
+    }
+   }
+  },
+  "commission.deducted_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تُخصم العمولة تلقائيًا من أرباحك النقدية بواسطة سجل الخادم. لا يوجد موعد نهائي أسبوعي في التطبيق — المبلغ أعلاه هو عمولة هذا الأسبوع حتى الآن."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La commission est déduite automatiquement de vos gains en espèces par le serveur. Il n'y a pas d'échéance hebdomadaire dans l'app — le montant ci-dessus est la commission de cette semaine à ce jour."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission is deducted automatically from your cash earnings by the server ledger. There is no weekly deadline in the app — the amount above is this week's commission so far."
+     }
+    }
+   }
+  },
+  "commission.warning.open": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لماذا توجد عمولة مستحقة؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pourquoi une commission est-elle due ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Why is commission due?"
+     }
+    }
+   }
+  },
+  "commission.recent": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "التسويات الأخيرة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Règlements récents"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recent Settlements"
+     }
+    }
+   }
+  },
+  "commission.recent_empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد تسويات بعد."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucun règlement pour le moment."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No settlements yet."
+     }
+    }
+   }
+  },
+  "commission.how_to_settle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "كيفية تسوية العمولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comment régler la commission"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "How to Settle Commission"
+     }
+    }
+   }
+  },
+  "commission.history.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سجل التسويات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Historique des règlements"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settlement History"
+     }
+    }
+   }
+  },
+  "commission.pay.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دفع العمولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Payer la commission"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pay Commission"
+     }
+    }
+   }
+  },
+  "commission.pay.amount": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المبلغ المراد تسويته"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Montant à régler"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Amount to Settle"
+     }
+    }
+   }
+  },
+  "commission.pay.auto_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تُخصم العمولة عادةً تلقائيًا من أرباحك النقدية. الدفع اليدوي يتم فقط عبر الدعم — لا يوجد دفع للعمولة داخل التطبيق."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La commission est normalement déduite automatiquement de vos gains en espèces. Un paiement manuel ne s'organise qu'avec le support — il n'y a pas de paiement de commission dans l'app."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission is normally deducted automatically from your cash earnings. Manual payment is only arranged with support — there is no in-app payment for commission."
+     }
+    }
+   }
+  },
+  "commission.pay.methods": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الطرق المعتمدة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Méthodes approuvées"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Approved Methods"
+     }
+    }
+   }
+  },
+  "commission.pay.method_baridimob": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BaridiMob"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BaridiMob"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BaridiMob"
+     }
+    }
+   }
+  },
+  "commission.pay.method_baridimob_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تحويل RIP وإرفاق الإيصال"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Virement RIP & envoi du reçu"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "RIP transfer & receipt upload"
+     }
+    }
+   }
+  },
+  "commission.pay.method_chargily": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chargily"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chargily"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chargily"
+     }
+    }
+   }
+  },
+  "commission.pay.method_chargily_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دفع إلكتروني فوري Edahabia / CIB"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "E-paiement instantané Edahabia / CIB"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Edahabia / CIB instant e-payment"
+     }
+    }
+   }
+  },
+  "commission.pay.method_flexy": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "وكلاء Flexy"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Agents Flexy"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Flexy Agents"
+     }
+    }
+   }
+  },
+  "commission.pay.method_flexy_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إيداع لدى وكيل محلي معتمد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dépôt chez un agent local agréé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Authorized local agent deposit"
+     }
+    }
+   }
+  },
+  "commission.pay.instructions": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض تعليمات الدفع"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voir les instructions de paiement"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "View Payment Instructions"
+     }
+    }
+   }
+  },
+  "commission.pay.instructions_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "للتسوية يدويًا: افتح تذكرة دعم من هذه الشاشة، وأخبر الدعم بالمبلغ والطريقة المختارة، واتبع التعليمات التي يرسلونها. احتفظ بإيصال التحويل — يؤكد الدعم التسوية وتظهر في سجلك. لا ترسل أموالًا إلى أي حساب يتم مشاركته خارج قناة الدعم الرسمية."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pour régler manuellement : ouvrez un ticket support depuis cet écran, indiquez le montant et la méthode choisie, puis suivez les instructions envoyées. Gardez votre reçu de virement — le support confirme le règlement et il apparaît dans votre historique. N'envoyez jamais d'argent à un compte partagé hors du canal support officiel."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "To settle manually: open a support ticket from this screen, tell support the amount and your chosen method, and follow the instructions they send. Keep your transfer receipt — support confirms the settlement and it appears in your history. Do not send money to any account shared outside the official support channel."
+     }
+    }
+   }
+  },
+  "commission.warning.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عمولة أسبوعية مستحقة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission hebdomadaire impayée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weekly Commission Outstanding"
+     }
+    }
+   }
+  },
+  "commission.warning.body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لديك رصيد عمولة مستحق هذا الأسبوع. يُخصم عادةً تلقائيًا من أرباحك النقدية. إذا بقي الرصيد مستحقًا، سوّه عبر الدعم — طلبات الرحلات لا تتوقف بسبب العمولة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous avez un solde de commission impayé cette semaine. Il est normalement déduit automatiquement de vos gains en espèces. Si le solde reste impayé, réglez-le via le support — les demandes de course ne sont pas suspendues par l'app pour la commission."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You have an outstanding commission balance for this week. It is normally deducted automatically from your cash earnings. If the balance stays outstanding, settle it via support — ride requests are not paused by the app for commission."
+     }
+    }
+   }
+  },
+  "commission.warning.settle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سوِّ الرصيد الآن"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Régler le solde"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settle Balance Now"
+     }
+    }
+   }
+  },
+  "commission.history.withdrawals": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "السحوبات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retraits"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Withdrawals"
+     }
+    }
+   }
+  },
+  "commission.history.deductions": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "خصومات العمولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Déductions de commission"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission Deductions"
+     }
+    }
+   }
+  },
+  "commission.history.empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا شيء هنا بعد."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rien pour le moment."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing here yet."
+     }
+    }
+   }
+  },
+  "commission.history.deduction_label": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "خصم عمولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Déduction de commission"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commission deduction"
+     }
+    }
+   }
+  },
+  "bubu.ai.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU AI"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU AI"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU AI"
+     }
+    }
+   }
+  },
+  "bubu.ai.languages": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "EN • FR • AR"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "EN • FR • AR"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "EN • FR • AR"
+     }
+    }
+   }
+  },
+  "bubu.ai.greeting": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إلى أين تتوجه اليوم، %@؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Où allez-vous aujourd'hui, %@ ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Where are you heading today, %@?"
+     }
+    }
+   }
+  },
+  "bubu.ai.greeting_generic": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إلى أين تتوجه اليوم؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Où allez-vous aujourd'hui ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Where are you heading today?"
+     }
+    }
+   }
+  },
+  "bubu.ai.intro": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اسألني لمقارنة السيارة والدراجة، أو التحقق من مناطق الازدحام، أو تجهيز طلب رحلة لتأكيده."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demandez-moi de comparer Voiture et Moto, de vérifier les zones chargées, ou de préparer une demande de course pour votre confirmation."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ask me to compare Car vs. Moto, check busy pickup zones, or prepare a ride request for your confirmation."
+     }
+    }
+   }
+  },
+  "bubu.ai.request_chat": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب عبر الدردشة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demander par chat"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Request by Chat"
+     }
+    }
+   }
+  },
+  "bubu.ai.request_chat_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الانطلاق والمسار والسعر"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Départ, itinéraire & tarif"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pickup, route & fare check"
+     }
+    }
+   }
+  },
+  "bubu.ai.busy_zones": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المناطق المزدحمة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zones chargées"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Busy Zones"
+     }
+    }
+   }
+  },
+  "bubu.ai.busy_zones_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الطلب ونصائح الانطلاق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demande & conseils de départ"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demand & pickup tips"
+     }
+    }
+   }
+  },
+  "bubu.ai.prompts": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اقتراحات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggestions"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggested Prompts"
+     }
+    }
+   }
+  },
+  "bubu.ai.prompt_route": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "خذني من حي حيدرة إلى البريد المركزي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Emmenez-moi de Hay Hydra à la Grande Poste"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Take me from Hay Hydra to Grande Poste"
+     }
+    }
+   }
+  },
+  "bubu.ai.prompt_car_moto": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "هل BUBU Moto أسرع من السيارة الآن؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Moto est-il plus rapide qu'une voiture en ce moment ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Is BUBU Moto faster than a car right now?"
+     }
+    }
+   }
+  },
+  "bubu.ai.prompt_traffic": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أين الازدحام المروري حول الجزائر الوسطى؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Où la circulation est-elle dense autour d'Alger Centre ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Where is traffic heavy around Alger Centre?"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice_states": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الصوت والحالات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voix & états"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voice & states"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice_states_desc": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الإدخال الصوتي وحالات الطوارئ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Entrée vocale et états de secours"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voice input and fallback states"
+     }
+    }
+   }
+  },
+  "bubu.ai.labels_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يُميّز BUBU AI بوضوح بين المعلومات المباشرة والتاريخية والتقديرية، ويطلب تأكيدك دائمًا قبل الحجز."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU AI distingue clairement les infos En direct, Historiques et Estimées, et demande toujours votre confirmation avant de réserver."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU AI clearly labels Live, Historical, and Estimated info, and always asks for your confirmation before booking."
+     }
+    }
+   }
+  },
+  "bubu.ai.prepare_ride": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "جهّز طلب رحلة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Préparer une demande de course"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Prepare a Ride Request"
+     }
+    }
+   }
+  },
+  "bubu.ai.pickup": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "نقطة الانطلاق"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Départ"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pickup"
+     }
+    }
+   }
+  },
+  "bubu.ai.dropoff": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "وجهة النزول"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Destination"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Drop-off"
+     }
+    }
+   }
+  },
+  "bubu.ai.nothing_booked": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا يتم حجز أي شيء حتى تؤكد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rien n'est réservé tant que vous ne confirmez pas"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing is booked until you confirm"
+     }
+    }
+   }
+  },
+  "bubu.ai.get_estimate": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "احصل على التقدير"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Obtenir l'estimation"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Get Estimate"
+     }
+    }
+   }
+  },
+  "bubu.ai.estimate_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر الحصول على تقدير. تحقق من اتصالك وحاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible d'obtenir une estimation. Vérifiez votre connexion et réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not get an estimate. Check your connection and try again."
+     }
+    }
+   }
+  },
+  "bubu.ai.estimate_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اختر رحلتك"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Choisissez votre course"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Choose Your Ride"
+     }
+    }
+   }
+  },
+  "bubu.ai.estimate_eta": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "~%d دقيقة • %@ كم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "~%d min • %@ km"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "~%d min • %@ km"
+     }
+    }
+   }
+  },
+  "bubu.ai.ready_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "جاهز للطلب؟"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Prêt à demander ?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ready to Request?"
+     }
+    }
+   }
+  },
+  "bubu.ai.selected_vehicle": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المركبة المختارة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Véhicule choisi"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Selected Vehicle"
+     }
+    }
+   }
+  },
+  "bubu.ai.estimated_fare": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "السعر التقديري"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tarif estimé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Estimated Fare"
+     }
+    }
+   }
+  },
+  "bubu.ai.confirm_request": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أكّد واطلب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirmer & demander"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirm & Request"
+     }
+    }
+   }
+  },
+  "bubu.ai.request_sent": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم تجهيز الطلب. سيتم التحقق من سعر الخادم وإرساله إلى السائق عند الإرسال."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demande préparée. Le tarif du serveur et l'envoi au chauffeur seront validés à l'envoi."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Request prepared. Server fare & driver dispatch will validate on submission."
+     }
+    }
+   }
+  },
+  "bubu.ai.request_status": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الحالة: %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Statut : %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Status: %@"
+     }
+    }
+   }
+  },
+  "bubu.ai.request_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر إنشاء الطلب. حاول مجددًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible de créer la demande. Réessayez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not create the request. Please try again."
+     }
+    }
+   }
+  },
+  "bubu.ai.done": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Terminé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Done"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الطلب والمناطق المزدحمة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demande & zones chargées"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demand & Busy Areas"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.live": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "مباشر"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En direct"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Live View"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.offline": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.no_data": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد بيانات مباشرة — الطلب غير معروض"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pas de données en direct — demande non affichée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No live data — demand not shown"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.unavailable": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "بيانات الطلب المباشر غير متوفرة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Données de demande en direct indisponibles"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Live Demand Data Unavailable"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.unavailable_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "كثافة السائقين في الوقت الحقيقي وبيانات المرور المباشرة غير متصلة حاليًا. لن يخمّن BUBU AI الأرقام المباشرة — ما زال بإمكانك طلب رحلة مباشرة أو أن تطلب من BUBU تجهيز واحدة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La densité de chauffeurs en temps réel et la télémétrie du trafic sont actuellement hors-ligne. BUBU AI ne devine pas les chiffres en direct — vous pouvez toujours demander une course directement ou demander à BUBU d'en préparer une."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Real-time driver density and live traffic telemetry are currently offline. BUBU AI will not guess live counts — you can still request a ride directly or ask BUBU to prepare one."
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.prepare_ride": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "جهّز رحلة مع BUBU"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Préparer une course avec BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Prepare a Ride with BUBU"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.book_manually": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "احجز يدويًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réserver manuellement"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Book Manually"
+     }
+    }
+   }
+  },
+  "bubu.ai.demand.privacy": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تجميع المناطق مع احترام الخصوصية فقط. لا يتم مشاركة مواقع السائقين الفردية أبدًا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Agrégation de zones respectueuse de la vie privée uniquement. Les positions individuelles des chauffeurs ne sont jamais partagées."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Privacy-preserving zone aggregation only. Individual driver locations are never shared."
+     }
+    }
+   }
+  },
+  "bubu.ai.zone_centre": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الجزائر الوسطى • البريد المركزي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alger Centre • Grande Poste"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alger Centre • Grande Poste"
+     }
+    }
+   }
+  },
+  "bubu.ai.zone_bab_ezzouar": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "حرم باب الزوار الجامعي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Campus de Bab Ezzouar"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bab Ezzouar Campus"
+     }
+    }
+   }
+  },
+  "bubu.ai.zone_hydra": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "حي حيدرة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay Hydra"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay Hydra"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الصوت وحالات النظام"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voix & états du système"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voice & System States"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.unavailable_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الإدخال الصوتي غير متوفر بعد في هذه النسخة — لا يتم تسجيل أي شيء ولا نسخه. اكتب رسالتك بدلًا من ذلك، بالإنجليزية أو الفرنسية أو العربية."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "L'entrée vocale n'est pas encore disponible dans cette version — rien n'est enregistré ni transcrit. Tapez plutôt votre message, en anglais, français ou arabe."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voice input isn't available yet in this build — nothing is recorded and nothing is transcribed. Type your message instead, in English, French, or Arabic."
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.type_instead": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اكتب بدلًا من ذلك"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Taper plutôt"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Type Instead"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.empty_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد محادثة نشطة بعد"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucune conversation active"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No active conversation yet"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.empty_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ابدأ بكتابة وجهتك، أو النقر على اقتراح، أو عبر الدردشة."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commencez en tapant votre destination, en touchant une suggestion, ou via le chat."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start by typing your destination, tapping a quick prompt, or using the chat."
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.start_chat": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ابدأ الدردشة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Commencer à discuter"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start Chatting"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.down_title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "المساعد غير متوفر مؤقتًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Assistant temporairement indisponible"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Assistant Temporarily Unavailable"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.down_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تعذّر الوصول إلى خدمة الذكاء الاصطناعي. يمكنك إعادة المحاولة أو الحجز مباشرة عبر اقتراح السعر العادي."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Impossible de joindre le service d'IA. Vous pouvez réessayer ou réserver directement avec la proposition de tarif standard."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Could not reach the AI routing service. You can retry or book directly using standard Fare Proposal."
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.retry": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أعد المحاولة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réessayer"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retry Request"
+     }
+    }
+   }
+  },
+  "bubu.ai.voice.book_manually": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "احجز يدويًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Réserver manuellement"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Book Manually"
+     }
+    }
+   }
+  },
+  "mesh.hub.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "شبكة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mesh hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline Mesh"
+     }
+    }
+   }
+  },
+  "mesh.hub.online": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "متصل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Online"
+     }
+    }
+   }
+  },
+  "mesh.hub.offline": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline"
+     }
+    }
+   }
+  },
+  "mesh.hub.gps_format": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS: %.5f, %.5f %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS : %.5f, %.5f %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS: %.5f, %.5f %@"
+     }
+    }
+   }
+  },
+  "mesh.hub.gps_unavailable": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS غير متوفر — فعّل الموقع لعرض موضعك."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS indisponible — activez la localisation pour afficher votre position."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GPS unavailable — enable location to show your position."
+     }
+    }
+   }
+  },
+  "mesh.hub.queue_format": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d أحداث دون إنترنت قيد الانتظار"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d événements hors-ligne en attente"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%d pending offline events"
+     }
+    }
+   }
+  },
+  "mesh.hub.view_queue": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض القائمة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voir la file"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "View queue"
+     }
+    }
+   }
+  },
+  "mesh.hub.no_ble_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ترحيل شبكة BLE غير متوفر في هذه النسخة — الطلبات دون إنترنت تمر عبر SMS. لا يتم ترحيل أي شيء هنا عبر البلوتوث."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le relais mesh BLE n'est pas disponible dans cette version — les demandes hors-ligne passent par SMS. Rien n'est relayé ici par Bluetooth."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BLE mesh relay isn't available in this build — offline requests go by SMS instead. Nothing here is relayed over Bluetooth."
+     }
+    }
+   }
+  },
+  "mesh.driver.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "شبكة السائق دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mesh hors-ligne chauffeur"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Driver Offline Mesh"
+     }
+    }
+   }
+  },
+  "mesh.driver.no_ble_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا يوجد خلفية mesh BLE في هذه النسخة. يتم حفظ القبولات وتغييرات الحالة دون إنترنت محليًا وإرسالها إلى الخادم عند عودة الاتصال — ولا تُعرض أبدًا كمؤكدة قبل ذلك."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Il n'y a pas de backend mesh BLE dans cette version. Les acceptations et changements de statut hors-ligne sont mis en file localement et envoyés au serveur quand vous êtes de nouveau en ligne — jamais présentés comme confirmés avant."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "There is no BLE mesh backend in this build. Offline accepts and status changes are queued locally and sent to the server when you're back online — never presented as confirmed before that."
+     }
+    }
+   }
+  },
+  "mesh.driver.queue": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قائمة المزامنة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "File de synchro"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sync Queue"
+     }
+    }
+   }
+  },
+  "mesh.driver.event_log_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سجل الأحداث المحلي المشفّر — تتم مزامنة الأحداث تلقائيًا مع الخادم عند الاتصال."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Journal d'événements local chiffré — les événements se synchronisent automatiquement avec le backend en ligne."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encrypted Local Event Log — events auto-sync to the backend when online."
+     }
+    }
+   }
+  },
+  "mesh.ble.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اكتشاف مرحلات BLE"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Découverte des relais BLE"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BLE Relay Discovery"
+     }
+    }
+   }
+  },
+  "mesh.ble.unavailable_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اكتشاف BLE غير متوفر في هذه النسخة. لا يوجد ماسح ولا قائمة عقد قريبة ولا بيانات إشارة — لا يتم اكتشاف أي شيء هنا عبر البلوتوث. طلباتك دون إنترنت تمر عبر SMS."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La découverte BLE n'est pas disponible dans cette version. Il n'y a pas de scanner, pas de liste de nœuds proches ni de données de signal — rien n'est découvert ici par Bluetooth. Vos demandes hors-ligne passent par SMS."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BLE discovery isn't available in this build. There is no scanner, no nearby-node list and no signal data — nothing here is discovered over Bluetooth. Your offline requests go by SMS instead."
+     }
+    }
+   }
+  },
+  "mesh.ble.ios_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يقيد iOS الإعلان والمسح BLE في الخلفية — أبقِ BUBU مفتوحًا في المقدمة لترحيل موثوق. الترحيل نفسه لم يُبنَ بعد."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iOS limite la publicité et le scan BLE en arrière-plan — gardez BUBU ouvert au premier plan pour un relais fiable. Le relais lui-même n'est pas encore construit."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iOS restricts background BLE advertising & scanning — keep BUBU open in the foreground for reliable relay. Relay itself is not built yet."
+     }
+    }
+   }
+  },
+  "mesh.ble.open_offline": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب رحلة دون إنترنت (SMS)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demander une course hors-ligne (SMS)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Request a Ride Offline (SMS)"
+     }
+    }
+   }
+  },
+  "mesh.progress.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الترحيل متعدد القفزات"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Relais multi-sauts"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Multi-Hop Relay"
+     }
+    }
+   }
+  },
+  "mesh.progress.sent": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم إرسال الطلب (SMS)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demande envoyée (SMS)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Request sent (SMS)"
+     }
+    }
+   }
+  },
+  "mesh.progress.waiting": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "في انتظار سائق متصل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En attente d'un chauffeur en ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Waiting for an online driver"
+     }
+    }
+   }
+  },
+  "mesh.progress.confirmed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم التأكيد عبر SMS"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirmé par SMS"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirmed by SMS"
+     }
+    }
+   }
+  },
+  "mesh.progress.empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا يوجد طلب دون إنترنت بعد. أرسل طلبًا وستظهر حالته هنا."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucune demande hors-ligne pour le moment. Envoyez-en une et sa progression apparaîtra ici."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No offline request yet. Send one and its progress will appear here."
+     }
+    }
+   }
+  },
+  "mesh.progress.request_ride": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "اطلب رحلة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demander une course hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Request a Ride Offline"
+     }
+    }
+   }
+  },
+  "mesh.progress.cancel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إلغاء الطلب"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annuler la demande"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancel Request"
+     }
+    }
+   }
+  },
+  "mesh.progress.no_hops_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا يوجد ترحيل BLE متعدد القفزات في هذه النسخة — الخطوات أعلاه تتبع الحالة الحقيقية لطلب SMS فقط."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Il n'y a pas de relais BLE multi-sauts dans cette version — les étapes ci-dessus suivent uniquement le statut réel de la demande SMS."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "There is no multi-hop BLE relay in this build — the steps above follow the real SMS request status only."
+     }
+    }
+   }
+  },
+  "mesh.offer.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عرض رحلة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offre de course hors-ligne"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline Ride Offer"
+     }
+    }
+   }
+  },
+  "mesh.offer.queued": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قبول في الانتظار"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Acceptation en file"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Queued Accept"
+     }
+    }
+   }
+  },
+  "mesh.offer.queued_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سيتم إرسال هذا القبول إلى الخادم عند عودة اتصالك. الرحلة غير مؤكدة حتى يقبلها الخادم."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cette acceptation sera envoyée au serveur quand vous serez de nouveau en ligne. La course n'est PAS confirmée tant que le serveur ne l'a pas acceptée."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This accept will be sent to the server when you're back online. The ride is NOT confirmed until the server accepts it."
+     }
+    }
+   }
+  },
+  "mesh.offer.empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد قبولات دون إنترنت في الانتظار."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucune acceptation hors-ligne en file."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No queued offline accepts."
+     }
+    }
+   }
+  },
+  "mesh.offer.empty_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "عروض الرحلات دون إنترنت لا تصل عبر أي قناة شبكية في هذه النسخة — تظهر الطلبات في تبويب الطلبات عند اتصالك."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les offres de course hors-ligne n'arrivent par aucun canal mesh dans cette version — les demandes apparaissent dans l'onglet Demandes quand vous êtes en ligne."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline ride offers don't arrive over any mesh channel in this build — requests appear in the Requests tab when you're online."
+     }
+    }
+   }
+  },
+  "mesh.offer.no_mesh_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد قناة عروض mesh BLE في هذه النسخة — القائمة أعلاه تعرض فقط القبولات الحقيقية في الانتظار."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Il n'y a pas de canal d'offres mesh BLE dans cette version — la liste ci-dessus ne montre que les vraies acceptations en file."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "There is no BLE mesh offer channel in this build — the list above shows only real queued accepts."
+     }
+    }
+   }
+  },
+  "mesh.trip.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الرحلة دون إنترنت والمزامنة"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Course hors-ligne & synchro"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offline Trip & Sync"
+     }
+    }
+   }
+  },
+  "mesh.trip.active": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "رحلة نشطة دون إنترنت"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Course hors-ligne active"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Active Offline Trip"
+     }
+    }
+   }
+  },
+  "mesh.trip.none": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد رحلة نشطة ولا طلب دون إنترنت."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucune course active ni demande hors-ligne."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No active trip and no offline request."
+     }
+    }
+   }
+  },
+  "mesh.trip.last_gps": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "آخر نقطة GPS"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dernier point GPS"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Last GPS Checkpoint"
+     }
+    }
+   }
+  },
+  "mesh.trip.queue": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قائمة الأحداث المحلية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "File d'événements locale"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Local Event Queue"
+     }
+    }
+   }
+  },
+  "mesh.trip.queue_note": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تُحفظ الأحداث بشكل دائم في التخزين المحلي. يتم التحقق من الخادم وفحص التعارضات تلقائيًا عند عودة الإنترنت."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les événements sont stockés durablement en local. La validation par le backend et les contrôles de conflit s'exécutent automatiquement au retour d'internet."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Events are stored durably in local storage. Backend validation and conflict checks run automatically when internet returns."
+     }
+    }
+   }
+  },
+  "mesh.trip.sync_now": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "زامن الآن (عند الاتصال)"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Synchroniser (en ligne)"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sync Now (When Online)"
+     }
+    }
+   }
+  },
+  "sos.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "سلامة BUBU SOS"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sécurité BUBU SOS"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS Safety"
+     }
+    }
+   }
+  },
+  "sos.explainer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يُعلم BUBU SOS جهات الاتصال للطوارئ. وهو لا يحل محل خدمات الطوارئ الرسمية (14 / 17 / 1548)."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS prévient vos contacts d'urgence. Il ne remplace pas les services d'urgence officiels (14 / 17 / 1548)."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS notifies your emergency contacts. It does not replace official emergency services (14 / 17 / 1548)."
+     }
+    }
+   }
+  },
+  "sos.gps": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "موضع GPS الملتقط"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Position GPS capturée"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Captured GPS Fix"
+     }
+    }
+   }
+  },
+  "sos.send": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أرسل SOS"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyer SOS"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Send SOS"
+     }
+    }
+   }
+  },
+  "sos.sms_unavailable": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الرسائل النصية غير متوفرة على هذا الجهاز."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les SMS ne sont pas disponibles sur cet appareil."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SMS is not available on this device."
+     }
+    }
+   }
+  },
+  "sos.cancel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "إلغاء التفعيل غير المقصود"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annuler une activation accidentelle"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancel Accidental Activation"
+     }
+    }
+   }
+  },
+  "sos.delivery_status": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "حالة التسليم الفعلية"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Statut réel de livraison"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Actual Delivery Status"
+     }
+    }
+   }
+  },
+  "sos.sms_channel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SMS GSM"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SMS GSM"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GSM SMS"
+     }
+    }
+   }
+  },
+  "sos.sms_sent": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تم الإرسال"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoyé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sent"
+     }
+    }
+   }
+  },
+  "sos.sms_cancelled": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أُلغي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annulé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancelled"
+     }
+    }
+   }
+  },
+  "sos.sms_failed": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "فشل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Échoué"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Failed"
+     }
+    }
+   }
+  },
+  "sos.sms_pending": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "قيد الانتظار"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En attente"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pending Tap"
+     }
+    }
+   }
+  },
+  "sos.server_channel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "خادم أمان BUBU"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Serveur de sécurité BUBU"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU Safety Server"
+     }
+    }
+   }
+  },
+  "sos.server_stored": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "محفوظ محليًا"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stocké localement"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stored locally"
+     }
+    }
+   }
+  },
+  "sos.mesh_channel": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ترحيل شبكة BLE الاحتياطي"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Relais mesh BLE de secours"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BLE Mesh Relay Fallback"
+     }
+    }
+   }
+  },
+  "sos.mesh_unavailable": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "غير متوفر"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Indisponible"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Not available"
+     }
+    }
+   }
+  },
+  "sos.no_contacts": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد جهات اتصال للطوارئ بعد — أضف جهة اتصال واحدة على الأقل لإرسال SOS عبر SMS."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucun contact d'urgence pour le moment — ajoutez au moins un contact pour envoyer SOS par SMS."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No emergency contacts yet — add at least one contact to send SOS by SMS."
+     }
+    }
+   }
+  },
+  "sos.add_contacts": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أضف جهات اتصال للطوارئ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajouter des contacts d'urgence"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Add Emergency Contacts"
+     }
+    }
+   }
+  },
+  "sos.message_body": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS — أحتاج إلى مساعدة! موضعي: %@ — الوقت: %@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS — J'ai besoin d'aide ! Ma position : %@ — Heure : %@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "BUBU SOS — I need help! My location: %@ — Time: %@"
+     }
+    }
+   }
+  },
+  "sos.contacts.title": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "جهات اتصال الطوارئ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contacts d'urgence"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Emergency Contacts"
+     }
+    }
+   }
+  },
+  "sos.contacts.explainer": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "تتلقى جهات الاتصال المحددة رابط إحداثيات GPS الأخيرة والوقت ومعرّف الرحلة النشطة عبر SMS عند تفعيل SOS."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les contacts sélectionnés reçoivent votre lien de position GPS, l'horodatage et l'ID de course active par SMS quand SOS est déclenché."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Selected contacts receive your latest GPS coordinates link, timestamp, and active trip ID via SMS when SOS is triggered."
+     }
+    }
+   }
+  },
+  "sos.contacts.empty": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "لا توجد جهات اتصال للطوارئ بعد. أضف أول جهة اتصال أدناه."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aucun contact d'urgence pour le moment. Ajoutez votre premier contact ci-dessous."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No emergency contacts yet. Add your first contact below."
+     }
+    }
+   }
+  },
+  "sos.contacts.name": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الاسم"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nom"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Name"
+     }
+    }
+   }
+  },
+  "sos.contacts.phone": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "الهاتف"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Téléphone"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Phone"
+     }
+    }
+   }
+  },
+  "sos.contacts.add": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "أضف جهة اتصال للطوارئ"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajouter un contact d'urgence"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Add Emergency Contact"
+     }
+    }
+   }
+  },
+  "sos.contacts.enabled": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SOS مفعّل"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SOS activé"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SOS Enabled"
+     }
+    }
+   }
+  },
+  "sos.contacts.invalid": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "يرجى إدخال اسم ورقم هاتف جزائري صحيح."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Veuillez saisir un nom et un numéro algérien valide."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Please enter a name and a valid Algerian phone number."
+     }
+    }
+   }
+  },
+  "sos.contacts.delete": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "احذف جهة الاتصال"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Supprimer le contact"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete contact"
+     }
+    }
+   }
   }
  },
  "version": "1.0"

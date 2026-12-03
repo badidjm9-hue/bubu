@@ -7,6 +7,9 @@ import SwiftUI
 /// The ride is created `offered` and drivers accept or counter-offer in
 /// FindingDriver.
 /// Names match Android (BookRide, FindingDriver, ActiveTrip).
+///
+/// Premium restyle (Phase 3): white form cards, tier rows as selectable
+/// BubuCards with a royal-blue ring, gradient FareCard, BubuPrimaryButton.
 struct BookRideView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @EnvironmentObject private var appState: AppState
@@ -41,7 +44,7 @@ struct BookRideView: View {
             // taller than the screen; a plain VStack would clip the
             // confirm button with no way to reach it.
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: BubuSpacing.section) {
                 OfflineBanner()
                 PlaceField(label: L("ride.pickup"), place: $vm.pickup,
                            savedPlaces: savedPlacesVM.places, location: vm.location, isPickup: true)
@@ -51,7 +54,7 @@ struct BookRideView: View {
                 // Fare + ETA come from the live server estimate when
                 // available; otherwise the board reference fare, labelled.
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(L("ride.choose_vehicle")).font(.headline)
+                    BubuSectionHeader(text: L("ride.choose_vehicle"))
                     ForEach(RideTier.allCases, id: \.self) { t in
                         let estimate = vm.estimates.first(where: { $0.vehicleType == t.vehicleType })
                         Button {
@@ -64,15 +67,17 @@ struct BookRideView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: t.systemImage)
                                     .font(.title2).foregroundStyle(KHERJAColor.royalBlue)
+                                    .frame(width: 44, height: 44)
+                                    .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(L("ride.tier.\(t.rawValue)")).font(.headline)
+                                    Text(L("ride.tier.\(t.rawValue)")).font(BubuType.section)
                                     Text("\(estimate?.etaMinutes ?? t.referenceEtaMinutes) min")
-                                        .font(.subheadline).foregroundStyle(.secondary)
+                                        .font(BubuType.subheadline).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(formatDZD(estimate?.priceDZD ?? t.referenceFareDZD))
-                                        .font(.headline).bold()
+                                        .font(BubuType.section)
                                     if estimate == nil {
                                         Text(L("ride.tier.reference")).font(.caption)
                                             .foregroundStyle(.secondary)
@@ -82,11 +87,11 @@ struct BookRideView: View {
                                     .foregroundStyle(tier == t ? KHERJAColor.royalBlue : .secondary)
                             }
                             .padding()
-                            .background(tier == t ? KHERJAColor.royalBlue.opacity(0.08)
-                                                  : KHERJAColor.lightGray,
-                                        in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12)
-                                .stroke(tier == t ? KHERJAColor.royalBlue : .clear, lineWidth: 2))
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: BubuRadius.card))
+                            .overlay(RoundedRectangle(cornerRadius: BubuRadius.card)
+                                .stroke(tier == t ? KHERJAColor.royalBlue : KHERJAColor.cardBorderGray,
+                                        lineWidth: tier == t ? 2 : 1))
+                            .bubuSoftShadow()
                         }
                         .buttonStyle(.plain)
                     }
@@ -102,7 +107,7 @@ struct BookRideView: View {
                 // see it in FindingDriver and accept or counter-offer.
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(L("negotiation.your_price")).font(.headline)
+                        Text(L("negotiation.your_price")).font(BubuType.section)
                         Spacer()
                         BubuOdometerNumber(value: vm.proposedFare, suffix: " DA")
                             .font(.title3).bold()
@@ -116,7 +121,7 @@ struct BookRideView: View {
                     Text(L("negotiation.price_hint")).font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                .padding().bubuFormCard()
                 Picker(L("payment.method"), selection: $vm.paymentMethod) {
                     Text(L("payment.cash")).tag(Payment.Method.cash)
                     Text(L("payment.digital")).tag(Payment.Method.digital)
@@ -127,25 +132,25 @@ struct BookRideView: View {
                         .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                        .multilineTextAlignment(.center)
+                    BubuFeedbackView(state: .error, message: error)
                 }
-                Button(L("ride.confirm")) {
-                    Task {
-                        await vm.bookRide(riderId: appState.currentUser?.id ?? UUID(), context: context)
-                        appState.activeRideId = vm.currentRide?.id.uuidString
-                        // Server-rejected bookings stay on this screen with
-                        // the error above; only open FindingDriver when the
-                        // ride is confirmed or honestly pending sync.
-                        if vm.currentRide?.syncState != .syncFailed { showFindingDriver = true }
-                    }
-                }
-                .kherjaPrimaryButton()
-                .disabled(vm.phase == .estimating)
+                BubuPrimaryButton(label: L("ride.confirm"),
+                                  action: {
+                                      Task {
+                                          await vm.bookRide(riderId: appState.currentUser?.id ?? UUID(), context: context)
+                                          appState.activeRideId = vm.currentRide?.id.uuidString
+                                          // Server-rejected bookings stay on this screen with
+                                          // the error above; only open FindingDriver when the
+                                          // ride is confirmed or honestly pending sync.
+                                          if vm.currentRide?.syncState != .syncFailed { showFindingDriver = true }
+                                      }
+                                  },
+                                  isLoading: vm.phase == .estimating)
                 Spacer()
                 }
             }
-            .padding()
+            .padding(BubuSpacing.screen)
+            .bubuScreenBackground()
             .navigationTitle(L("ride.book_title"))
             .task {
                 await savedPlacesVM.refresh()
@@ -167,11 +172,11 @@ struct PlaceField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(BubuType.label).foregroundStyle(.secondary)
             TextField(label, text: Binding(
                 get: { place.address },
                 set: { place.address = $0; place.name = $0.split(separator: ",").first.map(String.init) ?? $0 }))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(BubuTextFieldStyle())
                 .accessibilityLabel(label)
             HStack(spacing: 8) {
                 if !savedPlaces.isEmpty {
@@ -186,8 +191,7 @@ struct PlaceField: View {
                     } label: {
                         Label(L("places.saved"), systemImage: "bookmark")
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(BubuCompactSecondaryButtonStyle())
                     .kherjaMinTouchTarget()
                 }
                 if isPickup, let location {
@@ -203,8 +207,7 @@ struct PlaceField: View {
                     } label: {
                         Label(L("ride.use_gps"), systemImage: "location.fill")
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(BubuCompactSecondaryButtonStyle())
                     .kherjaMinTouchTarget()
                     .accessibilityLabel(L("ride.use_gps"))
                     .accessibilityHint(L("ride.gps_pickup"))
@@ -212,7 +215,7 @@ struct PlaceField: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+        .padding().bubuFormCard()
     }
 }
 
@@ -221,20 +224,20 @@ struct FareCard: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
-                Text(formatDZD(estimate.priceDZD)).font(.title2).bold()
+                Text(formatDZD(estimate.priceDZD)).font(BubuType.title)
+                    .foregroundStyle(KHERJAColor.darkNavy)
                 if let min = estimate.fareMinDZD, let max = estimate.fareMaxDZD {
                     // Range: locale-formatted numbers, one "DA" suffix.
-                    Text("\(formatDZD(min).replacingOccurrences(of: " DA", with: ""))–\(formatDZD(max))").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(formatDZD(min).replacingOccurrences(of: " DA", with: ""))–\(formatDZD(max))").font(BubuType.subheadline).foregroundStyle(.secondary)
                 }
                 Text("\(String(format: "%.1f", estimate.distanceKm)) km · \(estimate.etaMinutes) min")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(BubuType.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
             if !NetworkMonitor.shared.isOnline {
                 SyncStateBadge(state: .availableOffline)
             }
         }
-        .padding().background(.white, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(radius: 2)
+        .padding().bubuFormCard()
     }
 }

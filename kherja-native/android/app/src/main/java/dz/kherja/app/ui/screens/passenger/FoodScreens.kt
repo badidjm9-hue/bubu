@@ -38,10 +38,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,18 +63,21 @@ import dz.kherja.app.ui.theme.BubuStaggeredItem
 import dz.kherja.app.ui.theme.BubuToast
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardGap
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
-import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.ScreenPadding
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.FoodMenuItem
 import dz.kherja.app.ui.viewmodel.FoodRestaurant
 import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.SavedPlacesViewModel
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuFeedbackBanner
+import dz.kherja.app.ui.shared.BubuFeedbackKind
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.shared.BubuSecondaryButton
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * Food ordering (board Row 2/3: Restaurants, RestaurantMenu, Cart,
@@ -198,7 +199,7 @@ fun RestaurantsScreen(vm: FoodViewModel, nav: NavController) {
     val isLoading by vm.isLoadingRestaurants.collectAsState()
     val loadError by vm.loadError.collectAsState()
     LaunchedEffect(Unit) { vm.loadRestaurants() }
-    Column(modifier = Modifier.fillMaxSize().screenBackground()) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground()) {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -240,19 +241,19 @@ fun RestaurantsScreen(vm: FoodViewModel, nav: NavController) {
             }
             if (isLoading && visible.isEmpty()) {
                 item {
-                    KherjaCard {
+                    BubuCard {
                         Text(stringResource(R.string.common_loading))
                     }
                 }
             } else if (loadError != null && visible.isEmpty()) {
                 item {
-                    KherjaCard {
+                    BubuCard {
                         Text(loadError ?: stringResource(R.string.food_no_restaurants))
                     }
                 }
             } else if (visible.isEmpty()) {
                 item {
-                    KherjaCard {
+                    BubuCard {
                         Text(stringResource(R.string.food_no_restaurants))
                     }
                 }
@@ -277,7 +278,7 @@ fun RestaurantsScreen(vm: FoodViewModel, nav: NavController) {
 
 @Composable
 private fun RestaurantCard(restaurant: FoodRestaurant, onClick: () -> Unit) {
-    KherjaCard(onClick = onClick) {
+    BubuCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Board food photo (pizza / burger) instead of the generic
             // fork-and-knife tile.
@@ -311,14 +312,14 @@ private fun RestaurantCard(restaurant: FoodRestaurant, onClick: () -> Unit) {
                 Text(
                     "★ ${"%.1f".format(restaurant.rating)} (${restaurant.reviewsLabel}) · ${restaurant.etaMinutes} min",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 2.dp)
                 )
                 if (restaurant.address.isNotBlank()) {
                     Text(
                         restaurant.address,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -359,17 +360,17 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
     val cartCount = vm.cart.collectAsState().value.values.sumOf { it.quantity }
     val cartTotal = vm.cartTotalDzd()
     if (restaurant == null) {
-        Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+        Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
             FoodTopBar(
                 title = stringResource(R.string.food_restaurants_title),
                 onBack = { nav.popBackStack() }
             )
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaCard { Text(stringResource(R.string.food_no_restaurants)) }
+            BubuCard { Text(stringResource(R.string.food_no_restaurants)) }
         }
         return
     }
-    Column(modifier = Modifier.fillMaxSize().screenBackground()) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground()) {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -393,7 +394,7 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                     )
                     Spacer(modifier = Modifier.height(CardGap))
                 }
-                KherjaCard {
+                BubuCard {
                     Text(
                         "★ ${"%.1f".format(restaurant.rating)} (${restaurant.reviewsLabel}) · ${restaurant.etaMinutes} min",
                         style = MaterialTheme.typography.titleSmall,
@@ -403,7 +404,7 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                         Text(
                             restaurant.address,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -411,7 +412,7 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                         Text(
                             "${stringResource(R.string.food_delivery_fee)} · ${formatDzd(restaurant.deliveryFeeDzd)}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -445,7 +446,7 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                 }
             } else {
                 item {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             "★ ${"%.1f".format(restaurant.rating)} (${restaurant.reviewsLabel} ${stringResource(R.string.food_reviews)})",
                             style = MaterialTheme.typography.titleSmall
@@ -453,7 +454,7 @@ fun RestaurantMenuScreen(vm: FoodViewModel, restaurantId: String, nav: NavContro
                         Text(
                             stringResource(R.string.food_reviews_empty),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -480,7 +481,7 @@ private fun MenuItemRow(
     onAdd: () -> Unit,
     onRemove: () -> Unit
 ) {
-    KherjaCard {
+    BubuCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.titleSmall)
@@ -488,7 +489,7 @@ private fun MenuItemRow(
                     Text(
                         item.description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = SecondaryGray
                     )
                 }
                 Text(
@@ -500,7 +501,7 @@ private fun MenuItemRow(
                 )
             }
             if (quantity == 0) {
-                KherjaPrimaryButton(
+                BubuPrimaryButton(
                     text = stringResource(R.string.food_add_to_cart),
                     onClick = onAdd,
                     modifier = Modifier.width(120.dp)
@@ -550,7 +551,7 @@ private fun MenuItemRow(
 fun FoodCartScreen(vm: FoodViewModel, nav: NavController) {
     val lines = vm.cartLines()
     val total = vm.cartTotalDzd()
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         OfflineBanner()
         FoodTopBar(
             title = stringResource(R.string.food_cart_title),
@@ -558,11 +559,11 @@ fun FoodCartScreen(vm: FoodViewModel, nav: NavController) {
         )
         Spacer(modifier = Modifier.height(CardGap))
         if (lines.isEmpty()) {
-            KherjaCard {
+            BubuCard {
                 Text(stringResource(R.string.food_cart_empty))
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaSecondaryButton(
+            BubuSecondaryButton(
                 text = stringResource(R.string.food_restaurants_title),
                 onClick = { nav.navigate(Routes.FOOD_RESTAURANTS) }
             )
@@ -584,11 +585,11 @@ fun FoodCartScreen(vm: FoodViewModel, nav: NavController) {
         // Price breakdown, shown BEFORE the order: items subtotal +
         // the restaurant's flat delivery fee from the server
         // (delivery_fee_dzd) = total. The fee is never hardcoded here.
-        KherjaCard {
+        BubuCard {
             FoodPriceBreakdown(subtotalDzd = total, deliveryFeeDzd = vm.deliveryFeeDzd())
         }
         Spacer(modifier = Modifier.height(CardGap))
-        KherjaPrimaryButton(
+        BubuPrimaryButton(
             text = stringResource(R.string.food_checkout),
             onClick = { nav.navigate(Routes.FOOD_CHECKOUT) }
         )
@@ -629,7 +630,7 @@ fun FoodCheckoutScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .screenBackground()
+            .premiumPageBackground()
             .padding(ScreenPadding)
             .verticalScroll(rememberScrollState())
     ) {
@@ -641,7 +642,7 @@ fun FoodCheckoutScreen(
         Spacer(modifier = Modifier.height(CardGap))
         if (placedOrder == null) {
             KherjaSectionHeader(stringResource(R.string.food_order_summary))
-            KherjaCard {
+            BubuCard {
                 lines.forEach { line ->
                     Row(modifier = Modifier.padding(vertical = 2.dp)) {
                         Text(
@@ -657,11 +658,11 @@ fun FoodCheckoutScreen(
                 }
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaCard {
+            BubuCard {
                 Text(
                     stringResource(R.string.food_deliver_to),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = SecondaryGray
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
@@ -688,12 +689,12 @@ fun FoodCheckoutScreen(
                 Text(
                     stringResource(R.string.food_payment_cash),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaCard {
+            BubuCard {
                 FoodPriceBreakdown(subtotalDzd = total, deliveryFeeDzd = foodVm.deliveryFeeDzd())
             }
             if (lastError != null) {
@@ -728,13 +729,13 @@ fun FoodCheckoutScreen(
             Text(
                 stringResource(R.string.food_checkout_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+                color = SecondaryGray
             )
         } else {
             // Order confirmed by the server: show the delivery PIN — the
             // courier is only confirmed with this PIN at the door.
             KherjaSectionHeader(stringResource(R.string.food_order_placed))
-            KherjaCard {
+            BubuCard {
                 Text(
                     placedSummary,
                     style = MaterialTheme.typography.titleSmall
@@ -743,7 +744,7 @@ fun FoodCheckoutScreen(
                 Text(
                     stringResource(R.string.food_delivery_pin),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = SecondaryGray
                 )
                 Text(
                     lastPin ?: "—",
@@ -754,7 +755,7 @@ fun FoodCheckoutScreen(
                 Text(
                     stringResource(R.string.food_pin_note),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -779,17 +780,17 @@ fun FoodCheckoutScreen(
                         (placedOrder?.status ?: "").replaceFirstChar { it.uppercase() }
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.food_track_delivery),
                 onClick = { foodVm.refreshOrder() }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            KherjaSecondaryButton(
+            BubuSecondaryButton(
                 text = stringResource(R.string.common_done),
                 onClick = {
                     foodVm.clearPlacedOrder()
@@ -816,7 +817,7 @@ private fun SavedPlaceChips(vm: SavedPlacesViewModel, onPick: (String) -> Unit) 
     Text(
         stringResource(R.string.food_saved_places),
         style = MaterialTheme.typography.labelSmall,
-        color = Color.Gray
+        color = SecondaryGray
     )
     Spacer(modifier = Modifier.height(8.dp))
     Row(
@@ -851,7 +852,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
     var pinOrder by remember { mutableStateOf<FoodOrder?>(null) }
     var pin by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.loadCourierQueue() }
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         OfflineBanner()
         FoodTopBar(
             title = stringResource(R.string.food_courier_title),
@@ -859,19 +860,33 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
         )
         Spacer(modifier = Modifier.height(CardGap))
         if (loading && orders.isEmpty()) {
-            KherjaCard { Text(stringResource(R.string.common_loading)) }
+            BubuCard { Text(stringResource(R.string.common_loading)) }
         } else if (orders.isEmpty()) {
-            KherjaCard { Text(stringResource(R.string.food_courier_empty)) }
+            BubuCard {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(R.drawable.bubu_delivery_bag),
+                        contentDescription = null,
+                        modifier = Modifier.size(120.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Text(
+                        stringResource(R.string.food_courier_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SecondaryGray,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
         }
         if (error != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                error ?: "",
-                color = Burgundy,
-                style = MaterialTheme.typography.bodySmall
+            BubuFeedbackBanner(
+                kind = BubuFeedbackKind.Error,
+                message = error ?: ""
             )
             Spacer(modifier = Modifier.height(8.dp))
-            KherjaSecondaryButton(
+            BubuSecondaryButton(
                 text = stringResource(R.string.common_retry),
                 onClick = {
                     vm.clearOrderError()
@@ -882,7 +897,13 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
         LazyColumn(modifier = Modifier.weight(1f)) {
             itemsIndexed(orders) { index, order ->
                 BubuStaggeredItem(index = index) {
-                    KherjaCard(modifier = Modifier.padding(top = CardGap)) {
+                    // Stitch D38/D43: tap an assigned order for its detail
+                    // screen (navigate / call / PIN confirm). The inline
+                    // PIN button below stays as the quick path.
+                    BubuCard(
+                        modifier = Modifier.padding(top = CardGap),
+                        onClick = { nav.navigate(Routes.DRIVER_FOOD_DETAIL.replace("{orderId}", order.id)) }
+                    ) {
                         Text(
                             order.restaurant?.name
                                 ?: stringResource(R.string.food_courier_title),
@@ -892,7 +913,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
                             Text(
                                 order.deliveryAddress,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
+                                color = SecondaryGray,
                                 modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -900,7 +921,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
                             Text(
                                 order.items.joinToString(", ") { "${it.quantity}x ${it.name}" },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
+                                color = SecondaryGray,
                                 modifier = Modifier.padding(top = 2.dp)
                             )
                         }
@@ -921,7 +942,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
                                     order.status.replaceFirstChar { it.uppercase() }
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = SecondaryGray
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
@@ -932,7 +953,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
                                 color = RoyalBlue
                             )
                         } else if (order.status != "cancelled") {
-                            KherjaPrimaryButton(
+                            BubuPrimaryButton(
                                 text = stringResource(R.string.food_courier_confirm),
                                 onClick = {
                                     pinOrder = order
@@ -955,7 +976,7 @@ fun CourierFoodOrdersScreen(vm: FoodViewModel, nav: NavController) {
                     Text(
                         stringResource(R.string.food_courier_pin_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = SecondaryGray
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(

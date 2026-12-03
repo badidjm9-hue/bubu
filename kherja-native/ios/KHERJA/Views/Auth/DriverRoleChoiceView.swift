@@ -20,11 +20,13 @@ struct DriverRoleChoiceView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                Image("BUBUHero").resizable().scaledToFit().frame(height: 120)
-                    .accessibilityLabel("BUBU")
-                Text(L("driver.role.title")).font(.title2).bold()
-                Text(L("driver.role.subtitle")).font(.subheadline)
+            VStack(spacing: BubuSpacing.section) {
+                // Phase 3 leftover fixed: the legacy `BUBUHero` art is gone —
+                // the approved `bubu_car_hero` (BUBU driving the blue car)
+                // in the premium hero treatment, as on onboarding.
+                BubuCarHeroCard().frame(height: 150)
+                Text(L("driver.role.title")).font(BubuType.screenTitle)
+                Text(L("driver.role.subtitle")).font(BubuType.subheadline)
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 roleCard(role: .rideDriver, systemImage: "car.fill",
                          titleKey: "driver.role.ride", descKey: "driver.role.ride_desc")
@@ -32,13 +34,13 @@ struct DriverRoleChoiceView: View {
                 roleCard(role: .courier, systemImage: "bicycle",
                          titleKey: "driver.role.courier", descKey: "driver.role.courier_desc")
                     .bubuDominoAppear(index: 1, appeared: appeared)
-                Button(L("driver.role.continue")) { onContinue(selected) }
-                    .kherjaPrimaryButton()
+                BubuPrimaryButton(label: L("driver.role.continue")) { onContinue(selected) }
                     .bubuDominoAppear(index: 2, appeared: appeared)
                 Spacer()
             }
-            .padding()
+            .padding(BubuSpacing.screen)
         }
+        .bubuScreenBackground()
         .navigationTitle(L("driver.role.title"))
         .onAppear { appeared = true }
     }
@@ -51,9 +53,11 @@ struct DriverRoleChoiceView: View {
             HStack(spacing: 14) {
                 Image(systemName: systemImage)
                     .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
+                    .frame(width: 56, height: 56)
+                    .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L(titleKey)).font(.headline)
-                    Text(L(descKey)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(L(titleKey)).font(BubuType.section)
+                    Text(L(descKey)).font(BubuType.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: selected == role
@@ -61,12 +65,12 @@ struct DriverRoleChoiceView: View {
                     .foregroundStyle(selected == role
                                      ? KHERJAColor.royalBlue : .secondary)
             }
-            .padding()
-            .background(selected == role ? KHERJAColor.royalBlue.opacity(0.08)
-                                         : KHERJAColor.lightGray,
-                        in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12)
-                .stroke(selected == role ? KHERJAColor.royalBlue : .clear, lineWidth: 2))
+            .padding(BubuSpacing.screen)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: BubuRadius.card))
+            .overlay(RoundedRectangle(cornerRadius: BubuRadius.card)
+                .stroke(selected == role ? KHERJAColor.royalBlue : KHERJAColor.cardBorderGray,
+                        lineWidth: selected == role ? 2 : 1))
+            .bubuSoftShadow()
         }
         .buttonStyle(.plain)
     }

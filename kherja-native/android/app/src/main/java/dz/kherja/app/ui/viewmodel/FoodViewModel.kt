@@ -9,6 +9,7 @@ import dz.kherja.app.data.model.FoodOrder
 import dz.kherja.app.data.model.FoodOrderLine
 import dz.kherja.app.data.model.MenuItem
 import dz.kherja.app.data.model.Restaurant
+import dz.kherja.app.data.model.UpdateFoodOrderStatusRequest
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -301,6 +302,44 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
     }
 
     fun clearOrderError() { _orderError.value = null }
+
+    /**
+     * Courier claims an unassigned placed order (POST
+     * /food-orders/:id/accept, placed → confirmed). The server claims
+     * atomically — if another courier just took it, the call fails and
+     * the error surfaces in [orderError].
+     */
+    fun acceptFoodOrder(orderId: String) {
+        val api = api ?: return
+        viewModelScope.launch {
+            try {
+                val updated = api.acceptFoodOrder(orderId, UUID.randomUUID().toString())
+                _courierOrders.value =
+                    _courierOrders.value.map { if (it.id == orderId) updated else it }
+            } catch (e: Exception) {
+                _orderError.value = e.message ?: "Could not accept the order."
+            }
+        }
+    }
+
+    /**
+     * Courier advances a food order along the server state machine
+     * (PATCH /food-orders/:id/status). The caller must pass a legal
+     * next status — the courier's only advance is ready → picked_up;
+     * "delivered" is forbidden here (PIN confirmation only).
+     */
+    fun advanceFoodOrderStatus(orderId: String, status: String) {
+        val api = api ?: return
+        viewModelScope.launch {
+            try {
+                val updated = api.updateFoodOrderStatus(orderId, UpdateFoodOrderStatusRequest(status))
+                _courierOrders.value =
+                    _courierOrders.value.map { if (it.id == orderId) updated else it }
+            } catch (e: Exception) {
+                _orderError.value = e.message ?: "Could not update the order."
+            }
+        }
+    }
 
     // -- Courier queue (GET /food-orders?scope=queue) ----------------------
 

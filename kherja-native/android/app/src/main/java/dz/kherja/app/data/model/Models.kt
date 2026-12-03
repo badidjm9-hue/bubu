@@ -1131,6 +1131,9 @@ data class CreateFoodOrderRequest(
 @Serializable
 data class ConfirmFoodDeliveryRequest(val pin: String)
 
+@Serializable
+data class UpdateFoodOrderStatusRequest(val status: String)
+
 // ---------------------------------------------------------------------------
 // BUBU Offline — SMS ride requests. A request is stored as `pending_sms`
 // and is NEVER a booking: only after an online driver accepts it and a

@@ -53,8 +53,13 @@ final class OfflineSyncService: ObservableObject {
     }
 
     func loadPending(from context: ModelContext) {
+        // #Predicate cannot refer to an enum case: the macro turns
+        // `SyncState.pendingSync` into an illegal `\.pendingSync` key path,
+        // so capture the raw values as plain locals first.
+        let pendingRaw = SyncState.pendingSync.rawValue
+        let failedRaw = SyncState.syncFailed.rawValue
         let descriptor = FetchDescriptor<StoredSyncRecord>(
-            predicate: #Predicate { $0.stateRaw == SyncState.pendingSync.rawValue || $0.stateRaw == SyncState.syncFailed.rawValue },
+            predicate: #Predicate { $0.stateRaw == pendingRaw || $0.stateRaw == failedRaw },
             sortBy: [SortDescriptor(\.createdAt)])
         pending = (try? context.fetch(descriptor))?.map(\.asSyncRecord) ?? []
     }

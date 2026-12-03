@@ -9,8 +9,8 @@
 </head>
 <body>
 <!-- Login (shown until an admin token exists) -->
-<div id="loginView" class="login-wrap" hidden>
-  <div class="login-card">
+<div id="loginView" class="login-wrap surface-hero" hidden>
+  <div class="login-card card-premium">
     <img class="logo" src="assets/bubu-logo.webp" alt="BuBu logo">
     <h1 data-i18n="login_title">BuBu Admin</h1>
     <p data-i18n="login_sub">Sign in with your admin phone number.</p>
@@ -19,53 +19,66 @@
       <input id="loginPhone" type="tel" value="+213555000000" dir="ltr" autocomplete="tel">
     </div>
     <div class="field" id="otpField" hidden>
-      <label for="loginOtp" data-i18n="otp">6-digit code</label>
-      <input id="loginOtp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" dir="ltr">
+      <label for="loginOtp" data-i18n="otp">4-digit code</label>
+      <input id="loginOtp" type="text" inputmode="numeric" maxlength="4" placeholder="1234" dir="ltr">
     </div>
-    <button id="loginBtn" class="btn primary" style="width:100%" data-i18n="send_code">Send code</button>
+    <button id="loginBtn" class="btn btn-gradient" style="width:100%" data-i18n="send_code">Send code</button>
+    <ul class="login-features">
+      <li>Manual driver document review — approve only after all 5 documents are verified.</li>
+      <li>Digital-payment receipts are verified by an admin off-system, then confirmed here.</li>
+      <li>Staff permissions &amp; audit logging — every admin action is recorded.</li>
+    </ul>
     <div id="demoHint" class="demo-hint" hidden></div>
     <div class="api-row">
       <label for="apiBase" data-i18n="api_base">API base URL</label>
       <input id="apiBase" type="text" dir="ltr" value="http://localhost:8080/api/v1">
       <div class="small muted" style="margin-top:6px" data-i18n="api_base_hint">Local dev default. Production: https://bubu-api.onrender.com/api/v1 — the API must be started with CORS_ORIGINS set to this site's origin.</div>
     </div>
-    <div style="margin-top:14px"><button id="demoModeBtn" class="btn" style="width:100%" data-i18n="view_demo">View demo data without signing in</button></div>
+    <div style="margin-top:14px"><button id="demoModeBtn" class="btn btn-frosted" style="width:100%" data-i18n="view_demo">View demo data without signing in</button></div>
   </div>
 </div>
 
 <!-- App -->
 <div id="appView" class="app" hidden>
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar sidebar-glass" id="sidebar">
     <div class="brand">
       <img src="assets/bubu-logo.webp" alt="BuBu">
       <div><div class="brand-name">BuBu</div><div class="brand-sub">Ride • Order • Deliver</div></div>
     </div>
     <nav class="nav" id="mainNav">
-      <button class="nav-item active" data-section="dashboard"><span class="ico">▦</span><span data-i18n="nav_dashboard">Dashboard</span></button>
-      <button class="nav-item" data-section="users"><span class="ico">👥</span><span data-i18n="nav_users">Users</span></button>
-      <button class="nav-item" data-section="drivers"><span class="ico">🚗</span><span data-i18n="nav_drivers">Drivers</span><span class="badge" id="pendingBadge" hidden>0</span></button>
-      <button class="nav-item" data-section="orders"><span class="ico">🧾</span><span data-i18n="nav_orders">Orders</span></button>
-      <button class="nav-item" data-section="deliveries"><span class="ico">📦</span><span data-i18n="nav_deliveries">Deliveries</span></button>
-      <button class="nav-item" data-section="analytics"><span class="ico">📊</span><span data-i18n="nav_analytics">Analytics</span></button>
-      <button class="nav-item" data-section="settings"><span class="ico">⚙</span><span data-i18n="nav_settings">Settings</span></button>
+      <button class="nav-item active" data-section="dashboard"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span data-i18n="nav_dashboard">Dashboard</span></button>
+      <button class="nav-item" data-section="users"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.5a3.5 3.5 0 0 1 0 5.5"/><path d="M17.5 14.5a6.5 6.5 0 0 1 4 5.5"/></svg></span><span data-i18n="nav_users">Users</span></button>
+      <button class="nav-item" data-section="drivers"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l1.6-4.2A2 2 0 0 1 7.5 6.5h9a2 2 0 0 1 1.9 1.3L20 12"/><rect x="3" y="12" width="18" height="5" rx="2"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg></span><span data-i18n="nav_drivers">Drivers</span><span class="badge" id="pendingBadge" hidden>0</span></button>
+      <button class="nav-item" data-section="rides"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l1.6-4.2A2 2 0 0 1 7.5 6.5h9a2 2 0 0 1 1.9 1.3L20 12"/><rect x="3" y="12" width="18" height="5" rx="2"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg></span><span data-i18n="nav_rides">Rides</span></button>
+      <button class="nav-item" data-section="deliveries"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4v8l-9 4-9-4V8z"/><path d="M3 8l9 4 9-4"/><path d="M12 12v8"/></svg></span><span data-i18n="nav_deliveries">Deliveries</span></button>
+      <button class="nav-item" data-section="parcels"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span><span data-i18n="nav_parcels">Parcels</span></button>
+      <button class="nav-item" data-section="finance"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h12"/></svg></span><span data-i18n="nav_finance">Finance</span></button>
+      <button class="nav-item" data-section="commissions"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></span><span data-i18n="nav_commissions">Commissions</span></button>
+      <button class="nav-item" data-section="pricing"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4L12 22 2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span><span data-i18n="nav_pricing">Pricing</span></button>
+      <button class="nav-item" data-section="staff"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M9 11l3 3 3-3"/></svg></span><span data-i18n="nav_staff">Staff</span></button>
+      <button class="nav-item" data-section="analytics"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-5 3 3 5-7"/></svg></span><span data-i18n="nav_analytics">Analytics</span></button>
+      <button class="nav-item" data-section="audit"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z"/><path d="M8 3v5h8"/><path d="M11 12h6"/><path d="M11 16h6"/></svg></span><span data-i18n="nav_audit">Audit Logs</span></button>
+      <button class="nav-item" data-section="offline"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="5" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M7 10.5l3-3.5M17 10.5l-3-3.5M7 13.5l3 3.5M17 13.5l-3 3.5"/></svg></span><span data-i18n="nav_offline">Offline Mesh</span></button>
+      <button class="nav-item" data-section="sos"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.5" fill="currentColor"/></svg></span><span data-i18n="nav_sos">SOS Incidents</span></button>
+      <button class="nav-item" data-section="settings"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span data-i18n="nav_settings">Settings</span></button>
     </nav>
     <div class="sidebar-foot">
       <div>BuBu Admin v1.0</div>
       <div id="adminWho" class="small"></div>
-      <div style="margin-top:10px"><button id="logoutBtn" class="btn sm" data-i18n="logout">Log out</button></div>
+      <div style="margin-top:10px"><button id="logoutBtn" class="btn btn-frosted sm" data-i18n="logout">Log out</button></div>
     </div>
   </aside>
 
   <main class="main">
-    <div class="topbar">
-      <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
+    <div class="topbar glass">
+      <button class="hamburger" id="hamburger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>
       <h1 id="pageTitle">Dashboard</h1>
       <div class="spacer"></div>
       <span class="mode-pill" id="modePill"><span class="dot"></span><span id="modeLabel">Live</span>
         <button class="ink-switch" id="modeToggle" role="switch" aria-checked="true" aria-label="Live or demo data" title="Live / demo data"><span class="knob"></span></button>
       </span>
       <div style="position:relative">
-        <button class="bell-btn" id="bellBtn" aria-label="Notifications">🔔<span class="bell-badge" id="bellBadge" hidden>0</span></button>
+        <button class="bell-btn glass" id="bellBtn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-badge" id="bellBadge" hidden>0</span></button>
         <div class="bell-panel" id="bellPanel" hidden><strong data-i18n="recent_activity">Recent Activity</strong><div id="bellList" style="margin-top:8px"></div></div>
       </div>
       <div class="lang-switch" id="langSwitch">
@@ -76,55 +89,63 @@
     <div class="banner demo" id="demoBanner"></div>
     <div class="banner error" id="errorBanner"></div>
 
-    <!-- Dashboard -->
+    <!-- Dashboard (A04 Admin Main Overview) -->
     <section class="section active" id="section-dashboard">
       <div class="kpis">
-        <div class="kpi blue"><div class="label" data-i18n="kpi_users">Total Users</div><div class="value" id="kpiUsers">—</div><div class="sub" id="kpiUsersSub"></div></div>
-        <div class="kpi"><div class="label" data-i18n="kpi_orders">Total Orders</div><div class="value" id="kpiOrders">—</div><div class="sub" id="kpiOrdersSub"></div></div>
-        <div class="kpi burgundy"><div class="label" data-i18n="kpi_deliveries">Deliveries</div><div class="value" id="kpiDeliveries">—</div><div class="sub" id="kpiDeliveriesSub"></div></div>
-        <div class="kpi"><div class="label" data-i18n="kpi_revenue">Revenue today</div><div class="value" id="kpiRevenue">—</div><div class="sub" id="kpiRevenueSub"></div></div>
+        <div class="kpi-premium blue"><div class="label" data-i18n="kpi_rides">Total Rides</div><div class="value" id="kpiRides">—</div><div class="sub" id="kpiRidesSub"></div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="kpi_deliveries">Total Deliveries</div><div class="value" id="kpiDeliveries">—</div><div class="sub" id="kpiDeliveriesSub"></div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="kpi_active_drivers">Active Drivers</div><div class="value" id="kpiActiveDrivers">—</div><div class="sub" id="kpiActiveDriversSub"></div></div>
+        <div class="kpi-premium burgundy"><div class="label" data-i18n="kpi_commission">Commission Earned</div><div class="value" id="kpiCommission">—</div><div class="sub" id="kpiCommissionSub"></div></div>
       </div>
       <div class="grid-2">
-        <div class="card">
+        <div class="card card-premium">
           <h2 data-i18n="activity_overview">Activity Overview</h2>
           <p class="hint" data-i18n="activity_hint">Orders per day, last 7 days (rides + parcels + food).</p>
           <div id="activityChart"></div>
         </div>
-        <div class="card">
+        <div class="card card-premium">
           <h2 data-i18n="recent_activity">Recent Activity</h2>
           <p class="hint" data-i18n="recent_hint">Latest rides, orders and driver events.</p>
           <div id="recentList"></div>
+          <div style="margin-top:12px"><button class="btn btn-frosted sm" id="recentSeeAll" data-i18n="see_all">See all</button></div>
         </div>
       </div>
     </section>
 
     <!-- Users -->
     <section class="section" id="section-users">
-      <div class="card">
+      <div class="card card-premium">
         <h2 data-i18n="nav_users">Users</h2>
         <p class="hint" data-i18n="users_hint">Search by name or phone. Suspend or reactivate an account.</p>
         <div class="toolbar">
           <input type="search" id="userSearch" data-i18n-ph="search_users" placeholder="Search name or phone…">
           <select id="userRoleFilter"><option value="" data-i18n="all_roles">All roles</option><option value="rider">rider</option><option value="driver">driver</option><option value="courier">courier</option><option value="admin">admin</option><option value="super_admin">super_admin</option></select>
-          <button class="btn" id="userRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="userRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="userExport" data-i18n="export_csv">Export CSV</button>
         </div>
-        <div class="table-wrap"><table>
+        <div class="table-wrap"><table class="table-premium">
           <thead><tr><th data-i18n="th_name">Name</th><th data-i18n="th_phone">Phone</th><th data-i18n="th_role">Role</th><th data-i18n="th_rating">Rating</th><th data-i18n="th_status">Status</th><th data-i18n="th_joined">Joined</th><th></th></tr></thead>
           <tbody id="usersBody"></tbody>
         </table></div>
+        <div id="userDetail"></div>
       </div>
     </section>
 
     <!-- Drivers -->
     <section class="section" id="section-drivers">
-      <div class="card">
+      <div class="card card-premium">
         <h2 data-i18n="drivers_review">Drivers review queue</h2>
         <p class="hint" data-i18n="drivers_hint">Manual review: a driver stays pending until ALL 5 documents are verified, then an admin approves or rejects (reject needs a reason). Approved drivers can go online.</p>
         <div class="toolbar">
+          <div class="leaf-tabs" id="driverQuickTabs">
+            <button data-tab="all" class="active" data-i18n="tab_all">All</button>
+            <button data-tab="online" data-i18n="tab_online">Online now</button>
+            <button data-tab="review" data-i18n="tab_doc_review">Doc review</button>
+          </div>
           <select id="driverStatusFilter"><option value="pending" data-i18n="pending_first">Pending first</option><option value="" data-i18n="all">All</option><option value="pending_documents">pending_documents</option><option value="under_review">under_review</option><option value="approved">approved</option><option value="rejected">rejected</option></select>
-          <button class="btn" id="driverRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="driverRefresh" data-i18n="refresh">Refresh</button>
         </div>
-        <div class="table-wrap"><table>
+        <div class="table-wrap"><table class="table-premium">
           <thead><tr><th data-i18n="th_driver">Driver</th><th data-i18n="th_vehicle">Vehicle</th><th data-i18n="th_rating">Rating</th><th data-i18n="th_docs">Documents</th><th data-i18n="th_status">Status</th><th></th></tr></thead>
           <tbody id="driversBody"></tbody>
         </table></div>
@@ -132,69 +153,129 @@
       </div>
     </section>
 
-    <!-- Orders -->
-    <section class="section" id="section-orders">
-      <div class="card">
-        <h2 data-i18n="nav_orders">Orders</h2>
-        <p class="hint" data-i18n="orders_hint">Rides and food orders.</p>
+    <!-- Rides (A18 All Rides) -->
+    <section class="section" id="section-rides">
+      <div class="card card-premium">
+        <h2 data-i18n="nav_rides">Rides</h2>
+        <p class="hint" data-i18n="rides_hint">Live &amp; historical rides. Details opens the negotiation audit (initial offer vs final agreed fare, all driver offers). Cancel is the real ride-cancel endpoint.</p>
         <div class="toolbar">
-          <div class="leaf-tabs" id="ordersTabs">
+          <div class="leaf-tabs" id="ridesTabs">
             <button data-tab="all" class="active" data-i18n="tab_all">All</button>
-            <button data-tab="rides" data-i18n="tab_rides">Rides</button>
-            <button data-tab="food" data-i18n="tab_food">Food</button>
+            <button data-tab="active" data-i18n="tab_active">Active</button>
+            <button data-tab="cancelled" data-i18n="tab_cancelled">Cancelled</button>
           </div>
-          <select id="orderStatusFilter"><option value="" data-i18n="all_status">All statuses</option></select>
-          <button class="btn" id="orderRefresh" data-i18n="refresh">Refresh</button>
+          <select id="rideStatusFilter"><option value="" data-i18n="all_status">All statuses</option></select>
+          <button class="btn btn-frosted" id="rideRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="rideExport" data-i18n="export_csv">Export CSV</button>
         </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_order">Order</th><th data-i18n="th_customer">Customer</th><th data-i18n="th_detail">Detail</th><th data-i18n="th_total">Total</th><th data-i18n="th_status">Status</th><th data-i18n="th_date">Date</th></tr></thead>
-          <tbody id="ordersBody"></tbody>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_ride">Ride</th><th data-i18n="th_customer">Customer</th><th data-i18n="th_driver">Driver</th><th data-i18n="th_route">Route</th><th data-i18n="th_total">Total</th><th data-i18n="th_status">Status</th><th></th></tr></thead>
+          <tbody id="ridesBody"></tbody>
         </table></div>
+        <div id="rideDetail"></div>
       </div>
     </section>
 
-    <!-- Deliveries -->
+    <!-- Deliveries (A23 All Deliveries — food & goods; parcels have their own section) -->
     <section class="section" id="section-deliveries">
-      <div class="card">
+      <div class="card card-premium">
         <h2 data-i18n="nav_deliveries">Deliveries</h2>
-        <p class="hint" data-i18n="deliveries_hint">Parcels, goods and food deliveries. Delivery is confirmed by PIN only — never QR/barcode.</p>
+        <p class="hint" data-i18n="deliveries_hint">Food and goods deliveries. Delivery is confirmed by PIN only — never QR/barcode.</p>
         <div class="toolbar">
           <div class="leaf-tabs" id="deliveriesTabs">
             <button data-tab="all" class="active" data-i18n="tab_all">All</button>
-            <button data-tab="parcels" data-i18n="tab_parcels">Parcels</button>
-            <button data-tab="goods" data-i18n="tab_goods">Goods</button>
             <button data-tab="food" data-i18n="tab_food">Food</button>
+            <button data-tab="goods" data-i18n="tab_goods">Goods</button>
           </div>
-          <button class="btn" id="deliveryRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="deliveryRefresh" data-i18n="refresh">Refresh</button>
         </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_delivery">Delivery</th><th data-i18n="th_type">Type</th><th data-i18n="th_route">Route</th><th data-i18n="th_price">Price</th><th data-i18n="th_status">Status</th><th data-i18n="th_date">Date</th></tr></thead>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_delivery">Delivery</th><th data-i18n="th_type">Type</th><th data-i18n="th_route">Route</th><th data-i18n="th_price">Price</th><th data-i18n="th_status">Status</th><th data-i18n="th_date">Date</th><th></th></tr></thead>
           <tbody id="deliveriesBody"></tbody>
         </table></div>
         <div id="deliveryDetail"></div>
       </div>
     </section>
 
-    <!-- Analytics -->
-    <section class="section" id="section-analytics">
-      <div class="kpis">
-        <div class="kpi blue"><div class="label" data-i18n="an_gross">Gross revenue</div><div class="value" id="anGross">—</div><div class="sub" data-i18n="an_gross_sub">Paid payments (DZD)</div></div>
-        <div class="kpi"><div class="label" data-i18n="an_commission">Commission</div><div class="value" id="anCommission">—</div><div class="sub" id="anCommissionSub"></div></div>
-        <div class="kpi burgundy"><div class="label" data-i18n="an_net">Net</div><div class="value" id="anNet">—</div><div class="sub" data-i18n="an_net_sub">Gross − commission</div></div>
-        <div class="kpi"><div class="label" data-i18n="an_cash">Cash / Digital</div><div class="value small" id="anCashDigital" style="font-size:20px;padding-top:8px">—</div><div class="sub" data-i18n="an_cash_sub">Paid payments split</div></div>
-      </div>
-      <div class="card">
-        <h2 data-i18n="an_chart">Orders per day</h2>
-        <p class="hint" data-i18n="an_chart_hint">Last 7 days, all order types.</p>
-        <div id="analyticsChart"></div>
+    <!-- Parcels (A28 All Parcels) -->
+    <section class="section" id="section-parcels">
+      <div class="card card-premium">
+        <h2 data-i18n="nav_parcels">Parcels</h2>
+        <p class="hint" data-i18n="parcels_hint">Parcel tracking with PIN-only recipient verification. PIN Verified means the recipient confirmed with the 4-digit PIN; anything not delivered is still PIN Pending.</p>
+        <div class="toolbar">
+          <div class="leaf-tabs" id="parcelTabs">
+            <button data-tab="all" class="active" data-i18n="tab_all">All</button>
+            <button data-tab="pin_pending" data-i18n="tab_pin_pending">Awaiting PIN</button>
+            <button data-tab="pin_verified" data-i18n="tab_pin_verified">PIN Verified</button>
+          </div>
+          <button class="btn btn-frosted" id="parcelRefresh" data-i18n="refresh">Refresh</button>
+        </div>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_parcel">Parcel</th><th data-i18n="th_sender_recipient">Sender → Recipient</th><th data-i18n="th_driver">Driver</th><th data-i18n="th_destination">Destination</th><th data-i18n="th_pin_status">PIN Status</th><th data-i18n="th_status">Status</th><th></th></tr></thead>
+          <tbody id="parcelsBody"></tbody>
+        </table></div>
+        <div id="parcelDetail"></div>
       </div>
     </section>
 
-    <!-- Settings -->
-    <section class="section" id="section-settings">
-      <div class="card">
+    <!-- Finance (A33 Financial Overview) -->
+    <section class="section" id="section-finance">
+      <div class="kpis">
+        <div class="kpi-premium blue"><div class="label" data-i18n="fin_gross">Gross revenue</div><div class="value" id="finGross">—</div><div class="sub" data-i18n="fin_gross_sub">Paid payments (DZD)</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="fin_commission">Commission Earned</div><div class="value" id="finCommission">—</div><div class="sub" id="finCommissionSub"></div></div>
+        <div class="kpi-premium burgundy"><div class="label" data-i18n="fin_settled">Driver Payouts</div><div class="value" id="finPayouts">—</div><div class="sub" data-i18n="fin_payouts_sub">Paid withdrawals (DZD)</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="fin_net">Net</div><div class="value" id="finNet">—</div><div class="sub" data-i18n="fin_net_sub">Gross − commission</div></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="fin_ledger">Financial ledger</h2>
+        <p class="hint" data-i18n="fin_ledger_hint">Real ledger rows from the server (transactions). Filter by date; export downloads exactly the rows shown.</p>
+        <div class="toolbar">
+          <label class="small muted">From <input type="date" id="finFrom"></label>
+          <label class="small muted">To <input type="date" id="finTo"></label>
+          <button class="btn btn-frosted" id="finRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="finExport" data-i18n="export_csv">Export CSV</button>
+        </div>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_ledger">Ledger</th><th data-i18n="th_user">User</th><th data-i18n="th_kind">Type</th><th data-i18n="th_amount">Amount</th><th data-i18n="th_description">Description</th><th data-i18n="th_date">Date</th></tr></thead>
+          <tbody id="finBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Commissions (A39 Commission Payment Verification) -->
+    <section class="section" id="section-commissions">
+      <div class="kpis">
+        <div class="kpi-premium blue"><div class="label" data-i18n="com_earned">Commission Earned</div><div class="value" id="comEarned">—</div><div class="sub" id="comEarnedSub"></div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="com_gross">Gross revenue</div><div class="value" id="comGross">—</div><div class="sub" data-i18n="com_gross_sub">Paid payments (DZD)</div></div>
+        <div class="kpi-premium burgundy"><div class="label" data-i18n="com_payouts">Driver Payouts</div><div class="value" id="comPayouts">—</div><div class="sub" data-i18n="com_payouts_sub">Paid withdrawals (DZD)</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="com_cash_digital">Cash / Digital</div><div class="value small" id="comCashDigital" style="font-size:20px;padding-top:8px">—</div><div class="sub" data-i18n="com_cash_digital_sub">Paid payments split</div></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="com_verify">Verify a digital payment</h2>
+        <p class="hint" data-i18n="com_verify_hint">There is no automatic receipt queue: an admin verifies the transfer off-system (BaridiMob, Chargily or Flexy) and then confirms it here by payment ID. Only digital payments use this — cash is confirmed by the driver in the app. Super_admin only.</p>
+        <div class="toolbar">
+          <input type="text" id="payConfirmId" placeholder="Payment ID (UUID)" size="38" dir="ltr">
+          <input type="text" id="payConfirmRef" placeholder="Provider reference (optional)" size="28" dir="ltr">
+          <button class="btn btn-gradient" id="payConfirmBtn" data-i18n="com_confirm">Confirm payment</button>
+          <button class="btn btn-frosted" id="comRefresh" data-i18n="refresh">Refresh</button>
+        </div>
+        <div id="comResult" class="small muted"></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="com_history">Commission ledger</h2>
+        <p class="hint" data-i18n="com_history_hint">Commission rows from the real financial ledger (kind = commission). A driver whose commission is settled appears here as a ledger row, not as a receipt in a queue.</p>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_ledger">Ledger</th><th data-i18n="th_user">User</th><th data-i18n="th_amount">Amount</th><th data-i18n="th_description">Description</th><th data-i18n="th_date">Date</th></tr></thead>
+          <tbody id="comBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Pricing (A44 Pricing Configuration) -->
+    <section class="section" id="section-pricing">
+      <div class="card card-premium">
         <h2 data-i18n="pricing">Pricing &amp; commission</h2>
-        <p class="hint" data-i18n="pricing_hint">Pricing, fees and commission require super_admin. Other fields need config.edit.</p>
+        <p class="hint" data-i18n="pricing_hint">Pricing, fees and commission require super_admin. Other fields need config.edit. Saved through the real settings endpoint — the values below are the live server config.</p>
         <div class="form-grid" id="pricingForm">
           <div class="field"><label>Base fare — car (DZD)</label><input type="number" min="0" step="1" data-cfg="base_fare_car_dzd"></div>
           <div class="field"><label>Per km — car (DZD)</label><input type="number" min="0" step="1" data-cfg="per_km_car_dzd"></div>
@@ -208,15 +289,141 @@
         </div>
         <div class="field" style="margin-top:14px;max-width:420px"><label>Service cities (comma separated)</label><input type="text" id="serviceCities" dir="ltr"></div>
         <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
-          <button class="btn primary" id="saveConfig" data-i18n="save">Save settings</button>
+          <button class="btn btn-gradient" id="saveConfig" data-i18n="save">Save settings</button>
           <span class="small muted" id="configMeta"></span>
         </div>
       </div>
-      <div class="card">
+      <div class="card card-premium">
+        <h2 data-i18n="pricing_reference">Passenger-app reference fares (read-only)</h2>
+        <p class="hint" data-i18n="pricing_reference_hint">These are the negotiation starting fares shown in the passenger app — they are set in the apps, not in the server config above, so they cannot be edited here. The server enforces the base + per-km rates above for estimates.</p>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_tier">Tier</th><th data-i18n="th_fare">Fare</th><th data-i18n="th_where">Where it lives</th></tr></thead>
+          <tbody>
+            <tr><td>Economy (car)</td><td class="mono">320 DZD</td><td class="muted">Passenger app — negotiation default</td></tr>
+            <tr><td>Comfort (car)</td><td class="mono">470 DZD</td><td class="muted">Passenger app — negotiation default</td></tr>
+            <tr><td>Moto</td><td class="mono">250 DZD</td><td class="muted">Passenger app — negotiation default</td></tr>
+            <tr><td>Food delivery fee</td><td class="mono" id="refFoodFee">150 DZD</td><td class="muted">Server config (editable above)</td></tr>
+            <tr><td>Commission</td><td class="mono" id="refCommission">15%</td><td class="muted">Server config (editable above)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="section" id="section-analytics">
+      <div class="kpis">
+        <div class="kpi-premium blue"><div class="label" data-i18n="an_gross">Gross revenue</div><div class="value" id="anGross">—</div><div class="sub" data-i18n="an_gross_sub">Paid payments (DZD)</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="an_commission">Commission</div><div class="value" id="anCommission">—</div><div class="sub" id="anCommissionSub"></div></div>
+        <div class="kpi-premium burgundy"><div class="label" data-i18n="an_net">Net</div><div class="value" id="anNet">—</div><div class="sub" data-i18n="an_net_sub">Gross − commission</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="an_cash">Cash / Digital</div><div class="value small" id="anCashDigital" style="font-size:20px;padding-top:8px">—</div><div class="sub" data-i18n="an_cash_sub">Paid payments split</div></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="an_chart">Orders per day</h2>
+        <p class="hint" data-i18n="an_chart_hint">Last 7 days, all order types.</p>
+        <div id="analyticsChart"></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="an_hubs">Regional hubs</h2>
+        <p class="hint" data-i18n="an_hubs_hint">Service cities from the live config, with real driver counts per city. Per-city order volume and GMV are not stored by the backend, so they are not shown here.</p>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_hub">Hub</th><th data-i18n="th_drivers">Drivers</th><th data-i18n="th_online">Online now</th></tr></thead>
+          <tbody id="hubsBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Staff (A51 Staff Permission Matrix) -->
+    <section class="section" id="section-staff">
+      <div class="card card-premium">
+        <h2 data-i18n="nav_staff">Staff</h2>
+        <p class="hint" data-i18n="staff_hint">Super_admin only. Staff are admin-role accounts with explicit permission rows (22 real permissions). A staff member sees only what their permissions allow — the server enforces it too.</p>
+        <div id="staffGate"></div>
+        <div id="staffBody" hidden>
+          <h3 style="margin:0 0 8px" data-i18n="staff_new">Add staff member</h3>
+          <div class="toolbar">
+            <input type="text" id="staffPhone" placeholder="Phone — e.g. +213555000001" size="24" dir="ltr">
+            <input type="text" id="staffName" placeholder="Full name" size="20">
+          </div>
+          <div class="field" style="margin-bottom:12px"><label data-i18n="staff_perms">Permissions</label><div class="perm-grid" id="staffNewPerms"></div></div>
+          <button class="btn btn-gradient" id="staffCreateBtn" data-i18n="staff_create">Create staff account</button>
+          <h3 style="margin:20px 0 8px" data-i18n="staff_list">Staff accounts</h3>
+          <div class="table-wrap"><table class="table-premium">
+            <thead><tr><th data-i18n="th_name">Name</th><th data-i18n="th_phone">Phone</th><th data-i18n="th_status">Status</th><th data-i18n="th_permissions">Permissions</th><th></th></tr></thead>
+            <tbody id="staffRows"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit (A59 Audit Logs) -->
+    <section class="section" id="section-audit">
+      <div class="card card-premium">
+        <h2 data-i18n="nav_audit">Audit Logs</h2>
+        <p class="hint" data-i18n="audit_hint">Real staff-activity log from the server (audit_log + admin_actions). The backend stores no IP addresses, so none are shown.</p>
+        <div class="toolbar">
+          <input type="search" id="auditActionFilter" placeholder="Filter by action — e.g. driver_approved" size="28">
+          <input type="text" id="auditActorFilter" placeholder="Actor ID (UUID)" size="28" dir="ltr">
+          <select id="auditTargetFilter"><option value="" data-i18n="all_targets">All targets</option><option value="user">user</option><option value="driver_profile">driver_profile</option><option value="document">document</option><option value="payment">payment</option><option value="ride">ride</option><option value="parcel">parcel</option><option value="config">config</option><option value="support_ticket">support_ticket</option><option value="offline_request">offline_request</option></select>
+          <button class="btn btn-frosted" id="auditRefresh" data-i18n="refresh">Refresh</button>
+          <button class="btn btn-frosted" id="auditExport" data-i18n="export_csv">Export CSV</button>
+        </div>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_date">Date</th><th data-i18n="th_actor">Actor</th><th data-i18n="th_action">Action</th><th data-i18n="th_target">Target</th><th data-i18n="th_details">Details</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Offline Mesh (A61 Admin Offline Mesh Monitoring) -->
+    <section class="section" id="section-offline">
+      <div class="kpis">
+        <div class="kpi-premium blue"><div class="label" data-i18n="off_pending">Pending SMS</div><div class="value" id="offPending">—</div><div class="sub" data-i18n="off_pending_sub">Awaiting dispatch</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="off_dispatched">Dispatched</div><div class="value" id="offDispatched">—</div><div class="sub" data-i18n="off_dispatched_sub">Sent to drivers</div></div>
+        <div class="kpi-premium"><div class="label" data-i18n="off_matched">Matched</div><div class="value" id="offMatched">—</div><div class="sub" data-i18n="off_matched_sub">Driver accepted → ride created</div></div>
+        <div class="kpi-premium burgundy"><div class="label" data-i18n="off_expired">Expired</div><div class="value" id="offExpired">—</div><div class="sub" data-i18n="off_expired_sub">30-minute TTL, then expired</div></div>
+      </div>
+      <div class="card card-premium">
+        <h2 data-i18n="nav_offline">Offline Mesh</h2>
+        <p class="hint" data-i18n="offline_hint">Honest scope: there is no BLE mesh backend — no relay devices, hop counts or signal telemetry exist. This monitors the real SMS offline requests (passenger without internet → SMS → driver must be online → confirmation returns by SMS). A request expires after 30 minutes if no driver accepts.</p>
+        <div class="toolbar">
+          <select id="offlineStatusFilter"><option value="" data-i18n="all_status">All statuses</option><option value="pending_sms">pending_sms</option><option value="dispatched">dispatched</option><option value="matched">matched</option><option value="expired">expired</option><option value="cancelled">cancelled</option></select>
+          <button class="btn btn-frosted" id="offlineRefresh" data-i18n="refresh">Refresh</button>
+        </div>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_phone">Phone</th><th data-i18n="th_route">Route</th><th data-i18n="th_fare">Fare</th><th data-i18n="th_vehicle">Vehicle</th><th data-i18n="th_status">Status</th><th data-i18n="th_ride">Ride</th><th data-i18n="th_date">Date</th><th></th></tr></thead>
+          <tbody id="offlineBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- SOS (A62 Admin SOS Incident Management) -->
+    <section class="section" id="section-sos">
+      <div class="card card-premium">
+        <h2 data-i18n="nav_sos">SOS Incidents</h2>
+        <p class="hint" data-i18n="sos_hint">Honest scope: there is no SOS incident backend — no SOS reports, live locations or dispatch actions are stored by the server. Nothing below is an incident. If a passenger or driver reports an emergency, use the real support phone.</p>
+        <div id="sosBody"></div>
+      </div>
+    </section>
+
+    <!-- Settings (A60 Platform Settings) -->
+    <section class="section" id="section-settings">
+      <div class="card card-premium">
+        <h2 data-i18n="platform_settings">Platform settings</h2>
+        <p class="hint" data-i18n="platform_settings_hint">Settlement accounts, enabled wilayas &amp; safety policy. Pricing lives under Pricing; this page only shows real platform values.</p>
+        <div class="table-wrap"><table class="table-premium">
+          <thead><tr><th data-i18n="th_setting">Setting</th><th data-i18n="th_value">Value</th></tr></thead>
+          <tbody id="platformBody"></tbody>
+        </table></div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-frosted" id="openAuditBtn" data-i18n="open_audit">Review staff security events — open Audit Logs</button>
+          <button class="btn btn-frosted" id="settingsRefresh" data-i18n="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="card card-premium">
         <h2 data-i18n="api_settings">API connection</h2>
         <p class="hint" data-i18n="api_settings_hint">Change the API base URL. The API must be started with CORS_ORIGINS set to this site's origin.</p>
         <div class="field" style="max-width:480px"><label>API base URL</label><input type="text" id="apiBaseSettings" dir="ltr"></div>
-        <div style="margin-top:12px"><button class="btn" id="saveApiBase" data-i18n="save">Save settings</button></div>
+        <div style="margin-top:12px"><button class="btn btn-frosted" id="saveApiBase" data-i18n="save">Save settings</button></div>
       </div>
     </section>
   </main>

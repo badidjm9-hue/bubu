@@ -65,91 +65,140 @@ struct DriverDocumentsView: View {
         return L("driver.documents.status.missing")
     }
 
+    /// One document row: Stroke Checklist state + review status pill +
+    /// gallery/camera upload buttons (shared by all three steps).
+    private func documentCard(kind: DriverDocument.Kind) -> some View {
+        BubuCard {
+            HStack(spacing: 10) {
+                BubuStrokeCheckRow(
+                    title: label(for: kind),
+                    done: vm.repository.documents.contains { $0.kind == kind })
+                Spacer()
+                BubuStatusPill(
+                    text: statusText(for: kind),
+                    color: vm.isDocumentVerified(kind) ? KHERJAColor.success
+                        : uploadingKinds.contains(kind) ? KHERJAColor.royalBlue
+                        : KHERJAColor.secondaryGray)
+            }
+            if kind == .drivingLicence {
+                Text(L("driver.documents.licence_front_note"))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if kind == .insurance {
+                Text(L("driver.documents.insurance_note"))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            HStack(spacing: BubuSpacing.inner) {
+                Button {
+                    selectedKind = kind
+                    showPhotoPicker = true
+                } label: {
+                    Label(L("driver.documents.gallery"), systemImage: "photo")
+                }
+                .buttonStyle(BubuCompactSecondaryButtonStyle())
+                .disabled(!NetworkMonitor.shared.isOnline)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button {
+                        selectedKind = kind
+                        showCamera = true
+                    } label: {
+                        Label(L("driver.documents.camera"), systemImage: "camera")
+                    }
+                    .buttonStyle(BubuCompactSecondaryButtonStyle())
+                    .disabled(!NetworkMonitor.shared.isOnline)
+                }
+                if uploadingKinds.contains(kind) {
+                    ProgressView().controlSize(.small)
+                }
+            }
+        }
+    }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: BubuSpacing.cardGap) {
                 OfflineBanner()
+                // Vehicle art (premium board): the moto courier for a
+                // motorcycle registration, the blue car hero for a car.
+                if effectiveVehicleType == .motorcycle {
+                    Image("bubu_moto_courier").resizable().scaledToFit()
+                        .frame(height: 110).accessibilityHidden(true)
+                } else {
+                    BubuCarHeroCard().frame(height: 110)
+                }
                 // Approval status banner — PENDING is explicit, never hidden.
-                VStack(spacing: 6) {
-                    Text(L("driver.approval.\(vm.approvalStatus.rawValue)"))
-                        .font(.headline)
-                        .foregroundStyle(vm.approvalStatus == .approved ? .green : .orange)
+                BubuCard {
+                    HStack(spacing: BubuSpacing.inner) {
+                        Text(L("driver.approval.\(vm.approvalStatus.rawValue)"))
+                            .font(BubuType.section)
+                        Spacer()
+                        BubuStatusPill(text: L("driver.approval.\(vm.approvalStatus.rawValue)"),
+                                       color: approvalColor(vm.approvalStatus))
+                    }
                     switch vm.approvalStatus {
                     case .pendingDocuments:
                         Text(L("driver.approval.pending_documents_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(BubuType.subheadline).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     case .underReview:
                         Text(L("driver.approval.under_review_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(BubuType.subheadline).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     case .rejected:
                         if let reason = rejectionReason {
                             Text("\(L("driver.approval.rejected_reason")): \(reason)")
-                                .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                                .font(BubuType.subheadline).foregroundStyle(KHERJAColor.burgundy)
                                 .multilineTextAlignment(.center)
                         }
                         Text(L("driver.approval.rejected_hint"))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(BubuType.subheadline).foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     case .approved:
                         Text(L("driver.approval.approved_hint"))
-                            .font(.subheadline).foregroundStyle(.green)
+                            .font(BubuType.subheadline).foregroundStyle(KHERJAColor.success)
                             .multilineTextAlignment(.center)
                     case .suspended:
                         Text(L("driver.approval.suspended_hint"))
-                            .font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                            .font(BubuType.subheadline).foregroundStyle(KHERJAColor.burgundy)
                             .multilineTextAlignment(.center)
                     }
                 }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
 
-                Text(L("driver.documents.required"))
-                    .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                // Required-documents checklist (Stroke Checklist port):
-                // each row draws its check when the document is uploaded,
-                // and shows its review state + per-document upload buttons.
-                ForEach(requiredKinds, id: \.self) { kind in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            BubuStrokeCheckRow(
-                                title: label(for: kind),
-                                done: vm.repository.documents.contains { $0.kind == kind })
+                // Stitch D07/D08/D09: the 5 required documents are grouped
+                // into the 3 registration steps (licence → carte grise →
+                // insurance); ID + profile photo sit in their own section.
+                // D07 licence is ONE photo per kind on the backend
+                // (re-upload supersedes) — the front side is the photo to
+                // upload; there is no separate back-side slot (see report).
+                // D08 plate/make/model were entered at registration
+                // (DriverRegisterView) and are shown here read-only; D09
+                // has no policy-number/expiry fields on the backend — the
+                // certificate itself is verified.
+                BubuSectionHeader(text: L("driver.documents.step1"))
+                documentCard(kind: .drivingLicence)
+                BubuSectionHeader(text: L("driver.documents.step2"))
+                if let vehicle = vm.driver?.vehicle {
+                    BubuCard {
+                        HStack {
+                            Text(L("driver.documents.registered_vehicle")).font(BubuType.body)
                             Spacer()
-                            Text(statusText(for: kind))
-                                .font(.caption)
-                                .foregroundStyle(vm.isDocumentVerified(kind) ? .green
-                                    : uploadingKinds.contains(kind) ? KHERJAColor.royalBlue : .secondary)
-                        }
-                        HStack(spacing: 8) {
-                            Button {
-                                selectedKind = kind
-                                showPhotoPicker = true
-                            } label: {
-                                Label(L("driver.documents.gallery"), systemImage: "photo")
-                            }
-                            .buttonStyle(.bordered).controlSize(.small).kherjaMinTouchTarget()
-                            .disabled(!NetworkMonitor.shared.isOnline)
-                            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                                Button {
-                                    selectedKind = kind
-                                    showCamera = true
-                                } label: {
-                                    Label(L("driver.documents.camera"), systemImage: "camera")
-                                }
-                                .buttonStyle(.bordered).controlSize(.small).kherjaMinTouchTarget()
-                                .disabled(!NetworkMonitor.shared.isOnline)
-                            }
-                            if uploadingKinds.contains(kind) {
-                                ProgressView().controlSize(.small)
-                            }
+                            Text("\(vehicle.displayName) · \(vehicle.plateNumber)")
+                                .font(BubuType.body).bold()
                         }
                     }
-                    .padding().background(.white, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(radius: 1)
+                }
+                documentCard(kind: .vehicleRegistration)
+                BubuSectionHeader(text: L("driver.documents.step3"))
+                documentCard(kind: .insurance)
+                BubuSectionHeader(text: L("driver.documents.identity"))
+                documentCard(kind: .nationalId)
+                documentCard(kind: .profilePhoto)
+                if vm.approvalStatus == .underReview {
+                    NavigationLink(L("driver.verification.title")) { DriverVerificationPendingView() }
+                        .buttonStyle(BubuSecondaryButtonStyle())
                 }
                 if let msg = statusMessage {
-                    Text(msg).font(.subheadline).multilineTextAlignment(.center)
+                    Text(msg).font(BubuType.subheadline).multilineTextAlignment(.center)
                 }
                 if !NetworkMonitor.shared.isOnline {
                     Text(L("driver.documents.offline")).font(.footnote)
@@ -159,11 +208,9 @@ struct DriverDocumentsView: View {
                 // The server then moves the profile to under_review; there
                 // is no separate submit endpoint — the 5th upload does it.
                 if let onFinished {
-                    Button(L("driver.documents.submit_review")) {
-                        onFinished()
-                    }
-                    .kherjaPrimaryButton()
-                    .disabled(!vm.allRequiredDocumentsUploaded)
+                    BubuPrimaryButton(label: L("driver.documents.submit_review"),
+                                      action: onFinished,
+                                      isEnabled: vm.allRequiredDocumentsUploaded)
                     if !vm.allRequiredDocumentsUploaded {
                         Text(L("driver.documents.submit_hint"))
                             .font(.footnote).foregroundStyle(.secondary)
@@ -172,8 +219,9 @@ struct DriverDocumentsView: View {
                 }
                 Spacer()
             }
-            .padding()
+            .padding(BubuSpacing.screen)
         }
+        .bubuScreenBackground()
         .navigationTitle(L("driver.documents.title"))
         .task { await vm.repository.refreshDocuments() }
         .photosPicker(isPresented: $showPhotoPicker, selection: $selectedItem, matching: .images)
@@ -251,5 +299,99 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             picker.dismiss(animated: true)
         }
+    }
+}
+
+/// D15 — Verification Pending (Stitch).
+///
+/// Shown while an admin manually reviews the documents: the real
+/// per-document review state (approved / in review / missing, from
+/// `GET /drivers/documents` + approval status), a Refresh button that
+/// re-reads the server, and a link to driver support. Nothing here is a
+/// timer or a guess — the review has no server-side ETA, so none is shown.
+struct DriverVerificationPendingView: View {
+    @EnvironmentObject private var vm: DriverViewModel
+    @State private var isRefreshing = false
+    @State private var appeared = false
+
+    private var kinds: [DriverDocument.Kind] {
+        [.drivingLicence, .vehicleRegistration, .insurance, .nationalId, .profilePhoto]
+    }
+
+    private func label(for kind: DriverDocument.Kind) -> String {
+        if kind == .vehicleRegistration, vm.driver?.vehicle?.type == .motorcycle {
+            return L("driver.documents.vehicle_registration_moto")
+        }
+        return L("driver.documents.\(kind.rawValue)")
+    }
+
+    private func status(for kind: DriverDocument.Kind) -> (text: String, color: Color) {
+        if vm.isDocumentVerified(kind) {
+            return (L("driver.documents.status.approved"), KHERJAColor.success)
+        }
+        if vm.repository.documents.contains(where: { $0.kind == kind }) {
+            return (L("driver.documents.status.pending"), KHERJAColor.warning)
+        }
+        return (L("driver.documents.status.missing"), KHERJAColor.burgundy)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: BubuSpacing.cardGap) {
+                OfflineBanner()
+                BubuCard {
+                    VStack(spacing: BubuSpacing.inner) {
+                        Image(systemName: "hourglass")
+                            .font(.system(size: 36))
+                            .foregroundStyle(KHERJAColor.royalBlue)
+                        Text(L("driver.verification.title")).font(BubuType.screenTitle)
+                            .multilineTextAlignment(.center)
+                        Text(L("driver.verification.body"))
+                            .font(BubuType.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        BubuStatusPill(text: L("driver.approval.\(vm.approvalStatus.rawValue)"),
+                                       color: approvalColor(vm.approvalStatus))
+                        if let reason = vm.driver?.rejectionReason ?? vm.repository.rejectionReason,
+                           vm.approvalStatus == .rejected {
+                            Text("\(L("driver.approval.rejected_reason")): \(reason)")
+                                .font(BubuType.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .bubuEntrance(index: 0, appeared: appeared)
+                BubuSectionHeader(text: L("driver.verification.documents"))
+                ForEach(kinds, id: \.self) { kind in
+                    BubuCard {
+                        HStack {
+                            Text(label(for: kind)).font(BubuType.body)
+                            Spacer()
+                            let s = status(for: kind)
+                            BubuStatusPill(text: s.text, color: s.color)
+                        }
+                    }
+                    .bubuEntrance(index: 1, appeared: appeared)
+                }
+                BubuSecondaryButton(label: L("driver.verification.refresh")) {
+                    Task {
+                        isRefreshing = true
+                        defer { isRefreshing = false }
+                        await vm.refresh()
+                    }
+                }
+                .disabled(isRefreshing || !NetworkMonitor.shared.isOnline)
+                .bubuEntrance(index: 2, appeared: appeared)
+                NavigationLink(L("driver.verification.support")) { SupportView() }
+                    .buttonStyle(BubuSecondaryButtonStyle())
+                    .bubuEntrance(index: 3, appeared: appeared)
+                Spacer()
+            }
+            .padding(BubuSpacing.screen)
+        }
+        .bubuScreenBackground()
+        .navigationTitle(L("driver.verification.title"))
+        .task { await vm.repository.refreshDocuments() }
+        .onAppear { appeared = true }
     }
 }

@@ -215,3 +215,270 @@ tbody tr:hover { background: #F9FAFB; }
 @media (prefers-reduced-motion: reduce) {
   .kpi, .section, .toast { animation: none; }
 }
+
+/* ==========================================================================
+   PHASE 2 — PREMIUM DESIGN SYSTEM TOKENS + UTILITIES (2026-12-02)
+   Premium board: "BUBU — Move • Deliver • Connect" (Apple-inspired,
+   glassmorphism, soft 3D realism). Tokens + reusable utility classes ONLY.
+   No page-by-page restyle here — that is Phase 5. Existing rules above are
+   untouched; these classes are opt-in and the page keeps working exactly
+   as before until Phase 5 applies them.
+   Colour discipline: green ONLY for online / verified / success, red ONLY
+   for errors / destructive actions. Burgundy is the brand accent, not an
+   error colour (except .badge-error / .btn-destructive where red is used).
+   ========================================================================== */
+:root {
+  /* Premium palette (board-approved additions) */
+  --navy: #101A3C;            /* Dark Navy — admin sidebar / dark glass */
+  --soft-blue: #EAF1FF;       /* Soft Blue — tinted surfaces, icon chips */
+  --light-burgundy: #F9EAF1;  /* Light Burgundy — tinted burgundy surfaces */
+  --red: #D92D20;             /* Error / destructive only */
+  --red-soft: #FEF3F2;        /* (alias of --red-bg) error surface */
+  --blue-mid: #4D8DFF;        /* Blue gradient midpoint */
+  --blue-light: #8FB4FF;      /* Blue gradient highlight */
+  --burgundy-mid: #A8004F;    /* Burgundy gradient midpoint */
+  /* Premium gradients */
+  --gradient-blue: linear-gradient(135deg, #075BFF 0%, #4D8DFF 55%, #8FB4FF 100%);
+  --gradient-burgundy: linear-gradient(135deg, #85003F 0%, #A8004F 60%, #C2185B 100%);
+  --gradient-sidebar: linear-gradient(180deg, #101A3C 0%, #0A1F5C 55%, #071647 100%);
+  --gradient-hero: linear-gradient(160deg, #EAF1FF 0%, #F7F8FC 60%, #FFFFFF 100%);
+  /* Glass surfaces */
+  --glass-bg: rgba(255, 255, 255, .72);
+  --glass-bg-strong: rgba(255, 255, 255, .85);
+  --glass-border: rgba(255, 255, 255, .6);
+  --glass-blur: blur(16px) saturate(1.4);
+  --glass-shadow: 0 8px 32px rgba(16, 26, 60, .12);
+  --glass-shadow-sm: 0 2px 12px rgba(16, 26, 60, .08);
+  /* Premium elevation + radii */
+  --shadow-lg: 0 16px 48px rgba(16, 26, 60, .16);
+  --shadow-card-hover: 0 12px 32px rgba(16, 26, 60, .14);
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+}
+
+/* ---------- glass surfaces ---------- */
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}
+.glass-strong {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+/* Dark-navy glass sidebar (board admin screen): translucent navy over a
+   light backdrop, fine white border, soft shadow. Apply to .sidebar in
+   Phase 5; do NOT restyle .sidebar here. */
+.sidebar-glass {
+  background: linear-gradient(180deg, rgba(16, 26, 60, .88) 0%, rgba(10, 31, 92, .88) 55%, rgba(7, 22, 71, .92) 100%);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-inline-end: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 8px 0 32px rgba(16, 26, 60, .18);
+  color: #fff;
+}
+
+/* ---------- premium cards ---------- */
+.card-premium {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  transition: transform var(--motion), box-shadow var(--motion);
+}
+.card-premium:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.card-glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--glass-shadow);
+}
+.card-soft-blue { background: var(--soft-blue); border: 1px solid #D6E4FF; border-radius: var(--radius-lg); padding: 20px; }
+.card-soft-burgundy { background: var(--light-burgundy); border: 1px solid #F3C2D2; border-radius: var(--radius-lg); padding: 20px; }
+
+/* ---------- premium buttons ---------- */
+.btn-gradient {
+  background: var(--gradient-blue);
+  border: 0;
+  color: #fff;
+  border-radius: var(--radius-pill);
+  padding: 11px 22px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(7, 91, 255, .35);
+  transition: transform var(--motion), box-shadow var(--motion), opacity var(--motion);
+}
+.btn-gradient:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(7, 91, 255, .42); }
+.btn-gradient:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn-burgundy-gradient {
+  background: var(--gradient-burgundy);
+  border: 0;
+  color: #fff;
+  border-radius: var(--radius-pill);
+  padding: 11px 22px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(133, 0, 63, .35);
+  transition: transform var(--motion), box-shadow var(--motion), opacity var(--motion);
+}
+.btn-burgundy-gradient:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(133, 0, 63, .42); }
+.btn-burgundy-gradient:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+/* Frosted secondary button: translucent white over any backdrop. */
+.btn-frosted {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  font-weight: 700;
+  box-shadow: var(--glass-shadow-sm);
+  transition: transform var(--motion), box-shadow var(--motion), opacity var(--motion);
+}
+.btn-frosted:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--glass-shadow); }
+.btn-frosted:disabled { opacity: .45; cursor: not-allowed; }
+/* Destructive: soft red, used ONLY for errors / destructive actions. */
+.btn-destructive {
+  background: var(--red);
+  border: 0;
+  color: #fff;
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(217, 45, 32, .3);
+  transition: transform var(--motion), box-shadow var(--motion), opacity var(--motion);
+}
+.btn-destructive:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(217, 45, 32, .38); }
+.btn-destructive:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+/* ---------- KPI cards (premium) ---------- */
+.kpi-premium {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  transition: transform var(--motion), box-shadow var(--motion);
+}
+.kpi-premium:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+.kpi-premium .label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.kpi-premium .value { font-size: 32px; font-weight: 800; margin-top: 4px; }
+.kpi-premium .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.kpi-premium.blue .value { color: var(--blue); }
+.kpi-premium.burgundy .value { color: var(--burgundy); }
+.kpi-premium.navy .value { color: var(--navy); }
+
+/* ---------- tables (premium) ---------- */
+.table-premium { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.table-premium th {
+  text-align: start; color: var(--muted); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .4px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  background: var(--soft-blue);
+}
+.table-premium th:first-child { border-start-start-radius: 12px; }
+.table-premium th:last-child { border-start-end-radius: 12px; }
+.table-premium td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table-premium tr:last-child td { border-bottom: 0; }
+.table-premium tbody tr { transition: background var(--motion); }
+.table-premium tbody tr:hover { background: #F9FAFB; }
+
+/* ---------- status badges ----------
+   green = online / verified / success ONLY; red = error / destructive ONLY;
+   blue = info / in-progress; amber = pending / warning; burgundy = brand
+   highlight (not an error). */
+.badge-success { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--green-bg); color: var(--green); border: 1px solid rgba(255, 255, 255, .6); }
+.badge-error { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--red-soft); color: var(--red); border: 1px solid rgba(255, 255, 255, .6); }
+.badge-pending { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(255, 255, 255, .6); }
+.badge-info { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--soft-blue); color: var(--blue); border: 1px solid rgba(255, 255, 255, .6); }
+.badge-brand { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--light-burgundy); color: var(--burgundy); border: 1px solid rgba(255, 255, 255, .6); }
+.badge-neutral { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; white-space: nowrap; background: #F2F4F7; color: var(--muted); border: 1px solid rgba(255, 255, 255, .6); }
+
+/* ---------- premium helpers ---------- */
+.surface-hero { background: var(--gradient-hero); }
+.text-navy { color: var(--navy); }
+.text-blue { color: var(--blue); }
+.text-burgundy { color: var(--burgundy); }
+.bg-soft-blue { background: var(--soft-blue); }
+.bg-soft-burgundy { background: var(--light-burgundy); }
+.bg-navy { background: var(--navy); color: #fff; }
+.radius-lg { border-radius: var(--radius-lg); }
+.radius-xl { border-radius: var(--radius-xl); }
+.radius-pill { border-radius: var(--radius-pill); }
+.shadow-lg { box-shadow: var(--shadow-lg); }
+@media (prefers-reduced-motion: reduce) {
+  .card-premium, .kpi-premium, .btn-gradient, .btn-burgundy-gradient, .btn-frosted, .btn-destructive { transition: none; }
+}
+
+/* ==========================================================================
+   PHASE 5 — PREMIUM RESTYLE SUPPORT + GREY/BRIGHT TOKENS (2026-12-02)
+   Append-only: tokens consumed by moments.css + the small overrides the
+   Phase 5 restyle needs (gradient active nav, glass topbar/bell, KPI
+   entrance stagger for .kpi-premium, login-card padding, inline-SVG icon
+   sizing). No earlier rule is edited.
+   NOT added here: Support / Offline / Audit / Staff sections and
+   finance-transactions — they exist only in backend/admin/admin.html.
+   ========================================================================== */
+:root {
+  --grey-100: #F2F4F7;
+  --grey-200: #EAECF0;
+  --grey-300: #D0D5DD;
+  --amber-bright: #F79009;
+  --green-bright: #12B76A;
+}
+
+/* Active nav item: blue gradient pill (over the .sidebar-glass navy). */
+.sidebar-glass .nav-item.active { background: var(--gradient-blue); box-shadow: 0 6px 16px rgba(7, 91, 255, .45); }
+/* Frosted topbar bar. */
+.topbar.glass { padding: 10px 16px; border-radius: var(--radius-lg); }
+/* Glass bell (specificity beats moments.css .bell-btn background). */
+.bell-btn.glass { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-border); box-shadow: var(--glass-shadow-sm); }
+/* KPI entrance stagger, same 60ms Domino timing as the old .kpi rules. */
+.kpis .kpi-premium { animation: section-in var(--enter); }
+.kpis .kpi-premium:nth-child(2) { animation-delay: 60ms; }
+.kpis .kpi-premium:nth-child(3) { animation-delay: 120ms; }
+.kpis .kpi-premium:nth-child(4) { animation-delay: 180ms; }
+/* Keep the login card's roomier padding when .card-premium is added. */
+.login-card.card-premium { padding: 28px; }
+/* Inline-SVG icon set: one family, 20px, currentColor. */
+.nav-item .ico { display: inline-flex; align-items: center; justify-content: center; }
+.nav-item .ico svg { width: 20px; height: 20px; display: block; }
+.hamburger svg { width: 18px; height: 18px; display: block; margin: 0 auto; }
+.bell-btn svg { width: 20px; height: 20px; display: block; }
+.activity-item .a-ico svg { width: 20px; height: 20px; display: block; }
+.lock-note svg { width: 15px; height: 15px; vertical-align: -2px; margin-inline-end: 4px; }
+.review-actions .btn svg { width: 16px; height: 16px; vertical-align: -3px; margin-inline-end: 2px; }
+.send-btn .plane svg { width: 16px; height: 16px; vertical-align: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .kpis .kpi-premium { animation: none; }
+}
+
+/* ==========================================================================
+   STITCH ADMIN PHASE (2026-12-03) — A01/A04/A08/A12/A15/A18/A23/A28/A33/
+   A39/A44/A51/A54/A59/A60/A61/A62. Append-only: styles for the new sections.
+   No earlier rule is edited.
+   ========================================================================== */
+/* 15-item sidebar: let the nav scroll instead of pushing the footer off. */
+.nav { overflow-y: auto; scrollbar-width: thin; }
+/* Toolbar text/date inputs (payment-confirm + finance date filters). */
+.toolbar input[type="text"], .toolbar input[type="date"] {
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: #fff; min-width: 0;
+}
+/* Staff permission matrix checkboxes (A51) — same grid as the older console. */
+.perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px; }
+.perm-grid label { font-size: 12px; font-weight: 600; color: var(--ink); }
+/* Login feature list (A01) — static, honest product facts only. */
+.login-features { margin: 16px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.login-features li { padding: 6px 0 6px 22px; position: relative; border-top: 1px solid var(--line); }
+.login-features li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+@media (max-width: 960px) {
+  .perm-grid { grid-template-columns: 1fr; }
+}

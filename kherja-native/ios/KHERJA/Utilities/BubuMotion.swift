@@ -86,7 +86,7 @@ enum BubuMotion {
 
     /// Applies `animation` only when motion is allowed; otherwise the
     /// value change applies instantly (reduced-motion safe).
-    static func animate(_ animation: Animation = .screen, _ body: () -> Void) {
+    static func animate(_ animation: Animation = BubuMotion.screen, _ body: () -> Void) {
         if animationsEnabled {
             withAnimation(animation, body)
         } else {
@@ -586,6 +586,52 @@ private struct WaveShape: Shape {
         p.addLine(to: CGPoint(x: rect.width, y: rect.height))
         p.closeSubpath()
         return p
+    }
+}
+
+// MARK: - Press feedback + entrance (premium design system, Phase 2)
+//
+// Press feedback: any button scales to 0.97 while pressed (150 ms
+// ease-out) — the premium "the control reacts to your finger" feel.
+// Entrance: items fade + slide up 12 pt, staggered by `index`, when the
+// screen appears (drive `appeared` with @State onAppear). Both respect
+// reduced motion / the in-app animations setting via `BubuMotion`.
+
+/// ButtonStyle that scales the label to 0.97 while pressed. Apply with
+/// `.bubuPressFeedback()` on a Button — it composes with the button's own
+/// style only when applied LAST, so prefer it on plain/icon buttons or
+/// wrap the whole button (the Bubu* button styles already include their
+/// own pressed scale — do not stack both on the same button).
+struct BubuPressFeedbackStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.15) : nil,
+                       value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// Press feedback for a Button (0.97 scale while pressed).
+    func bubuPressFeedback() -> some View {
+        self.buttonStyle(BubuPressFeedbackStyle())
+    }
+
+    /// Entrance transition: fades + slides up 12 pt, staggered by
+    /// `index` (50 ms steps, 180 ms ease-out). Apply to every child of a
+    /// list / card stack that appears together; drive `appeared` with
+    /// `@State` set true in `.onAppear`.
+    func bubuEntrance(index: Int, appeared: Bool) -> some View {
+        self
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 12)
+            .animation(
+                BubuMotion.animationsEnabled
+                    ? .easeOut(duration: BubuMotion.enterDuration)
+                        .delay(Double(index) * BubuMotion.staggerStep)
+                    : nil,
+                value: appeared)
     }
 }
 

@@ -152,7 +152,13 @@ class PassengerScreenshotTest {
 
     @Test
     fun auth_otp() {
-        val vm = authVm().also { it.setOtpCode("1234") }
+        // The subtitle reads "Enter the code sent to <phone>": the phone
+        // must be set (like the sibling auth tests do) or it renders
+        // "Enter the code sent to ." with no number.
+        val vm = authVm().also {
+            it.setPhone("+213555123456")
+            it.setOtpCode("1234")
+        }
         paparazzi.snapshot {
             KherjaTheme(darkTheme = false) { OtpVerificationScreen(vm) {} }
         }

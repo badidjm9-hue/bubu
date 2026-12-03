@@ -6,45 +6,67 @@
 <title>BUBU Admin — لوحة الإدارة</title>
 <style>
   /*
-   * BUBU Admin — soft-realism polish (visual only, no logic change).
-   * Brand colours: #075BFF / #85003F / #FFFFFF / #F7F8FC. Data readability
-   * comes first; no gradients, no decoration over text. Shadows are
-   * soft, blue-tinted and multi-layer; liquid glass is chips/badges only.
+   * BUBU Admin — premium glassmorphism restyle (visual only, no logic change).
+   * Brand colours: #075BFF / #85003F / #FFFFFF / #F7F8FC plus premium tokens
+   * Dark Navy #101A3C, Soft Blue #EAF1FF, Light Burgundy #F9EAF1. Data
+   * readability comes first; no decoration over text. Shadows are soft,
+   * blue-tinted and multi-layer; glass is chips/badges/buttons/cards.
    */
   :root {
     --blue: #075BFF; --burgundy: #85003F; --bg: #F7F8FC; --card: #FFFFFF;
     --text: #1a1d29; --muted: #6b7280; --line: #e5e7eb;
-    --radius-card: 12px; --radius-kpi: 12px; --radius-btn: 8px; --radius-input: 8px;
+    /* Premium tokens */
+    --navy: #101A3C; --soft-blue: #EAF1FF; --light-burgundy: #F9EAF1;
+    --blue-mid: #4D8DFF; --blue-light: #8FB4FF; --burgundy-mid: #A8004F;
+    --red: #D92D20;
+    --gradient-blue: linear-gradient(135deg, #075BFF 0%, #4D8DFF 55%, #8FB4FF 100%);
+    --gradient-burgundy: linear-gradient(135deg, #85003F 0%, #A8004F 60%, #C2185B 100%);
+    --gradient-sidebar: linear-gradient(180deg, #101A3C 0%, #0A1F5C 55%, #071647 100%);
+    --glass-bg: rgba(255,255,255,.72); --glass-border: rgba(255,255,255,.6);
+    --glass-blur: blur(16px) saturate(1.4);
+    --radius-lg: 20px; --radius-xl: 24px; --radius-pill: 999px;
+    --radius-card: 20px; --radius-kpi: 20px; --radius-btn: 999px; --radius-input: 12px;
     --shadow-sm: 0 1px 2px rgba(7,91,255,.06), 0 2px 6px rgba(7,91,255,.08), 0 4px 12px rgba(17,24,39,.05);
     --shadow-md: 0 2px 6px rgba(7,91,255,.08), 0 8px 24px rgba(17,24,39,.08);
+    --shadow-lg: 0 2px 8px rgba(7,91,255,.07), 0 10px 28px rgba(16,26,60,.10), 0 24px 48px rgba(16,26,60,.08);
     --shadow-btn: 0 2px 6px rgba(7,91,255,.20), 0 6px 16px rgba(7,91,255,.14);
     --shadow-btn-hover: 0 4px 10px rgba(7,91,255,.24), 0 10px 24px rgba(7,91,255,.18);
     --shadow-btn-danger: 0 2px 6px rgba(133,0,63,.20), 0 6px 16px rgba(133,0,63,.14);
     --shadow-btn-danger-hover: 0 4px 10px rgba(133,0,63,.24), 0 10px 24px rgba(133,0,63,.18);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--blue); color: #fff; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, var(--soft-blue) 0%, var(--bg) 420px, var(--bg) 100%); color: var(--text); }
+  header { background: var(--gradient-blue); color: #fff; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
   header h1 { font-size: 20px; margin: 0; }
   header span { opacity: .88; font-size: 13px; }
-  .logo-badge { flex: none; height: 44px; border-radius: 12px; background: #fff; padding: 4px 10px; display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 2px 8px rgba(17,24,39,0.12); }
+  .logo-badge { flex: none; height: 44px; border-radius: 12px; background: #fff; padding: 4px 10px; display: flex; align-items: center; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 0 0 1px rgba(255,255,255,.65), 0 2px 8px rgba(17,24,39,0.12), 0 4px 20px rgba(143,180,255,.45); }
   .logo-badge img { height: 36px; width: auto; display: block; }
   main { max-width: 1100px; margin: 0 auto; padding: 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow-md); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow-lg); }
   .card h2 { margin: 0 0 12px; font-size: 16px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-kpi); padding: 14px; box-shadow: var(--shadow-sm); }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-sm); }
   .kpi b { display: block; font-size: 26px; color: var(--blue); }
+  /* KPI value colour cycles by variant (blue / burgundy / navy), like
+     admin-site's .kpi-premium — the JS renders plain .kpi divs, so the
+     cycle is CSS-only and needs no markup change. */
+  .kpi:nth-child(3n+1) b { color: var(--blue); }
+  .kpi:nth-child(3n+2) b { color: var(--burgundy); }
+  .kpi:nth-child(3n) b { color: var(--navy); }
   .kpi span { font-size: 12px; color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid rgba(229,231,235,.6); }
+  th, td { text-align: right; padding: 12px 10px; border-bottom: 1px solid rgba(229,231,235,.6); }
   th { color: var(--muted); font-size: 12px; font-weight: 600; }
-  tbody tr:hover { background: #fafbff; }
-  button { background: var(--blue); color: #fff; border: 0; border-radius: var(--radius-btn); padding: 9px 16px; cursor: pointer; font-size: 14px; box-shadow: var(--shadow-btn); transition: box-shadow .15s ease; }
-  button:hover:not(:disabled) { box-shadow: var(--shadow-btn-hover); }
-  button.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 1px 3px rgba(7,91,255,.10); }
+  thead th { background: var(--soft-blue); color: var(--navy); }
+  thead th:first-child { border-start-start-radius: 10px; }
+  thead th:last-child { border-start-end-radius: 10px; }
+  tbody tr:hover { background: #F9FAFB; }
+  button { background: var(--gradient-blue); color: #fff; border: 0; border-radius: var(--radius-pill); padding: 9px 18px; cursor: pointer; font-size: 14px; box-shadow: var(--shadow-btn); transition: box-shadow .15s ease, transform .12s ease, filter .15s ease; }
+  button:hover:not(:disabled) { box-shadow: var(--shadow-btn-hover); filter: brightness(1.04); }
+  button:active:not(:disabled) { transform: translateY(1px) scale(.98); box-shadow: var(--shadow-btn); filter: brightness(.98); }
+  button.ghost { background: var(--glass-bg); color: var(--blue); border: 1px solid rgba(7,91,255,.30); box-shadow: 0 1px 3px rgba(7,91,255,.10); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
   button.ghost:hover:not(:disabled) { box-shadow: 0 2px 6px rgba(7,91,255,.16), 0 6px 16px rgba(7,91,255,.10); }
-  button.danger { background: var(--burgundy); box-shadow: var(--shadow-btn-danger); }
+  button.danger { background: var(--gradient-burgundy); box-shadow: var(--shadow-btn-danger); }
   button.danger:hover:not(:disabled) { box-shadow: var(--shadow-btn-danger-hover); }
   button.small { padding: 5px 10px; font-size: 13px; }
   button:disabled { opacity: .5; cursor: default; box-shadow: none; }
@@ -53,15 +75,16 @@
   textarea { width: 100%; min-height: 70px; resize: vertical; }
   label { font-size: 13px; color: var(--muted); display: block; margin: 8px 0 2px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .tabs button { background: rgba(255,255,255,0.85); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-btn); box-shadow: 0 1px 3px rgba(7,91,255,.06); backdrop-filter: blur(8px); }
-  .tabs button.active { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: var(--shadow-btn); }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: #e8efff; color: var(--blue); border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 1px 4px rgba(7,91,255,.10); backdrop-filter: blur(8px); }
-  .badge.warn { background: #fff3e0; color: #9a6a00; }
-  .badge.ok { background: #e6f7ec; color: #157347; }
-  .badge.bad { background: #fde8ec; color: var(--burgundy); }
-  .badge.super { background: var(--burgundy); color: #fff; }
-  .badge.staff { background: #e8efff; color: var(--blue); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; background: var(--soft-blue); border: 1px solid rgba(255,255,255,.6); border-radius: var(--radius-pill); padding: 6px; box-shadow: var(--shadow-sm); }
+  .tabs button { background: transparent; color: var(--text); border: 0; border-radius: var(--radius-pill); box-shadow: none; backdrop-filter: none; padding: 8px 16px; }
+  .tabs button:hover:not(:disabled) { background: rgba(255,255,255,.55); box-shadow: none; filter: none; }
+  .tabs button.active { background: #fff; color: var(--blue); border-color: transparent; box-shadow: 0 2px 8px rgba(7,91,255,.14), 0 4px 14px rgba(16,26,60,.08); font-weight: 700; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; background: rgba(232,239,255,.72); color: var(--blue); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 1px 4px rgba(7,91,255,.10); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+  .badge.warn { background: rgba(255,243,224,.78); color: #9a6a00; }
+  .badge.ok { background: rgba(230,247,236,.78); color: #157347; }
+  .badge.bad { background: rgba(249,234,241,.85); color: var(--burgundy); }
+  .badge.super { background: var(--gradient-burgundy); color: #fff; }
+  .badge.staff { background: rgba(232,239,255,.78); color: var(--blue); }
   .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; margin: 8px 0; }
   .perm-grid label { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; font-size: 13px; }
   .perm-grid input { padding: 0; }
@@ -69,18 +92,21 @@
   #roleBadge .badge { background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.6); }
   #roleBadge .badge.super { background: rgba(133,0,63,0.85); color: #fff; }
   .muted { color: var(--muted); font-size: 13px; }
-  .warnbox { background: #fff3e0; border: 1px solid #f0d9a0; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
+  .warnbox { background: #fff3e0; border: 1px solid #f0d9a0; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
   #msg { min-height: 20px; font-size: 13px; color: var(--burgundy); }
   pre { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 12px; overflow: auto; font-size: 12px; max-height: 300px; box-shadow: var(--shadow-sm); }
   .timeline { list-style: none; padding: 0; margin: 8px 0; }
-  .timeline li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .timeline li { position: relative; padding: 6px 0; padding-inline-start: 24px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .timeline li::before { content: ""; position: absolute; inset-inline-start: 3px; top: 50%; transform: translateY(-50%); width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(17,24,39,.10); }
   .timeline li.done { color: #157347; }
+  .timeline li.done::before { background: #16a34a; box-shadow: 0 0 0 1px rgba(22,163,74,.25); }
   .timeline li.current { font-weight: 700; color: var(--blue); }
+  .timeline li.current::before { background: var(--blue); box-shadow: 0 0 0 3px rgba(7,91,255,.18); }
   .timeline li.todo { color: var(--muted); }
   /*
    * Reference-dashboard shell (CSS-only, 2026-12-01): on desktop the
    * header becomes the dark navy sidebar from the design board
-   * (same navy as admin-site: #0A1F5C -> #071647) and main is the
+   * (var(--gradient-sidebar), same navy as admin-site) and main is the
    * content area. No HTML/JS touched: the header keeps logo + title +
    * subtitle as the sidebar brand block, the tabs stay in main as the
    * section switcher, and the KPI grid/cards are unchanged. In RTL
@@ -94,14 +120,19 @@
       flex: 0 0 248px; width: 248px; min-height: 100vh;
       position: sticky; top: 0; height: 100vh;
       flex-direction: column; align-items: flex-start; gap: 10px;
-      background: linear-gradient(180deg, #0A1F5C 0%, #071647 100%);
+      background: var(--gradient-sidebar);
+      border-inline-end: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 0 32px rgba(16,26,60,.28);
       padding: 20px 14px;
     }
+    header .logo-badge { box-shadow: 0 0 0 1px rgba(255,255,255,.65), 0 2px 10px rgba(17,24,39,.25), 0 0 24px rgba(143,180,255,.55); }
     header h1 { font-size: 22px; }
     header span { font-size: 12px; }
     #roleBadge { margin-inline-start: 0; margin-top: auto; }
     main { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 22px 26px 40px; }
   }
+  /* Premium glass login card on the soft-blue gradient backdrop. */
+  #loginCard { background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
   @media (prefers-reduced-motion: reduce) {
     .kpi, button { transition: none; }
   }
@@ -288,8 +319,8 @@ async function load(section){
           : ` <span class="muted">الموافقة/الرفض: Super Admin أو drivers.approve</span>`)]])
         + '<p class="muted">الموافقة مقفلة في الخادم حتى تُعتمَد الوثائق الخمس. الرفض يتطلب سبباً.</p><div id="detail"></div>';
     }
-    else if (section==='rides'){ j = await api('/admin/rides'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['vehicle_type','النوع'],['status','الحالة',v=>badge(v)]]); }
-    else if (section==='parcels'){ j = await api('/admin/parcels'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['recipient_name','المستلم'],['price_dzd','السعر (DA)'],['current_stage','المرحلة',v=>badge(v)],['status','الحالة',v=>badge(v)],['id','التتبع',(v)=>`<button class="small" onclick="showParcelTimeline('${esc(v)}')">المراحل 7</button>`]]) + '<div id="detail"></div>'; }
+    else if (section==='rides'){ j = await api('/admin/rides'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['pickup','من',v=>addr(v)],['dropoff','إلى',v=>addr(v)],['fare_dzd','السعر (DA)'],['vehicle_type','النوع'],['status','الحالة',v=>badge(v)],['id','التدقيق',(v)=>`<button class="small" onclick="showRideOffers('${esc(v)}')">العروض</button>`]]) + '<div id="detail"></div>'; }
+    else if (section==='parcels'){ j = await api('/admin/parcels'); el.innerHTML = table(j.data||j, [['id','المعرف',v=>shortId(v)],['recipient_name','المستلم'],['price_dzd','السعر (DA)'],['current_stage','المرحلة',v=>badge(v)],['status','الحالة',v=>badge(v)],['status','PIN',(v,r)=>badge(r.status==='delivered'?'PIN Verified':'PIN Pending')],['id','التتبع',(v)=>`<button class="small" onclick="showParcelTimeline('${esc(v)}')">المراحل 7</button>`]]) + '<div id="detail"></div>'; }
     else if (section==='goods'){
       try {
         j = await api('/admin/goods-deliveries');
@@ -433,6 +464,20 @@ async function showDocs(id){
     if (e.status === 404) d.innerHTML = pendingBackend('GET /admin/drivers/:id/documents', 'الوثائق المطلوبة: ' + REQUIRED_DOCS.join(', ') + '. استخدم الموافقة/الرفض أعلاه — الخادم يتحقق من الوثائق قبل الموافقة.');
     else if (e.status !== 401) d.innerHTML = '<p style="color:#85003F">' + esc(e.message) + '</p>';
   }
+}
+async function showRideOffers(id){
+  const d = detailEl(); if (!d) return;
+  d.innerHTML = '<p class="muted">جارٍ تحميل العروض…</p>';
+  try {
+    const j = await api('/rides/' + id + '/offers');
+    let ride = null;
+    try { ride = await api('/rides/' + id); } catch (_) { /* offers still render without the fare line */ }
+    const rows = j.data || [];
+    d.innerHTML = '<h3>تدقيق التفاوض ' + esc(shortId(id)) + '</h3>' +
+      (ride ? '<p>العرض الأولي: ' + esc(String(ride.proposed_fare ?? ride.fare_dzd)) + ' DA • السعر النهائي المتفق عليه: ' + esc(String(ride.fare_dzd)) + ' DA</p>' : '') +
+      (rows.length ? table(rows, [['id','العرض',v=>shortId(v)],['kind','النوع'],['fare_dzd','السعر (DA)'],['status','الحالة',v=>badge(v)],['created_at','التاريخ',v=>esc(String(v).slice(0,19).replace('T',' '))]]) : '<p class="muted">لا توجد عروض مسجلة لهذه الرحلة بعد.</p>');
+    document.getElementById('raw').textContent = JSON.stringify(j, null, 2);
+  } catch(e){ if (e.status !== 401) d.innerHTML = '<p style="color:#85003F">' + esc(e.message) + '</p>'; }
 }
 async function showParcelTimeline(id){
   const d = detailEl(); if (!d) return;

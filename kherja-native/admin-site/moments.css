@@ -26,7 +26,7 @@
    ========================================================================== */
 
 /* --- Ink Switch: the knob drags an ink bleed across the track on toggle. --- */
-.ink-switch { position: relative; width: 52px; height: 30px; flex: 0 0 52px; border: 0; border-radius: 999px; background: #D0D5DD; padding: 0; overflow: hidden; transition: background 300ms ease-out; }
+.ink-switch { position: relative; width: 52px; height: 30px; flex: 0 0 52px; border: 0; border-radius: 999px; background: var(--grey-300); padding: 0; overflow: hidden; transition: background 300ms ease-out; }
 .ink-switch::before { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--blue); transform: scaleX(0); transform-origin: left center; transition: transform 300ms ease-out; }
 [dir="rtl"] .ink-switch::before { transform-origin: right center; }
 .ink-switch .knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform 300ms ease-out; z-index: 1; }
@@ -47,8 +47,8 @@
 .burst-wrap { position: relative; display: inline-block; }
 .burst-dot { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: var(--blue); pointer-events: none; animation: burst-fly 300ms ease-out forwards; }
 .burst-dot:nth-child(2) { background: var(--burgundy); }
-.burst-dot:nth-child(3) { background: #12B76A; }
-.burst-dot:nth-child(4) { background: #F79009; }
+.burst-dot:nth-child(3) { background: var(--green-bright); }
+.burst-dot:nth-child(4) { background: var(--amber-bright); }
 @keyframes burst-fly {
   from { opacity: 1; transform: translate(0, 0) scale(1); }
   to { opacity: 0; transform: translate(var(--bx, 0), var(--by, -26px)) scale(.4); }
@@ -56,15 +56,15 @@
 
 /* --- Pebble Rating: pebble stars that pop on hover / fill on select. --- */
 .pebbles { display: inline-flex; gap: 2px; vertical-align: middle; }
-.pebble { font-size: 15px; color: #D0D5DD; transition: transform 180ms ease-out, color 180ms ease-out; line-height: 1; }
-.pebble.on { color: #F79009; }
+.pebble { font-size: 15px; color: var(--grey-300); transition: transform 180ms ease-out, color 180ms ease-out; line-height: 1; }
+.pebble.on { color: var(--amber-bright); }
 .pebble:hover { transform: scale(1.25); }
 
 /* --- Step Track: connected step dots with a filling track. --- */
 .step-track { display: flex; align-items: flex-start; margin: 10px 0 4px; }
 .step-track .step { flex: 1; text-align: center; position: relative; font-size: 11px; color: var(--muted); }
-.step-track .step::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: #EAECF0; border: 2px solid #D0D5DD; margin: 0 auto 5px; position: relative; z-index: 1; transition: background 300ms ease-out, border-color 300ms ease-out; }
-.step-track .step::after { content: ""; position: absolute; top: 7px; inset-inline-start: calc(-50% + 7px); width: calc(100% - 14px); height: 2px; background: #EAECF0; transition: background 300ms ease-out; }
+.step-track .step::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--grey-200); border: 2px solid var(--grey-300); margin: 0 auto 5px; position: relative; z-index: 1; transition: background 300ms ease-out, border-color 300ms ease-out; }
+.step-track .step::after { content: ""; position: absolute; top: 7px; inset-inline-start: calc(-50% + 7px); width: calc(100% - 14px); height: 2px; background: var(--grey-200); transition: background 300ms ease-out; }
 .step-track .step:first-child::after { display: none; }
 .step-track .step.done { color: var(--green); font-weight: 700; }
 .step-track .step.done::before { background: var(--green); border-color: var(--green); }
@@ -73,7 +73,7 @@
 .step-track .step.now::before { background: var(--blue); border-color: var(--blue); box-shadow: 0 0 0 4px rgba(7,91,255,.18); }
 
 /* --- Leaf Tabs: pill tabs with a sliding leaf-shaped indicator. --- */
-.leaf-tabs { display: inline-flex; gap: 4px; background: #F2F4F7; border-radius: 999px; padding: 4px; position: relative; }
+.leaf-tabs { display: inline-flex; gap: 4px; background: var(--grey-100); border-radius: 999px; padding: 4px; position: relative; }
 .leaf-tabs button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font-weight: 700; color: var(--muted); position: relative; z-index: 1; transition: color 180ms ease-out, background 300ms ease-out; }
 .leaf-tabs button.active { background: #fff; color: var(--blue); box-shadow: 0 2px 8px rgba(16,24,40,.12); }
 
@@ -93,7 +93,7 @@
 /* --- Stroke Checklist: checkmarks draw themselves with a stroke. --- */
 .stroke-check { display: inline-flex; width: 20px; height: 20px; flex: 0 0 20px; }
 .stroke-check svg { width: 20px; height: 20px; }
-.stroke-check .box { fill: none; stroke: #D0D5DD; stroke-width: 2; transition: stroke 300ms ease-out; }
+.stroke-check .box { fill: none; stroke: var(--grey-300); stroke-width: 2; transition: stroke 300ms ease-out; }
 .stroke-check .tick { fill: none; stroke: var(--green); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 300ms ease-out; }
 .stroke-check.done .box { stroke: var(--green); }
 .stroke-check.done .tick { stroke-dashoffset: 0; }
@@ -101,7 +101,7 @@
 .stroke-check.rejected .tick { stroke: var(--burgundy); stroke-dashoffset: 0; }
 
 /* --- Tide Progress: a wave-fill bar that rises to the value. --- */
-.tide { height: 10px; border-radius: 5px; background: #EAECF0; overflow: hidden; position: relative; }
+.tide { height: 10px; border-radius: 5px; background: var(--grey-200); overflow: hidden; position: relative; }
 .tide .fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--blue), #4D8DFF); width: 0; transition: width 300ms ease-out; position: relative; }
 .tide .fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: tide-shimmer 1.2s ease-out infinite; }
 @keyframes tide-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

@@ -46,6 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.`when`
@@ -124,6 +125,16 @@ object ScreenshotFakes {
         status = RideStatus.ACCEPTED,
         fareDzd = 320.0,
         etaMinutes = 2
+    )
+
+    /** Board fares for the estimate stub: Economy car 320 DA, moto 250 DA. */
+    val carFareEstimate = FareEstimate(
+        vehicleType = VehicleType.CAR, fareDzd = 320.0,
+        etaMinutes = 4, distanceKm = 8.4, durationMinutes = 18
+    )
+    val motoFareEstimate = FareEstimate(
+        vehicleType = VehicleType.MOTORCYCLE, fareDzd = 250.0,
+        etaMinutes = 3, distanceKm = 8.4, durationMinutes = 12
     )
 
     /**
@@ -245,6 +256,32 @@ object ScreenshotFakes {
         deliveryPin = "7391"
     )
 
+    // -- Null-safe matchers (build #17 root cause) -------------------------
+    /**
+     * Null-safe `any()` for NON-NULL Kotlin parameters. Raw Mockito's
+     * `any()` returns null once it has registered the matcher; Kotlin
+     * inserts a null check when that null is passed to a non-null
+     * parameter, so `` `when`(repo.estimate(any(), any(), any())) ``
+     * threw NullPointerException ("any(...) must not be null") BEFORE
+     * Mockito saw the call — and the three stranded matchers then
+     * poisoned every later test with InvalidUseOfMatchersException.
+     * These helpers register the matcher and return a real non-null dummy
+     * instead, so the stubbing proceeds (Mockito matches on the registered
+     * matcher, not on the dummy value). For a NULLABLE parameter plain
+     * `any()` is fine — no null check is inserted — and `anyString()`
+     * returns "" so it is safe too. That is why `listParcels(any())`
+     * always worked while `estimate(any(), any(), any())` crashed.
+     */
+    fun anyPlace(): Place {
+        ArgumentMatchers.any(Place::class.java)
+        return Place.hayHydra
+    }
+
+    fun anyVehicleType(): VehicleType {
+        ArgumentMatchers.any(VehicleType::class.java)
+        return VehicleType.CAR
+    }
+
     // -- Mockito fakes (stubbed BEFORE ViewModel construction) -------------------
 
     fun mockRideRepository(
@@ -256,20 +293,22 @@ object ScreenshotFakes {
         // Suspend calls the screenshot effects can reach: stub them
         // explicitly (an unstubbed mock returns null at runtime — see the
         // header comment). Estimates use the Dec 1 board fares.
+        // `estimate` takes non-null parameters, so raw `any()` would NPE
+        // (see anyPlace() above); `listOffers` takes a String, so
+        // `anyString()` is safe. `listOffers` returns the board offers
+        // (not empty): the searching screen seeds them, and its poll
+        // would otherwise wipe the seed with an empty list before the
+        // snapshot.
         runBlocking {
-            `when`(repo.listOffers(anyString())).thenReturn(emptyList())
-            `when`(repo.estimate(any(), any(), any())).thenReturn(
-                listOf(
-                    FareEstimate(
-                        vehicleType = VehicleType.CAR, fareDzd = 320.0,
-                        etaMinutes = 4, distanceKm = 8.4, durationMinutes = 18
-                    ),
-                    FareEstimate(
-                        vehicleType = VehicleType.MOTORCYCLE, fareDzd = 250.0,
-                        etaMinutes = 3, distanceKm = 8.4, durationMinutes = 12
-                    )
-                )
-            )
+            `when`(repo.listOffers(anyString())).thenReturn(offers)
+            `when`(repo.estimate(anyPlace(), anyPlace(), anyVehicleType()))
+                .thenReturn(listOf(carFareEstimate, motoFareEstimate))
+            // PassengerProfileScreen loads the rider's ratings in an
+            // effect; the raw assignment needs a non-null list.
+            `when`(repo.listRatings(anyString(), anyString())).thenReturn(emptyList())
+            // MyRides/Activity refresh (result discarded, but stub it so
+            // no null ever flows through the mock).
+            `when`(repo.refreshHistoryFromServer()).thenReturn(emptyList())
         }
         return repo
     }
@@ -279,9 +318,12 @@ object ScreenshotFakes {
         // ParcelViewModel.parcels reads this in its constructor.
         `when`(repo.observeParcels()).thenReturn(flowOf<List<StoredParcel>>(emptyList()))
         // ParcelBookingScreen refreshes the server list on open (see the
-        // header comment on unstubbed suspend mocks).
+        // header comment on unstubbed suspend mocks). PIN confirmation is
+        // a non-null Boolean suspend call — stub it too (a mock returns
+        // null, which NPEs on unboxing) even though it is tap-triggered.
         runBlocking {
             `when`(repo.listParcels(any())).thenReturn(emptyList())
+            `when`(repo.confirmDelivery(anyString(), anyString())).thenReturn(true)
         }
         return repo
     }
@@ -294,6 +336,18 @@ object ScreenshotFakes {
         // DriverViewModel reads these two flows in its constructor.
         `when`(repo.requests).thenReturn(MutableStateFlow(requests))
         `when`(repo.earnings).thenReturn(MutableStateFlow(earnings))
+        // Suspend calls the screenshot effects can reach (see the header
+        // comment on unstubbed suspend mocks). The dashboard refreshes on
+        // entry; the documents screen lists uploaded documents on entry
+        // (raw assignment — needs a non-null list); the profile screen
+        // loads ratings when a driver is set.
+        runBlocking {
+            `when`(repo.refreshRequests()).thenReturn(Unit)
+            `when`(repo.refreshEarnings()).thenReturn(Unit)
+            `when`(repo.listDocuments()).thenReturn(emptyList())
+            `when`(repo.listRatings(anyString(), anyString())).thenReturn(emptyList())
+            `when`(repo.listWithdrawals()).thenReturn(emptyList())
+        }
         return repo
     }
 
@@ -305,6 +359,14 @@ object ScreenshotFakes {
         `when`(repo.deliveries).thenReturn(MutableStateFlow(deliveries))
         `when`(repo.lastPin).thenReturn(MutableStateFlow<String?>(null))
         `when`(repo.lastError).thenReturn(MutableStateFlow<String?>(null))
+        // GoodsDeliveryScreen refreshes on entry (suspend Unit — stub it
+        // so no null flows through the mock). PIN confirmation is a
+        // non-null Boolean suspend call — stub it too (a mock returns
+        // null, which NPEs on unboxing) even though it is tap-triggered.
+        runBlocking {
+            `when`(repo.refresh()).thenReturn(Unit)
+            `when`(repo.confirmDelivery(anyString(), anyString())).thenReturn(true)
+        }
         return repo
     }
 

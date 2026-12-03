@@ -59,7 +59,8 @@ struct LegalDocumentView: View {
             }
             Spacer()
         }
-        .padding()
+        .padding(BubuSpacing.screen)
+        .bubuScreenBackground()
         .navigationTitle(title)
     }
 }

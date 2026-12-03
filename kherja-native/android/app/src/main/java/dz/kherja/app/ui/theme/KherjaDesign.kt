@@ -554,3 +554,60 @@ fun BubuCarHeroCard(modifier: Modifier = Modifier) {
         )
     }
 }
+
+// ---------------------------------------------------------------------------
+// Premium board tokens (2026-12-02, "BUBU — Move · Deliver · Connect").
+//
+// ADDITIVE ONLY: nothing above was changed. These are the new colours from
+// the premium board, plus the gradient / glass / radius tokens the new
+// premium components (ui/theme/BubuPremium.kt, ui/shared/PremiumComponents.kt)
+// build on. DATA AND LOGIC UNCHANGED: fares, demo data, auth, negotiation
+// and the PIN-only parcel flow are untouched by this section.
+// - Dark Navy #101A3C, Soft Blue #EAF1FF, Light Burgundy #F9EAF1.
+// - Green is ONLY for online / verified / success; red is ONLY for
+//   errors / destructive actions. Both are single canonical values so
+//   screens stop inventing their own greens/reds (build #15 audit found
+//   0xFF15803D in 20 places and 0xFFB45309 / 0xFFED8A00 ambers scattered
+//   across screens — new code must use these tokens instead).
+// - The blue-gradient light end is a TINT of Royal Blue, not a new hue.
+// ---------------------------------------------------------------------------
+
+/** Premium board navy (text on dark surfaces, dark gradient end). */
+val DarkNavy = Color(0xFF101A3C)
+
+/** Premium board soft blue (tinted surfaces, selected chips, hero glow). */
+val SoftBlue = Color(0xFFEAF1FF)
+
+/** Premium board light burgundy (tinted burgundy surfaces). */
+val LightBurgundy = Color(0xFFF9EAF1)
+
+/** Light tint of Royal Blue — the light end of the primary gradient. */
+val PremiumBlueLight = Color(0xFF3D8BFF)
+
+/** The ONE green: online / verified / success only. */
+val PremiumSuccessGreen = Color(0xFF15803D)
+
+/** The ONE red: errors / destructive actions only. */
+val PremiumErrorRed = Color(0xFFDC2626)
+
+/** The ONE amber: pending / under-review / warning only. */
+val PremiumAmber = Color(0xFFB45309)
+
+/** Primary ink for premium surfaces (near-black navy, warmer than #111827). */
+val PremiumInk = Color(0xFF101A3C)
+
+/** Primary button gradient: Royal Blue → lighter Royal Blue tint. */
+val PremiumBlueGradient: Brush
+    get() = Brush.horizontalGradient(listOf(RoyalBlue, PremiumBlueLight))
+
+/** Burgundy gradient for premium burgundy surfaces (badges, accents). */
+val PremiumBurgundyGradient: Brush
+    get() = Brush.horizontalGradient(listOf(Burgundy, Color(0xFFA80050)))
+
+/** Premium glass: translucent white for floating surfaces (see GlassCard). */
+val PremiumGlassAlpha: Float = 0.72f
+
+/** Premium radii: cards 20 dp, pills fully rounded, buttons 16 dp. */
+val PremiumCardCorner: Dp = 20.dp
+val PremiumButtonCorner: Dp = 16.dp
+val PremiumSheetCorner: Dp = 28.dp

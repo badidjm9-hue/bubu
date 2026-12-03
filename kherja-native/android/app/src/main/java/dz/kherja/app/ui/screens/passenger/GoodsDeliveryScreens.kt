@@ -20,9 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,16 +53,21 @@ import dz.kherja.app.data.model.GoodsCategory
 import dz.kherja.app.data.model.PaymentMethod
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.ui.shared.OfflineBanner
+import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.theme.Burgundy
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.KherjaStatusPill
+import dz.kherja.app.ui.theme.LightGray
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.SecondaryGray
-import dz.kherja.app.ui.theme.screenBackground
+import dz.kherja.app.ui.theme.SoftBlue
 import dz.kherja.app.ui.viewmodel.GoodsViewModel
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.theme.PremiumCardCorner
+import dz.kherja.app.ui.theme.PremiumSuccessGreen
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * Goods delivery flow (POST /goods-deliveries): category picker — food,
@@ -69,6 +75,181 @@ import dz.kherja.app.ui.viewmodel.GoodsViewModel
  * confirmation. Food is a goods-delivery category; there is no
  * restaurant/menu feature. Delivery confirmation is PIN-only.
  */
+
+/**
+ * Stitch P32 — Delivery Home (hub): hero "Order Food & Goods" with
+ * Order Now → restaurants, Food Delivery card (flat 150 DZD fee — the
+ * Stitch "From 90 DZD/km" is sample data, the real food fee is a flat
+ * 150 DZD from the server) and Goods Delivery card (door-to-door),
+ * plus "Deliver to {address}" → saved places. No Business tile.
+ */
+@Composable
+fun DeliveryHomeScreen(vm: GoodsViewModel, nav: NavController, outerNav: NavController) {
+    val pickup by vm.pickup.collectAsState()
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(Color.White, CircleShape)
+                        .clickable { nav.popBackStack() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Text(
+                    stringResource(R.string.delivery_hub_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                )
+                Spacer(modifier = Modifier.size(40.dp))
+            }
+            OfflineBanner()
+            Spacer(modifier = Modifier.height(12.dp))
+            BubuCard {
+                Text(
+                    stringResource(R.string.delivery_hub_hero_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    stringResource(R.string.delivery_hub_hero_sub),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SecondaryGray,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                )
+                BubuPrimaryButton(
+                    text = stringResource(R.string.delivery_hub_order_now),
+                    onClick = { nav.navigate(Routes.FOOD_RESTAURANTS) }
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            BubuCard(onClick = { nav.navigate(Routes.FOOD_RESTAURANTS) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(SoftBlue, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Restaurant,
+                            contentDescription = null,
+                            tint = RoyalBlue,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.delivery_hub_food),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            stringResource(R.string.delivery_hub_food_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SecondaryGray
+                        )
+                        Text(
+                            stringResource(R.string.delivery_hub_food_fee),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = RoyalBlue,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = SecondaryGray
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            BubuCard(onClick = { nav.navigate(Routes.GOODS_DELIVERY) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(LightGray, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.LocalShipping,
+                            contentDescription = null,
+                            tint = Burgundy,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.delivery_hub_goods),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            stringResource(R.string.delivery_hub_goods_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SecondaryGray
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = SecondaryGray
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            BubuCard(onClick = { outerNav.navigate(Routes.SAVED_PLACES) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = RoyalBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp)
+                    ) {
+                        Text(
+                            "${stringResource(R.string.delivery_hub_deliver_to)} ${pickup.displayName}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            stringResource(R.string.delivery_hub_change_address),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SecondaryGray
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = SecondaryGray
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Goods delivery booking screen (form + PIN confirmation). */
 @Composable
 fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
     // Load the server list on open (GET /goods-deliveries).
@@ -90,7 +271,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
     var dropoffText by remember { mutableStateOf(dropoff.displayName) }
     var paymentMethod by remember { mutableStateOf(PaymentMethod.CASH) }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
         item {
             // Prototype top bar (back + centred title), like P-10.
             Row(
@@ -160,12 +341,12 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
             if (category == GoodsCategory.FOOD) {
                 Text(
                     stringResource(R.string.goods_food_note),
-                    style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                    style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard {
+            BubuCard {
                 OutlinedTextField(
                     value = pickupText,
                     onValueChange = {
@@ -201,7 +382,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard {
+            BubuCard {
                 OutlinedTextField(
                     value = fare.toInt().toString(),
                     onValueChange = { it.toDoubleOrNull()?.let { v -> vm.setFare(v) } },
@@ -227,13 +408,13 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                 if (paymentMethod == PaymentMethod.DIGITAL) {
                     Text(
                         stringResource(R.string.payment_digital_placeholder),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.goods_book),
                 onClick = { vm.book(paymentMethod) }
             )
@@ -247,8 +428,8 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
             }
             created?.let { delivery ->
                 Spacer(modifier = Modifier.height(16.dp))
-                KherjaCard(
-                    modifier = Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                BubuCard(
+                    modifier = Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
                 ) {
                     Text(stringResource(R.string.goods_created), style = MaterialTheme.typography.titleSmall)
                     Text(
@@ -261,7 +442,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                         Text(pin, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Text(
                             stringResource(R.string.goods_pin_note),
-                            style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                         )
                     }
                 }
@@ -272,7 +453,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
             KherjaSectionHeader(stringResource(R.string.goods_list_title))
         }
         items(deliveries) { delivery ->
-            KherjaCard(
+            BubuCard(
                 modifier = Modifier.padding(vertical = 6.dp),
                 onClick = { vm.selectDelivery(delivery) }
             ) {
@@ -284,7 +465,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                         )
                         Text(
                             "${formatDzd(delivery.priceDzd)} · ${localizedGoodsStatus(delivery.status)}",
-                            style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                         )
                     }
                     KherjaStatusPill(
@@ -298,7 +479,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
         selected?.let { detail ->
             item {
                 Spacer(modifier = Modifier.height(16.dp))
-                KherjaCard {
+                BubuCard {
                     Text(stringResource(R.string.goods_created), style = MaterialTheme.typography.titleSmall)
                     Text(
                         "${detail.category.name.lowercase()} · ${formatDzd(detail.priceDzd)} · ${localizedGoodsStatus(detail.status)}",
@@ -306,10 +487,10 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                     )
                     Text(
                         "${detail.pickupAddress} → ${detail.dropoffAddress}",
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                        style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                     )
                     detail.description?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = SecondaryGray)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
@@ -320,7 +501,7 @@ fun GoodsDeliveryScreen(vm: GoodsViewModel, nav: NavController) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    KherjaPrimaryButton(
+                    BubuPrimaryButton(
                         text = stringResource(R.string.common_confirm),
                         onClick = { vm.confirmDelivery(confirmPin) },
                         enabled = confirmPin.length == 4
@@ -348,9 +529,9 @@ private fun GoodsCategoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    KherjaCard(
+    BubuCard(
         modifier = modifier.then(
-            if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+            if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
             else Modifier
         ),
         onClick = onClick
@@ -374,7 +555,7 @@ private fun GoodsCategoryCard(
 }
 
 private fun goodsStatusColor(status: String): Color = when (status) {
-    "delivered" -> Color(0xFF15803D)
+    "delivered" -> PremiumSuccessGreen
     "cancelled", "failed" -> Burgundy
     else -> RoyalBlue
 }

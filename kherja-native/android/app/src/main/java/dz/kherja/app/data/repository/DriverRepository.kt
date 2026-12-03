@@ -6,7 +6,10 @@ import dz.kherja.app.data.api.ApiService
 import dz.kherja.app.data.api.NetworkMonitor
 import dz.kherja.app.data.local.SyncOperationType
 import dz.kherja.app.data.model.ApprovalStatusResponse
+import dz.kherja.app.data.model.CancelRideRequest
+import dz.kherja.app.data.model.ConfirmDeliveryRequest
 import dz.kherja.app.data.model.CounterOfferRequest
+import dz.kherja.app.data.model.CreateRatingRequest
 import dz.kherja.app.data.model.CreateWithdrawalRequest
 import dz.kherja.app.data.model.DeclineRequest
 import dz.kherja.app.data.model.Document
@@ -15,6 +18,7 @@ import dz.kherja.app.data.model.DriverProfile
 import dz.kherja.app.data.model.DriverRequest
 import dz.kherja.app.data.model.EarningsSummary
 import dz.kherja.app.data.model.LocationUpdateRequest
+import dz.kherja.app.data.model.Rating
 import dz.kherja.app.data.model.RegisterDriverRequest
 import dz.kherja.app.data.model.RideOffer
 import dz.kherja.app.data.model.RideRequest
@@ -63,6 +67,16 @@ class DriverRepository(
         if (!networkMonitor.isOnline.value) return null
         return try {
             api.getDriverProfile()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Updates the registered vehicle (D08 Carte Grise step). */
+    suspend fun updateVehicle(vehicle: VehicleInput): DriverProfile? {
+        if (!networkMonitor.isOnline.value) return null
+        return try {
+            api.updateDriverProfile(dz.kherja.app.data.model.UpdateDriverRequest(vehicle = vehicle))
         } catch (e: Exception) {
             null
         }
@@ -308,6 +322,83 @@ class DriverRepository(
             api.uploadDocument(type.wireValue(), part)
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /** Real negotiation history for a ride (GET /rides/{id}/offers). */
+    suspend fun listOffers(rideId: String): List<RideOffer> {
+        if (!networkMonitor.isOnline.value) return emptyList()
+        return try {
+            api.listOffers(rideId).data
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Driver rates the passenger after a completed trip (POST /ratings, target_type=rider). */
+    suspend fun submitRating(targetId: String, stars: Int, comment: String?): Rating? {
+        if (!networkMonitor.isOnline.value) return null
+        return try {
+            api.createRating(
+                UUID.randomUUID().toString(),
+                CreateRatingRequest(targetType = "rider", targetId = targetId, stars = stars, comment = comment)
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Driver cancels an active ride (POST /rides/{id}/cancel). */
+    suspend fun cancelRide(rideId: String): RideRequest? {
+        if (!networkMonitor.isOnline.value) return null
+        return try {
+            api.cancelRide(rideId, UUID.randomUUID().toString(), CancelRideRequest())
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Parcel PIN confirmation, driver-side (POST /parcels/{id}/confirm-delivery).
+     * Returns true only when the server confirms the PIN. Offline (or a
+     * transient failure while online) queues the confirmation and returns
+     * false with [lastConfirmQueued] true — delivery is NOT claimed.
+     * A 4xx (wrong PIN) never queues.
+     */
+    var lastConfirmQueued: Boolean = false
+        private set
+
+    suspend fun confirmParcelDelivery(parcelId: String, pin: String): Boolean {
+        val idempotencyKey = UUID.randomUUID().toString()
+        val body = ConfirmDeliveryRequest(pin)
+        if (!networkMonitor.isOnline.value) {
+            sync.enqueue(
+                operation = SyncOperationType.CONFIRM_PARCEL_DELIVERY,
+                method = "POST",
+                path = "/parcels/$parcelId/confirm-delivery",
+                payloadJson = ApiClient.json.encodeToString(ConfirmDeliveryRequest.serializer(), body),
+                idempotencyKey = idempotencyKey
+            )
+            lastConfirmQueued = true
+            return false
+        }
+        return try {
+            api.confirmParcelDelivery(parcelId, idempotencyKey, body)
+            lastConfirmQueued = false
+            true
+        } catch (e: retrofit2.HttpException) {
+            lastConfirmQueued = false
+            false
+        } catch (e: Exception) {
+            sync.enqueue(
+                operation = SyncOperationType.CONFIRM_PARCEL_DELIVERY,
+                method = "POST",
+                path = "/parcels/$parcelId/confirm-delivery",
+                payloadJson = ApiClient.json.encodeToString(ConfirmDeliveryRequest.serializer(), body),
+                idempotencyKey = idempotencyKey
+            )
+            lastConfirmQueued = true
+            false
         }
     }
 

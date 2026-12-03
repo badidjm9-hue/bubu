@@ -46,13 +46,30 @@ import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.screens.auth.AuthFlowScreen
 import dz.kherja.app.ui.screens.driver.DriverDocumentsScreen
 import dz.kherja.app.ui.screens.driver.DriverFlow
+import dz.kherja.app.ui.screens.driver.DriverInsuranceScreen
+import dz.kherja.app.ui.screens.driver.DriverLicenceScreen
+import dz.kherja.app.ui.screens.driver.DriverPendingScreen
 import dz.kherja.app.ui.screens.driver.DriverRegisterScreen
+import dz.kherja.app.ui.screens.driver.DriverRegistrationDocScreen
 import dz.kherja.app.ui.screens.driver.DriverRoleScreen
+import dz.kherja.app.ui.screens.passenger.MeshBleScreen
+import dz.kherja.app.ui.screens.passenger.MeshContactsScreen
+import dz.kherja.app.ui.screens.passenger.MeshDriverHubScreen
+import dz.kherja.app.ui.screens.passenger.MeshOfferScreen
+import dz.kherja.app.ui.screens.passenger.MeshPassengerHubScreen
+import dz.kherja.app.ui.screens.passenger.MeshProgressScreen
+import dz.kherja.app.ui.screens.passenger.MeshSosScreen
+import dz.kherja.app.ui.screens.passenger.MeshTripScreen
 import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.shared.BubuCompanion
+import dz.kherja.app.ui.shared.DeleteAccountScreen
+import dz.kherja.app.ui.screens.shared.BubuAiHomeScreen
+import dz.kherja.app.ui.screens.shared.BubuDemandScreen
+import dz.kherja.app.ui.screens.shared.BubuVoiceScreen
 import dz.kherja.app.ui.screens.shared.OnboardingScreen
 import dz.kherja.app.ui.screens.shared.SplashIntroScreen
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
+import dz.kherja.app.ui.shared.LanguageScreen
 import dz.kherja.app.ui.shared.LegalScreen
 import dz.kherja.app.ui.shared.NotificationsScreen
 import dz.kherja.app.ui.shared.PaymentMethodsScreen
@@ -366,8 +383,25 @@ private fun RootScreen(
                 composable(Routes.DRIVER_DOCUMENTS) {
                     DriverDocumentsScreen(vm = driverVm)
                 }
+                // Stitch D07–D09 + D15 (outer routes: reached from
+                // registration, above the driver tab host).
+                composable(Routes.DRIVER_DOC_LICENCE) {
+                    DriverLicenceScreen(vm = driverVm, navController = navController)
+                }
+                composable(Routes.DRIVER_DOC_REGISTRATION) {
+                    DriverRegistrationDocScreen(vm = driverVm, navController = navController)
+                }
+                composable(Routes.DRIVER_DOC_INSURANCE) {
+                    DriverInsuranceScreen(vm = driverVm, navController = navController)
+                }
+                composable(Routes.DRIVER_PENDING) {
+                    DriverPendingScreen(vm = driverVm, navController = navController)
+                }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(appState = appState, settingsVm = settingsVm, navController = navController)
+                }
+                composable(Routes.LANGUAGE) {
+                    LanguageScreen(settingsVm = settingsVm, navController = navController)
                 }
                 composable(Routes.PRIVACY) {
                     val language by settingsVm.language.collectAsState()
@@ -378,20 +412,97 @@ private fun RootScreen(
                     LegalScreen(kind = "terms", language = language, legalVm = legalVm)
                 }
                 composable(Routes.SAVED_PLACES) {
-                    SavedPlacesScreen(vm = savedPlacesVm)
+                    SavedPlacesScreen(vm = savedPlacesVm, navController = navController)
+                }
+                composable(Routes.DELETE_ACCOUNT) {
+                    DeleteAccountScreen(
+                        appState = appState,
+                        navController = navController,
+                        onDeleted = {
+                            appState.signOut()
+                            navController.navigate(Routes.AUTH_PHONE) {
+                                popUpTo(Routes.AUTH_PHONE) { inclusive = true }
+                            }
+                        }
+                    )
                 }
                 composable(Routes.PAYMENT_METHODS) {
                     PaymentMethodsScreen()
                 }
                 composable(Routes.SYNC_LIST) { SyncListScreen() }
-                composable(Routes.SUPPORT) { SupportScreen() }
+                composable(Routes.SUPPORT) { SupportScreen(navController) }
                 composable(Routes.NOTIFICATIONS) { NotificationsScreen(settingsVm) }
                 composable(Routes.BUBU_CHAT) {
+                    // AI02 "Confirm & Request" (and the AI03/AI04 "Book
+                    // Manually" buttons) open the real booking flow:
+                    // passenger home for riders, driver home for drivers.
+                    // Nothing is ever booked from the chat itself.
+                    val goToBookRide: () -> Unit = {
+                        navController.navigate(
+                            if (appState.role == UserRole.DRIVER) Routes.DRIVER_DASHBOARD
+                            else Routes.PASSENGER_HOME
+                        ) { launchSingleTop = true }
+                    }
                     BubuChatScreen(
                         vm = bubuChatVm,
                         settingsVm = settingsVm,
-                        onClose = { navController.popBackStack() }
+                        onClose = { navController.popBackStack() },
+                        onBookRide = goToBookRide,
+                        onAiHomeClick = { navController.navigate(Routes.BUBU_AI_HOME) }
                     )
+                }
+                // Stitch BUBU AI home / demand / voice (AI01/AI03/AI04).
+                composable(Routes.BUBU_AI_HOME) {
+                    BubuAiHomeScreen(appState, bubuChatVm, navController)
+                }
+                composable(Routes.BUBU_AI_DEMAND) {
+                    BubuDemandScreen(
+                        navController = navController,
+                        onBookRide = {
+                            navController.navigate(
+                                if (appState.role == UserRole.DRIVER) Routes.DRIVER_DASHBOARD
+                                else Routes.PASSENGER_HOME
+                            ) { launchSingleTop = true }
+                        }
+                    )
+                }
+                composable(Routes.BUBU_AI_VOICE) {
+                    BubuVoiceScreen(
+                        bubuChatVm = bubuChatVm,
+                        settingsVm = settingsVm,
+                        navController = navController,
+                        onBookRide = {
+                            navController.navigate(
+                                if (appState.role == UserRole.DRIVER) Routes.DRIVER_DASHBOARD
+                                else Routes.PASSENGER_HOME
+                            ) { launchSingleTop = true }
+                        }
+                    )
+                }
+                // Stitch Offline Mesh (M01–M08).
+                composable(Routes.MESH_PASSENGER) {
+                    MeshPassengerHubScreen(offlineVm, navController)
+                }
+                composable(Routes.MESH_DRIVER) {
+                    MeshDriverHubScreen(driverVm, navController)
+                }
+                composable(Routes.MESH_BLE) {
+                    MeshBleScreen(navController)
+                }
+                composable(Routes.MESH_PROGRESS) {
+                    MeshProgressScreen(offlineVm, navController)
+                }
+                composable(Routes.MESH_OFFER) {
+                    MeshOfferScreen(navController)
+                }
+                composable(Routes.MESH_TRIP) {
+                    MeshTripScreen(offlineVm, navController)
+                }
+                composable(Routes.MESH_SOS) {
+                    MeshSosScreen(navController)
+                }
+                composable(Routes.MESH_CONTACTS) {
+                    MeshContactsScreen()
                 }
             }
         }

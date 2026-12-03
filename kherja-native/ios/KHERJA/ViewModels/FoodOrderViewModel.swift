@@ -186,4 +186,47 @@ final class FoodOrderViewModel: ObservableObject {
             return false
         }
     }
+
+    /// Claims an unassigned order from the queue (`POST
+    /// /food-orders/:id/accept`, placed → confirmed). Only for orders with
+    /// no courier yet; the server refuses otherwise.
+    func acceptFoodOrder(_ order: FoodOrder) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else {
+            courierMessage = L("error.offline")
+            return false
+        }
+        do {
+            let updated = try await APIClient.shared.acceptFoodOrder(id: order.id)
+            replaceInQueue(updated)
+            courierMessage = L("food.courier.accepted")
+            return true
+        } catch {
+            courierMessage = L("food.courier.accept_failed")
+            return false
+        }
+    }
+
+    /// Advances an assigned order one step (`PATCH /food-orders/:id/status`).
+    /// `delivered` is never sent here — delivery is PIN-only.
+    func advanceFoodOrder(_ order: FoodOrder, to status: String) async -> Bool {
+        guard NetworkMonitor.shared.isOnline else {
+            courierMessage = L("error.offline")
+            return false
+        }
+        do {
+            let updated = try await APIClient.shared.updateFoodOrderStatus(id: order.id, status: status)
+            replaceInQueue(updated)
+            courierMessage = L("food.courier.status_updated")
+            return true
+        } catch {
+            courierMessage = L("food.courier.status_failed")
+            return false
+        }
+    }
+
+    private func replaceInQueue(_ order: FoodOrder) {
+        if let index = courierQueue.firstIndex(where: { $0.id == order.id }) {
+            courierQueue[index] = order
+        }
+    }
 }

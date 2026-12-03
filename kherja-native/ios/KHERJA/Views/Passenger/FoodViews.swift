@@ -26,7 +26,7 @@ struct RestaurantsView: View {
             VStack(spacing: 0) {
                 OfflineBanner()
                 TextField(L("food.search"), text: $searchText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(BubuTextFieldStyle())
                     .padding()
                 Picker(L("food.category"), selection: $category) {
                     ForEach(FoodCategory.allCases) { c in
@@ -50,12 +50,17 @@ struct RestaurantsView: View {
                             RestaurantMenuView(restaurant: restaurant)
                                 .environmentObject(foodVM)
                         } label: {
-                            RestaurantRow(restaurant: restaurant)
+                            BubuCard { RestaurantRow(restaurant: restaurant) }
                         }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                 }
             }
+            .bubuScreenBackground()
             .navigationTitle(L("food.title"))
             .toolbar {
                 NavigationLink {
@@ -108,8 +113,10 @@ struct RestaurantRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(restaurant.name).font(.headline)
-                Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText))")
-                    .font(.subheadline)
+                HStack(spacing: 4) {
+                    BubuRatingLabel(rating: restaurant.rating)
+                    Text("(\(restaurant.reviewsText))").font(.subheadline).foregroundStyle(.secondary)
+                }
                 if let address = restaurant.address, !address.isEmpty {
                     Label(address, systemImage: "mappin.and.ellipse")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -163,8 +170,11 @@ struct RestaurantMenuView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(restaurant.name).font(.title2).bold()
-                    Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText)) · \(restaurant.etaMinutes) min")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        BubuRatingLabel(rating: restaurant.rating)
+                        Text("(\(restaurant.reviewsText)) · \(restaurant.etaMinutes) min")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
                     if let address = restaurant.address, !address.isEmpty {
                         Label(address, systemImage: "mappin.and.ellipse")
                             .font(.subheadline).foregroundStyle(.secondary)
@@ -202,9 +212,7 @@ struct RestaurantMenuView: View {
                                     foodVM.restaurant = restaurant
                                     foodVM.add(item)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(KHERJAColor.royalBlue)
-                                .controlSize(.small)
+                                .buttonStyle(BubuCompactPrimaryButtonStyle())
                             }
                         }
                         .padding(.vertical, 4)
@@ -213,6 +221,8 @@ struct RestaurantMenuView: View {
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .bubuScreenBackground()
         .navigationTitle(restaurant.name)
         .toolbar {
             NavigationLink {
@@ -292,7 +302,7 @@ struct FoodCartView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("food.delivery_address")).font(.headline)
                     TextField(L("food.delivery_address"), text: $foodVM.deliveryAddress)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(BubuTextFieldStyle())
                         .textContentType(.fullStreetAddress)
                         .submitLabel(.done)
                     if !placesVM.places.isEmpty {
@@ -312,7 +322,7 @@ struct FoodCartView: View {
                                                 .lineLimit(1)
                                         }
                                         .padding(.horizontal, 10).padding(.vertical, 6)
-                                        .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 10))
+                                        .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -341,6 +351,7 @@ struct FoodCartView: View {
                             .foregroundStyle(KHERJAColor.royalBlue)
                     }
                 }
+                .padding().bubuFormCard()
                 .padding(.horizontal)
                 if let error = foodVM.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
@@ -356,13 +367,14 @@ struct FoodCartView: View {
                 .disabled(foodVM.isSubmitting || foodVM.lines.isEmpty || isDeliveryAddressEmpty)
                 .padding(.horizontal)
                 Button(L("food.order.track")) { showTracking = true }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(BubuSecondaryButtonStyle())
                     .disabled(foodVM.placedOrder == nil)
                     .padding(.horizontal)
             }
             Spacer()
         }
         .padding(.vertical)
+        .bubuScreenBackground()
         .navigationTitle(L("food.cart.title"))
         .sheet(isPresented: $showTracking) {
             if let order = foodVM.placedOrder {
@@ -382,7 +394,7 @@ struct FoodOrderPlacedView: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.largeTitle).foregroundStyle(.green)
+                .font(.largeTitle).foregroundStyle(KHERJAColor.success)
             Text(L("food.order.created")).font(.title3).bold()
             if let name = order.restaurant?.name {
                 Text(name).font(.headline)
@@ -398,7 +410,7 @@ struct FoodOrderPlacedView: View {
                     Text(pin).font(.largeTitle).bold().monospacedDigit()
                         .foregroundStyle(KHERJAColor.royalBlue)
                 }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                .padding().bubuFormCard()
             }
             Text("\(L("food.order.status")): \(order.status)")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -443,15 +455,111 @@ struct FoodOrderTrackingView: View {
                     Button(L("common.refresh")) {
                         Task { await foodVM.refreshOrder() }
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(BubuSecondaryButtonStyle())
                     Button(L("common.done")) { dismiss() }
                         .kherjaPrimaryButton()
                     Spacer()
                 }
                 .padding()
             }
+            .bubuScreenBackground()
             .navigationTitle(L("food.order.track"))
             .task { await foodVM.refreshOrder() }
+        }
+    }
+}
+
+/// Delivery home (Stitch P32): the hub linking food ordering and goods
+/// delivery. Food Delivery shows the real flat fee (150 DZD — the
+/// contract fee from the server restaurant, `delivery_fee_dzd`), never
+/// Stitch's "From 90 DZD/km". Goods Delivery is door-to-door. "Deliver
+/// to" shows the rider's saved home place (Hay Hydra by default) and
+/// opens the real saved-places screen to change it. No Business tile:
+/// there is no business backend.
+struct DeliveryHomeView: View {
+    @StateObject private var placesVM = SavedPlacesViewModel()
+
+    /// The delivery address shown on the hub: the saved home place when
+    /// one exists, otherwise the Hay Hydra reference place.
+    private var deliverToAddress: String {
+        placesVM.places.first(where: { $0.label == .home })?.addressText
+            ?? Place.hayHydra.address
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BubuSpacing.section) {
+                OfflineBanner()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("home.delivery_hub.subtitle")).font(BubuType.screenTitle)
+                    Text(L("home.delivery_hub.desc"))
+                        .font(BubuType.subheadline).foregroundStyle(.secondary)
+                }
+                // P32 "Order Now" is the Food Delivery card below.
+                NavigationLink {
+                    RestaurantsView()
+                } label: {
+                    deliveryCard(
+                        systemImage: "takeoutbag.and.cup.and.straw.fill",
+                        title: L("food.title"),
+                        subtitle: "\(L("food.cart.delivery_fee")): \(formatDZD(150))")
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    GoodsDeliveryView()
+                } label: {
+                    deliveryCard(
+                        systemImage: "shippingbox.fill",
+                        title: L("goods.title"),
+                        subtitle: L("home.delivery_hub.desc"))
+                }
+                .buttonStyle(.plain)
+                // "Deliver to Hay Hydra — Tap to change address" (P32).
+                NavigationLink {
+                    SavedPlacesView()
+                } label: {
+                    BubuCard {
+                        HStack(spacing: 12) {
+                            Image(systemName: "location.fill")
+                                .foregroundStyle(KHERJAColor.royalBlue)
+                                .frame(width: 40, height: 40)
+                                .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(L("home.delivery_hub.deliver_to")) \(deliverToAddress)")
+                                    .font(BubuType.section)
+                                Text(L("home.delivery_hub.change_address"))
+                                    .font(BubuType.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                Spacer()
+            }
+            .padding(BubuSpacing.screen)
+        }
+        .bubuScreenBackground()
+        .navigationTitle(L("home.delivery_hub.title"))
+        .task { await placesVM.refresh() }
+    }
+
+    private func deliveryCard(systemImage: String, title: String, subtitle: String) -> some View {
+        BubuCard {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 22))
+                    .foregroundStyle(KHERJAColor.royalBlue)
+                    .frame(width: 48, height: 48)
+                    .background(KHERJAColor.softBlue, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(BubuType.section)
+                    Text(subtitle).font(BubuType.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
         }
     }
 }

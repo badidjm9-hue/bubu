@@ -9,6 +9,11 @@ import SwiftUI
 /// sheet) when the user is signed in — the chat needs Bearer auth. Before
 /// sign-in, tapping BUBU shows the short tip instead (the chat would only
 /// fail with an expired-session error). The × dismisses the companion.
+///
+/// Premium restyle (Phase 4, 2026-12-02): the tip bubble is a glass card
+/// (`.bubuGlass`, dark-navy text, soft blue-tinted shadow) and the mascot
+/// wears a fine white rim + premium shadow. Behaviour and wiring are
+/// unchanged — only the surfaces changed.
 struct BUBUCompanionView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var settings: SettingsViewModel
@@ -21,14 +26,20 @@ struct BUBUCompanionView: View {
         if !dismissed && settings.bubuEnabled {
             VStack(alignment: .trailing, spacing: 4) {
                 if showTip {
-                    Text(L("bubu.tip")).font(.caption).padding(8)
-                        .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 10))
+                    Text(L("bubu.tip"))
+                        .font(.caption)
+                        .foregroundStyle(KHERJAColor.darkNavy)
+                        .padding(10)
                         .frame(maxWidth: 180)
+                        .bubuGlass(corner: BubuRadius.card)
                 }
                 HStack(alignment: .top, spacing: 0) {
                     Button { dismissed = true } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary).background(.white, in: Circle())
+                            .foregroundStyle(KHERJAColor.darkNavy)
+                            .background(.ultraThinMaterial, in: Circle())
+                            .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1))
+                            .bubuSoftShadow(radius: 2)
                     }
                     .offset(x: 6, y: -6)
                     .accessibilityLabel(L("bubu.dismiss"))
@@ -41,7 +52,8 @@ struct BUBUCompanionView: View {
                     } label: {
                         Image("BUBU").resizable().scaledToFit().frame(width: 64, height: 64)
                             .clipShape(Circle())
-                            .shadow(radius: 3)
+                            .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 2))
+                            .bubuSoftShadow()
                             .offset(y: settings.animationsAllowed && bobbing ? -4 : 0)
                     }
                     .accessibilityLabel(L("bubu.chat.open"))

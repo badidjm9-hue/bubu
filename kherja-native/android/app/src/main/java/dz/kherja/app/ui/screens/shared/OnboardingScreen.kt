@@ -31,63 +31,89 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
-import dz.kherja.app.ui.theme.BubuCarHero
+import dz.kherja.app.ui.shared.BubuPrimaryButton
 import dz.kherja.app.ui.theme.Burgundy
 import dz.kherja.app.ui.theme.CardBorderGray
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
 import dz.kherja.app.ui.theme.RoyalBlue
-import dz.kherja.app.ui.theme.screenBackground
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.SoftBlue
+import dz.kherja.app.ui.theme.premiumPageBackground
 import kotlinx.coroutines.launch
 
-/** One W-02 page (prototype copy, English — the native strings are English). */
+/**
+ * One W-02 page (prototype copy, English — the native strings are English).
+ *
+ * Premium redesign (Phase 3): the emoji page visuals are gone — each
+ * page now shows a glossy 3D illustration from the shared art set
+ * (car hero / moto courier / delivery bag / parcel boxes) on the soft
+ * sky card, with a short label under the art. No emoji anywhere.
+ *
+ * Stitch P05/P06 (Dec 2026): pages 2–3 are the Stitch delivery +
+ * parcels pages — "Fast Moto & Courier Delivery" (Moto Food / Courier
+ * chips, flat 150 DZD food fee, live tracking — no per-kilometre
+ * pricing claim) and "Send Parcels with PIN Security" (4-Digit PIN /
+ * Safe Handover chips). Page 1 stays the approved car welcome page.
+ */
 private data class OnboardingPage(
     val title: String,
     val body: String,
-    val visualEmoji: String,
-    val visualText: String,
-    val visualColor: Color
+    val artRes: Int,
+    val artLabel: String,
+    val visualColor: Color,
+    val chips: List<String> = emptyList()
 )
 
-// Board Row 1 (W-02): Welcome → Move freely → Delicious food → Send anything.
-private val onboardingPages = listOf(
+// Board Row 1 (W-02): Welcome → Delivery (P05) → Parcels (P06) → Food.
+// Resolved inside the composable so the copy comes from string resources.
+@Composable
+private fun onboardingPages(): List<OnboardingPage> = listOf(
     OnboardingPage(
         title = "Welcome to BuBu",
         body = "Ride, order and deliver with ease",
-        visualEmoji = "👋",
-        visualText = "BuBu",
+        artRes = R.drawable.bubu_car_hero,
+        artLabel = "BuBu",
         visualColor = RoyalBlue
     ),
     OnboardingPage(
-        title = "Move freely with BuBu",
-        body = "Cars & Motorcycles — from Hydra to anywhere in the capital, the price shows before you confirm.",
-        visualEmoji = "🚗",
-        visualText = "Cars & Motorcycles",
-        visualColor = RoyalBlue
+        title = stringResource(R.string.onboarding_delivery_title),
+        body = stringResource(R.string.onboarding_delivery_body),
+        artRes = R.drawable.bubu_moto_courier,
+        artLabel = stringResource(R.string.onboarding_delivery_chip_food),
+        visualColor = RoyalBlue,
+        chips = listOf(
+            stringResource(R.string.onboarding_delivery_chip_food),
+            stringResource(R.string.onboarding_delivery_chip_courier)
+        )
+    ),
+    OnboardingPage(
+        title = stringResource(R.string.onboarding_parcel_title),
+        body = stringResource(R.string.onboarding_parcel_body),
+        artRes = R.drawable.bubu_parcel_boxes,
+        artLabel = stringResource(R.string.onboarding_parcel_chip_safe),
+        visualColor = Burgundy,
+        chips = listOf(
+            stringResource(R.string.onboarding_parcel_chip_pin),
+            stringResource(R.string.onboarding_parcel_chip_safe)
+        )
     ),
     OnboardingPage(
         title = "Delicious food delivered",
         body = "From your favorite restaurants — Pizza House, Burger King and more, delivered to your door.",
-        visualEmoji = "🍔",
-        visualText = "Food delivered",
+        artRes = R.drawable.bubu_delivery_bag,
+        artLabel = "Food delivered",
         visualColor = RoyalBlue
-    ),
-    OnboardingPage(
-        title = "Send anything with BuBu",
-        body = "Parcels & more — 7-stage tracking, and delivery confirmed by PIN, never by a scan.",
-        visualEmoji = "📦",
-        visualText = "Parcels & more",
-        visualColor = Burgundy
     )
 )
 
 /**
- * W-02 Onboarding (board Row 1): 4 swipeable pages — BU logo + Skip
- * top-right, the blue car on the soft sky (bubu_car_hero) filling the
- * visual card, headline + paragraph, page dots, and "Get Started" on
- * the first page / "Next" on the middle pages / "Start — sign in with
- * phone →" on the last page, language note at the bottom.
+ * W-02 Onboarding (board Row 1): 4 swipeable pages — Welcome (approved
+ * car) → Delivery (Stitch P05) → Parcels (Stitch P06) → Food. BU logo
+ * + Skip top-right, the illustration art on the soft sky (Soft Blue
+ * wash) filling the visual card, headline + paragraph, page dots, and
+ * "Get Started" on the first page / "Next" on the middle pages /
+ * "Start — sign in with phone →" on the last page, language note at
+ * the bottom.
  *
  * It sits between the splash video and the create-account screen:
  * [onFinished] fires on the last page's button (goes to create
@@ -96,12 +122,12 @@ private val onboardingPages = listOf(
  */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
-    val pages = onboardingPages
+    val pages = onboardingPages()
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val page = pagerState.currentPage
     val isLast = page == pages.size - 1
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
         // Top row: approved v1 BU logo + Skip.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
@@ -131,40 +157,60 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Board visual: the blue car on the soft sky, filling
-                // the card (fixed height so there is no empty white gap
-                // between the art and the headline).
+                // Board visual: glossy 3D illustration on the soft sky,
+                // filling the card (fixed height so there is no empty
+                // white gap between the art and the headline).
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(300.dp)
                         .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFFEAF5FF),
-                                    Color(0xFFD9EDFD)
-                                )
+                            Brush.verticalGradient(
+                                listOf(SoftBlue, Color.White)
                             ),
                             RoundedCornerShape(22.dp)
                         )
                         .clip(RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    BubuCarHero(modifier = Modifier.fillMaxSize())
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                ) {
-                    Text(item.visualEmoji, fontSize = 30.sp)
-                    Text(
-                        item.visualText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = item.visualColor,
-                        modifier = Modifier.padding(start = 8.dp)
+                    Image(
+                        painter = painterResource(item.artRes),
+                        contentDescription = item.artLabel,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
+                }
+                Text(
+                    item.artLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = item.visualColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                )
+                // Stitch P05/P06 feature chips (Moto Food / Courier,
+                // 4-Digit PIN / Safe Handover) under the art label.
+                if (item.chips.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        item.chips.forEach { chip ->
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .background(SoftBlue, RoundedCornerShape(99.dp))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    chip,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = RoyalBlue
+                                )
+                            }
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
@@ -176,7 +222,7 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
                 Text(
                     item.body,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp)
                 )
@@ -204,7 +250,7 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
         }
         // Board Row 1: "Get Started" on the welcome page, "Next" on the
         // middle pages, "Start — sign in with phone →" on the last page.
-        KherjaPrimaryButton(
+        BubuPrimaryButton(
             text = when {
                 isLast -> "Start — sign in with phone →"
                 page == 0 -> stringResource(R.string.common_get_started)
@@ -221,7 +267,7 @@ fun OnboardingScreen(onFinished: () -> Unit, onSkip: () -> Unit) {
         Text(
             "AR · FR · EN — switch language anytime",
             style = MaterialTheme.typography.bodySmall,
-            color = Color.Gray,
+            color = SecondaryGray,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
         )

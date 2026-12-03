@@ -14,17 +14,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.Language
-import dz.kherja.app.ui.theme.KherjaCard
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.LegalViewModel
+import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * Privacy policy and terms of service screens (GET /privacy, GET /terms).
@@ -40,7 +39,7 @@ fun LegalScreen(kind: String, language: Language, legalVm: LegalViewModel) {
     LaunchedEffect(kind, language) { legalVm.load(kind, language) }
 
     Column(
-        modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp).verticalScroll(rememberScrollState())
     ) {
         // The cached-copy notice below only makes sense with the offline
         // state visible: the banner sits above the title.
@@ -51,28 +50,28 @@ fun LegalScreen(kind: String, language: Language, legalVm: LegalViewModel) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         when {
-            isLoading && document == null -> Text(stringResource(R.string.legal_loading), color = Color.Gray)
-            document == null -> Text(stringResource(R.string.error_generic), color = Color(0xFF85003F))
+            isLoading && document == null -> Text(stringResource(R.string.legal_loading), color = SecondaryGray)
+            document == null -> Text(stringResource(R.string.error_generic), color = Burgundy)
             else -> {
                 if (document!!.updatedAt != null || isCached) {
                     Row {
                         document!!.updatedAt?.let {
                             Text(
                                 stringResource(R.string.legal_updated, it),
-                                style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                                style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                                 modifier = Modifier.padding(end = 8.dp)
                             )
                         }
                         if (isCached) {
                             Text(
                                 stringResource(R.string.legal_cached),
-                                style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                                style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                KherjaCard(modifier = Modifier.fillMaxWidth()) {
+                BubuCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         document!!.body,
                         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.5.sp)

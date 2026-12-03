@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,16 +39,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,21 +67,27 @@ import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.shared.SyncStateBadge
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.DarkNavy
 import dz.kherja.app.ui.theme.BubuStrokeCheck
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.KherjaAvatar
-import dz.kherja.app.ui.theme.KherjaDestructiveButton
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
-import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.KherjaStatusPill
 import dz.kherja.app.ui.theme.RoyalBlue
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.ParcelViewModel
 import kotlinx.coroutines.launch
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.shared.BubuSecondaryButton
+import dz.kherja.app.ui.theme.PremiumCardCorner
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import dz.kherja.app.ui.theme.premiumSoftShadow
 
 /** Parcel booking (mirrors iOS ParcelBookingView). */
 /** Prototype top bar (P-10 / P-11): white circular back + centred title. */
@@ -115,6 +123,130 @@ private fun ParcelTopBar(title: String, onBack: () -> Unit) {
     }
 }
 
+/**
+ * Stitch P40 — Parcel Home (hub): hero "Send Your Parcels Safely &
+ * Securely", Send Parcel → booking, PIN-Protected Handover info card,
+ * and the real active parcels (GET /parcels) with tracking on tap.
+ * The Stitch "from 60 DZD/km" figure is REMOVED: the parcel price
+ * comes from the server estimate at booking (serverParcel.priceDzd),
+ * never a per-kilometre rate. Confirmation stays PIN-only — no QR or
+ * scan button anywhere.
+ */
+@Composable
+fun ParcelHomeScreen(vm: ParcelViewModel, nav: NavController) {
+    // Load the server parcel list on open (GET /parcels), not just the Room cache.
+    LaunchedEffect(Unit) { vm.refreshParcels() }
+    val scope = rememberCoroutineScope()
+    val serverParcels by vm.serverParcels.collectAsState()
+    val activeParcels = serverParcels.filter {
+        it.currentStage != ParcelStage.DELIVERED
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
+        item {
+            ParcelTopBar(
+                title = stringResource(R.string.parcel_home_title),
+                onBack = { nav.popBackStack() }
+            )
+            OfflineBanner()
+            Image(
+                painter = painterResource(R.drawable.bubu_parcel_boxes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .padding(bottom = 12.dp)
+                    .premiumSoftShadow(corner = 20.dp)
+                    .clip(RoundedCornerShape(20.dp))
+            )
+            Text(
+                stringResource(R.string.parcel_home_hero_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.parcel_home_hero_sub),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SecondaryGray,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+            )
+            BubuPrimaryButton(
+                text = stringResource(R.string.parcel_home_send),
+                onClick = { nav.navigate(Routes.PARCEL_BOOK) }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            BubuCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Burgundy.copy(alpha = 0.10f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = Burgundy,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.padding(start = 12.dp)) {
+                        Text(
+                            stringResource(R.string.parcel_home_pin_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            stringResource(R.string.parcel_home_pin_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SecondaryGray,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+            KherjaSectionHeader(stringResource(R.string.parcel_home_active_title))
+            if (activeParcels.isEmpty()) {
+                Text(
+                    stringResource(R.string.parcel_home_none_active),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SecondaryGray
+                )
+            }
+        }
+        items(activeParcels.size) { index ->
+            val serverParcel = activeParcels[index]
+            BubuCard(
+                modifier = Modifier.padding(vertical = 6.dp),
+                onClick = {
+                    scope.launch {
+                        if (vm.openParcel(serverParcel.id)) nav.navigate(Routes.PARCEL_TRACKING)
+                    }
+                }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            serverParcel.recipientName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${formatDzd(serverParcel.priceDzd)} — ${stringResource(parcelStageLabelRes(serverParcel.currentStage))}",
+                            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
+                        )
+                    }
+                    KherjaStatusPill(
+                        text = stringResource(parcelStageLabelRes(serverParcel.currentStage)),
+                        color = RoyalBlue
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Parcel booking (P-10, mirrors iOS ParcelBookingView). */
 @Composable
 fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
@@ -132,21 +264,36 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
     val destination by vm.destination.collectAsState()
     var pickupText by remember { mutableStateOf(pickup.displayName) }
     var destText by remember { mutableStateOf(destination.displayName) }
-    // Prototype P-10 vehicle choice (Moto 450 DA · 45 min / Car 700 DA ·
-    // 1 h 10). NOTE: the choice is display-only for now — ParcelViewModel
-    // has no vehicle field and book() charges the live server estimate
-    // (see report); the price card below always shows that estimate.
+    // Prototype P-10 vehicle choice (Moto 45 min / Car 1 h 10). NOTE: the
+    // choice is display-only for now — ParcelViewModel has no vehicle field
+    // and book() charges the live server estimate; the invented "450 DA /
+    // 700 DA" display prices were removed (no such fares exist). The price
+    // card below always shows that estimate.
     var selectedVehicle by remember { mutableStateOf("moto") }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
         item {
             ParcelTopBar(
                 title = stringResource(R.string.parcel_book_title),
                 onBack = { nav.popBackStack() }
             )
             OfflineBanner()
+            // Premium art header (Phase 3 folded fix): the booking screen
+            // rendered blank white in the Paparazzi shot — the parcel art
+            // now anchors the top of the form, above the route box.
+            Image(
+                painter = painterResource(R.drawable.bubu_parcel_boxes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .padding(bottom = 12.dp)
+                    .premiumSoftShadow(corner = 20.dp)
+                    .clip(RoundedCornerShape(20.dp))
+            )
             // Route box (prototype P-10).
-            KherjaCard {
+            BubuCard {
                 OutlinedTextField(
                     value = pickupText,
                     onValueChange = {
@@ -168,7 +315,7 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                 )
             }
             KherjaSectionHeader("Parcel details")
-            KherjaCard {
+            BubuCard {
                 OutlinedTextField(
                     value = recipientName,
                     onValueChange = vm::setRecipientName,
@@ -213,12 +360,12 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                         ParcelSize.LARGE -> 24.dp
                     }
                     val selected = size == option
-                    KherjaCard(
+                    BubuCard(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = if (index < ParcelSize.entries.lastIndex) 8.dp else 0.dp)
                             .then(
-                                if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                                if (selected) Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
                                 else Modifier
                             ),
                         onClick = { vm.setSize(option); vm.refreshEstimate() }
@@ -227,7 +374,7 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                             Icon(
                                 imageVector = Icons.Filled.Inventory,
                                 contentDescription = null,
-                                tint = if (selected) RoyalBlue else Color.Gray,
+                                tint = if (selected) RoyalBlue else SecondaryGray,
                                 modifier = Modifier.size(iconSize)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -244,12 +391,12 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
             Spacer(modifier = Modifier.height(12.dp))
             // Vehicle choice (prototype P-10).
             Row {
-                KherjaCard(
+                BubuCard(
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 4.dp)
                         .then(
-                            if (selectedVehicle == "moto") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                            if (selectedVehicle == "moto") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
                             else Modifier
                         ),
                     onClick = { selectedVehicle = "moto" }
@@ -270,24 +417,17 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                             Text(
                                 "45 min",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = SecondaryGray
                             )
                         }
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            "450 DA",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = RoyalBlue
-                        )
                     }
                 }
-                KherjaCard(
+                BubuCard(
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 4.dp)
                         .then(
-                            if (selectedVehicle == "car") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(12.dp))
+                            if (selectedVehicle == "car") Modifier.border(1.5.dp, RoyalBlue, RoundedCornerShape(PremiumCardCorner))
                             else Modifier
                         ),
                     onClick = { selectedVehicle = "car" }
@@ -308,26 +448,19 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                             Text(
                                 "1 h 10",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = SecondaryGray
                             )
                         }
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            "700 DA",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = RoyalBlue
-                        )
                     }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard {
+            BubuCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "ESTIMATED DELIVERY PRICE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
@@ -340,12 +473,12 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                 Text(
                     "Cash or digital on confirmation · Receipt in Activity",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 5.dp)
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = "Confirm Delivery Request",
                 onClick = { vm.book { nav.navigate(Routes.PARCEL_COURIER) } },
                 enabled = recipientName.isNotBlank() && recipientPhone.isNotBlank()
@@ -354,7 +487,7 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                 Spacer(modifier = Modifier.height(16.dp))
                 KherjaSectionHeader(stringResource(R.string.activity_parcels))
                 serverParcels.forEach { serverParcel ->
-                    KherjaCard(
+                    BubuCard(
                         modifier = Modifier.padding(vertical = 6.dp),
                         // Opens the parcel's tracking screen. openParcel
                         // loads it from the server; false (offline /
@@ -371,7 +504,7 @@ fun ParcelBookingScreen(vm: ParcelViewModel, nav: NavController) {
                         )
                         Text(
                             "${formatDzd(serverParcel.priceDzd)} — ${stringResource(parcelStageLabelRes(serverParcel.currentStage))}",
-                            style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                         )
                     }
                 }
@@ -412,7 +545,7 @@ private fun StageDot(done: Boolean, current: Boolean) {
             Box(
                 modifier = Modifier
                     .size(24.dp)
-                    .border(2.dp, Color(0xFFD1D5DB), CircleShape)
+                    .border(2.dp, CardBorderGray, CircleShape)
             )
         }
     }
@@ -467,7 +600,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
 
     // Plain Column (not LazyColumn): the 7-stage list + PIN form overflow
     // small screens, so it scrolls instead of clipping the confirm button.
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         ParcelTopBar(
             title = "Parcel #${parcel?.id?.takeLast(4)?.uppercase() ?: "—"}",
@@ -485,10 +618,10 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
             Spacer(modifier = Modifier.height(12.dp))
             KherjaMap(pickup = it.pickup, dropoff = it.dropoff)
             Spacer(modifier = Modifier.height(12.dp))
-        } ?: Text(stringResource(R.string.parcels_empty), color = Color.Gray)
+        } ?: Text(stringResource(R.string.parcels_empty), color = SecondaryGray)
 
         Spacer(modifier = Modifier.height(12.dp))
-        KherjaCard {
+        BubuCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Delivery timeline",
@@ -526,7 +659,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                                     .height(20.dp)
                                     .background(
                                         if (index < currentIndex) RoyalBlue
-                                        else Color(0xFFE5E7EB)
+                                        else CardBorderGray
                                     )
                             )
                         }
@@ -534,7 +667,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                     Text(
                         stringResource(stageLabelRes(stage)),
                         fontWeight = FontWeight.Normal,
-                        color = if (index <= currentIndex) Color.Black else Color.Gray,
+                        color = if (index <= currentIndex) Color.Black else SecondaryGray,
                         modifier = Modifier
                             .weight(1f)
                             .padding(start = 12.dp, top = 2.dp)
@@ -542,7 +675,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                     Text(
                         timeText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -562,7 +695,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                         Text(
                             "DELIVERY PIN — SHARE WITH RECIPIENT ONLY",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
+                            color = SecondaryGray
                         )
                         Text(
                             pinValue.toList().joinToString(" "),
@@ -578,10 +711,10 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        KherjaCard {
+        BubuCard {
             Text(
                 stringResource(R.string.parcel_pin_enter_prompt),
-                style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                style = MaterialTheme.typography.bodySmall, color = SecondaryGray
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
@@ -592,7 +725,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.common_confirm),
                 onClick = {
                     scope.launch {
@@ -615,7 +748,7 @@ fun ParcelTrackingScreen(vm: ParcelViewModel, nav: NavController) {
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        KherjaSecondaryButton(
+        BubuSecondaryButton(
             text = stringResource(R.string.common_retry),
             onClick = { vm.refreshTracking() }
         )
@@ -676,7 +809,7 @@ private fun ParcelDetailRow(label: String, value: String, valueColor: Color = Co
 @Composable
 fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
     val parcel by vm.bookedParcel.collectAsState()
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -693,7 +826,7 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = null,
-                    tint = Color.Black,
+                    tint = DarkNavy,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -712,9 +845,9 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
         Spacer(modifier = Modifier.height(12.dp))
         val currentParcel = parcel
         if (currentParcel == null) {
-            Text(stringResource(R.string.parcels_empty), color = Color.Gray)
+            Text(stringResource(R.string.parcels_empty), color = SecondaryGray)
             Spacer(modifier = Modifier.height(16.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.parcel_book_title),
                 onClick = { nav.navigate(Routes.PARCEL) }
             )
@@ -739,19 +872,19 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.TwoWheeler,
+                        Image(
+                            painter = painterResource(R.drawable.bubu_moto_courier),
                             contentDescription = null,
-                            tint = Burgundy,
-                            modifier = Modifier.size(56.dp)
+                            modifier = Modifier.size(110.dp),
+                            contentScale = ContentScale.Fit
                         )
-                        Icon(
-                            imageVector = Icons.Filled.Inventory,
+                        Image(
+                            painter = painterResource(R.drawable.bubu_parcel_boxes),
                             contentDescription = null,
-                            tint = RoyalBlue,
                             modifier = Modifier
-                                .size(40.dp)
-                                .padding(start = 8.dp)
+                                .size(84.dp)
+                                .padding(start = 8.dp),
+                            contentScale = ContentScale.Fit
                         )
                     }
                     Text(
@@ -765,7 +898,7 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard {
+            BubuCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KherjaAvatar("Ahmed B.")
                     Column(
@@ -785,7 +918,7 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                         Text(
                             "Moto courier · Heading to the ${currentParcel.pickup.displayName} pickup",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = SecondaryGray
                         )
                     }
                 }
@@ -822,14 +955,14 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                     Text(
                         "Delivery · PIN",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard {
+            BubuCard {
                 ParcelDetailRow("Pickup", currentParcel.pickup.displayName)
                 HorizontalDivider(color = CardBorderGray)
                 ParcelDetailRow(
@@ -884,14 +1017,14 @@ fun ParcelCourierOnTheWayScreen(vm: ParcelViewModel, nav: NavController) {
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaDestructiveButton(
+            BubuPrimaryButton(
                 text = "Track Live →",
                 onClick = { nav.navigate(Routes.PARCEL_TRACKING) }
             )
             Text(
                 "Hand the parcel to the courier when he arrives · Keep the PIN for the recipient",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
+                color = SecondaryGray,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )

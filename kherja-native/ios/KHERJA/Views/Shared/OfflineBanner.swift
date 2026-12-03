@@ -18,7 +18,7 @@ struct OfflineBanner: View {
                 Label(String(format: L("sync.pending.format"), sync.pending.count), systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote)
                     .frame(maxWidth: .infinity).padding(8)
-                    .background(KHERJAColor.lightGray)
+                    .background(KHERJAColor.softBlue)
             }
         }
     }

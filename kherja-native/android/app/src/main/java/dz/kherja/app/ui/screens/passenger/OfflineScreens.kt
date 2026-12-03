@@ -24,14 +24,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -49,15 +46,19 @@ import dz.kherja.app.ui.shared.OfflineBanner
 import dz.kherja.app.ui.shared.SyncStateBadge
 import dz.kherja.app.ui.shared.formatDzd
 import dz.kherja.app.data.model.SyncState
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.KherjaChip
-import dz.kherja.app.ui.theme.KherjaPrimaryButton
-import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaStatusPill
 import dz.kherja.app.ui.theme.softCardShadow
-import dz.kherja.app.ui.theme.screenBackground
 import dz.kherja.app.ui.viewmodel.OfflineViewModel
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.shared.BubuSecondaryButton
+import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.PremiumAmber
+import dz.kherja.app.ui.theme.PremiumSuccessGreen
+import dz.kherja.app.ui.theme.SecondaryGray
+import dz.kherja.app.ui.theme.premiumPageBackground
 
 /**
  * BUBU Offline request UI (POST /offline-requests).
@@ -106,7 +107,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
     var dropoffText by remember { mutableStateOf(dropoff.displayName) }
     var phoneText by remember { mutableStateOf(if (phone.isBlank()) userPhone else phone) }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(16.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(16.dp)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.offline_title), style = MaterialTheme.typography.headlineSmall)
@@ -115,8 +116,8 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFFB45309).copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                    .background(PremiumAmber.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                    .border(1.dp, PremiumAmber.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                     .padding(16.dp)
             ) {
                 Column {
@@ -132,7 +133,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                     Text(
                         "Live matching, tracking and digital payment need internet. Nothing below is shown as booked or paid.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFB45309),
+                        color = PremiumAmber,
                         modifier = Modifier.padding(top = 5.dp)
                     )
                 }
@@ -142,7 +143,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
             KherjaMap(pickup = pickup, dropoff = dropoff)
             Spacer(modifier = Modifier.height(12.dp))
             // Available offline (prototype P-12).
-            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+            BubuCard(modifier = Modifier.fillMaxWidth()) {
                 listOf(
                     "Cached profile",
                     "Saved addresses",
@@ -161,12 +162,12 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
-                        KherjaStatusPill(text = "Available offline", color = Color(0xFF15803D))
+                        KherjaStatusPill(text = "Available offline", color = PremiumSuccessGreen)
                     }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+            BubuCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(R.drawable.bubu),
@@ -180,13 +181,13 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             stringResource(R.string.offline_driver_must_be_online),
-                            style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                            style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                         )
                     }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+            BubuCard(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = phoneText,
                     onValueChange = { phoneText = it; vm.setPhone(it) },
@@ -239,7 +240,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
             // queued offline; before that it is "Not sent yet". The
             // prototype's "KH-OFF-8412" idempotency key has no model
             // field — the real request id is shown once one exists.
-            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+            BubuCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Prepared request",
@@ -249,7 +250,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                     )
                     KherjaStatusPill(
                         text = if (queuedOffline) "Pending sync" else "Not sent yet",
-                        color = if (queuedOffline) Color(0xFFB45309) else Color.Gray
+                        color = if (queuedOffline) PremiumAmber else SecondaryGray
                     )
                 }
                 val vehicleLabel =
@@ -257,14 +258,14 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                 Text(
                     "${pickup.displayName} → ${dropoff.displayName} · $vehicleLabel · est. ${formatDzd(proposedFare)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 5.dp)
                 )
                 request?.let {
                     Text(
                         "Request ${it.id.take(8)} — will send once, no duplicates, when connection returns.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         modifier = Modifier.padding(top = 5.dp)
                     )
                 }
@@ -272,7 +273,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(stringResource(R.string.offline_sms_preview), style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
-            KherjaCard(modifier = Modifier.fillMaxWidth()) {
+            BubuCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     vm.smsText(),
                     style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
@@ -280,12 +281,12 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            KherjaPrimaryButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.offline_submit),
                 onClick = { vm.submit() }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            KherjaSecondaryButton(
+            BubuSecondaryButton(
                 text = stringResource(R.string.offline_send_sms),
                 onClick = {
                     // Opens the user's own SMS app with the request text.
@@ -306,7 +307,7 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
             Text(
                 "Auto-sync + retry with backoff on reconnect",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
+                color = SecondaryGray,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
@@ -317,13 +318,13 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
                         "phone_required" -> stringResource(R.string.offline_phone_required)
                         else -> it
                     },
-                    color = Color(0xFF85003F)
+                    color = Burgundy
                 )
             }
             if (queuedOffline) {
                 Spacer(modifier = Modifier.height(8.dp))
                 SyncStateBadge(SyncState.PENDING_SYNC)
-                Text(stringResource(R.string.offline_request_saved), color = Color.Gray)
+                Text(stringResource(R.string.offline_request_saved), color = SecondaryGray)
             }
             request?.let { req ->
                 Spacer(modifier = Modifier.height(16.dp))
@@ -342,11 +343,11 @@ fun OfflineRequestScreen(vm: OfflineViewModel, userPhone: String) {
         }
         items(savedRequests) { saved ->
             val (statusTextRes, statusColor) = when {
-                saved.isConfirmedBooking -> R.string.offline_confirmed to Color(0xFF15803D)
-                saved.statusRaw == "PENDING_SYNC" -> R.string.offline_pending to Color(0xFFB45309)
-                else -> R.string.offline_not_booked to Color.Gray
+                saved.isConfirmedBooking -> R.string.offline_confirmed to PremiumSuccessGreen
+                saved.statusRaw == "PENDING_SYNC" -> R.string.offline_pending to PremiumAmber
+                else -> R.string.offline_not_booked to SecondaryGray
             }
-            KherjaCard(
+            BubuCard(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 // Opens the saved request as the current one: its status
                 // card appears at the top with Check Status, and the server
@@ -376,8 +377,8 @@ fun SmsConfirmationCard(
     isConfirmed: Boolean,
     onCheckStatus: () -> Unit
 ) {
-    val tint = if (isConfirmed) Color(0xFFDCFCE7) else Color(0xFFFEF3C7)
-    val accent = if (isConfirmed) Color(0xFF15803D) else Color(0xFFB45309)
+    val tint = if (isConfirmed) PremiumSuccessGreen.copy(alpha = 0.12f) else PremiumAmber.copy(alpha = 0.15f)
+    val accent = if (isConfirmed) PremiumSuccessGreen else PremiumAmber
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -399,13 +400,13 @@ fun SmsConfirmationCard(
             if (isConfirmed) {
                 Text(stringResource(R.string.offline_confirmed_detail))
                 confirmationText?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = SecondaryGray)
                 }
             } else {
-                Text(stringResource(R.string.offline_pending_detail), style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(stringResource(R.string.offline_pending_detail), style = MaterialTheme.typography.bodySmall, color = SecondaryGray)
                 Text(stringResource(R.string.offline_not_booked), fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
-                KherjaSecondaryButton(
+                BubuSecondaryButton(
                     text = stringResource(R.string.offline_check_status),
                     onClick = onCheckStatus
                 )

@@ -19,10 +19,16 @@ final class DriverRepository: ObservableObject {
 
     /// Incoming ride requests AND parcel requests (driver parcel flow).
     @Published var parcelRequests: [Parcel] = []
+    /// The raw incoming-request envelopes (`DriverRequest`), kept so the
+    /// UI can show the real offer expiry (`expiresAt`, 120 s from
+    /// creation) and distance to pickup — the `[Ride]` list above drops
+    /// those fields. Kept in sync with `requests` / `parcelRequests`.
+    @Published var incomingRequests: [DriverRequest] = []
 
     func refreshRequests() async {
         guard NetworkMonitor.shared.isOnline else { return }
         let incoming = (try? await api.incomingRequests()) ?? []
+        incomingRequests = incoming
         requests = incoming.compactMap(\.ride)
         parcelRequests = incoming.compactMap(\.parcel)
     }
@@ -76,6 +82,7 @@ final class DriverRepository: ObservableObject {
             do {
                 let trip = try await api.acceptRequest(id: ride.id, idempotencyKey: key)
                 requests.removeAll { $0.id == ride.id }
+                incomingRequests.removeAll { $0.ride?.id == ride.id }
                 return trip
             } catch {
                 // Live failure (e.g. another driver took it, 409): the
@@ -103,12 +110,14 @@ final class DriverRepository: ObservableObject {
         if NetworkMonitor.shared.isOnline {
             if (try? await api.declineRequest(id: ride.id, idempotencyKey: key)) != nil {
                 requests.removeAll { $0.id == ride.id }
+                incomingRequests.removeAll { $0.ride?.id == ride.id }
                 return
             }
         }
         _ = sync.enqueue(operation: .declineRequest, payload: ["rideId": ride.id.uuidString],
                          idempotencyKey: key)
         requests.removeAll { $0.id == ride.id }
+        incomingRequests.removeAll { $0.ride?.id == ride.id }
     }
 
     /// Sets the driver online/offline. Returns true when the server

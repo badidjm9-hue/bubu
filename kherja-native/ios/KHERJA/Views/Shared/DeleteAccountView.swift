@@ -9,6 +9,9 @@ struct DeleteAccountView: View {
     @StateObject private var vm = AccountViewModel()
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    /// Stitch P64: the user must type DELETE before the delete flow
+    /// can continue — the OTP re-check + `DELETE /users/me` still follow.
+    @State private var typedConfirmation = ""
 
     var body: some View {
         // ScrollView: the deletion explainer + OTP steps exceed small
@@ -28,32 +31,42 @@ struct DeleteAccountView: View {
                     Text("• \(L("account.delete_keeps_finance"))")
                 }
                 .font(.subheadline).foregroundStyle(.secondary)
+                .padding().bubuFormCard()
+                // Stitch P64: "Type DELETE to confirm". The button stays
+                // disabled until the exact word is typed.
+                Text(L("account.delete_type")).font(BubuType.section)
+                TextField("DELETE", text: $typedConfirmation)
+                    .textFieldStyle(BubuTextFieldStyle())
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel(L("account.delete_type"))
                 Button(L("account.delete_continue")) {
                     Task {
                         await vm.requestDeletionOTP(phone: appState.currentUser?.phone ?? "")
                     }
                 }
                 .kherjaPrimaryButton()
-                .disabled(vm.isWorking || !NetworkMonitor.shared.isOnline)
+                .disabled(vm.isWorking || !NetworkMonitor.shared.isOnline
+                          || typedConfirmation != "DELETE")
             case .otp:
                 Text(L("account.delete_otp_prompt")).font(.title2).bold()
                 Text(L("auth.otp.prompt")).font(.subheadline).foregroundStyle(.secondary)
-                TextField(L("auth.otp.title"), text: $vm.otpCode)
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.center)
+                // Same 4-box OTP as sign-in (Phase 3), bound to the same
+                // `vm.otpCode` the delete call reads.
+                BubuOTPBoxes(code: $vm.otpCode)
                 if let error = vm.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
                 }
-                Button(L("account.delete_confirm"), role: .destructive) {
-                    Task {
-                        if await vm.deleteAccount() {
-                            appState.signOut()
-                            dismiss()
-                        }
-                    }
-                }
-                .kherjaPrimaryButton()
-                .disabled(vm.isWorking || vm.otpCode.count != 4)
+                BubuDestructiveButton(label: L("account.delete_confirm"),
+                                      action: {
+                                          Task {
+                                              if await vm.deleteAccount() {
+                                                  appState.signOut()
+                                                  dismiss()
+                                              }
+                                          }
+                                      },
+                                      isEnabled: !vm.isWorking && vm.otpCode.count == 4)
             case .done:
                 Text(L("account.delete_done")).font(.title2).bold()
             case .failed:
@@ -62,13 +75,13 @@ struct DeleteAccountView: View {
                 if let error = vm.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(.secondary)
                 }
-                Button(L("account.delete_retry")) { vm.reset() }
-                    .buttonStyle(.bordered)
+                BubuSecondaryButton(label: L("account.delete_retry")) { vm.reset() }
             }
             Spacer()
             }
         }
         .padding()
+        .bubuScreenBackground()
         .navigationTitle(L("account.delete_title"))
     }
 }

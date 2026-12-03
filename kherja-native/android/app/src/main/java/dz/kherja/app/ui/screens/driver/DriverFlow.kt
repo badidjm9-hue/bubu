@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +45,7 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Inbox
@@ -52,9 +54,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -68,7 +68,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -79,10 +85,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DocumentType
 import dz.kherja.app.data.model.DriverApprovalStatus
@@ -95,29 +103,51 @@ import dz.kherja.app.ui.navigation.AppState
 import dz.kherja.app.ui.navigation.DeepLink
 import dz.kherja.app.ui.navigation.Routes
 import dz.kherja.app.ui.screens.passenger.CourierFoodOrdersScreen
-import dz.kherja.app.ui.shared.KherjaButton
 import dz.kherja.app.ui.shared.formatDzd
+import dz.kherja.app.ui.shared.BubuBottomNavBar
+import dz.kherja.app.ui.shared.BubuButtonState
+import dz.kherja.app.ui.shared.BubuCard
+import dz.kherja.app.ui.shared.BubuDestructiveButton
+import dz.kherja.app.ui.shared.BubuFeedbackBanner
+import dz.kherja.app.ui.shared.BubuFeedbackKind
+import dz.kherja.app.ui.shared.BubuPressable
+import dz.kherja.app.ui.shared.BubuPrimaryButton
+import dz.kherja.app.ui.shared.BubuSecondaryButton
+import dz.kherja.app.ui.shared.GlassCard
 import dz.kherja.app.ui.shared.KherjaMap
+import dz.kherja.app.ui.shared.SosShareRow
+import dz.kherja.app.ui.shared.bubuNavItemColors
 import dz.kherja.app.ui.shared.OfflineBanner
+import dz.kherja.app.ui.theme.BubuDominoRow
 import dz.kherja.app.ui.theme.BubuInkToggle
+import dz.kherja.app.ui.theme.BubuPebbleStars
+import dz.kherja.app.ui.theme.BubuStepTrack
+import dz.kherja.app.ui.theme.BubuStrokeCheck
+import dz.kherja.app.ui.theme.BubuTideProgress
 import dz.kherja.app.ui.theme.BubuLikeBurstButton
 import dz.kherja.app.ui.theme.BubuStepTrack
+import dz.kherja.app.ui.theme.BubuRadius
+import dz.kherja.app.ui.theme.BubuSpacing
+import dz.kherja.app.ui.theme.BubuType
 import dz.kherja.app.ui.theme.Burgundy
+import dz.kherja.app.ui.theme.DarkNavy
+import dz.kherja.app.ui.theme.PremiumAmber
+import dz.kherja.app.ui.theme.PremiumBlueGradient
+import dz.kherja.app.ui.theme.PremiumErrorRed
+import dz.kherja.app.ui.theme.PremiumSuccessGreen
+import dz.kherja.app.ui.theme.SoftBlue
+import dz.kherja.app.ui.theme.premiumPageBackground
+import dz.kherja.app.ui.theme.premiumSoftShadow
 import dz.kherja.app.ui.theme.CardBorderGray
 import dz.kherja.app.ui.theme.CardGap
 import dz.kherja.app.ui.theme.KherjaAvatar
-import dz.kherja.app.ui.theme.KherjaCard
 import dz.kherja.app.ui.theme.KherjaChip
-import dz.kherja.app.ui.theme.KherjaDestructiveTextButton
 import dz.kherja.app.ui.theme.KherjaListRow
-import dz.kherja.app.ui.theme.KherjaSecondaryButton
 import dz.kherja.app.ui.theme.KherjaSectionHeader
 import dz.kherja.app.ui.theme.KherjaStatusPill
 import dz.kherja.app.ui.theme.RoyalBlue
 import dz.kherja.app.ui.theme.ScreenPadding
 import dz.kherja.app.ui.theme.SecondaryGray
-import dz.kherja.app.ui.theme.screenBackground
-import dz.kherja.app.ui.theme.softCardShadow
 import dz.kherja.app.ui.viewmodel.DriverViewModel
 import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
@@ -180,47 +210,33 @@ fun DriverFlow(
         { ExitTransition.None }
     Scaffold(
         bottomBar = {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(CardBorderGray)
-                )
-                NavigationBar(containerColor = Color.White) {
-                    tabs.forEach { (route, labelRes) ->
-                        val selected = currentRoute == route
-                        val (filledIcon, outlinedIcon) = tabIcons[route]
-                            ?: (Icons.Filled.Dashboard to Icons.Outlined.Dashboard)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                innerNav.navigate(route) {
-                                    popUpTo(Routes.DRIVER_DASHBOARD) { inclusive = false }
-                                    launchSingleTop = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) filledIcon else outlinedIcon,
-                                    contentDescription = null
-                                )
-                            },
-                            label = {
-                                Text(
-                                    stringResource(labelRes),
-                                    fontSize = 11.sp
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = RoyalBlue,
-                                selectedTextColor = RoyalBlue,
-                                unselectedIconColor = SecondaryGray,
-                                unselectedTextColor = SecondaryGray,
-                                indicatorColor = Color.Transparent
+            BubuBottomNavBar {
+                tabs.forEach { (route, labelRes) ->
+                    val selected = currentRoute == route
+                    val (filledIcon, outlinedIcon) = tabIcons[route]
+                        ?: (Icons.Filled.Dashboard to Icons.Outlined.Dashboard)
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            innerNav.navigate(route) {
+                                popUpTo(Routes.DRIVER_DASHBOARD) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = if (selected) filledIcon else outlinedIcon,
+                                contentDescription = null
                             )
-                        )
-                    }
+                        },
+                        label = {
+                            Text(
+                                stringResource(labelRes),
+                                fontSize = 11.sp
+                            )
+                        },
+                        colors = bubuNavItemColors()
+                    )
                 }
             }
         }
@@ -244,13 +260,72 @@ fun DriverFlow(
                 foodVm?.let { CourierFoodOrdersScreen(it, innerNav) }
             }
             composable(Routes.DRIVER_ACTIVE_TRIP) {
-                DriverActiveTripScreen(driverVm)
+                DriverActiveTripScreen(driverVm, innerNav, navController)
             }
             composable(Routes.DRIVER_EARNINGS) {
-                DriverEarningsScreen(driverVm)
+                DriverEarningsScreen(driverVm, innerNav)
             }
             composable(Routes.DRIVER_PROFILE) {
-                DriverProfileScreen(appState, driverVm, navController)
+                DriverProfileScreen(appState, driverVm, navController, innerNav)
+            }
+            // Stitch driver phase (D22–D68): detail screens. The
+            // request/counteroffer/navigate/completed screens read the
+            // live request + trip from DriverViewModel (never sample data).
+            composable(
+                Routes.DRIVER_REQUEST_DETAIL,
+                arguments = listOf(navArgument("requestId") { type = NavType.StringType })
+            ) { entry ->
+                DriverRequestDetailScreen(driverVm, innerNav, entry.arguments?.getString("requestId") ?: "")
+            }
+            composable(
+                Routes.DRIVER_COUNTEROFFER,
+                arguments = listOf(navArgument("rideId") { type = NavType.StringType })
+            ) { entry ->
+                DriverCounterofferScreen(driverVm, innerNav, entry.arguments?.getString("rideId") ?: "")
+            }
+            composable(Routes.DRIVER_NAVIGATE) {
+                DriverNavigateScreen(driverVm, innerNav)
+            }
+            composable(Routes.DRIVER_RIDE_COMPLETED) {
+                DriverRideCompletedScreen(driverVm, innerNav)
+            }
+            composable(
+                Routes.DRIVER_FOOD_DETAIL,
+                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
+            ) { entry ->
+                foodVm?.let {
+                    FoodDeliveryDetailScreen(it, innerNav, entry.arguments?.getString("orderId") ?: "")
+                }
+            }
+            composable(
+                Routes.DRIVER_PARCEL_DETAIL,
+                arguments = listOf(navArgument("requestId") { type = NavType.StringType })
+            ) { entry ->
+                DriverParcelDetailScreen(driverVm, innerNav, entry.arguments?.getString("requestId") ?: "")
+            }
+            composable(
+                Routes.DRIVER_PARCEL_PIN,
+                arguments = listOf(navArgument("parcelId") { type = NavType.StringType })
+            ) { entry ->
+                DriverParcelPinScreen(driverVm, innerNav, entry.arguments?.getString("parcelId") ?: "")
+            }
+            composable(Routes.DRIVER_COMMISSION) {
+                CommissionDashboardScreen(driverVm, innerNav)
+            }
+            composable(Routes.DRIVER_COMMISSION_PAY) {
+                CommissionPaymentScreen(driverVm)
+            }
+            composable(Routes.DRIVER_COMMISSION_WARNING) {
+                CommissionWarningScreen(driverVm, innerNav)
+            }
+            composable(Routes.DRIVER_SETTLEMENTS) {
+                SettlementHistoryScreen(driverVm)
+            }
+            composable(Routes.DRIVER_VEHICLE) {
+                DriverVehicleScreen(driverVm, navController)
+            }
+            composable(Routes.DRIVER_LANGUAGE_SUPPORT) {
+                DriverLanguageSupportScreen(settingsVm, driverVm, navController)
             }
         }
     }
@@ -267,25 +342,58 @@ private fun OptionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // Phase 3: soft realistic shadow (same 12 dp corners as the box shape);
-    // selected tint / border / click behaviour unchanged.
+    // Phase 4 premium: 20 dp corners, Soft Blue selected tint, soft shadow.
     Box(
         modifier = modifier
-            .softCardShadow()
+            .premiumSoftShadow(corner = BubuRadius.card)
             .background(
-                color = if (selected) RoyalBlue.copy(alpha = 0.08f) else Color.White,
-                shape = RoundedCornerShape(12.dp)
+                color = if (selected) SoftBlue else Color.White,
+                shape = RoundedCornerShape(BubuRadius.card)
             )
             .border(
                 width = if (selected) 2.dp else 1.dp,
                 color = if (selected) RoyalBlue else CardBorderGray,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(BubuRadius.card)
             )
+            .clip(RoundedCornerShape(BubuRadius.card))
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(BubuSpacing.md),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) { content() }
+    }
+}
+
+/** Premium driver quick tile: frosted glass tile + icon + label. */
+@Composable
+private fun DriverQuickTile(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BubuPressable(onClick = onClick, modifier = modifier) {
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = RoyalBlue,
+                    modifier = Modifier.size(26.dp)
+                )
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DarkNavy,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
     }
 }
 
@@ -303,6 +411,7 @@ internal fun DriverDashboardScreen(
     val rejectionReason by vm.rejectionReason.collectAsState()
     val earnings by vm.earnings.collectAsState()
     val onlineError by vm.onlineError.collectAsState()
+    val requests by vm.requests.collectAsState()
 
     // Location permission: requested when the driver tries to go online
     // (runtime permission — the manifest declaration alone is not enough).
@@ -323,13 +432,31 @@ internal fun DriverDashboardScreen(
             ) == PackageManager.PERMISSION_GRANTED
 
     LaunchedEffect(Unit) { vm.refresh() }
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.driver_dashboard_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(CardGap))
+            // Phase 5: driver hero art (decorative — the real figures and
+            // the online toggle stay in the cards below).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .premiumSoftShadow(corner = BubuRadius.card)
+                    .background(Color.White, RoundedCornerShape(BubuRadius.card))
+                    .clip(RoundedCornerShape(BubuRadius.card))
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.bubu_driver_hero),
+                    contentDescription = "Driver illustration",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(modifier = Modifier.height(CardGap))
             // Greeting card: avatar + name + approval status pill.
-            KherjaCard {
+            BubuCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KherjaAvatar(appState.currentUser?.fullName ?: driver?.user?.fullName ?: "—")
                     Column(modifier = Modifier.padding(start = 12.dp)) {
@@ -345,9 +472,9 @@ internal fun DriverDashboardScreen(
                             DriverApprovalStatus.PENDING_DOCUMENTS -> R.string.driver_approval_pending_documents
                         }
                         val approvalColor = when (approval) {
-                            DriverApprovalStatus.APPROVED -> Color(0xFF15803D)
+                            DriverApprovalStatus.APPROVED -> PremiumSuccessGreen
                             DriverApprovalStatus.UNDER_REVIEW,
-                            DriverApprovalStatus.PENDING_DOCUMENTS -> Color(0xFFB45309)
+                            DriverApprovalStatus.PENDING_DOCUMENTS -> PremiumAmber
                             DriverApprovalStatus.REJECTED,
                             DriverApprovalStatus.SUSPENDED -> Burgundy
                         }
@@ -360,14 +487,16 @@ internal fun DriverDashboardScreen(
                 }
             }
             Spacer(modifier = Modifier.height(CardGap))
-            // Online / offline card: big switch + status dot.
-            KherjaCard {
+            // Online / offline card (glass): big Ink switch + status dot.
+            // The switch is DISABLED until a human admin approves the
+            // driver — the ViewModel approval gate stays as the backstop.
+            GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(10.dp)
                             .background(
-                                if (isOnline) Color(0xFF15803D) else Color.Gray,
+                                if (isOnline) PremiumSuccessGreen else SecondaryGray,
                                 CircleShape
                             )
                     )
@@ -386,6 +515,7 @@ internal fun DriverDashboardScreen(
                     )
                     BubuInkToggle(
                         checked = isOnline,
+                        enabled = approval == DriverApprovalStatus.APPROVED,
                         onCheckedChange = {
                             if (!isOnline && !hasLocationPermission()) {
                                 locationPermissionLauncher.launch(
@@ -407,14 +537,21 @@ internal fun DriverDashboardScreen(
                     Text(
                         stringResource(R.string.driver_online_blocked),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF85003F),
+                        color = PremiumErrorRed,
                         modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                if (approval != DriverApprovalStatus.APPROVED) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    BubuFeedbackBanner(
+                        kind = BubuFeedbackKind.Info,
+                        message = stringResource(R.string.driver_online_blocked)
                     )
                 }
                 if (!isOnline) {
                     Text(
                         stringResource(R.string.driver_offline_note),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -425,7 +562,7 @@ internal fun DriverDashboardScreen(
             // documents, and the rejection reason when rejected.
             when (approval) {
                 DriverApprovalStatus.PENDING_DOCUMENTS -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_pending_documents),
                             style = MaterialTheme.typography.titleSmall
@@ -433,11 +570,11 @@ internal fun DriverDashboardScreen(
                         Text(
                             stringResource(R.string.driver_approval_upload_first),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        KherjaSecondaryButton(
+                        BubuSecondaryButton(
                             text = stringResource(R.string.driver_documents_title),
                             onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
                         )
@@ -445,7 +582,7 @@ internal fun DriverDashboardScreen(
                     Spacer(modifier = Modifier.height(CardGap))
                 }
                 DriverApprovalStatus.UNDER_REVIEW -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_under_review),
                             style = MaterialTheme.typography.titleSmall
@@ -453,14 +590,14 @@ internal fun DriverDashboardScreen(
                         Text(
                             stringResource(R.string.driver_approval_review_note),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(CardGap))
                 }
                 DriverApprovalStatus.REJECTED -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_rejected),
                             style = MaterialTheme.typography.titleSmall,
@@ -475,7 +612,7 @@ internal fun DriverDashboardScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        KherjaSecondaryButton(
+                        BubuSecondaryButton(
                             text = stringResource(R.string.driver_documents_title),
                             onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
                         )
@@ -486,46 +623,124 @@ internal fun DriverDashboardScreen(
             }
             KherjaMap()
             Spacer(modifier = Modifier.height(CardGap))
-            // "Today" earnings card.
-            KherjaCard {
-                Text(
-                    stringResource(R.string.driver_today),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
-                )
-                Text(
-                    stringResource(R.string.driver_trips, earnings?.tripsCount ?: 0),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                Text(
-                    "${formatDzd(earnings?.netDzd ?: 0.0)}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+            // D18 demand card (Stitch): the REAL live request count —
+            // never an invented "High demand" figure or zone count.
+            GlassCard(onClick = { tabNav.navigate(Routes.DRIVER_REQUESTS) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.stitch_demand_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = DarkNavy
+                        )
+                        Text(
+                            if (requests.isNotEmpty()) stringResource(R.string.stitch_demand_requests, requests.size)
+                            else stringResource(R.string.stitch_demand_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SecondaryGray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Text(
+                            stringResource(R.string.stitch_demand_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SecondaryGray
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            // "Today" earnings — Soft Blue premium hero card.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .premiumSoftShadow(corner = BubuRadius.card)
+                    .background(SoftBlue, RoundedCornerShape(BubuRadius.card))
+                    .clip(RoundedCornerShape(BubuRadius.card))
+                    .padding(BubuSpacing.md)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.driver_today),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SecondaryGray
+                        )
+                        Text(
+                            stringResource(R.string.driver_trips, earnings?.tripsCount ?: 0),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DarkNavy,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Text(
+                            formatDzd(earnings?.netDzd ?: 0.0),
+                            style = BubuType.price,
+                            color = DarkNavy,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Image(
+                        painter = painterResource(R.drawable.bubu_moto_courier),
+                        contentDescription = null,
+                        modifier = Modifier.size(96.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(CardGap))
             // Board Row 3 driver home: Find Requests + Your earnings.
             Row {
-                KherjaButton(
+                BubuPrimaryButton(
                     text = stringResource(R.string.driver_find_requests),
                     onClick = { tabNav.navigate(Routes.DRIVER_REQUESTS) },
                     modifier = Modifier.weight(1f).padding(end = 4.dp)
                 )
-                KherjaSecondaryButton(
+                BubuSecondaryButton(
                     text = stringResource(R.string.driver_your_earnings),
                     onClick = { tabNav.navigate(Routes.DRIVER_EARNINGS) },
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
             }
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaSecondaryButton(
+            // Quick tiles — real destinations only (no dead buttons).
+            Row(modifier = Modifier.fillMaxWidth()) {
+                DriverQuickTile(
+                    icon = Icons.Filled.Inbox,
+                    label = stringResource(R.string.tab_requests),
+                    onClick = { tabNav.navigate(Routes.DRIVER_REQUESTS) },
+                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                )
+                DriverQuickTile(
+                    icon = Icons.Filled.Inventory,
+                    label = stringResource(R.string.food_courier_title),
+                    onClick = { tabNav.navigate(Routes.DRIVER_FOOD_DELIVERIES) },
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
+                DriverQuickTile(
+                    icon = Icons.Filled.AccountBalanceWallet,
+                    label = stringResource(R.string.earnings_title),
+                    onClick = { tabNav.navigate(Routes.DRIVER_EARNINGS) },
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
+                DriverQuickTile(
+                    icon = Icons.Filled.Person,
+                    label = stringResource(R.string.tab_profile),
+                    onClick = { tabNav.navigate(Routes.DRIVER_PROFILE) },
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            BubuSecondaryButton(
                 text = stringResource(R.string.driver_documents_title),
                 // DRIVER_DOCUMENTS lives in the OUTER NavHost (MainActivity),
                 // not the inner tab NavHost — navigating the inner controller
                 // to it throws. Same pattern as DriverProfileScreen.
                 onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // M02 entry: the driver offline-mesh hub (outer route).
+            BubuSecondaryButton(
+                text = stringResource(R.string.stitch_mesh_hub_row),
+                onClick = { outerNav.navigate(Routes.MESH_DRIVER) }
             )
         }
     }
@@ -541,7 +756,7 @@ internal fun DriverRequestsScreen(
     val requests by vm.requests.collectAsState()
     val approval by vm.approvalStatus.collectAsState()
     val rejectionReason by vm.rejectionReason.collectAsState()
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.driver_requests_title), style = MaterialTheme.typography.headlineSmall)
@@ -550,7 +765,7 @@ internal fun DriverRequestsScreen(
             // driver must never be offered a ride they cannot take.
             if (approval != DriverApprovalStatus.APPROVED) {
                 Spacer(modifier = Modifier.height(CardGap))
-                KherjaCard {
+                BubuCard {
                     Text(
                         stringResource(
                             when (approval) {
@@ -574,12 +789,12 @@ internal fun DriverRequestsScreen(
                         Text(
                             stringResource(R.string.driver_approval_review_note),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    KherjaSecondaryButton(
+                    BubuSecondaryButton(
                         text = stringResource(R.string.driver_documents_title),
                         onClick = { outerNav?.navigate(Routes.DRIVER_DOCUMENTS) }
                     )
@@ -589,27 +804,52 @@ internal fun DriverRequestsScreen(
             if (requests.isEmpty()) {
                 Text(
                     stringResource(R.string.driver_requests_empty),
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 8.dp)
                 )
+            }
+            if (requests.isNotEmpty()) {
+                // Domino Row moment: incoming requests fall in one by one.
+                BubuDominoRow(fallen = true, modifier = Modifier.padding(top = 12.dp))
             }
             // Courier food deliveries (GET /food-orders?scope=queue):
             // approved drivers only — the entry sits behind the same
             // approval lock as the ride/parcel requests above.
             if (foodVm != null) {
                 Spacer(modifier = Modifier.height(CardGap))
-                KherjaCard(onClick = { innerNav?.navigate(Routes.DRIVER_FOOD_DELIVERIES) }) {
-                    Text(
-                        stringResource(R.string.food_courier_title),
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                GlassCard(onClick = { innerNav?.navigate(Routes.DRIVER_FOOD_DELIVERIES) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.bubu_delivery_bag),
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Text(
+                            stringResource(R.string.food_courier_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = DarkNavy,
+                            modifier = Modifier.padding(start = 12.dp)
+                        )
+                    }
                 }
             }
         }
         items(requests) { request ->
             var counterText by remember { mutableStateOf("") }
             var counterSent by remember { mutableStateOf(false) }
-            KherjaCard(modifier = Modifier.padding(top = CardGap)) {
+            // D22/D46: tap a request for its detail screen (real live
+            // request — accept/decline/counter-offer stay inline too).
+            BubuCard(
+                modifier = Modifier.padding(top = CardGap),
+                onClick = {
+                    if (request.ride != null) {
+                        innerNav?.navigate(Routes.DRIVER_REQUEST_DETAIL.replace("{requestId}", request.id))
+                    } else if (request.parcel != null) {
+                        innerNav?.navigate(Routes.DRIVER_PARCEL_DETAIL.replace("{requestId}", request.id))
+                    }
+                }
+            ) {
                 val ride = request.ride
                 val parcel = request.parcel
                 Text(
@@ -623,7 +863,8 @@ internal fun DriverRequestsScreen(
                 ride?.let {
                     Text(
                         "${formatDzd(it.fareDzd)} · ${it.vehicleType}",
-                        color = Color.Gray,
+                        color = RoyalBlue,
+                        fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -631,7 +872,7 @@ internal fun DriverRequestsScreen(
                 parcel?.let {
                     Text(
                         "${formatDzd(it.priceDzd)} · ${it.recipientName}",
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -640,7 +881,7 @@ internal fun DriverRequestsScreen(
                     Text(
                         stringResource(R.string.ride_distance, "%.1f".format(it)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = SecondaryGray
                     )
                 }
                 Row(modifier = Modifier.padding(top = 12.dp)) {
@@ -652,7 +893,7 @@ internal fun DriverRequestsScreen(
                         onClick = { vm.accept(request) },
                         modifier = Modifier.weight(1f).padding(end = 4.dp)
                     )
-                    KherjaDestructiveTextButton(
+                    BubuDestructiveButton(
                         text = stringResource(R.string.driver_requests_decline),
                         onClick = { vm.decline(request) },
                         modifier = Modifier.weight(1f).padding(start = 4.dp)
@@ -667,12 +908,12 @@ internal fun DriverRequestsScreen(
                     Text(stringResource(R.string.driver_counter_title), style = MaterialTheme.typography.titleSmall)
                     Text(
                         stringResource(R.string.driver_counter_hint, r.fareDzd.toInt()),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                     Text(
                         stringResource(R.string.driver_offer_note),
-                        style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                        style = MaterialTheme.typography.bodySmall, color = SecondaryGray
                     )
                     OutlinedTextField(
                         value = counterText,
@@ -681,7 +922,7 @@ internal fun DriverRequestsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     )
-                    KherjaSecondaryButton(
+                    BubuSecondaryButton(
                         text = stringResource(R.string.driver_counter_send),
                         onClick = {
                             counterText.toDoubleOrNull()?.let { fare ->
@@ -693,7 +934,7 @@ internal fun DriverRequestsScreen(
                     if (counterSent) {
                         Text(
                             stringResource(R.string.negotiation_offer_sent),
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -704,19 +945,23 @@ internal fun DriverRequestsScreen(
 }
 
 @Composable
-internal fun DriverActiveTripScreen(vm: DriverViewModel) {
+internal fun DriverActiveTripScreen(
+    vm: DriverViewModel,
+    innerNav: NavController? = null,
+    outerNav: NavController? = null
+) {
     val context = LocalContext.current
     val trip by vm.activeTrip.collectAsState()
     val ride by vm.activeRide.collectAsState()
     val tripError by vm.tripError.collectAsState()
     // Scrollable: map + buttons overflow small screens at large font sizes.
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         Text(stringResource(R.string.driver_trip_title), style = MaterialTheme.typography.headlineSmall)
         if (trip == null || ride == null) {
             Text(
                 stringResource(R.string.driver_trip_none),
-                color = Color.Gray,
+                color = SecondaryGray,
                 modifier = Modifier.padding(top = 8.dp)
             )
             return
@@ -732,21 +977,115 @@ internal fun DriverActiveTripScreen(vm: DriverViewModel) {
         // Route + fare card.
         val currentRide = ride
         val currentTrip = trip
-        KherjaCard {
+        // Trip progress — Tide ring driven by the real trip status.
+        BubuCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BubuTideProgress(
+                    progress = when (currentTrip?.status) {
+                        TripStatus.MATCHED -> 0.2f
+                        TripStatus.DRIVER_EN_ROUTE -> 0.45f
+                        TripStatus.ARRIVED -> 0.7f
+                        TripStatus.IN_PROGRESS -> 0.9f
+                        else -> 1f
+                    },
+                    size = 72.dp
+                )
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    Text(
+                        stringResource(R.string.driver_trip_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = DarkNavy
+                    )
+                    Text(
+                        currentTrip?.status?.name ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryGray
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(CardGap))
+        BubuCard {
             Text(
                 "${currentRide!!.pickup.displayName} → ${currentRide.dropoff.displayName}",
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
                 "${formatDzd(currentRide.fareDzd)}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = BubuType.price,
                 modifier = Modifier.padding(top = 4.dp)
             )
+            // Elapsed time from the real trip start (ISO timestamp);
+            // shown only when the server sent a start time.
+            val elapsedMinutes = remember(currentTrip?.startedAt) {
+                try {
+                    val start = java.time.Instant.parse(currentTrip?.startedAt ?: "")
+                    java.time.Duration.between(start, java.time.Instant.now()).toMinutes()
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (elapsedMinutes != null) {
+                Text(
+                    stringResource(R.string.stitch_trip_elapsed) + ": $elapsedMinutes min",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SecondaryGray,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(CardGap))
+        // D33 passenger card (Stitch): real rider name + phone actions.
+        // Call/Message use the real phone when the server sent one;
+        // without it the buttons are disabled, never faked.
+        val riderName = currentRide?.rider?.fullName
+        val riderPhone = currentRide?.rider?.phone
+        BubuCard {
+            Text(stringResource(R.string.stitch_trip_passenger), style = MaterialTheme.typography.labelMedium, color = SecondaryGray)
+            Text(riderName ?: "—", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.stitch_trip_dropoff) + ": " + (currentRide?.dropoff?.displayName ?: "—"),
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryGray,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Row(modifier = Modifier.padding(top = 8.dp)) {
+                BubuSecondaryButton(
+                    text = stringResource(R.string.stitch_nav_call),
+                    onClick = {
+                        if (!riderPhone.isNullOrBlank()) {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$riderPhone")))
+                        }
+                    },
+                    enabled = !riderPhone.isNullOrBlank(),
+                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                )
+                BubuSecondaryButton(
+                    text = stringResource(R.string.stitch_nav_message),
+                    onClick = {
+                        if (!riderPhone.isNullOrBlank()) {
+                            context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$riderPhone")))
+                        }
+                    },
+                    enabled = !riderPhone.isNullOrBlank(),
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(CardGap))
+        // D33 SOS row (real: dials police 1548) + share trip.
+        SosShareRow(ride = currentRide)
+        Spacer(modifier = Modifier.height(CardGap))
+        if (outerNav != null) {
+            BubuSecondaryButton(
+                text = stringResource(R.string.stitch_trip_sos),
+                onClick = { outerNav.navigate(Routes.MESH_SOS) }
+            )
+            Spacer(modifier = Modifier.height(CardGap))
         }
         Spacer(modifier = Modifier.height(CardGap))
         if (tripError != null) {
-            Text(stringResource(R.string.driver_trip_advance_failed), color = Color(0xFF85003F))
+            Text(stringResource(R.string.driver_trip_advance_failed), color = PremiumErrorRed)
             Spacer(modifier = Modifier.height(8.dp))
         }
         // ONE primary button for the CURRENT step only — each button calls
@@ -756,28 +1095,40 @@ internal fun DriverActiveTripScreen(vm: DriverViewModel) {
         // straight to IN_PROGRESS; Arrived went backwards from IN_PROGRESS)
         // and every out-of-order tap 409d, so the driver could not progress.
         when (currentTrip!!.status) {
-            TripStatus.MATCHED -> KherjaButton(
+            TripStatus.MATCHED -> BubuPrimaryButton(
                 text = stringResource(R.string.driver_trip_start),
                 onClick = { vm.advanceTrip(TripStatus.DRIVER_EN_ROUTE) }
             )
-            TripStatus.DRIVER_EN_ROUTE -> KherjaButton(
+            TripStatus.DRIVER_EN_ROUTE -> BubuPrimaryButton(
                 text = stringResource(R.string.driver_trip_arrived),
                 onClick = { vm.advanceTrip(TripStatus.ARRIVED) }
             )
-            TripStatus.ARRIVED -> KherjaButton(
+            TripStatus.ARRIVED -> BubuPrimaryButton(
                 text = stringResource(R.string.driver_trip_start),
                 onClick = { vm.advanceTrip(TripStatus.IN_PROGRESS) }
             )
-            TripStatus.IN_PROGRESS -> KherjaButton(
+            TripStatus.IN_PROGRESS -> BubuPrimaryButton(
                 text = stringResource(R.string.driver_trip_complete_cash),
-                onClick = { vm.completeTrip() }
+                onClick = {
+                    vm.completeTrip()
+                    // D35: the completed screen reads vm.completedTrip
+                    // once the server confirms every step.
+                    innerNav?.navigate(Routes.DRIVER_RIDE_COMPLETED)
+                }
             )
             else -> Unit
         }
         Spacer(modifier = Modifier.height(CardGap))
+        // D30: full navigate-to-pickup screen (real pickup + fare).
+        BubuSecondaryButton(
+            text = stringResource(R.string.stitch_nav_title),
+            onClick = { innerNav?.navigate(Routes.DRIVER_NAVIGATE) }
+        )
+        Spacer(modifier = Modifier.height(CardGap))
+        Spacer(modifier = Modifier.height(CardGap))
         // Board Row 4 "Deliver to customer": open the system maps app
         // with the drop-off (real navigation, not a placeholder).
-        KherjaSecondaryButton(
+        BubuSecondaryButton(
             text = stringResource(R.string.driver_trip_navigate),
             onClick = { navigateToDropoff(context, ride) }
         )
@@ -796,44 +1147,111 @@ private fun navigateToDropoff(context: Context, ride: RideRequest?) {
 }
 
 @Composable
-internal fun DriverEarningsScreen(vm: DriverViewModel) {
+internal fun DriverEarningsScreen(vm: DriverViewModel, innerNav: NavController? = null) {
     val earnings by vm.earnings.collectAsState()
+    val period by vm.earningsPeriod.collectAsState()
     val scope = rememberCoroutineScope()
     var withdrawAmount by remember { mutableStateOf("") }
     var withdrawDone by remember { mutableStateOf(false) }
     var showAllTrips by remember { mutableStateOf(false) }
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.earnings_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(CardGap))
-            // Earnings summary card.
-            KherjaCard {
-                Text(stringResource(R.string.earnings_week), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.earnings_gross, (earnings?.grossDzd ?: 0.0).toInt()),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                Text(
-                    stringResource(R.string.earnings_commission, (earnings?.commissionDzd ?: 0.0).toInt()),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    stringResource(R.string.earnings_net, (earnings?.netDzd ?: 0.0).toInt()),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                Text(
-                    stringResource(R.string.earnings_offline_cached),
-                    style = MaterialTheme.typography.bodySmall, color = Color.Gray,
-                    modifier = Modifier.padding(top = 8.dp)
+            // D51 period tabs (Stitch): Daily / Weekly / Monthly — the
+            // server supports all three (GET /drivers/earnings?period=).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "today" to R.string.stitch_earn_today,
+                    "week" to R.string.stitch_earn_week,
+                    "month" to R.string.stitch_earn_month
+                ).forEach { (value, labelRes) ->
+                    KherjaChip(
+                        selected = period == value,
+                        onClick = { vm.refreshEarnings(value) },
+                        label = stringResource(labelRes)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            // Earnings summary — blue-gradient premium hero (real figures only).
+            // Wallet art (Phase 5) sits beside the real figures — decorative only.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .premiumSoftShadow(corner = BubuRadius.card)
+                    .background(PremiumBlueGradient, RoundedCornerShape(BubuRadius.card))
+                    .clip(RoundedCornerShape(BubuRadius.card))
+                    .padding(BubuSpacing.md)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.earnings_week),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White
+                        )
+                        Text(
+                            stringResource(R.string.earnings_gross, (earnings?.grossDzd ?: 0.0).toInt()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                        Text(
+                            stringResource(R.string.earnings_commission, (earnings?.commissionDzd ?: 0.0).toInt()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White
+                        )
+                        Text(
+                            stringResource(R.string.earnings_net, (earnings?.netDzd ?: 0.0).toInt()),
+                            style = BubuType.price,
+                            color = Color.White,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Text(
+                            stringResource(R.string.earnings_offline_cached),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    Image(
+                        painter = painterResource(R.drawable.bubu_earnings_wallet),
+                        contentDescription = "Wallet illustration",
+                        modifier = Modifier.size(96.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(CardGap))
+            // D51 financial summary (Stitch): real cash collected and
+            // commission due from the same server summary — no invented
+            // delivery/parcel fee split exists, so none is shown.
+            BubuCard {
+                Text(stringResource(R.string.stitch_earn_summary), style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.stitch_earn_cash_collected), modifier = Modifier.weight(1f))
+                    Text(formatDzd(earnings?.grossDzd ?: 0.0), fontWeight = FontWeight.Bold)
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.stitch_earn_commission_due), modifier = Modifier.weight(1f))
+                    Text(formatDzd(earnings?.commissionDzd ?: 0.0), fontWeight = FontWeight.Bold, color = Burgundy)
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.stitch_earn_rides), modifier = Modifier.weight(1f))
+                    Text("${earnings?.tripsCount ?: 0}", fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                BubuSecondaryButton(
+                    text = stringResource(R.string.stitch_earn_view_commission),
+                    onClick = { innerNav?.navigate(Routes.DRIVER_COMMISSION) }
                 )
             }
             Spacer(modifier = Modifier.height(CardGap))
             // Withdraw section in its own card.
-            KherjaCard {
+            BubuCard {
                 Text(stringResource(R.string.earnings_withdraw), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = withdrawAmount,
@@ -842,7 +1260,7 @@ internal fun DriverEarningsScreen(vm: DriverViewModel) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
-                KherjaButton(
+                BubuPrimaryButton(
                     text = stringResource(R.string.earnings_withdraw),
                     onClick = {
                         scope.launch {
@@ -854,9 +1272,10 @@ internal fun DriverEarningsScreen(vm: DriverViewModel) {
                     enabled = (withdrawAmount.toDoubleOrNull() ?: 0.0) > 0
                 )
                 if (withdrawDone) {
-                    Text(
-                        stringResource(R.string.earnings_withdraw_done),
-                        modifier = Modifier.padding(top = 8.dp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    BubuFeedbackBanner(
+                        kind = BubuFeedbackKind.Success,
+                        message = stringResource(R.string.earnings_withdraw_done)
                     )
                 }
             }
@@ -872,7 +1291,7 @@ internal fun DriverEarningsScreen(vm: DriverViewModel) {
             KherjaSectionHeader(stringResource(R.string.earnings_week))
             val shownTrips = if (showAllTrips) trips else trips.take(3)
             shownTrips.forEach { trip ->
-                KherjaCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                BubuCard(modifier = Modifier.padding(bottom = 8.dp)) {
                     Text(
                         "${trip.date} — ${formatDzd(trip.fareDzd)}",
                         style = MaterialTheme.typography.titleSmall
@@ -880,7 +1299,7 @@ internal fun DriverEarningsScreen(vm: DriverViewModel) {
                 }
             }
             if (trips.size > 3) {
-                KherjaSecondaryButton(
+                BubuSecondaryButton(
                     text = stringResource(
                         if (showAllTrips) R.string.earnings_show_less
                         else R.string.earnings_view_details
@@ -901,7 +1320,7 @@ private fun EarningsBarChart(trips: List<EarningTrip>) {
     val shown = trips.takeLast(7)
     val maxFare = shown.maxOfOrNull { it.fareDzd }?.takeIf { it > 0 } ?: 1.0
     val maxTrip = shown.maxByOrNull { it.fareDzd }
-    KherjaCard {
+    BubuCard {
         Row(
             modifier = Modifier.fillMaxWidth().height(120.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -931,7 +1350,7 @@ private fun EarningsBarChart(trips: List<EarningTrip>) {
                     Text(
                         trip.date.takeLast(5),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray,
+                        color = SecondaryGray,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -941,18 +1360,23 @@ private fun EarningsBarChart(trips: List<EarningTrip>) {
 }
 
 @Composable
-internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerNav: NavController) {
+internal fun DriverProfileScreen(
+    appState: AppState,
+    vm: DriverViewModel,
+    outerNav: NavController,
+    innerNav: NavController? = null
+) {
     val driver by vm.driver.collectAsState()
     val ratings by vm.driverRatings.collectAsState()
     LaunchedEffect(driver?.id, driver?.userId) {
         vm.loadDriverRatings()
     }
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         OfflineBanner()
         Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(CardGap))
-        // Header card: avatar + name + vehicle + ★ rating row.
-        KherjaCard {
+        // Header card: avatar + name + vehicle + PebbleStars rating row.
+        BubuCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KherjaAvatar(driver?.user?.fullName ?: appState.currentUser?.fullName ?: "—")
                 Column(modifier = Modifier.padding(start = 12.dp)) {
@@ -964,16 +1388,23 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
                     // a bare "—" under the name (build #15) reads as a
                     // broken field; an empty plate line is hidden too.
                     driver?.vehicle?.displayName?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = Color.Gray)
+                        Text(it, color = SecondaryGray)
                     }
                     driver?.vehicle?.plateNumber?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = Color.Gray)
+                        Text(it, color = SecondaryGray)
                     }
                     // stringResource is @Composable, so it must be read
                     // outside the (non-composable) semantics lambda.
                     val ratingLabel = stringResource(R.string.rating_rated_label, "%.1f".format(driver?.averageRating ?: 0.0))
+                    // Pebble Rating moment, display-only: drivers do not
+                    // rate here — the rating is given by passengers.
+                    BubuPebbleStars(
+                        stars = (driver?.averageRating ?: 0.0).roundToInt().coerceIn(0, 5),
+                        onStarsChange = {},
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                     Text(
-                        "★ ${"%.1f".format(driver?.averageRating ?: 0.0)} · ${stringResource(R.string.driver_trips, driver?.totalTrips ?: 0)}",
+                        "${"%.1f".format(driver?.averageRating ?: 0.0)} · ${stringResource(R.string.driver_trips, driver?.totalTrips ?: 0)}",
                         color = RoyalBlue,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.semantics {
@@ -991,22 +1422,28 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
                 // (non-composable) semantics lambda.
                 val ratingDescription = stringResource(R.string.rating_rated_label, "${rating.stars}") +
                     (rating.comment?.let { ", $it" } ?: "")
-                Text(
-                    "${"★".repeat(rating.stars)}${"☆".repeat((5 - rating.stars).coerceAtLeast(0))}" +
-                        (rating.comment?.let { " — $it" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
+                // Pebble Rating moment, display-only (past passenger rating).
+                BubuPebbleStars(
+                    stars = rating.stars,
+                    onStarsChange = {},
                     modifier = Modifier
                         .padding(vertical = 2.dp)
-                        .semantics {
-                            contentDescription = ratingDescription
-                        }
+                        .semantics { contentDescription = ratingDescription }
                 )
+                rating.comment?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SecondaryGray,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
         // ONE white card with list rows; Sign out is a burgundy text row
         // at the bottom of the same card (not a full-width pill).
-        KherjaCard {
+        BubuCard {
             KherjaListRow(
                 title = stringResource(R.string.settings_title),
                 icon = Icons.Filled.Settings,
@@ -1020,6 +1457,35 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
                 title = stringResource(R.string.driver_documents_title),
                 icon = Icons.Filled.Description,
                 onClick = { outerNav.navigate(Routes.DRIVER_DOCUMENTS) }
+            )
+            HorizontalDivider(
+                color = CardBorderGray,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            // D63 (Stitch): Vehicle Details, Commission & Settlements,
+            // Language & Support — all real inner routes.
+            KherjaListRow(
+                title = stringResource(R.string.stitch_profile_vehicle),
+                icon = Icons.Filled.DirectionsCar,
+                onClick = { innerNav?.navigate(Routes.DRIVER_VEHICLE) }
+            )
+            HorizontalDivider(
+                color = CardBorderGray,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            KherjaListRow(
+                title = stringResource(R.string.stitch_profile_commission),
+                icon = Icons.Filled.AccountBalanceWallet,
+                onClick = { innerNav?.navigate(Routes.DRIVER_COMMISSION) }
+            )
+            HorizontalDivider(
+                color = CardBorderGray,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            KherjaListRow(
+                title = stringResource(R.string.stitch_profile_lang_support),
+                icon = Icons.Filled.Translate,
+                onClick = { innerNav?.navigate(Routes.DRIVER_LANGUAGE_SUPPORT) }
             )
             HorizontalDivider(
                 color = CardBorderGray,
@@ -1055,13 +1521,13 @@ internal fun DriverProfileScreen(appState: AppState, vm: DriverViewModel, outerN
 @Composable
 fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
     val role by vm.driverRole.collectAsState()
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         Text(stringResource(R.string.driver_role_title), style = MaterialTheme.typography.headlineSmall)
         Text(
             stringResource(R.string.driver_role_subtitle),
             style = MaterialTheme.typography.bodySmall,
-            color = Color.Gray,
+            color = SecondaryGray,
             modifier = Modifier.padding(top = 4.dp)
         )
         Spacer(modifier = Modifier.height(CardGap))
@@ -1070,11 +1536,11 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
             onClick = { vm.setDriverRole(DriverViewModel.DriverRole.RIDE_DELIVERY) },
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.DirectionsCar,
+            Image(
+                painter = painterResource(R.drawable.bubu_car_hero),
                 contentDescription = null,
-                tint = if (role == DriverViewModel.DriverRole.RIDE_DELIVERY) RoyalBlue else Color.Gray,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(120.dp),
+                contentScale = ContentScale.Fit
             )
             Text(
                 stringResource(R.string.driver_role_ride),
@@ -1084,7 +1550,7 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
             Text(
                 stringResource(R.string.driver_role_ride_sub),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+                color = SecondaryGray
             )
         }
         OptionCard(
@@ -1092,11 +1558,11 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
             onClick = { vm.setDriverRole(DriverViewModel.DriverRole.COURIER) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(
-                imageVector = Icons.Filled.Inventory,
+            Image(
+                painter = painterResource(R.drawable.bubu_moto_courier),
                 contentDescription = null,
-                tint = if (role == DriverViewModel.DriverRole.COURIER) RoyalBlue else Color.Gray,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(120.dp),
+                contentScale = ContentScale.Fit
             )
             Text(
                 stringResource(R.string.driver_role_courier),
@@ -1106,11 +1572,11 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) {
             Text(
                 stringResource(R.string.driver_role_courier_sub),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
+                color = SecondaryGray
             )
         }
         Spacer(modifier = Modifier.height(CardGap))
-        KherjaButton(
+        BubuPrimaryButton(
             text = stringResource(R.string.common_continue),
             onClick = { navController.navigate(Routes.DRIVER_REGISTER) }
         )
@@ -1131,7 +1597,7 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
     var licence by remember { mutableStateOf(vm.licenceNumber.value) }
     val role by vm.driverRole.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding).verticalScroll(rememberScrollState())) {
         OfflineBanner()
         Text(stringResource(R.string.driver_register_title), style = MaterialTheme.typography.headlineSmall)
         // Step Track moment (UI Moments): Personal → Licence → Vehicle.
@@ -1150,11 +1616,16 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
         )
         if (done) {
             Spacer(modifier = Modifier.height(CardGap))
-            Text(stringResource(R.string.driver_register_done))
+            BubuFeedbackBanner(
+                kind = BubuFeedbackKind.Success,
+                message = stringResource(R.string.driver_register_done)
+            )
             Spacer(modifier = Modifier.height(CardGap))
-            KherjaButton(
+            // Stitch D07: registration continues into the step-by-step
+            // document wizard (licence → carte grise → insurance).
+            BubuPrimaryButton(
                 text = stringResource(R.string.driver_documents_title),
-                onClick = { navController.navigate(Routes.DRIVER_DOCUMENTS) }
+                onClick = { navController.navigate(Routes.DRIVER_DOC_LICENCE) }
             )
             return
         }
@@ -1166,7 +1637,7 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
             Text(
                 stringResource(R.string.driver_role_courier_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
+                color = SecondaryGray,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -1177,11 +1648,11 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
                 onClick = { type = VehicleType.CAR },
                 modifier = Modifier.weight(1f).padding(end = 4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.DirectionsCar,
+                Image(
+                    painter = painterResource(R.drawable.bubu_car_hero),
                     contentDescription = null,
-                    tint = if (type == VehicleType.CAR) RoyalBlue else Color.Gray,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(96.dp),
+                    contentScale = ContentScale.Fit
                 )
                 Text(
                     stringResource(R.string.vehicle_car),
@@ -1194,11 +1665,11 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
                 onClick = { type = VehicleType.MOTORCYCLE },
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.TwoWheeler,
+                Image(
+                    painter = painterResource(R.drawable.bubu_moto_courier),
                     contentDescription = null,
-                    tint = if (type == VehicleType.MOTORCYCLE) RoyalBlue else Color.Gray,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(96.dp),
+                    contentScale = ContentScale.Fit
                 )
                 Text(
                     stringResource(R.string.vehicle_motorcycle),
@@ -1213,7 +1684,7 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
         // is stored on the ViewModel — the admin reviews the uploaded
         // licence photo, not this typed number.
         KherjaSectionHeader(stringResource(R.string.driver_register_personal))
-        KherjaCard {
+        BubuCard {
             // The name comes from the signed-up account; when it is not
             // known yet the line is hidden — a bare "—" placeholder (build
             // #15) reads as a broken field.
@@ -1236,12 +1707,12 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
             Text(
                 stringResource(R.string.driver_moto_docs_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
+                color = SecondaryGray,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
         // Form fields inside a white card.
-        KherjaCard {
+        BubuCard {
             OutlinedTextField(value = make, onValueChange = { make = it }, label = { Text(stringResource(R.string.driver_vehicle_make)) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
             OutlinedTextField(value = model, onValueChange = { model = it }, label = { Text(stringResource(R.string.driver_vehicle_model)) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
             OutlinedTextField(value = year, onValueChange = { year = it.filter { c -> c.isDigit() }.take(4) }, label = { Text(stringResource(R.string.driver_vehicle_year)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
@@ -1249,7 +1720,7 @@ fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, user
             OutlinedTextField(value = plate, onValueChange = { plate = it }, label = { Text(stringResource(R.string.driver_vehicle_plate)) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
         }
         Spacer(modifier = Modifier.height(CardGap))
-        KherjaButton(
+        BubuPrimaryButton(
             text = stringResource(R.string.driver_register_submit),
             onClick = {
                 vm.setLicenceNumber(licence)
@@ -1332,7 +1803,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
 
     val allRequiredUploaded = vm.requiredDocumentsUploaded(documents, vehicleType)
 
-    LazyColumn(modifier = Modifier.fillMaxSize().screenBackground().padding(ScreenPadding)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().premiumPageBackground().padding(ScreenPadding)) {
         item {
             OfflineBanner()
             Text(stringResource(R.string.driver_documents_title), style = MaterialTheme.typography.headlineSmall)
@@ -1341,7 +1812,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                     if (vehicleType == VehicleType.MOTORCYCLE) R.string.driver_documents_for_moto
                     else R.string.driver_documents_for_car
                 ),
-                style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                style = MaterialTheme.typography.bodySmall, color = SecondaryGray,
                 modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(modifier = Modifier.height(CardGap))
@@ -1349,7 +1820,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             // reason when rejected (re-upload to try again).
             when (approval) {
                 DriverApprovalStatus.UNDER_REVIEW -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_under_review),
                             style = MaterialTheme.typography.titleSmall
@@ -1357,14 +1828,14 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                         Text(
                             stringResource(R.string.driver_approval_review_note),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(CardGap))
                 }
                 DriverApprovalStatus.REJECTED -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_rejected),
                             style = MaterialTheme.typography.titleSmall,
@@ -1381,18 +1852,18 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                         Text(
                             stringResource(R.string.driver_documents_reupload_note),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = SecondaryGray,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(CardGap))
                 }
                 DriverApprovalStatus.APPROVED -> {
-                    KherjaCard {
+                    BubuCard {
                         Text(
                             stringResource(R.string.driver_approval_approved),
                             style = MaterialTheme.typography.titleSmall,
-                            color = Color(0xFF15803D)
+                            color = PremiumSuccessGreen
                         )
                     }
                     Spacer(modifier = Modifier.height(CardGap))
@@ -1400,7 +1871,13 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                 else -> Unit
             }
             // Required documents for this vehicle.
-            KherjaCard {
+            BubuCard {
+                Image(
+                    painter = painterResource(R.drawable.bubu_parcel_boxes),
+                    contentDescription = null,
+                    modifier = Modifier.size(120.dp),
+                    contentScale = ContentScale.Fit
+                )
                 Text(stringResource(R.string.driver_documents_required), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 required.forEach { type ->
@@ -1409,6 +1886,13 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(bottom = 8.dp)
                     ) {
+                        // Stroke Checklist moment: the check draws itself
+                        // once the document is uploaded.
+                        BubuStrokeCheck(
+                            checked = uploaded != null,
+                            circular = true,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
                         KherjaChip(
                             selected = selectedType == type,
                             onClick = { selectedType = type },
@@ -1416,10 +1900,10 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                             modifier = Modifier.weight(1f)
                         )
                         val statusColor = when (uploaded?.status?.lowercase()) {
-                            "approved", "verified" -> Color(0xFF15803D)
+                            "approved", "verified" -> PremiumSuccessGreen
                             "rejected" -> Burgundy
-                            "pending", "under_review" -> Color(0xFFB45309)
-                            else -> Color.Gray
+                            "pending", "under_review" -> PremiumAmber
+                            else -> SecondaryGray
                         }
                         KherjaStatusPill(
                             text = uploaded?.status ?: stringResource(R.string.driver_doc_missing),
@@ -1431,7 +1915,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             }
             Spacer(modifier = Modifier.height(CardGap))
             // Optional documents (never block review).
-            KherjaCard {
+            BubuCard {
                 Text(stringResource(R.string.driver_documents_optional), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 optional.forEach { type ->
@@ -1449,7 +1933,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
                         if (uploaded != null) {
                             KherjaStatusPill(
                                 text = uploaded.status,
-                                color = Color(0xFF15803D),
+                                color = PremiumSuccessGreen,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
                         }
@@ -1459,25 +1943,26 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             Spacer(modifier = Modifier.height(CardGap))
             // Upload the selected document: camera or gallery.
             Row {
-                KherjaSecondaryButton(
+                BubuSecondaryButton(
                     text = stringResource(R.string.driver_documents_camera),
                     onClick = { cameraLauncher.launch(null) },
                     modifier = Modifier.weight(1f).padding(end = 4.dp)
                 )
-                KherjaSecondaryButton(
+                BubuSecondaryButton(
                     text = stringResource(R.string.driver_documents_gallery),
                     onClick = { galleryPicker.launch("image/*") },
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
             }
             when (uploadResult) {
-                "uploaded" -> Text(
-                    stringResource(R.string.driver_documents_uploaded),
+                "uploaded" -> BubuFeedbackBanner(
+                    kind = BubuFeedbackKind.Success,
+                    message = stringResource(R.string.driver_documents_uploaded),
                     modifier = Modifier.padding(top = 8.dp)
                 )
-                "failed" -> Text(
-                    stringResource(R.string.driver_documents_failed),
-                    color = Color(0xFF85003F),
+                "failed" -> BubuFeedbackBanner(
+                    kind = BubuFeedbackKind.Error,
+                    message = stringResource(R.string.driver_documents_failed),
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 else -> Unit
@@ -1485,16 +1970,18 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             Spacer(modifier = Modifier.height(CardGap))
             // Submit for manual review — locked until ALL required
             // documents are uploaded (the admin lock, not a fake gate).
-            KherjaButton(
+            BubuPrimaryButton(
                 text = stringResource(R.string.driver_documents_submit),
                 onClick = { vm.submitForReview() },
+                state = if (allRequiredUploaded && approval != DriverApprovalStatus.UNDER_REVIEW)
+                    BubuButtonState.Idle else BubuButtonState.Disabled,
                 enabled = allRequiredUploaded && approval != DriverApprovalStatus.UNDER_REVIEW
             )
             if (!allRequiredUploaded) {
                 Text(
                     stringResource(R.string.driver_documents_missing_note),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = SecondaryGray,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
@@ -1508,7 +1995,7 @@ fun DriverDocumentsScreen(vm: DriverViewModel) {
             Spacer(modifier = Modifier.height(CardGap))
             Text(
                 stringResource(R.string.driver_documents_offline),
-                style = MaterialTheme.typography.bodySmall, color = Color.Gray
+                style = MaterialTheme.typography.bodySmall, color = SecondaryGray
             )
         }
     }

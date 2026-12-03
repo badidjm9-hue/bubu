@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -36,8 +35,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
-import dz.kherja.app.ui.theme.CardBorderGray
-import dz.kherja.app.ui.theme.softCardShadow
+import dz.kherja.app.ui.theme.BubuGlass
+import dz.kherja.app.ui.theme.BubuRadius
+import dz.kherja.app.ui.theme.BubuShadow
+import dz.kherja.app.ui.theme.DarkNavy
+import dz.kherja.app.ui.theme.PremiumCardCorner
+import dz.kherja.app.ui.theme.premiumGlassBackground
+import dz.kherja.app.ui.theme.premiumSoftShadow
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
 
 /**
@@ -56,6 +60,12 @@ import dz.kherja.app.ui.viewmodel.SettingsViewModel
  * tip. Animations stop when the system reduce-motion setting is on or the
  * user disables them in Settings → BUBU, and BUBU can be hidden globally
  * there too. It never blocks content, navigation, buttons or maps.
+ *
+ * Premium restyle (Phase 4, 2026-12-02): the tip bubble is a glass card
+ * (`premiumGlassBackground` + `premiumSoftShadow`, dark-navy text) with a
+ * matching translucent tail, and the mascot wears a fine white rim +
+ * premium shadow. Behaviour and wiring are unchanged — only the surfaces
+ * changed.
  */
 @Composable
 fun BubuCompanion(
@@ -80,27 +90,27 @@ fun BubuCompanion(
     )
     Column(horizontalAlignment = Alignment.End) {
         if (showTip) {
-            // Speech bubble: white card with a small tail pointing down
-            // at BUBU, as on the prototype (P-12 BUBU tip). The tail is
-            // a 45° white square tucked under the bubble's bottom-end
-            // corner; mascot colours and the bob animation are untouched.
+            // Speech bubble: premium glass card with a small tail pointing
+            // down at BUBU, as on the prototype (P-12 BUBU tip). The tail
+            // is a 45° translucent-white square tucked under the bubble's
+            // bottom-end corner, matching the glass fill; mascot colours
+            // and the bob animation are untouched.
             Box(modifier = Modifier.padding(bottom = 6.dp, end = 4.dp)) {
                 Text(
                     text = stringResource(tipRes),
                     style = MaterialTheme.typography.labelMedium,
+                    color = DarkNavy,
                     modifier = Modifier
-                        .softCardShadow()
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                        .background(Color.White)
-                        .border(1.dp, CardBorderGray, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .premiumGlassBackground(corner = PremiumCardCorner)
+                        .premiumSoftShadow()
                         .width(180.dp)
-                        .padding(8.dp)
+                        .padding(10.dp)
                 )
                 Box(
                     modifier = Modifier
                         .size(12.dp)
                         .rotate(45f)
-                        .background(Color.White)
+                        .background(Color.White.copy(alpha = BubuGlass.Alpha))
                         .align(Alignment.BottomEnd)
                         .offset(x = (-16).dp, y = 6.dp)
                 )
@@ -127,8 +137,8 @@ fun BubuCompanion(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(64.dp)
-                        .shadow(4.dp, CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
+                        .premiumSoftShadow(elevation = BubuShadow.floating, corner = BubuRadius.pill)
+                        .border(2.dp, Color.White.copy(alpha = BubuGlass.borderAlpha), CircleShape)
                         .clip(CircleShape)
                 )
             }
@@ -140,7 +150,7 @@ fun BubuCompanion(
                     .align(Alignment.TopEnd)
                     .semantics { contentDescription = dismissLabel }
             ) {
-                Text("×", style = MaterialTheme.typography.titleMedium)
+                Text("×", style = MaterialTheme.typography.titleMedium, color = DarkNavy)
             }
         }
     }

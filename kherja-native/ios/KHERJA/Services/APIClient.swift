@@ -8,12 +8,10 @@ import Foundation
 /// read from the `KHERJA_API_BASE_URL` Info.plist key. For a RELEASE build
 /// the plist value is used ONLY if it is not localhost: a Release build
 /// must never silently talk to the dev server, so a localhost plist value
-/// (or a missing/invalid one) falls back to the production placeholder
-/// `https://api.kherja.dz/api/v1` (Phase 8 fail-closed fix — the old code
-/// fell back to localhost unconditionally and the production fallback was
-/// dead code behind a `guard` that could never fail). The placeholder host
-/// is NOT live yet — set the real BUBU domain in Info.plist and deploy
-/// the backend before shipping a Release build (see ios/BUILD.md).
+/// (or a missing/invalid one) falls back to the live Render backend
+/// `https://bubu-api.onrender.com/api/v1` (Phase 3 premium redesign —
+/// the old fallback was the unregistered placeholder
+/// `https://api.kherja.dz/api/v1`, which is NOT live; see ios/BUILD.md).
 /// Auth: `Authorization: Bearer <token>`. Mutations send an
 /// `Idempotency-Key` header. All response models decode the server's
 /// snake_case JSON via CodingKeys (see Models/).
@@ -65,10 +63,11 @@ final class APIClient {
     static let shared = APIClient()
     private let session = URLSession.shared
 
-    /// Production placeholder host (unregistered — NOT live yet). Kept as a
-    /// single constant so the Release fallback in `baseURL` below and the
-    /// doc comment above cannot drift apart.
-    static let productionBaseURL = URL(string: "https://api.kherja.dz/api/v1")!
+    /// Live Render backend — the Release fallback in `baseURL` below.
+    /// Kept as a single constant so the fallback and the doc comment
+    /// above cannot drift apart. (Phase 3: replaced the unregistered
+    /// placeholder `https://api.kherja.dz/api/v1`, which was never live.)
+    static let productionBaseURL = URL(string: "https://bubu-api.onrender.com/api/v1")!
     /// The server emits `Date.toISOString()` (fractional-second ISO 8601,
     /// e.g. `2026-11-29T17:00:00.000Z`); plain `.iso8601` drops the fraction
     /// and fails, so both variants are tried.
@@ -90,14 +89,14 @@ final class APIClient {
         let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e
     }()
 
-    /// Local backend in DEBUG; production placeholder in RELEASE.
+    /// Local backend in DEBUG; live Render backend in RELEASE.
     /// The Info.plist value is the source of truth, except a RELEASE build
     /// never uses a localhost URL: that is always a misconfiguration
     /// (the shipped Info.plist still carries the DEBUG localhost value),
-    /// so it falls back to the production placeholder instead.
-    /// NOTE: `https://api.kherja.dz/api/v1` is an unregistered placeholder,
-    /// not a live host — set the real BUBU domain in Info.plist and deploy
-    /// the backend before shipping a Release build (see ios/BUILD.md).
+    /// so it falls back to the live Render backend instead.
+    /// NOTE: the old fallback `https://api.kherja.dz/api/v1` was an
+    /// unregistered placeholder, not a live host — replaced in Phase 3
+    /// with the live Render URL (see ios/BUILD.md).
     var baseURL: URL {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "KHERJA_API_BASE_URL") as? String,
            let url = URL(string: raw), url.host != nil {
@@ -159,7 +158,7 @@ final class APIClient {
         }
         guard let url = URLComponents(url: baseURL.appendingPathComponent(path),
                                       resolvingAgainstBaseURL: false)?
-                .applying(query: query)?.url else { throw APIError.decoding }
+                .applying(query: query).url else { throw APIError.decoding }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -601,6 +600,21 @@ final class APIClient {
     func confirmFoodOrderDelivery(id: UUID, pin: String) async throws -> FoodOrder {
         try await request("food-orders/\(id.uuidString)/confirm-delivery", method: "POST",
                           body: ["pin": pin], idempotencyKey: UUID().uuidString)
+    }
+    /// Courier claims an unassigned order from the queue
+    /// (`POST /food-orders/:id/accept`, placed → confirmed). Existing
+    /// backend endpoint — no backend change, client method only.
+    func acceptFoodOrder(id: UUID) async throws -> FoodOrder {
+        try await request("food-orders/\(id.uuidString)/accept", method: "POST",
+                          body: [:] as [String: String], idempotencyKey: UUID().uuidString)
+    }
+    /// Courier advances an assigned order one step
+    /// (`PATCH /food-orders/:id/status`, confirmed → preparing → ready →
+    /// picked_up). `delivered` is forbidden here — delivery is PIN-only
+    /// via `confirmFoodOrderDelivery`. Existing backend endpoint.
+    func updateFoodOrderStatus(id: UUID, status: String) async throws -> FoodOrder {
+        try await request("food-orders/\(id.uuidString)/status", method: "PATCH",
+                          body: ["status": status], idempotencyKey: UUID().uuidString)
     }
 
     // MARK: - Payments (`/payments/...`)

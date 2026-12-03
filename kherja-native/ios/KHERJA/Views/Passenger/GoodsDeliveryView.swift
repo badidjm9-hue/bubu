@@ -1,10 +1,14 @@
 import SwiftUI
 
 /// Goods delivery (new concept): category picker (food, parcel, clothes,
-/// documents), pickup/dropoff, fare, cash payment. Food is a goods category
-/// — there is no restaurant/menu feature. After creation the 4-digit
-/// delivery PIN is shown once, to the sender only; the recipient gives that
-/// PIN to the courier at handover (PIN-only confirmation).
+/// documents), pickup/dropoff, fare, cash payment. Food is also a goods
+/// category here (a simple send, no menu); restaurant ordering with menus
+/// lives in FoodViews. After creation the 4-digit delivery PIN is shown
+/// once, to the sender only; the recipient gives that PIN to the courier
+/// at handover (PIN-only confirmation).
+///
+/// Premium restyle (Phase 3): delivery-bag art, white form cards,
+/// blue-gradient primary pill.
 struct GoodsDeliveryView: View {
     @StateObject private var vm = GoodsDeliveryViewModel()
     @State private var showPIN = false
@@ -15,6 +19,8 @@ struct GoodsDeliveryView: View {
         ScrollView {
             VStack(spacing: 16) {
                 OfflineBanner()
+                Image("bubu_delivery_bag").resizable().scaledToFit()
+                    .frame(height: 110).accessibilityHidden(true)
                 Picker(L("goods.category"), selection: $vm.category) {
                     ForEach(GoodsCategory.allCases) { category in
                         Text(L(category.labelKey)).tag(category)
@@ -27,11 +33,11 @@ struct GoodsDeliveryView: View {
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             TextField(L("goods.pickup"), text: $vm.pickupAddress)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(BubuTextFieldStyle())
             TextField(L("goods.dropoff"), text: $vm.dropoffAddress)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(BubuTextFieldStyle())
             TextField(L("goods.description"), text: $vm.description)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(BubuTextFieldStyle())
             HStack {
                 Text(L("goods.weight")); Spacer()
                 Stepper("\(vm.weightKg, specifier: "%.1f") kg", value: $vm.weightKg, in: 0.1...30, step: 0.1)
@@ -39,7 +45,7 @@ struct GoodsDeliveryView: View {
             HStack {
                 Text(L("goods.fare")); Spacer()
                 TextField("DA", value: $vm.fare, format: .number)
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                    .keyboardType(.numberPad).textFieldStyle(BubuTextFieldStyle())
                     .frame(width: 110).multilineTextAlignment(.trailing)
                 Text("DA").foregroundStyle(.secondary)
             }
@@ -67,6 +73,7 @@ struct GoodsDeliveryView: View {
             }
         }
         .padding()
+        .bubuScreenBackground()
         .navigationTitle(L("goods.title"))
         .sheet(isPresented: $showPIN) {
             if let delivery = vm.createdDelivery {
@@ -97,7 +104,7 @@ struct GoodsDeliveryPINView: View {
                     Text(L("goods.pin_share_hint")).font(.footnote)
                         .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                .padding().bubuFormCard()
             } else {
                 // PIN already shown once; the server never returns it again.
                 Text(L("goods.pin_already_shown")).font(.subheadline)
@@ -108,5 +115,6 @@ struct GoodsDeliveryPINView: View {
             Spacer()
         }
         .padding()
+        .bubuScreenBackground()
     }
 }
