@@ -1,0 +1,279 @@
+{
+  "_comment": "BUBU design tokens — SINGLE SOURCE OF TRUTH. Values are taken VERBATIM from the Google Stitch design system (design/stitch_reference/bubu_design_system.md + the tailwind.config embedded in every Stitch screen). Regenerate platform files: python3 design/tools/gen_tokens.py",
+  "colors": {
+    "blue": "#075BFF",
+    "blueDeep": "#0046CB",
+    "blueSoft": "#3D8BFF",
+    "burgundy": "#85003F",
+    "burgundyDeep": "#65002E",
+    "burgundySoft": "#A3174F",
+    "white": "#FFFFFF",
+    "background": "#F7F8FC",
+    "backgroundTop": "#EAF1FF",
+    "backgroundBottom": "#F7F8FC",
+    "navy": "#101A3C",
+    "navyDeep": "#061133",
+    "navyMid": "#1E284B",
+    "lightBlue": "#EAF1FF",
+    "lightBurgundy": "#F9EAF1",
+    "textPrimary": "#101A3C",
+    "textSecondary": "#434656",
+    "textTertiary": "#737688",
+    "success": "#15803D",
+    "successSoft": "#DCFCE7",
+    "warning": "#B45309",
+    "warningSoft": "#FEF3C7",
+    "danger": "#BA1A1A",
+    "dangerSoft": "#FFDAD6",
+    "star": "#F5B301",
+    "glassFill": "#FFFFFF",
+    "glassBorder": "#FFFFFF",
+    "glassShadow": "#075BFF",
+    "sidebarNavy": "#101A3C",
+    "onLightBlue": "#00287D",
+    "onLightBurgundy": "#65002E",
+    "outline": "#737688",
+    "outlineVariant": "#C3C5D9",
+    "surfaceLow": "#F3F5FC",
+    "surfaceContainer": "#EAF1FF",
+    "surfaceHigh": "#DCE5FF",
+    "onSuccessSoft": "#14532D",
+    "onWarningSoft": "#78350F",
+    "onDangerSoft": "#93000A",
+    "error": "#BA1A1A",
+    "errorContainer": "#FFDAD6",
+    "shadowNavy": "#101A3C"
+  },
+  "alpha": {
+    "glass": 0.8,
+    "glassStrong": 0.9,
+    "glassSoft": 0.6,
+    "glassBorder": 0.8,
+    "glassBorderSoft": 0.4,
+    "shadowCard": 0.12,
+    "shadowFloat": 0.12,
+    "scrim": 0.45
+  },
+  "gradients": {
+    "primary": [
+      "#075BFF",
+      "#0046CB"
+    ],
+    "primaryDeep": [
+      "#0046CB",
+      "#00287D"
+    ],
+    "burgundy": [
+      "#85003F",
+      "#65002E"
+    ],
+    "navyHeader": [
+      "#0046CB",
+      "#075BFF"
+    ],
+    "walletCard": [
+      "#075BFF",
+      "#0046CB"
+    ],
+    "heroCard": [
+      "#EAF1FF",
+      "#DCE5FF"
+    ],
+    "page": [
+      "#EAF1FF",
+      "#F7F8FC"
+    ],
+    "success": [
+      "#15803D",
+      "#14532D"
+    ]
+  },
+  "radius": {
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "input": 16,
+    "tile": 16,
+    "card": 24,
+    "sheet": 24,
+    "phone": 40,
+    "pill": 999,
+    "lg": 20
+  },
+  "spacing": {
+    "xxs": 2,
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "xxl": 24,
+    "huge": 32,
+    "screen": 16,
+    "section": 24
+  },
+  "elevation": {
+    "card": {
+      "y": 12,
+      "blur": 32,
+      "alpha": 0.12
+    },
+    "float": {
+      "y": 10,
+      "blur": 30,
+      "alpha": 0.12
+    },
+    "button": {
+      "y": 8,
+      "blur": 20,
+      "alpha": 0.25
+    }
+  },
+  "size": {
+    "buttonHeight": 52,
+    "inputHeight": 52,
+    "iconTile": 52,
+    "iconTileSm": 40,
+    "icon": 24,
+    "navHeight": 68,
+    "avatar": 44,
+    "avatarLg": 88
+  },
+  "motion": {
+    "fast": 150,
+    "base": 280,
+    "slow": 420,
+    "exit": 180,
+    "springDamping": 0.78,
+    "springStiffness": 380.0,
+    "pressMs": 45,
+    "pressScale": 0.98
+  },
+  "type": {
+    "displayFont": "Instrument Sans",
+    "bodyFont": "Plus Jakarta Sans",
+    "monoFont": "Red Hat Mono",
+    "arabicFont": "Cairo",
+    "scale": {
+      "displayLg": {
+        "size": 40,
+        "weight": 700,
+        "lineHeight": 48,
+        "family": "display",
+        "letterSpacing": -0.75
+      },
+      "display": {
+        "size": 30,
+        "weight": 700,
+        "lineHeight": 36,
+        "family": "display",
+        "letterSpacing": -0.5
+      },
+      "title": {
+        "size": 28,
+        "weight": 700,
+        "lineHeight": 34,
+        "family": "display",
+        "letterSpacing": -0.4
+      },
+      "heading": {
+        "size": 22,
+        "weight": 700,
+        "lineHeight": 28,
+        "family": "display",
+        "letterSpacing": -0.25
+      },
+      "section": {
+        "size": 18,
+        "weight": 600,
+        "lineHeight": 24,
+        "family": "display",
+        "letterSpacing": -0.15
+      },
+      "bodyLg": {
+        "size": 16,
+        "weight": 500,
+        "lineHeight": 24,
+        "family": "body",
+        "letterSpacing": 0.0
+      },
+      "body": {
+        "size": 14,
+        "weight": 400,
+        "lineHeight": 20,
+        "family": "body",
+        "letterSpacing": 0.0
+      },
+      "bodySm": {
+        "size": 12,
+        "weight": 400,
+        "lineHeight": 16,
+        "family": "body",
+        "letterSpacing": 0.1
+      },
+      "caption": {
+        "size": 12,
+        "weight": 400,
+        "lineHeight": 16,
+        "family": "body",
+        "letterSpacing": 0.1
+      },
+      "label": {
+        "size": 14,
+        "weight": 600,
+        "lineHeight": 20,
+        "family": "body",
+        "letterSpacing": 0.1
+      },
+      "labelMd": {
+        "size": 12,
+        "weight": 600,
+        "lineHeight": 16,
+        "family": "body",
+        "letterSpacing": 0.2
+      },
+      "labelSm": {
+        "size": 11,
+        "weight": 600,
+        "lineHeight": 14,
+        "family": "body",
+        "letterSpacing": 0.3
+      },
+      "button": {
+        "size": 15,
+        "weight": 600,
+        "lineHeight": 20,
+        "family": "body",
+        "letterSpacing": 0.1
+      },
+      "price": {
+        "size": 28,
+        "weight": 700,
+        "lineHeight": 34,
+        "family": "display",
+        "letterSpacing": -0.4
+      },
+      "priceSm": {
+        "size": 16,
+        "weight": 700,
+        "lineHeight": 20,
+        "family": "display",
+        "letterSpacing": 0.0
+      },
+      "status": {
+        "size": 11,
+        "weight": 600,
+        "lineHeight": 14,
+        "family": "body",
+        "letterSpacing": 0.3
+      },
+      "monoMd": {
+        "size": 14,
+        "weight": 600,
+        "lineHeight": 20,
+        "family": "mono",
+        "letterSpacing": 0.5
+      }
+    }
+  }
+}

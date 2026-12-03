@@ -1,0 +1,379 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P08 — Passenger Login | BUBU</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'aqua-splash': '#00B4D8',
+        'on-aqua-splash': '#003642',
+        'bubu-blue': '#00677D',
+        'bubu-burgundy': '#914D00',
+        'bubu-white': '#FFFFFF',
+        'bubu-bg': '#F5FAFD',
+        'dark-navy': '#001F27',
+        'light-blue': '#DBF5FF',
+        'light-burgundy': '#FFEDE3',
+        'on-light-blue': '#003642',
+        'on-light-burgundy': '#5D2F00',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'light-primary': '#00677D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00B4D8',
+        'light-on-primary-container': '#003642',
+        'light-secondary': '#396472',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BAE7F7',
+        'light-on-secondary-container': '#003642',
+        'light-background': '#F5FAFD',
+        'light-on-background': '#171C1F',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#171C1F',
+        'light-surface-container-low': '#EFF4F7',
+        'light-surface-container': '#DBF5FF',
+        'light-surface-container-high': '#B3EBFF',
+        'light-on-surface-variant': '#3D494D',
+        'light-outline': '#6D797E',
+        'light-outline-variant': '#BCC9CE',
+        'dark-primary': '#4CD6FB',
+        'dark-on-primary': '#003642',
+        'dark-primary-container': '#00B4D8',
+        'dark-on-primary-container': '#001F27',
+        'dark-secondary': '#A1CDDD',
+        'dark-on-secondary': '#003642',
+        'dark-secondary-container': '#1E4C5A',
+        'dark-on-secondary-container': '#DBF5FF',
+        'dark-background': '#001F27',
+        'dark-on-background': '#DBF5FF',
+        'dark-surface': '#002B36',
+        'dark-on-surface': '#FFFFFF',
+        'dark-surface-container-low': '#00242D',
+        'dark-surface-container': '#003642',
+        'dark-surface-container-high': '#004E5F',
+        'dark-on-surface-variant': '#BCC9CE',
+        'dark-outline': '#6D797E',
+        'dark-outline-variant': '#3D494D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style data-bubu-motion="onboarding">
+@keyframes bubuPageIn {
+  from { opacity: 0; transform: scale(0.992); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes bubuEnter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bubuSlideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bubuSheetUp {
+  0% { opacity: 0; transform: translateY(28px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes bubuPopIn {
+  0% { opacity: 0; transform: scale(0.94) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.015) translateY(-1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes bubuFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes bubuPulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+@keyframes bubuAiBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes bubuRadar {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+@keyframes bubuRipple {
+  0% { opacity: 0.45; transform: scale(0); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+body { animation: bubuPageIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
+button, a, [role="button"] {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover, a:hover, [role="button"]:hover {
+  transform: translateY(-1px);
+}
+button:active, a:active, [role="button"]:active {
+  transform: scale(0.96) !important;
+}
+input, select, textarea {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+input:focus, select:focus, textarea:focus {
+  transform: translateY(-1px);
+}
+nav.fixed, .bubu-sheet {
+  animation: bubuSheetUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.bubu-ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(0, 180, 216, 0.28);
+  pointer-events: none;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  margin-top: -32px;
+  animation: bubuRipple 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.bubu-anim-header { animation: bubuSlideDown 0.38s cubic-bezier(0.2, 0, 0, 1) both; }
+.bubu-anim-1 { animation: bubuEnter 0.42s cubic-bezier(0.2, 0, 0, 1) 0.05s both; }
+.bubu-anim-2 { animation: bubuEnter 0.42s cubic-bezier(0.2, 0, 0, 1) 0.11s both; }
+.bubu-anim-3 { animation: bubuEnter 0.42s cubic-bezier(0.2, 0, 0, 1) 0.17s both; }
+.bubu-anim-4 { animation: bubuEnter 0.42s cubic-bezier(0.2, 0, 0, 1) 0.23s both; }
+.bubu-anim-5 { animation: bubuEnter 0.42s cubic-bezier(0.2, 0, 0, 1) 0.29s both; }
+.bubu-anim-pop { animation: bubuPopIn 0.45s cubic-bezier(0.2, 0, 0, 1) 0.08s both; }
+.bubu-anim-float { animation: bubuFloat 3.6s ease-in-out infinite; }
+.bubu-anim-pulse { animation: bubuPulseSoft 2.4s ease-in-out infinite; }
+.bubu-anim-ai { animation: bubuAiBreathe 3s ease-in-out infinite; }
+.bubu-anim-radar { animation: bubuRadar 2.2s ease-in-out infinite; }
+.bubu-anim-footer { animation: bubuSheetUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both; }
+@media (prefers-reduced-motion: reduce) {
+  body, nav.fixed, .bubu-sheet, button, a, [role="button"], input, select, textarea,
+  .bubu-anim-header, .bubu-anim-1, .bubu-anim-2, .bubu-anim-3, .bubu-anim-4, .bubu-anim-5,
+  .bubu-anim-pop, .bubu-anim-float, .bubu-anim-pulse, .bubu-anim-ai, .bubu-anim-radar, .bubu-anim-footer {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-light-blue/70 via-light-background to-light-surface px-page-margin pt-6 pb-8 flex flex-col justify-between gap-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between bubu-anim-header">
+      <button type="button" aria-label="Go back" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-light-surface/90 backdrop-blur-xl border border-bubu-white text-light-on-surface shadow-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <div class="flex items-center gap-0.5 rounded-full bg-light-surface/90 px-3.5 py-1 border border-bubu-white shadow-sm">
+        <span class="font-display text-label-lg text-bubu-blue">BU</span>
+        <span class="font-display text-label-lg text-bubu-burgundy">BU</span>
+      </div>
+      <span class="h-11 w-11"></span>
+    </header>
+
+    <main class="flex flex-col gap-6 my-auto">
+      <div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Sign in to BUBU</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty mt-1">Enter your mobile number to receive a verification code.</p>
+      </div>
+
+      <!-- Phone Input Card -->
+      <section class="rounded-xl bg-light-surface/90 backdrop-blur-xl border border-bubu-white p-5 shadow-[0_12px_32px_-8px_rgba(0,180,216,0.12)] flex flex-col gap-3 bubu-anim-1">
+        <label for="phone-input" class="font-label text-label-md text-light-on-surface">Phone Number</label>
+        <div class="flex items-center gap-2.5">
+          <div class="rounded-md border border-light-outline-variant/60 bg-light-surface-container-low px-3.5 py-3 font-mono text-mono-md text-light-on-surface shrink-0">
+            +213
+          </div>
+          <input id="phone-input" type="tel" inputmode="numeric" placeholder="555 123 456" class="w-full rounded-md border border-light-outline-variant/60 bg-light-surface px-4 py-3 font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-bubu-blue focus:ring-2 focus:ring-bubu-blue/20 focus:outline-none">
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">We’ll send a 6-digit SMS code to verify your number.</p>
+      </section>
+    </main>
+
+    <footer class="flex flex-col gap-4 bubu-anim-footer">
+      <button type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-bubu-blue px-6 py-4 text-bubu-white shadow-[0_12px_28px_-6px_rgba(0,180,216,0.4)] transition-transform duration-state-change active:scale-[0.98]">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Continue</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </button>
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-center text-pretty">
+        By continuing, you agree to BUBU’s <a href="#terms" class="text-bubu-blue underline">Terms of Service</a> and <a href="#privacy" class="text-bubu-blue underline">Privacy Policy</a>.
+      </p>
+    </footer>
+  </div>
+  <script data-bubu-ripple="true">
+document.addEventListener('pointerdown', function(e) {
+  var t = e.target.closest('button, a, [role="button"]');
+  if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var r = t.getBoundingClientRect();
+  var dot = document.createElement('span');
+  dot.className = 'bubu-ripple-dot';
+  dot.style.left = (e.clientX - r.left) + 'px';
+  dot.style.top = (e.clientY - r.top) + 'px';
+  t.appendChild(dot);
+  setTimeout(function() { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 560);
+});
+</script>
+  <script data-bubu-runtime="true">
+(function() {
+  var STORAGE_KEY = 'bubu_state_v1';
+  var defaultState = {
+    lang: 'en',
+    user: { name: 'Amine Mansouri', phone: '+213 555 14 28 90', wallet: 2450, loggedIn: true },
+    driver: { name: 'Yassine Benali', online: true, earningsToday: 4250, commissionDue: 1450 },
+    ride: { pickup: 'Hay Hydra, Algiers', destination: 'Grande Poste, Algiers', vehicle: 'Car', fare: 850, status: 'idle', driverName: 'Yassine Benali' },
+    mesh: { enabled: true, peers: 4, hops: 3 },
+    sos: { active: false, triggeredAt: null }
+  };
+  function getState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : JSON.parse(JSON.stringify(defaultState));
+    } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
+  }
+  function setState(patch) {
+    try {
+      var next = Object.assign({}, getState(), patch);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      if (window.BroadcastChannel) {
+        new BroadcastChannel('bubu_live_sync').postMessage(next);
+      }
+      return next;
+    } catch (e) { return defaultState; }
+  }
+  window.BUBU = { getState: getState, setState: setState, toast: showToast, go: navigateTo };
+
+  function showToast(msg) {
+    var existing = document.getElementById('bubu-live-toast');
+    if (existing) existing.remove();
+    var t = document.createElement('div');
+    t.id = 'bubu-live-toast';
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(12px);background:#003642;color:#FFFFFF;padding:10px 18px;border-radius:9999px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 12px 28px rgba(0,54,66,0.28);border:1px solid rgba(0,180,216,0.45);opacity:0;transition:all 0.25s cubic-bezier(0.16,1,0.3,1);max-width:340px;text-align:center;';
+    document.body.appendChild(t);
+    requestAnimationFrame(function() {
+      t.style.opacity = '1';
+      t.style.transform = 'translateX(-50%) translateY(0)';
+    });
+    setTimeout(function() {
+      t.style.opacity = '0';
+      t.style.transform = 'translateX(-50%) translateY(8px)';
+      setTimeout(function() { if (t.parentNode) t.remove(); }, 260);
+    }, 2200);
+  }
+
+  function navigateTo(url) {
+    if (!url || url.startsWith('#')) return;
+    document.body.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+    document.body.style.opacity = '0';
+    document.body.style.transform = 'scale(0.99)';
+    setTimeout(function() { window.location.href = url; }, 170);
+  }
+
+  // Intercept internal .html links for smooth page transition
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (href && href.endsWith('.html')) {
+      e.preventDefault();
+      navigateTo(href);
+    }
+  });
+
+  // Auto-wire Back buttons with no explicit handler
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+    var txt = (btn.innerText || '').trim().toLowerCase();
+    if (aria === 'back' || txt === 'back' || txt === 'arrow_back') {
+      if (!btn.getAttribute('onclick')) {
+        e.preventDefault();
+        if (window.history.length > 1) window.history.back();
+        else navigateTo('../passenger-home/PassengerHome.html');
+      }
+      return;
+    }
+    // Provide live toast feedback for standalone action buttons without onclick
+    if (!btn.getAttribute('onclick') && !btn.closest('a') && btn.type !== 'submit') {
+      var label = (btn.innerText || btn.getAttribute('aria-label') || 'Action').replace(/\s+/g, ' ').trim();
+      if (label && label.length < 40) {
+        showToast('BuBu: ' + label + ' ✓');
+      }
+    }
+  });
+})();
+</script>
+
+
+</body></html>
