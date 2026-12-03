@@ -370,7 +370,9 @@ fun GlassIconTile(icon: String, modifier: Modifier = Modifier, size: Dp = BubuSi
 fun ServiceTile(label: String, illustration: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.pressScale(onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTile(Modifier.fillMaxWidth().height(72.dp), size = 72.dp) {
-            BubuIllustration(illustration, Modifier.fillMaxSize().padding(8.dp))
+            // photoreal tile art is full-bleed (cropped by the tile radius); vector art keeps an inset
+            if (illustration.startsWith("photo_")) BubuIllustration(illustration, Modifier.fillMaxSize().clip(RoundedCornerShape(BubuRadius.Tile)), ContentScale.Crop)
+            else BubuIllustration(illustration, Modifier.fillMaxSize().padding(8.dp))
         }
         Text(label, style = BubuType.label, textAlign = TextAlign.Center, maxLines = 1)
     }

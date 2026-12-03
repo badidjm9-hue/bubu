@@ -1,68 +1,97 @@
 import SwiftUI
 import UIKit
 
-/// Settings: language AR/FR/EN, BUBU on/off + animations, notifications,
-/// saved places, privacy/terms, support, and account deletion.
-/// Language change applies via the `locale` environment value in KHERJAApp.
+// P62 Settings — glass cards instead of the flat Form. NOT VERIFIED (needs macOS).
+
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsViewModel
     @EnvironmentObject private var appState: AppState
 
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) { Text(title).bubuText(.label) }
+            .tint(BubuColor.blue)
+            .frame(minHeight: 44)
+    }
+
     var body: some View {
-        Form {
-            Section(L("settings.language")) {
-                Picker(L("settings.language"), selection: $settings.language) {
-                    ForEach(Language.allCases) { lang in
-                        Text(lang.displayName).tag(lang)
+        BubuScreen(title: L("settings.title")) {
+            // Language
+            SectionHeader(L("settings.language"))
+            BubuSegmentedTabs(tabs: Language.allCases.map { $0.displayName },
+                              selected: Binding(
+                                get: { Language.allCases.firstIndex(of: settings.language) ?? 0 },
+                                set: { index in
+                                    settings.language = Language.allCases[index]
+                                    Task { await settings.syncToServer() }
+                                }))
+            // BUBU companion
+            SectionHeader(L("settings.bubu"))
+            GlassCard {
+                VStack(spacing: 4) {
+                    toggleRow(L("settings.bubu.enabled"), isOn: $settings.bubuEnabled)
+                    toggleRow(L("settings.bubu.animations"), isOn: Binding(
+                        get: { !settings.bubuAnimationsDisabled },
+                        set: { settings.bubuAnimationsDisabled = !$0 }))
+                    if UIAccessibility.isReduceMotionEnabled {
+                        Text(L("settings.reduced_motion_on")).bubuText(.caption)
                     }
                 }
-                .pickerStyle(.segmented)
-                .onChange(of: settings.language) { Task { await settings.syncToServer() } }
             }
-            Section(L("settings.bubu")) {
-                Toggle(L("settings.bubu.enabled"), isOn: $settings.bubuEnabled)
-                Toggle(L("settings.bubu.animations"), isOn: Binding(
-                    get: { !settings.bubuAnimationsDisabled },
-                    set: { settings.bubuAnimationsDisabled = !$0 }))
-                if UIAccessibility.isReduceMotionEnabled {
-                    Text(L("settings.reduced_motion_on")).font(.footnote).foregroundStyle(.secondary)
+            // Notifications
+            SectionHeader(L("settings.notifications"))
+            GlassCard {
+                VStack(spacing: 4) {
+                    toggleRow(L("settings.notifications.enabled"), isOn: Binding(
+                        get: { settings.notificationsEnabled },
+                        set: { enabled in
+                            settings.notificationsEnabled = enabled
+                            if enabled { Task { await settings.requestNotificationPermission() } }
+                            Task { await settings.syncToServer() }
+                        }))
+                    toggleRow(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
+                    toggleRow(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
                 }
             }
-            Section(L("settings.notifications")) {
-                Toggle(L("settings.notifications.enabled"), isOn: $settings.notificationsEnabled)
-                    .onChange(of: settings.notificationsEnabled) { _, enabled in
-                        if enabled {
-                            Task { await settings.requestNotificationPermission() }
-                        }
-                        Task { await settings.syncToServer() }
-                    }
-                Toggle(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
-                Toggle(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
-                NavigationLink(L("notifications.title")) { NotificationsView() }
-            }
-            Section(L("settings.places_help")) {
-                NavigationLink(L("places.title")) { SavedPlacesView() }
-                NavigationLink(L("support.title")) { SupportView() }
-            }
-            Section(L("settings.legal")) {
-                NavigationLink(L("legal.privacy_title")) { PrivacyPolicyView() }
-                NavigationLink(L("legal.terms_title")) { TermsView() }
-            }
-            Section(L("settings.about")) {
+            NavigationLink { NotificationsView() } label: { navRow("notifications", L("notifications.title")) }
+                .buttonStyle(BubuPressStyle())
+            // Places & help
+            SectionHeader(L("settings.places_help"))
+            NavigationLink { SavedPlacesView() } label: { navRow("favorites", L("places.title")) }
+                .buttonStyle(BubuPressStyle())
+            NavigationLink { SupportView() } label: { navRow("support", L("support.title")) }
+                .buttonStyle(BubuPressStyle())
+            // Legal
+            SectionHeader(L("settings.legal"))
+            NavigationLink { PrivacyPolicyView() } label: { navRow("privacy", L("legal.privacy_title")) }
+                .buttonStyle(BubuPressStyle())
+            NavigationLink { TermsView() } label: { navRow("document", L("legal.terms_title")) }
+                .buttonStyle(BubuPressStyle())
+            // About
+            GlassCard {
                 HStack {
-                    Text(L("settings.version"))
+                    Text(L("settings.version")).bubuText(.label)
                     Spacer()
-                    Text(AppVersion.current).foregroundStyle(.secondary)
+                    Text(AppVersion.current).bubuText(.body, color: BubuColor.textSecondary)
                 }
-                .accessibilityLabel("\(L("settings.version")) \(AppVersion.current)")
+                .accessibilityElement(children: .combine)
             }
-            Section {
-                NavigationLink(L("sync.title")) { PendingSyncListView() }
-                NavigationLink(L("account.delete_title")) { DeleteAccountView() }
-                    .foregroundStyle(KHERJAColor.burgundy)
-                Button(L("settings.sign_out"), role: .destructive) { appState.signOut() }
-            }
+            NavigationLink { PendingSyncListView() } label: { navRow("offline", L("sync.title")) }
+                .buttonStyle(BubuPressStyle())
+            NavigationLink { DeleteAccountView() } label: { navRow("trash", L("account.delete_title")) }
+                .buttonStyle(BubuPressStyle())
+            BubuButton(L("settings.sign_out"), style: .destructive) { appState.signOut() }
         }
-        .navigationTitle(L("settings.title"))
+    }
+
+    private func navRow(_ icon: String, _ title: String) -> some View {
+        HStack(spacing: 12) {
+            GlassIconTile(icon, size: BubuSize.iconTileSm)
+            Text(title).bubuText(.label)
+            Spacer()
+            BubuIcon("chevron_right", size: 18, mirror: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
     }
 }

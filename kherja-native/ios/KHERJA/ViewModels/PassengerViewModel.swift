@@ -27,6 +27,8 @@ final class PassengerViewModel: ObservableObject {
     @Published var offers: [RideOffer] = []
     @Published var agreedFare: Int?
     @Published var errorMessage: String?
+    /// Latest server view of the active trip (`GET /trips/active`), polled by ActiveTripView.
+    @Published var liveTrip: Trip?
 
     let repository = RideRepository()
     let location = LocationService()
@@ -121,6 +123,15 @@ final class PassengerViewModel: ObservableObject {
         guard let ride = currentRide else { return }
         _ = await repository.declineOffer(rideId: ride.id, offerId: offer.id)
         await refreshOffers()
+    }
+
+    /// Re-reads the active trip so the UI can show approaching / arrived / started / completed.
+    /// Only applied when the trip belongs to the current ride; failures keep the last known state.
+    func refreshTrip() async {
+        guard let ride = currentRide else { return }
+        guard let trip = try? await APIClient.shared.activeTrip(), trip.rideId == ride.id else { return }
+        liveTrip = trip
+        currentRide?.trip = trip
     }
 
     // MARK: - Payment + rating

@@ -1,0 +1,90 @@
+status.active|Active|Actif|نشط
+status.suspended|Suspended|Suspendu|موقوف
+status.banned|Banned|Banni|محظور
+status.pending|Pending|En attente|قيد الانتظار
+status.pending_documents|Awaiting documents|Documents en attente|بانتظار الوثائق
+status.under_review|Under review|En examen|قيد المراجعة
+status.approved|Approved|Approuvé|مقبول
+status.rejected|Rejected|Rejeté|مرفوض
+status.searching|Searching|Recherche|بحث عن سائق
+status.offered|Offered|Offert|معروض
+status.counter_offered|Counter offer|Contre-offre|عرض مقابل
+status.accepted|Accepted|Accepté|مقبول
+status.matched|Matched|Apparié|تمت المطابقة
+status.driver_en_route|Driver on the way|Chauffeur en route|السائق في الطريق
+status.arrived|Arrived|Arrivé|وصل
+status.in_progress|In progress|En cours|قيد التنفيذ
+status.completed|Completed|Terminé|مكتمل
+status.cancelled|Cancelled|Annulé|ملغى
+status.no_driver_found|No driver found|Aucun chauffeur|لا سائق متاح
+status.created|Created|Créé|أُنشئ
+status.picked_up|Picked up|Récupéré|تم الاستلام
+status.in_transit|In transit|En transit|قيد النقل
+status.out_for_delivery|Out for delivery|En livraison|خرج للتسليم
+status.delivered|Delivered|Livré|تم التسليم
+status.failed|Failed|Échoué|فشل
+status.placed|Placed|Passée|مقدَّم
+status.confirmed|Confirmed|Confirmé|مؤكد
+status.preparing|Preparing|En préparation|قيد التحضير
+status.ready|Ready|Prête|جاهز
+status.paid|Paid|Payé|مدفوع
+status.refunded|Refunded|Remboursé|مسترد
+status.due|Due|Dû|مستحق
+status.partially_paid|Partially paid|Partiellement payé|مدفوع جزئياً
+status.overdue|Overdue|En retard|متأخر
+status.waived|Waived|Annulé|معفى
+status.accrued|Accrued|Cumulé|محتسب
+status.reversed|Reversed|Annulé|معكوس
+status.open|Open|Ouvert|مفتوح
+status.resolved|Resolved|Résolu|تم الحل
+status.closed|Closed|Fermé|مغلق
+status.pending_sms|Pending SMS|SMS en attente|بانتظار الرسالة
+status.dispatched|Dispatched|Dispatché|تم الإرسال
+status.expired|Expired|Expiré|منتهي
+status.conflict|Conflict|Conflit|تعارض
+status.online|Online|En ligne|متصل
+status.offline|Offline|Hors ligne|غير متصل
+status.locked|Locked|Verrouillé|مقفل
+status.missing|Missing|Manquant|مفقود
+status.requested|Requested|Demandé|مطلوب
+status.processing|Processing|En traitement|قيد المعالجة
+method.flexy|Flexy|Flexy|Flexy
+method.baridimob|BaridiMob|BaridiMob|BaridiMob
+method.chargily|Chargily|Chargily|Chargily
+cat.food|Food|Repas|طعام
+cat.clothes|Clothes|Vêtements|ملابس
+cat.electronics|Electronics|Électronique|إلكترونيات
+cat.documents|Documents|Documents|مستندات
+cat.groceries|Groceries|Courses|بقالة
+cat.other|Other|Autre|أخرى
+cat.fragile|Fragile|Fragile|هش
+cat.furniture|Furniture|Meubles|أثاث
+pay.cash|Cash|Espèces|نقداً
+pay.digital|Digital|Numérique|رقمي
+vehicle.car|Car|Voiture|سيارة
+vehicle.motorcycle|Motorcycle|Moto|دراجة نارية
+vehicle.scooter|Scooter|Scooter|سكوتر
+vehicle.van|Van|Camionnette|شاحنة صغيرة
+doc.driving_licence|Driving licence|Permis de conduire|رخصة القيادة
+doc.vehicle_registration|Vehicle registration|Carte grise|بطاقة تسجيل المركبة
+doc.insurance|Insurance|Assurance|التأمين
+doc.national_id|National ID|Carte d'identité|بطاقة الهوية
+doc.profile_photo|Profile photo|Photo de profil|الصورة الشخصية
+txkind.payment|Payment|Paiement|دفعة
+txkind.commission|Commission|Commission|عمولة
+txkind.payout|Payout|Retrait|سحب
+txkind.refund|Refund|Remboursement|استرداد
+txkind.topup|Top-up|Recharge|شحن
+txkind.withdrawal|Withdrawal|Retrait|سحب
+txkind.earning|Earning|Gain|أرباح
+size.small|Small|Petit|صغير
+size.medium|Medium|Moyen|متوسط
+size.large|Large|Grand|كبير
+stage.created|Created|Créé|أُنشئ
+stage.driver_assigned|Driver assigned|Chauffeur assigné|تعيين السائق
+stage.picked_up|Picked up|Récupéré|تم الاستلام
+stage.in_transit|In transit|En transit|قيد النقل
+stage.at_hub|At hub|Au dépôt|في المركز
+stage.out_for_delivery|Out for delivery|En livraison|خرج للتسليم
+stage.delivered|Delivered|Livré|تم التسليم
+cat.parcel|Parcel|Colis|طرد

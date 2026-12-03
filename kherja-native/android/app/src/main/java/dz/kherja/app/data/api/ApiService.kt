@@ -288,6 +288,15 @@ interface ApiService {
     @GET("support/tickets")
     suspend fun listSupportTickets(): DataList<SupportTicket>
 
+    @GET("support/tickets/{ticketId}")
+    suspend fun getSupportTicket(@Path("ticketId") ticketId: String): SupportTicket
+
+    @POST("support/tickets/{ticketId}/reply")
+    suspend fun replyMyTicket(@Path("ticketId") ticketId: String, @Body body: ReplyTicketRequest): SupportTicket
+
+    @POST("support/tickets/{ticketId}/close")
+    suspend fun closeMyTicket(@Path("ticketId") ticketId: String): SupportTicket
+
     // ---------------------------------------------------------------- Admin
     // The admin dashboard is the web app (see backend/openapi.yaml). These
     // calls are exposed for completeness; the Android app has no admin UI.
@@ -459,6 +468,9 @@ interface ApiService {
         @Body body: CreateFoodOrderRequest
     ): FoodOrder
 
+    @POST("food-orders/estimate")
+    suspend fun estimateFoodOrder(@Body body: dz.kherja.app.data.model.FoodEstimateRequest): dz.kherja.app.data.model.FoodEstimate
+
     @GET("food-orders")
     suspend fun listFoodOrders(
         @Query("page") page: Int = 1,
@@ -518,4 +530,58 @@ interface ApiService {
 
     @GET("sync/records")
     suspend fun listSyncRecords(@Query("page") page: Int = 1): DataList<SyncRecord>
+
+    // ---------------------------------------------------------------- Driver commission / history / work (BUBU glass driver)
+    @GET("drivers/requests")
+    suspend fun listDriverRequestsPage(@Query("page") page: Int = 1): DriverRequestsResponse
+
+    /** Accept for any kind: rides return a Trip, parcels a Parcel, goods a GoodsDelivery. */
+    @POST("drivers/requests/{requestId}/accept")
+    suspend fun acceptRequestAny(
+        @Path("requestId") requestId: String,
+        @Header("Idempotency-Key") idempotencyKey: String
+    ): kotlinx.serialization.json.JsonObject
+
+    @GET("drivers/commission")
+    suspend fun getDriverCommission(): CommissionSummary
+
+    @GET("drivers/commission/settlements")
+    suspend fun listCommissionSettlements(@Query("page") page: Int = 1, @Query("status") status: String? = null): PagedList<CommissionSettlement>
+
+    @GET("drivers/commission/settlements/{id}")
+    suspend fun getCommissionSettlement(@Path("id") id: String): CommissionSettlement
+
+    @GET("drivers/commission/payments")
+    suspend fun listCommissionPayments(@Query("page") page: Int = 1): PagedList<CommissionPayment>
+
+    @Multipart
+    @POST("drivers/commission/settlements/{id}/payments")
+    suspend fun submitCommissionPayment(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part("method") method: okhttp3.RequestBody,
+        @Part("amount_dzd") amountDzd: okhttp3.RequestBody,
+        @Part("reference") reference: okhttp3.RequestBody?,
+        @Part proof: MultipartBody.Part?
+    ): CommissionPayment
+
+    @GET("drivers/history")
+    suspend fun getDriverHistory(@Query("kind") kind: String = "all", @Query("page") page: Int = 1): PagedList<DriverHistoryItem>
+
+    @POST("goods-deliveries/{id}/status")
+    suspend fun updateGoodsStatus(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: UpdateGoodsStatusRequest
+    ): GoodsDelivery
+
+    @POST("food-orders/{orderId}/accept")
+    suspend fun acceptFoodOrder(@Path("orderId") orderId: String, @Header("Idempotency-Key") idempotencyKey: String): FoodOrder
+
+    @retrofit2.http.PATCH("food-orders/{orderId}/status")
+    suspend fun updateFoodStatus(
+        @Path("orderId") orderId: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: UpdateFoodStatusRequest
+    ): FoodOrder
 }

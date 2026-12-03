@@ -1,193 +1,169 @@
 import SwiftUI
 
-/// Help / support: open a ticket (subject, category, message) and see your
-/// tickets with their status and replies. Tickets go to `POST /support/tickets`.
+// P61 Help & support · X12 Support tickets (list + thread) · P57 Notifications. NOT VERIFIED (needs macOS).
+
 struct SupportView: View {
-    /// The ride/parcel this ticket is about, when opened from a ride/parcel.
     var referenceId: UUID? = nil
     @StateObject private var vm = SupportViewModel()
+    @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var submitted = false
+    @State private var selectedTicket: UUID?
 
     var body: some View {
-        VStack(spacing: 16) {
+        BubuScreen(title: L("support.title")) {
             OfflineBanner()
-            NavigationLink(L("support.chat.title")) { SupportChatView() }
-                .buttonStyle(.bordered)
-            VStack(spacing: 12) {
-                TextField(L("support.subject"), text: $vm.subject)
-                    .textFieldStyle(.roundedBorder)
-                Picker(L("support.category"), selection: $vm.category) {
-                    ForEach(SupportTicket.Category.allCases) { category in
-                        Text(L(category.labelKey)).tag(category)
+            NavigationLink { SupportChatView() } label: {
+                HStack(spacing: 12) {
+                    GlassIconTile("chat", size: BubuSize.iconTileSm)
+                    Text(L("support.chat.title")).bubuText(.label)
+                    Spacer()
+                    BubuIcon("chevron_right", size: 18, mirror: true)
+                }
+                .padding(12).frame(maxWidth: .infinity)
+                .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+            }
+            .buttonStyle(BubuPressStyle())
+            GlassCard(strong: true) {
+                VStack(alignment: .leading, spacing: 12) {
+                    BubuTextField(L("support.subject"), text: $vm.subject, label: L("support.subject"))
+                    Menu {
+                        ForEach(SupportTicket.Category.allCases) { category in
+                            Button(L(category.labelKey)) { vm.category = category }
+                        }
+                    } label: {
+                        HStack {
+                            Text(L(vm.category.labelKey)).bubuText(.body)
+                            Spacer()
+                            BubuIcon("chevron_right", size: 16)
+                        }
+                        .padding(.horizontal, 16).frame(minHeight: 52)
+                        .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous).fill(Color.white.opacity(0.78)))
                     }
-                }
-                .pickerStyle(.menu)
-                TextField(L("support.message"), text: $vm.message, axis: .vertical)
-                    .lineLimit(4...8).textFieldStyle(.roundedBorder)
-                Button(L("support.submit")) {
-                    Task {
-                        submitted = await vm.submitTicket(referenceId: referenceId)
+                    .accessibilityLabel(L("support.category"))
+                    BubuTextField(L("support.message"), text: $vm.message, label: L("support.message"), multiline: true)
+                    BubuButton(L("support.submit"), enabled: vm.canSubmitTicket && monitor.isOnline) {
+                        Task { submitted = await vm.submitTicket(referenceId: referenceId) }
                     }
-                }
-                .kherjaPrimaryButton()
-                .disabled(!vm.canSubmitTicket || !NetworkMonitor.shared.isOnline)
-                if submitted {
-                    Text(L("support.submitted")).font(.subheadline).foregroundStyle(.green)
-                }
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                    if submitted { BubuNoticeBanner(text: L("support.submitted"), status: .success, icon: "check") }
+                    if let error = vm.errorMessage { BubuNoticeBanner(text: error, status: .danger, icon: "error_circle") }
                 }
             }
-            List(vm.tickets) { ticket in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ticket.subject).font(.headline)
-                    Text("\(L(ticket.category.labelKey)) · \(ticket.statusLabel)")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    ForEach(ticket.messages) { message in
-                        Text("\(message.author == "admin" ? L("support.admin") : L("support.you")): \(message.message)")
-                            .font(.subheadline)
-                    }
-                }
+            SectionHeader(L("support.tickets"))
+            if vm.tickets.isEmpty {
+                EmptyState(title: L("support.no_tickets"), illustration: "empty_box")
             }
-            .listStyle(.plain)
+            ForEach(vm.tickets) { ticket in
+                GlassListRow(title: ticket.subject, subtitle: "\(L(ticket.category.labelKey)) · \(ticket.statusLabel)",
+                             icon: "support", showChevron: true, onTap: { selectedTicket = ticket.id })
+            }
         }
-        .padding()
-        .navigationTitle(L("support.title"))
+        .navigationDestination(item: $selectedTicket) { id in
+            if let ticket = vm.tickets.first(where: { $0.id == id }) { SupportTicketThreadView(ticket: ticket) }
+        }
         .task { await vm.refreshTickets() }
     }
 }
 
-/// Support chat (board, row 4): ticket messages as chat bubbles.
-/// The backend has no live-chat endpoint — sending a message opens a
-/// support ticket (`POST /support/tickets`) and the admin's replies
-/// appear in this thread. Nothing here is faked as instant chat.
+struct SupportTicketThreadView: View {
+    let ticket: SupportTicket
+
+    var body: some View {
+        BubuScreen(title: ticket.subject) {
+            StatusBadge(ticket.statusLabel, status: .info)
+            ForEach(ticket.messages) { message in
+                let isAdmin = message.author == "admin"
+                GlassCard(strong: !isAdmin, padding: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(isAdmin ? L("support.admin") : L("support.you")).bubuText(.caption)
+                        Text(message.message).bubuText(.body)
+                    }
+                }
+            }
+            Text(L("support.thread_note")).bubuText(.caption)
+        }
+    }
+}
+
 struct SupportChatView: View {
     @StateObject private var vm = SupportViewModel()
     @State private var draft = ""
     @State private var sending = false
+    @ObservedObject private var monitor = NetworkMonitor.shared
 
-    /// All ticket messages, oldest first, across the user's tickets.
     private var messages: [SupportMessage] {
-        vm.tickets.flatMap { $0.messages }
-            .sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }
+        vm.tickets.flatMap { $0.messages }.sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        BubuScreen(title: L("support.chat.title")) {
             OfflineBanner()
-            if messages.isEmpty {
-                Text(L("support.chat.empty")).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).padding()
-                Spacer()
-            } else {
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(messages.indices, id: \.self) { index in
-                            let message = messages[index]
-                            let isAdmin = message.author == "admin"
-                            HStack {
-                                if !isAdmin { Spacer() }
-                                Text(message.message)
-                                    .font(.subheadline)
-                                    .padding(10)
-                                    .background(isAdmin ? KHERJAColor.lightGray
-                                                        : KHERJAColor.royalBlue,
-                                                in: RoundedRectangle(cornerRadius: 14))
-                                    .foregroundStyle(isAdmin ? .primary : .white)
-                                if isAdmin { Spacer() }
-                            }
-                        }
-                    }
-                    .padding()
+            if messages.isEmpty { EmptyState(title: L("support.chat.empty"), illustration: "empty_box") }
+            ForEach(messages.indices, id: \.self) { index in
+                let message = messages[index]
+                let isAdmin = message.author == "admin"
+                HStack {
+                    if !isAdmin { Spacer(minLength: 40) }
+                    Text(message.message)
+                        .bubuText(.body, color: isAdmin ? BubuColor.navy : .white)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
+                            .fill(isAdmin ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(BubuGradient.primary)))
+                    if isAdmin { Spacer(minLength: 40) }
                 }
             }
-            Text(L("support.chat.hint")).font(.footnote)
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .padding(.horizontal)
-            HStack(spacing: 8) {
-                TextField(L("support.chat.placeholder"), text: $draft, axis: .vertical)
-                    .lineLimit(1...4).textFieldStyle(.roundedBorder)
-                    .disabled(sending || !NetworkMonitor.shared.isOnline)
-                // Paper Plane Send port (UI Moments): the plane flies off
-                // when the message sends.
-                BubuPaperPlaneSendButton {
-                    let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !text.isEmpty else { return }
-                    sending = true
-                    draft = ""
-                    Task {
-                        vm.subject = String(text.prefix(40))
-                        vm.category = .other
-                        vm.message = text
-                        _ = await vm.submitTicket()
-                        vm.subject = ""; vm.message = ""
-                        sending = false
-                        await vm.refreshTickets()
-                    }
-                }
-                .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding()
+            Text(L("support.chat.hint")).bubuText(.caption)
         }
-        .navigationTitle(L("support.chat.title"))
+        .bubuFooter {
+            HStack(spacing: 8) {
+                BubuTextField(L("support.chat.placeholder"), text: $draft, enabled: !sending && monitor.isOnline)
+                GlassIconButton("chat", size: 52, accessibilityText: L("support.chat.send")) { send() }
+            }
+        }
         .task { await vm.refreshTickets() }
+    }
+
+    private func send() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        sending = true
+        draft = ""
+        Task {
+            vm.subject = String(text.prefix(40))
+            vm.category = .other
+            vm.message = text
+            _ = await vm.submitTicket()
+            vm.subject = ""; vm.message = ""
+            sending = false
+            await vm.refreshTickets()
+        }
     }
 }
 
-/// Notifications list + settings toggles. In-app notifications come from
-/// `GET /notifications`; tapping one marks it read (`POST
-/// /notifications/{id}/read`). Push delivery is a server-side placeholder
-/// (no APNs push is sent yet) — the toggles control in-app delivery.
 struct NotificationsView: View {
     @StateObject private var vm = SupportViewModel()
     @EnvironmentObject private var settings: SettingsViewModel
 
     var body: some View {
-        VStack(spacing: 0) {
+        BubuScreen(title: L("notifications.title")) {
             OfflineBanner()
-            Form {
-                Section(L("settings.notifications")) {
-                    Toggle(L("settings.notifications.enabled"), isOn: $settings.notificationsEnabled)
-                    // Bell Toggle port (UI Moments): the bell rings on change.
-                    Toggle(L("notifications.ride_alerts"), isOn: $settings.rideAlertsEnabled)
-                        .toggleStyle(BubuBellToggleStyle())
-                    Toggle(L("notifications.parcel_alerts"), isOn: $settings.parcelAlertsEnabled)
-                    // Bloom Toggle port (UI Moments): petals bloom on enable.
-                    Toggle(L("notifications.promo"), isOn: $settings.promoNotificationsEnabled)
-                        .toggleStyle(BubuBloomToggleStyle())
+            GlassCard {
+                VStack(spacing: 4) {
+                    Toggle(isOn: $settings.notificationsEnabled) { Text(L("settings.notifications.enabled")).bubuText(.label) }
+                    Toggle(isOn: $settings.rideAlertsEnabled) { Text(L("notifications.ride_alerts")).bubuText(.label) }
+                    Toggle(isOn: $settings.parcelAlertsEnabled) { Text(L("notifications.parcel_alerts")).bubuText(.label) }
                 }
-                Section(header: HStack {
-                    Text(L("notifications.title"))
-                    Spacer()
-                    if vm.unreadCount > 0 {
-                        Text("\(vm.unreadCount)").font(.caption).bold()
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(KHERJAColor.burgundy, in: Capsule())
-                            .foregroundStyle(.white)
-                    }
-                }) {
-                    if vm.notifications.isEmpty {
-                        Text(L("notifications.empty")).foregroundStyle(.secondary)
-                    }
-                    ForEach(vm.notifications) { notification in
-                        Button {
-                            Task { await vm.markRead(notification) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(notification.title).font(.headline)
-                                    .foregroundStyle(notification.isRead ? .secondary : .primary)
-                                Text(notification.body).font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
+                .tint(BubuColor.blue)
+            }
+            if vm.notifications.isEmpty {
+                EmptyState(title: L("notifications.empty"), illustration: "empty_box")
+            }
+            ForEach(vm.notifications) { notification in
+                GlassListRow(title: notification.title, subtitle: notification.body, icon: "notifications",
+                             onTap: { Task { await vm.markRead(notification) } }) {
+                    if !notification.isRead { Circle().fill(BubuColor.burgundy).frame(width: 10, height: 10) }
                 }
             }
         }
-        .navigationTitle(L("notifications.title"))
         .task { await vm.refreshNotifications() }
-        .refreshable { await vm.refreshNotifications() }
     }
 }

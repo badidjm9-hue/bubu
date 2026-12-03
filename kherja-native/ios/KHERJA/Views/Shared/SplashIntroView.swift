@@ -47,26 +47,21 @@ struct SplashIntroView: View {
                 // wordmark, tagline, Get Started. `bubu_car_hero` is
                 // the car hero (same art as Android's
                 // `bubu_car_hero.webp`).
-                LinearGradient(colors: [Color(hex: 0xEAF6FF), Color(hex: 0xBFE0F7)],
-                               startPoint: .top, endPoint: .bottom)
+                BubuBackground()
+                BubuIllustration("photo_splash_city", fill: true)
                     .ignoresSafeArea()
+                    .accessibilityHidden(true)
                 VStack(spacing: 12) {
                     Spacer()
-                    Image("bubu_car_hero")
+                    Image("BUBULogo")
                         .resizable()
                         .scaledToFit()
-                        .frame(maxWidth: 340)
+                        .frame(maxWidth: 220)
                         .accessibilityLabel("BUBU")
-                    Text("BuBu")
-                        .font(.system(size: 48, weight: .bold))
-                        .foregroundStyle(KHERJAColor.royalBlue)
                     Text(L("splash.tagline"))
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .bubuText(.heading, color: BubuColor.textSecondary)
                     Spacer()
-                    Button(L("onboarding.get_started")) { finish() }
-                        .kherjaPrimaryButton()
-                        .frame(maxWidth: .infinity)
+                    BubuButton(L("onboarding.get_started"), trailingIcon: "chevron_right") { finish() }
                         .padding(.horizontal, 24)
                         .padding(.bottom, 32)
                 }

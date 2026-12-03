@@ -1,50 +1,36 @@
 import SwiftUI
 
-/// Delete Account: confirmation sheet explaining exactly what is erased,
-/// then an OTP re-check, then `DELETE /users/me`. On success the user is
-/// signed out. The server anonymises the user row, revokes tokens and
-/// deletes addresses, devices and OTP codes; anonymised financial records
-/// are kept for accounting.
+// P64 Delete account (DELETE /users/me with an OTP re-check). NOT VERIFIED (needs macOS).
+
 struct DeleteAccountView: View {
     @StateObject private var vm = AccountViewModel()
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var monitor = NetworkMonitor.shared
 
     var body: some View {
-        // ScrollView: the deletion explainer + OTP steps exceed small
-        // screens at large Dynamic Type.
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        BubuScreen(title: L("account.delete_title")) {
             switch vm.step {
             case .confirm:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.largeTitle).foregroundStyle(KHERJAColor.burgundy)
-                Text(L("account.delete_title")).font(.title2).bold()
-                Text(L("account.delete_explainer")).font(.body)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("• \(L("account.delete_erases_profile"))")
-                    Text("• \(L("account.delete_erases_places"))")
-                    Text("• \(L("account.delete_erases_sessions"))")
-                    Text("• \(L("account.delete_keeps_finance"))")
-                }
-                .font(.subheadline).foregroundStyle(.secondary)
-                Button(L("account.delete_continue")) {
-                    Task {
-                        await vm.requestDeletionOTP(phone: appState.currentUser?.phone ?? "")
+                GlassCard(strong: true) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        BubuIcon("warning", size: 44)
+                        Text(L("account.delete_explainer")).bubuText(.body)
+                        ForEach(["account.delete_erases_profile", "account.delete_erases_places",
+                                 "account.delete_erases_sessions", "account.delete_keeps_finance"], id: \.self) { key in
+                            Text("• \(L(key))").bubuText(.bodySm)
+                        }
                     }
                 }
-                .kherjaPrimaryButton()
-                .disabled(vm.isWorking || !NetworkMonitor.shared.isOnline)
-            case .otp:
-                Text(L("account.delete_otp_prompt")).font(.title2).bold()
-                Text(L("auth.otp.prompt")).font(.subheadline).foregroundStyle(.secondary)
-                TextField(L("auth.otp.title"), text: $vm.otpCode)
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.center)
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
+                BubuButton(L("account.delete_continue"), style: .burgundy, enabled: monitor.isOnline, loading: vm.isWorking) {
+                    Task { await vm.requestDeletionOTP(phone: appState.currentUser?.phone ?? "") }
                 }
-                Button(L("account.delete_confirm"), role: .destructive) {
+            case .otp:
+                Text(L("account.delete_otp_prompt")).bubuText(.heading)
+                Text(L("auth.otp.prompt")).bubuText(.bodySm)
+                OTPBoxes(code: $vm.otpCode).frame(maxWidth: .infinity)
+                if let error = vm.errorMessage { BubuNoticeBanner(text: error, status: .danger, icon: "error_circle") }
+                BubuButton(L("account.delete_confirm"), style: .burgundy, enabled: vm.otpCode.count == 4, loading: vm.isWorking) {
                     Task {
                         if await vm.deleteAccount() {
                             appState.signOut()
@@ -52,23 +38,12 @@ struct DeleteAccountView: View {
                         }
                     }
                 }
-                .kherjaPrimaryButton()
-                .disabled(vm.isWorking || vm.otpCode.count != 4)
             case .done:
-                Text(L("account.delete_done")).font(.title2).bold()
+                SuccessState(title: L("account.delete_done"))
             case .failed:
-                Text(L("account.delete_failed")).font(.title2).bold()
-                    .foregroundStyle(KHERJAColor.burgundy)
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Button(L("account.delete_retry")) { vm.reset() }
-                    .buttonStyle(.bordered)
-            }
-            Spacer()
+                ErrorState(title: L("account.delete_failed"), message: vm.errorMessage,
+                           retryTitle: L("account.delete_retry")) { vm.reset() }
             }
         }
-        .padding()
-        .navigationTitle(L("account.delete_title"))
     }
 }

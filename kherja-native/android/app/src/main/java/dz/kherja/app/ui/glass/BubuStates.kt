@@ -67,7 +67,7 @@ fun BubuScreen(
 @Composable
 fun BubuHeroCard(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, ctaText: String? = null, onCta: (() -> Unit)? = null,
-    illustration: String = "scene_city_car", height: Dp = 168.dp,
+    illustration: String = "photo_car_road", height: Dp = 168.dp,
 ) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Box(

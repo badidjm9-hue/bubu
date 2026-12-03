@@ -99,10 +99,10 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ServiceTile(stringResource(R.string.glass_service_rides), "sedan_white", actions.onRides, Modifier.weight(1f))
-                    ServiceTile(stringResource(R.string.glass_service_delivery), "scooter_red", actions.onDelivery, Modifier.weight(1f))
-                    ServiceTile(stringResource(R.string.glass_service_parcels), "parcel_box", actions.onParcels, Modifier.weight(1f))
-                    ServiceTile(stringResource(R.string.glass_service_business), "business_bag", actions.onBusiness, Modifier.weight(1f))
+                    ServiceTile(stringResource(R.string.glass_service_rides), "photo_tile_car", actions.onRides, Modifier.weight(1f))
+                    ServiceTile(stringResource(R.string.glass_service_delivery), "photo_tile_scooter", actions.onDelivery, Modifier.weight(1f))
+                    ServiceTile(stringResource(R.string.glass_service_parcels), "photo_tile_parcel", actions.onParcels, Modifier.weight(1f))
+                    ServiceTile(stringResource(R.string.glass_service_business), "photo_tile_bag", actions.onBusiness, Modifier.weight(1f))
                 }
             }
             item {
@@ -115,11 +115,11 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
                 Row(Modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     PopularServiceCard(
                         word = stringResource(R.string.glass_service_rides), caption = stringResource(R.string.glass_popular_rides_caption),
-                        illustration = "sedan_white", onClick = actions.onRides, modifier = Modifier.weight(1f)
+                        illustration = "photo_tile_car", onClick = actions.onRides, modifier = Modifier.weight(1f)
                     )
                     PopularServiceCard(
                         word = stringResource(R.string.glass_service_delivery), caption = stringResource(R.string.glass_popular_delivery_caption),
-                        illustration = "scooter_red", onClick = actions.onDelivery, modifier = Modifier.weight(1f)
+                        illustration = "photo_tile_scooter", onClick = actions.onDelivery, modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -132,7 +132,7 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
 fun PopularServiceCard(word: String, caption: String, illustration: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     GlassCard(modifier, onClick = onClick, contentPadding = 12.dp) {
         Box(Modifier.fillMaxWidth().height(86.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuGradient.heroCard())) {
-            BubuIllustration(illustration, Modifier.fillMaxSize().padding(6.dp))
+            BubuIllustration(illustration, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Crop)
             Box(
                 Modifier.padding(8.dp).size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)),
                 contentAlignment = Alignment.Center

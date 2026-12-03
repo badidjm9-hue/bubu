@@ -1,19 +1,15 @@
 import SwiftUI
 
-/// Privacy policy + terms screens. Both documents come from the server
-/// (`GET /privacy`, `GET /terms`) in the current language (AR/FR/EN) and
-/// are cached offline, so they stay readable without connectivity.
+// P65 Terms & privacy policy (GET /privacy, /terms). NOT VERIFIED (needs macOS).
+
 struct PrivacyPolicyView: View {
     @StateObject private var vm = LegalViewModel()
     @EnvironmentObject private var settings: SettingsViewModel
 
     var body: some View {
-        LegalDocumentView(
-            title: L("legal.privacy_title"),
-            document: vm.privacy,
-            isLoading: vm.isLoading,
-            errorMessage: vm.errorMessage)
-        .task { await vm.load(.privacy, lang: settings.language) }
+        LegalDocumentView(title: L("legal.privacy_title"), document: vm.privacy, isLoading: vm.isLoading,
+                          errorMessage: vm.errorMessage, onRetry: { Task { await vm.load(.privacy, lang: settings.language) } })
+            .task { await vm.load(.privacy, lang: settings.language) }
     }
 }
 
@@ -22,12 +18,9 @@ struct TermsView: View {
     @EnvironmentObject private var settings: SettingsViewModel
 
     var body: some View {
-        LegalDocumentView(
-            title: L("legal.terms_title"),
-            document: vm.terms,
-            isLoading: vm.isLoading,
-            errorMessage: vm.errorMessage)
-        .task { await vm.load(.terms, lang: settings.language) }
+        LegalDocumentView(title: L("legal.terms_title"), document: vm.terms, isLoading: vm.isLoading,
+                          errorMessage: vm.errorMessage, onRetry: { Task { await vm.load(.terms, lang: settings.language) } })
+            .task { await vm.load(.terms, lang: settings.language) }
     }
 }
 
@@ -36,30 +29,26 @@ struct LegalDocumentView: View {
     var document: LegalDocument?
     var isLoading: Bool
     var errorMessage: String?
+    var onRetry: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        BubuScreen(title: title) {
             OfflineBanner()
             if let doc = document {
-                Text(doc.title).font(.title2).bold()
-                if let updated = doc.updatedAt {
-                    Text("\(L("legal.updated")) \(updated)")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                ScrollView {
-                    Text(doc.body).font(.body)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                GlassCard(strong: true) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(doc.title).bubuText(.heading)
+                        if let updated = doc.updatedAt {
+                            Text("\(L("legal.updated")) \(updated)").bubuText(.caption)
+                        }
+                        Text(doc.body).bubuText(.body)
+                    }
                 }
             } else if isLoading {
-                ProgressView()
+                SkeletonList(count: 3)
             } else {
-                Text(errorMessage ?? L("legal.unavailable"))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                ErrorState(title: L("legal.unavailable"), message: errorMessage, retryTitle: L("common.retry"), onRetry: onRetry)
             }
-            Spacer()
         }
-        .padding()
-        .navigationTitle(title)
     }
 }

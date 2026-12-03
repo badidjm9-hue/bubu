@@ -1,0 +1,170 @@
+app.skip|Skip to content|Aller au contenu|تخطَّ إلى المحتوى
+app.tagline|Move · Deliver · Connect|Se déplacer · Livrer · Connecter|تنقّل · وصّل · تواصل
+cur.dzd|DZD|DZD|د.ج
+common.all|All|Tous|الكل
+common.all_statuses|All statuses|Tous les statuts|كل الحالات
+common.approve|Approve|Approuver|قبول
+common.reject|Reject|Rejeter|رفض
+common.cancel|Cancel|Annuler|إلغاء
+common.close|Close|Fermer|إغلاق
+common.confirm|Confirm|Confirmer|تأكيد
+common.copied|Copied|Copié|تم النسخ
+common.copy|Copy|Copier|نسخ
+common.copy_failed|Could not copy|Copie impossible|تعذّر النسخ
+common.date|Date|Date|التاريخ
+common.days|days|jours|أيام
+common.edit|Edit|Modifier|تعديل
+common.view|View|Voir|عرض
+common.export_csv|Export CSV|Exporter CSV|تصدير CSV
+common.from|From|Du|من
+common.to|To|Au|إلى
+common.home|Go to home|Accueil|الصفحة الرئيسية
+common.loading|Loading…|Chargement…|جارٍ التحميل…
+common.min|min|min|د
+common.next|Next page|Page suivante|الصفحة التالية
+common.prev|Previous page|Page précédente|الصفحة السابقة
+common.no|No|Non|لا
+common.yes|Yes|Oui|نعم
+common.no_changes|Nothing changed|Aucun changement|لا توجد تغييرات
+common.open|Open|Ouvrir|فتح
+common.page_of|Page {p} of {n}|Page {p} sur {n}|الصفحة {p} من {n}
+common.pagination|Pagination|Pagination|ترقيم الصفحات
+common.refresh|Refresh|Actualiser|تحديث
+common.retry|Try again|Réessayer|إعادة المحاولة
+common.save|Save|Enregistrer|حفظ
+common.saved|Saved|Enregistré|تم الحفظ
+common.see_all|See all|Voir tout|عرض الكل
+common.showing|Showing {from}–{to} of {total}|{from}–{to} sur {total}|عرض {from}–{to} من {total}
+common.status|Status|Statut|الحالة
+common.total|Total|Total|الإجمالي
+common.updated|Updated|Mis à jour|آخر تحديث
+auth.logout|Log out|Déconnexion|تسجيل الخروج
+err.generic|Something went wrong.|Une erreur est survenue.|حدث خطأ ما.
+err.network|Cannot reach the server. Check your connection.|Serveur injoignable. Vérifiez la connexion.|تعذّر الوصول إلى الخادم. تحقّق من الاتصال.
+err.forbidden|You do not have permission for this action|Vous n'avez pas la permission pour cette action|ليست لديك صلاحية لهذا الإجراء
+err.session|Your session expired. Please sign in again.|Session expirée. Reconnectez-vous.|انتهت الجلسة. سجّل الدخول من جديد.
+err.rate|Too many requests, please wait a moment.|Trop de requêtes, patientez un instant.|طلبات كثيرة، يرجى الانتظار قليلاً.
+val.required|This field is required|Ce champ est obligatoire|هذا الحقل مطلوب
+val.phone|Enter a phone number like +213555000000|Saisissez un numéro du type +213555000000|أدخل رقماً مثل ‎+213555000000
+val.otp|Enter all 4 digits|Saisissez les 4 chiffres|أدخل الأرقام الأربعة
+val.name|Enter at least 2 characters|Au moins 2 caractères|حرفان على الأقل
+val.year|Enter a valid year|Année invalide|أدخل سنة صالحة
+val.reason_min|A reason of at least {n} characters is required|Un motif d'au moins {n} caractères est requis|السبب مطلوب ({n} أحرف على الأقل)
+val.number_min0|Enter valid numbers (0 or more)|Saisissez des nombres valides (≥ 0)|أدخل أرقاماً صالحة (0 أو أكثر)
+val.rate|Enter a rate between 0 and 50 %|Saisissez un taux entre 0 et 50 %|أدخل نسبة بين 0 و50٪
+val.commission|Commission must be 0–50 % and grace days a whole number 0–30|Commission 0–50 % et jours de grâce entiers 0–30|العمولة بين 0 و50٪ وأيام السماح عدد صحيح 0–30
+state.empty_title|Nothing here yet|Rien pour l'instant|لا شيء هنا بعد
+state.empty_text|There are no records to show.|Aucun enregistrement à afficher.|لا توجد سجلات للعرض.
+state.error_title|Could not load this|Chargement impossible|تعذّر التحميل
+state.error_text|Something went wrong while loading.|Une erreur est survenue au chargement.|حدث خطأ أثناء التحميل.
+state.forbidden_title|Permission denied|Accès refusé|الوصول مرفوض
+state.forbidden_text|Your account does not have the permission required to see or do this.|Votre compte n'a pas la permission requise.|حسابك لا يملك الصلاحية اللازمة.
+state.forbidden_nav|Your account is not allowed to open this section. Ask a super admin for access.|Votre compte ne peut pas ouvrir cette section. Demandez l'accès à un super admin.|لا يسمح حسابك بفتح هذا القسم. اطلب الصلاحية من المشرف العام.
+state.unavail_title|Not available yet|Pas encore disponible|غير متاح بعد
+state.unavail_text|The backend does not support this feature yet.|Le backend ne prend pas encore en charge cette fonction.|الخادم لا يدعم هذه الميزة بعد.
+state.notfound_title|Page not found|Page introuvable|الصفحة غير موجودة
+state.notfound_text|This page does not exist.|Cette page n'existe pas.|هذه الصفحة غير موجودة.
+nav.main|Main navigation|Navigation principale|التنقل الرئيسي
+nav.open_menu|Open menu|Ouvrir le menu|فتح القائمة
+nav.profile_menu|Profile menu|Menu du profil|قائمة الملف الشخصي
+nav.overview|Overview|Aperçu|نظرة عامة
+nav.users|Users|Utilisateurs|المستخدمون
+nav.drivers|Drivers|Chauffeurs|السائقون
+nav.rides|Rides|Courses|الرحلات
+nav.deliveries|Deliveries|Livraisons|التوصيل
+nav.parcels|Parcels|Colis|الطرود
+nav.finance|Finance|Finances|المالية
+nav.commissions|Commissions|Commissions|العمولات
+nav.pricing|Pricing|Tarifs|التسعير
+nav.staff|Staff|Équipe|الفريق
+nav.analytics|Analytics|Analyses|التحليلات
+nav.settings|Settings|Réglages|الإعدادات
+role.rider|Rider|Passager|راكب
+role.driver|Driver|Chauffeur|سائق
+role.courier|Courier|Coursier|مندوب توصيل
+role.admin|Staff|Équipe|موظف
+role.super_admin|Super admin|Super admin|مشرف عام
+search.placeholder|Search pages or users…|Rechercher pages ou utilisateurs…|ابحث في الصفحات أو المستخدمين…
+search.pages|Pages|Pages|الصفحات
+search.users|Users|Utilisateurs|المستخدمون
+search.none|No results|Aucun résultat|لا نتائج
+login.title|Admin sign in|Connexion admin|دخول المشرفين
+login.sub|Use your admin phone number. We send a 4-digit code.|Utilisez votre numéro admin. Nous envoyons un code à 4 chiffres.|استخدم رقم هاتف المشرف. سنرسل رمزاً من 4 أرقام.
+login.phone|Phone number|Numéro de téléphone|رقم الهاتف
+login.phone_hint|International format, e.g. +213555000000|Format international, ex. +213555000000|بالصيغة الدولية مثل ‎+213555000000
+login.send_code|Send code|Envoyer le code|إرسال الرمز
+login.verify_title|Enter the code|Saisissez le code|أدخل الرمز
+login.verify_sub|Code sent to {phone}|Code envoyé au {phone}|تم إرسال الرمز إلى {phone}
+login.otp|One-time code|Code à usage unique|رمز التحقق
+login.digit|Digit {n}|Chiffre {n}|الرقم {n}
+login.verify|Verify and sign in|Vérifier et se connecter|تحقّق وسجّل الدخول
+login.resend|Resend code|Renvoyer le code|إعادة إرسال الرمز
+login.resend_in|Resend in {s}s|Renvoyer dans {s}s|إعادة الإرسال بعد {s} ث
+login.change_phone|Change number|Changer de numéro|تغيير الرقم
+login.bad_code|Wrong code. Try again.|Code incorrect. Réessayez.|الرمز خاطئ. حاول مجدداً.
+login.expired|The code expired. Request a new one.|Code expiré. Demandez-en un nouveau.|انتهت صلاحية الرمز. اطلب رمزاً جديداً.
+login.blocked|This account is suspended or blocked.|Ce compte est suspendu ou bloqué.|هذا الحساب موقوف أو محظور.
+login.not_admin|This account is not an admin account.|Ce compte n'est pas un compte admin.|هذا الحساب ليس حساب مشرف.
+login.demo_hint|Development server: the demo code is {code}.|Serveur de développement : le code démo est {code}.|خادم تطوير: رمز التجربة هو {code}.
+login.hero_title|Control centre for every ride, delivery and parcel.|Le centre de contrôle de chaque course, livraison et colis.|مركز التحكم لكل رحلة وتوصيلة وطرد.
+login.hero_text|Review drivers, manage commissions, set prices and keep BUBU moving.|Vérifiez les chauffeurs, gérez les commissions, fixez les tarifs.|راجع السائقين، أدِر العمولات، حدّد الأسعار وأبقِ BUBU في حركة.
+login.legacy_hint|Problems?|Un souci ?|مشكلة؟
+login.legacy_link|Open the legacy console|Ouvrir l'ancienne console|افتح الواجهة القديمة
+overview.title|Overview|Aperçu|نظرة عامة
+overview.sub|Platform activity at a glance.|L'activité de la plateforme en un coup d'œil.|نشاط المنصة بنظرة واحدة.
+overview.tab_overview|Overview|Aperçu|نظرة عامة
+overview.tab_live|Live monitoring|Suivi en direct|المراقبة المباشرة
+overview.tab_rides|Rides|Courses|الرحلات
+overview.tab_deliveries|Deliveries|Livraisons|التوصيل
+overview.vs_yesterday|vs yesterday|vs hier|مقارنة بالأمس
+overview.activity|Activity|Activité|النشاط
+overview.activity_sub|Last 7 days|7 derniers jours|آخر 7 أيام
+overview.rides|Rides|Courses|الرحلات
+overview.deliveries|Deliveries|Livraisons|التوصيل
+overview.sample_note|Deliveries are counted from the latest {n} records.|Livraisons comptées sur les {n} derniers enregistrements.|تُحتسب التوصيلات من آخر {n} سجل.
+overview.no_chart_perm|No permission to read the data for this chart.|Pas de permission pour les données de ce graphique.|لا صلاحية لقراءة بيانات هذا الرسم.
+overview.attention|Needs attention|À traiter|يحتاج انتباهاً
+overview.att_drivers|Driver applications to review|Candidatures chauffeurs à examiner|طلبات سائقين للمراجعة
+overview.att_payments|Commission payments to verify|Paiements de commission à vérifier|مدفوعات عمولة للتحقق
+overview.att_blocked|Drivers blocked for unpaid commission|Chauffeurs bloqués (commission impayée)|سائقون محظورون بسبب عمولة غير مدفوعة
+overview.att_tickets|Open support tickets|Tickets support ouverts|تذاكر دعم مفتوحة
+overview.att_open|{n} open|{n} en attente|{n} مفتوح
+overview.att_none|Nothing pending|Rien en attente|لا شيء معلّق
+overview.recent|Recent activities|Activités récentes|الأنشطة الأخيرة
+overview.act_ride|New ride|Nouvelle course|رحلة جديدة
+overview.act_parcel|Parcel|Colis|طرد
+overview.act_goods|Goods delivery|Livraison de marchandises|توصيل بضائع
+overview.act_food|Food order|Commande repas|طلب طعام
+overview.rides_14|Rides per day (14 days)|Courses par jour (14 j)|الرحلات يومياً (14 يوماً)
+overview.deliveries_14|Deliveries per day (14 days)|Livraisons par jour (14 j)|التوصيل يومياً (14 يوماً)
+svc.rides|Rides|Courses|الرحلات
+svc.deliveries|Food & goods|Repas & marchandises|طعام وبضائع
+svc.parcels|Parcels|Colis|الطرود
+svc.business|Money|Argent|المال
+kpi.total_orders|Total orders|Commandes totales|إجمالي الطلبات
+kpi.total_orders_note|Rides, parcels, goods, food|Courses, colis, marchandises, repas|رحلات، طرود، بضائع، طعام
+kpi.rides_today|Rides today|Courses aujourd'hui|رحلات اليوم
+kpi.revenue_today|Revenue today|Revenu du jour|إيراد اليوم
+kpi.active_drivers|Drivers online|Chauffeurs en ligne|سائقون متصلون
+kpi.of_drivers|of {n} drivers|sur {n} chauffeurs|من {n} سائق
+kpi.total_users|Total users|Utilisateurs|إجمالي المستخدمين
+kpi.parcels_transit|Parcels in transit|Colis en transit|طرود قيد النقل
+kpi.food_today|Food orders today|Repas aujourd'hui|طلبات الطعام اليوم
+kpi.food_total|{n} in total|{n} au total|{n} إجمالاً
+kpi.pending_approvals|Pending approvals|Approbations en attente|موافقات معلّقة
+kpi.review_queue|Driver review queue|File d'examen chauffeurs|قائمة مراجعة السائقين
+live.live|Live|En direct|مباشر
+live.auto|Auto-refresh (15 s)|Actualisation auto (15 s)|تحديث تلقائي (15 ث)
+live.updated|Updated {time}|Mis à jour {time}|آخر تحديث {time}
+live.active_rides|Active rides|Courses actives|رحلات نشطة
+live.waiting|Waiting for a driver|En attente de chauffeur|بانتظار سائق
+live.needs_rides|Needs rides permission|Nécessite la permission courses|يتطلب صلاحية الرحلات
+live.map|Driver and ride positions|Positions chauffeurs et courses|مواقع السائقين والرحلات
+live.map_label|Plan of driver and ride positions|Plan des positions|مخطط المواقع
+live.map_empty|No positions reported yet.|Aucune position reçue.|لا توجد مواقع مُبلَّغ عنها بعد.
+live.map_note|Plain coordinate plan: no map tiles are loaded (the console works offline).|Plan de coordonnées : aucune tuile cartographique (fonctionne hors ligne).|مخطط إحداثيات بسيط: لا تُحمَّل خرائط (تعمل الواجهة دون اتصال).
+live.legend_driver|Driver|Chauffeur|سائق
+live.legend_pickup|Pickup|Départ|الانطلاق
+live.legend_dropoff|Drop-off|Arrivée|الوجهة
+live.online_n|{n} online|{n} en ligne|{n} متصل
+live.no_active|No active rides right now.|Aucune course active.|لا رحلات نشطة حالياً.

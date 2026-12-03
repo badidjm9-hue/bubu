@@ -42,6 +42,19 @@
 	<string>BUBU needs your location to track your ride while it is in progress.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BUBU needs photo access so drivers can upload their documents.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Cairo_400Regular.ttf</string>
+		<string>Cairo_500Medium.ttf</string>
+		<string>Cairo_600SemiBold.ttf</string>
+		<string>Cairo_700Bold.ttf</string>
+		<string>Cairo_800ExtraBold.ttf</string>
+		<string>PlusJakartaSans_400Regular.ttf</string>
+		<string>PlusJakartaSans_500Medium.ttf</string>
+		<string>PlusJakartaSans_600SemiBold.ttf</string>
+		<string>PlusJakartaSans_700Bold.ttf</string>
+		<string>PlusJakartaSans_800ExtraBold.ttf</string>
+	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ar</string>

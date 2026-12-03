@@ -1,37 +1,27 @@
 import SwiftUI
 
-/// Auth flow: onboarding → create account (sign-up) → OTP → profile
-/// setup → (drivers) role choice → vehicle registration → document
-/// upload → sign-in (PENDING until an admin approves). Returning users
-/// use the phone-only login instead of sign-up.
-/// Screen names match the Android app (PhoneEntry, OTPVerification, ProfileSetup).
+// P08 Login · P09 Registration · P10 OTP verification · P11 Profile creation (+ driver steps, unchanged).
+// Wired to AuthViewModel (phone → OTP → profile). No fake "Continue with Google": there is no OAuth client.
+// Visual check: NOT VERIFIED (needs macOS).
+
 struct AuthFlowView: View {
     @StateObject private var viewModel = AuthViewModel()
     @StateObject private var driverVM = DriverViewModel()
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var settings: SettingsViewModel
 
-    /// Step-track labels for the auth progress (BubuMotion Step Track).
-    private var stepLabels: [String] {
+    private var stepCount: Int {
         switch viewModel.step {
-        case .signup: return [L("auth.step.signup"), L("auth.step.otp"), L("auth.step.profile")]
-        case .phone: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
-        case .otp: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
-        case .profileSetup: return [L("auth.step.phone"), L("auth.step.otp"), L("auth.step.profile")]
-        case .roleChoice: return [L("auth.step.phone"), L("auth.step.otp"), L("driver.role.title"), L("driver.documents.title")]
-        case .driverSetup: return [L("auth.step.phone"), L("auth.step.otp"), L("driver.role.title"), L("driver.documents.title")]
-        case .driverDocuments: return [L("auth.step.phone"), L("auth.step.otp"), L("driver.role.title"), L("driver.documents.title")]
+        case .roleChoice, .driverSetup, .driverDocuments: return 4
+        default: return 3
         }
     }
 
     private var stepIndex: Int {
         switch viewModel.step {
-        case .signup: return 0
-        case .phone: return 0
+        case .signup, .phone: return 0
         case .otp: return 1
-        case .profileSetup: return 2
-        case .roleChoice: return 2
-        case .driverSetup: return 2
+        case .profileSetup, .roleChoice, .driverSetup: return 2
         case .driverDocuments: return 3
         }
     }
@@ -42,24 +32,19 @@ struct AuthFlowView: View {
                 OnboardingView { settings.hasSeenOnboarding = true }
             } else {
                 VStack(spacing: 0) {
-                    BubuStepTrack(steps: stepLabels, current: stepIndex)
-                        .padding(.top, 8)
                     switch viewModel.step {
                     case .signup:
-                        CreateAccountView(viewModel: viewModel)
+                        CreateAccountView(viewModel: viewModel, stepCount: stepCount, stepIndex: stepIndex)
                     case .phone:
-                        PhoneEntryView(viewModel: viewModel)
+                        PhoneEntryView(viewModel: viewModel, stepCount: stepCount, stepIndex: stepIndex)
                     case .otp:
-                        OTPVerificationView(viewModel: viewModel) { user in
-                            // Drivers with a complete profile go to role
-                            // choice; everyone else signs straight in.
+                        OTPVerificationView(viewModel: viewModel, stepCount: stepCount, stepIndex: stepIndex) { user in
+                            // Drivers with a complete profile go to role choice; everyone else signs straight in.
                             if viewModel.step == .roleChoice { return }
                             appState.signIn(user: user)
                         }
                     case .profileSetup:
-                        ProfileSetupView(viewModel: viewModel) { user in
-                            // A driver who just completed their profile
-                            // chooses their role next.
+                        ProfileSetupView(viewModel: viewModel, stepCount: stepCount, stepIndex: stepIndex) { user in
                             if user.role == .driver {
                                 viewModel.step = .roleChoice
                             } else {
@@ -78,9 +63,7 @@ struct AuthFlowView: View {
                         }
                     case .driverDocuments:
                         DriverDocumentsView(vehicleType: viewModel.registeredVehicleType) {
-                            // Documents submitted for review — sign in now;
-                            // the driver stays PENDING (cannot go online)
-                            // until an admin approves.
+                            // Documents submitted for review — sign in now; the driver stays PENDING until approved.
                             if let user = viewModel.verifiedUser {
                                 appState.signIn(user: user)
                             }
@@ -93,181 +76,250 @@ struct AuthFlowView: View {
     }
 }
 
-/// Create your account (board, row 1): Full name / Phone number /
-/// Email (optional) / Sign up. Sends a register-purpose OTP
-/// (`POST /auth/phone/send-otp`, purpose "register"), then the existing
-/// 4-digit OTP verify screen, then profile completion when the server
-/// user still has no name. NO "Continue with Google": there is no Google
-/// OAuth client ID — a fake Google button is forbidden. Returning users
-/// sign in from the phone-only login instead.
-struct CreateAccountView: View {
-    @ObservedObject var viewModel: AuthViewModel
+// MARK: - Shared auth pieces
+
+/// Step dots replacing the old step track (glass look).
+struct AuthStepDots: View {
+    let count: Int
+    let current: Int
+
     var body: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 4) {
-                Text(L("auth.signup.title")).font(.title2).bold()
-                Text(L("auth.signup.subtitle")).font(.subheadline)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule().fill(i <= current ? BubuColor.blue : BubuColor.blue.opacity(0.22))
+                    .frame(width: i == current ? 26 : 10, height: 8)
             }
-            TextField(L("auth.profile.name"), text: $viewModel.fullName)
-                .textFieldStyle(.roundedBorder)
-                .textContentType(.name)
-            TextField("+213 5XX XX XX XX", text: $viewModel.phone)
-                .keyboardType(.phonePad).textFieldStyle(.roundedBorder)
-                .textContentType(.telephoneNumber)
-                .accessibilityLabel(L("auth.phone.prompt"))
-            // Optional email (board signup: Full name / Phone / Email).
-            // Sent as optional `email` in the register request; omitted
-            // when blank. NOTE: the server does not store `email` yet, so
-            // it is ignored server-side until the backend adds it.
-            TextField(L("auth.profile.email"), text: $viewModel.email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder)
-                .textContentType(.emailAddress)
-            Picker(L("auth.role"), selection: $viewModel.selectedRole) {
-                Text(L("profile.role.rider")).tag(UserRole.rider)
-                Text(L("profile.role.driver")).tag(UserRole.driver)
-            }
-            .pickerStyle(.segmented)
-            if let error = viewModel.errorMessage { Text(error).foregroundStyle(.red) }
-            Button(L("auth.signup.submit")) {
-                Task { await viewModel.requestOTP(purpose: "register") }
-            }
-            .kherjaPrimaryButton()
-            .disabled(!viewModel.canSignUp || viewModel.isLoading)
-            Button(L("auth.signup.have_account")) { viewModel.step = .phone }
-                .buttonStyle(.bordered)
-            Spacer()
         }
-        .padding()
-        .navigationTitle(L("auth.signup.title"))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(current + 1)/\(count)")
     }
 }
 
+private struct AuthRoleSwitch: View {
+    @ObservedObject var viewModel: AuthViewModel
+
+    var body: some View {
+        BubuSegmentedTabs(tabs: [L("profile.role.rider"), L("profile.role.driver")],
+                          selected: Binding(get: { viewModel.selectedRole == .driver ? 1 : 0 },
+                                            set: { viewModel.selectedRole = $0 == 1 ? .driver : .rider }))
+    }
+}
+
+private func phoneError(_ phone: String) -> String? {
+    let trimmed = phone.trimmingCharacters(in: .whitespaces)
+    if trimmed.isEmpty { return nil }
+    return AuthService.normalizedPhone(trimmed) == nil ? L("auth.phone.invalid") : nil
+}
+
+// MARK: - P09 Registration
+
+struct CreateAccountView: View {
+    @ObservedObject var viewModel: AuthViewModel
+    var stepCount: Int = 3
+    var stepIndex: Int = 0
+
+    var body: some View {
+        BubuScreen(showsBack: false) {
+            AuthStepDots(count: stepCount, current: stepIndex)
+            VStack(spacing: 6) {
+                Text(L("auth.signup.title")).bubuText(.title)
+                Text(L("auth.signup.subtitle")).bubuText(.body, color: BubuColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            GlassCard(strong: true) {
+                VStack(spacing: 14) {
+                    BubuTextField(L("auth.profile.name"), text: $viewModel.fullName, label: L("auth.profile.name"),
+                                  leadingIcon: "profile", contentType: .name)
+                    BubuTextField("+213 5XX XX XX XX", text: $viewModel.phone, label: L("auth.phone.prompt.short"),
+                                  leadingIcon: "phone", error: phoneError(viewModel.phone), keyboard: .phonePad,
+                                  contentType: .telephoneNumber)
+                    // Optional email — sent only when filled (the server does not store it yet).
+                    BubuTextField(L("auth.profile.email"), text: $viewModel.email, label: L("auth.profile.email"),
+                                  leadingIcon: "document", keyboard: .emailAddress, contentType: .emailAddress,
+                                  noAutocapitalization: true)
+                    AuthRoleSwitch(viewModel: viewModel)
+                }
+            }
+            if let error = viewModel.errorMessage {
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+            }
+            BubuButton(L("auth.signup.submit"), enabled: viewModel.canSignUp, loading: viewModel.isLoading) {
+                Task { await viewModel.requestOTP(purpose: "register") }
+            }
+            BubuTextButton(L("auth.signup.have_account")) { viewModel.step = .phone }
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+// MARK: - P08 Login
+
 struct PhoneEntryView: View {
     @ObservedObject var viewModel: AuthViewModel
+    var stepCount: Int = 3
+    var stepIndex: Int = 0
+
     var body: some View {
-        VStack(spacing: 20) {
-            Image("BUBUHero").resizable().scaledToFit().frame(height: 140)
+        BubuScreen(showsBack: false) {
+            AuthStepDots(count: stepCount, current: stepIndex)
+            Image("BUBULogo").resizable().scaledToFit().frame(width: 150).frame(maxWidth: .infinity)
                 .accessibilityLabel("BUBU")
-            Image("BUBULogo").resizable().scaledToFit().frame(width: 200)
-                .accessibilityLabel("BUBU")
-            Text(L("auth.phone.prompt")).multilineTextAlignment(.center)
-            TextField("+213 5XX XX XX XX", text: $viewModel.phone)
-                .keyboardType(.phonePad).textFieldStyle(.roundedBorder)
-                .accessibilityLabel(L("auth.phone.prompt"))
-            Picker(L("auth.role"), selection: $viewModel.selectedRole) {
-                Text(L("profile.role.rider")).tag(UserRole.rider)
-                Text(L("profile.role.driver")).tag(UserRole.driver)
+            VStack(spacing: 6) {
+                Text(L("auth.title")).bubuText(.title)
+                Text(L("auth.phone.prompt")).bubuText(.body, color: BubuColor.textSecondary)
+                    .multilineTextAlignment(.center)
             }
-            .pickerStyle(.segmented)
-            if let error = viewModel.errorMessage { Text(error).foregroundStyle(.red) }
-            Button(L("auth.phone.send_otp")) {
+            .frame(maxWidth: .infinity)
+            GlassCard(strong: true) {
+                VStack(spacing: 14) {
+                    BubuTextField("+213 5XX XX XX XX", text: $viewModel.phone, label: L("auth.phone.prompt.short"),
+                                  leadingIcon: "phone", error: phoneError(viewModel.phone), keyboard: .phonePad,
+                                  contentType: .telephoneNumber)
+                    AuthRoleSwitch(viewModel: viewModel)
+                }
+            }
+            if let error = viewModel.errorMessage {
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+            }
+            BubuButton(L("auth.phone.send_otp"), enabled: viewModel.canRequestOTP, loading: viewModel.isLoading) {
                 Task { await viewModel.requestOTP(purpose: "login") }
             }
-            .kherjaPrimaryButton()
-            .disabled(!viewModel.canRequestOTP || viewModel.isLoading)
             // Returning users land here from sign-up; new users go back.
-            Button(L("auth.signup.no_account")) { viewModel.step = .signup }
-                .buttonStyle(.bordered)
-            Spacer()
+            BubuTextButton(L("auth.signup.no_account")) { viewModel.step = .signup }
+                .frame(maxWidth: .infinity)
         }
-        .padding()
-        .navigationTitle(L("auth.title"))
+    }
+}
+
+// MARK: - P10 OTP verification
+
+/// Four digit boxes backed by one hidden numeric field.
+struct OTPBoxes: View {
+    @Binding var code: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        ZStack {
+            TextField("", text: $code)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .focused($focused)
+                .opacity(0.02)
+                .accessibilityLabel(L("auth.otp.title"))
+                .onChange(of: code) { _, newValue in
+                    // 4 digits only: strip non-digits and truncate pastes.
+                    let digits = newValue.filter(\.isNumber)
+                    if digits.count > 4 || digits != newValue { code = String(digits.prefix(4)) }
+                }
+            HStack(spacing: 12) {
+                ForEach(0..<4, id: \.self) { i in
+                    let chars = Array(code)
+                    let digit = i < chars.count ? String(chars[i]) : ""
+                    let active = focused && i == min(chars.count, 3)
+                    Text(digit.isEmpty ? " " : digit)
+                        .bubuText(.title)
+                        .frame(width: 60, height: 68)
+                        .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
+                            .fill(Color.white.opacity(0.8)))
+                        .overlay(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
+                            .strokeBorder(active ? BubuColor.blue : Color.white.opacity(0.9), lineWidth: active ? 2 : 1))
+                        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 7, x: 0, y: 4)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .onAppear { focused = true }
     }
 }
 
 struct OTPVerificationView: View {
     @ObservedObject var viewModel: AuthViewModel
+    var stepCount: Int = 3
+    var stepIndex: Int = 1
     var onSignedIn: (User) -> Void
-    /// Resend cooldown (board: "Resend code (00:30)").
     @State private var resendSeconds = 30
     @State private var timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(spacing: 20) {
-            Text(L("auth.otp.prompt")).multilineTextAlignment(.center)
-            // Board: "Enter the code sent to +213…" — show the number
-            // the code was sent to, so the user can check it.
-            if !viewModel.phone.isEmpty {
-                Text(viewModel.phone).font(.subheadline).bold()
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            TextField("••••", text: $viewModel.otpCode)
-                .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.center)
-                .accessibilityLabel(L("auth.otp.title"))
-                .onChange(of: viewModel.otpCode) { _, newValue in
-                    // 4 digits only: strip non-digits and truncate pastes.
-                    let digits = newValue.filter(\.isNumber)
-                    if digits.count > 4 || digits != newValue {
-                        viewModel.otpCode = String(digits.prefix(4))
-                    }
+        BubuScreen(showsBack: false) {
+            AuthStepDots(count: stepCount, current: stepIndex)
+            BubuIcon("lock", size: 56).frame(maxWidth: .infinity)
+            VStack(spacing: 6) {
+                Text(L("auth.otp.title")).bubuText(.title)
+                Text(L("auth.otp.prompt")).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                // Show the number the code was sent to, so the user can check it.
+                if !viewModel.phone.isEmpty {
+                    Text(viewModel.phone).bubuText(.label)
                 }
-            if let error = viewModel.errorMessage { Text(error).foregroundStyle(.red) }
-            Button(L("auth.otp.verify")) {
+            }
+            .frame(maxWidth: .infinity)
+            OTPBoxes(code: $viewModel.otpCode).frame(maxWidth: .infinity)
+            if let error = viewModel.errorMessage {
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+            }
+            BubuButton(L("auth.otp.verify"), enabled: viewModel.otpCode.count == 4, loading: viewModel.isLoading) {
                 Task {
                     if let user = await viewModel.verifyOTP() { onSignedIn(user) }
                 }
             }
-            .kherjaPrimaryButton()
-            // The server requires exactly 4 digits (the board shows 4
-            // boxes; the demo OTP is '1234' — see AuthService).
-            .disabled(viewModel.otpCode.count != 4 || viewModel.isLoading)
             // Resend with a 30 s cooldown, counting down live.
             if resendSeconds > 0 {
                 Text(String(format: L("auth.otp.resend_in"), String(format: "00:%02d", resendSeconds)))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .bubuText(.bodySm).frame(maxWidth: .infinity)
             } else {
-                Button(L("auth.otp.resend")) {
+                BubuTextButton(L("auth.otp.resend")) {
                     resendSeconds = 30
                     Task { await viewModel.resendOTP() }
                 }
-                .buttonStyle(.bordered)
-                .disabled(viewModel.isLoading)
+                .frame(maxWidth: .infinity)
             }
-            Spacer()
+            BubuTextButton(L("auth.otp.change_number")) { viewModel.otpCode = ""; viewModel.step = .phone }
+                .frame(maxWidth: .infinity)
         }
-        .padding()
-        .navigationTitle(L("auth.otp.title"))
         .onReceive(timer) { _ in
             if resendSeconds > 0 { resendSeconds -= 1 }
         }
     }
 }
 
+// MARK: - P11 Profile creation
+
 struct ProfileSetupView: View {
     @ObservedObject var viewModel: AuthViewModel
+    var stepCount: Int = 3
+    var stepIndex: Int = 2
     var onSignedIn: (User) -> Void
+
     var body: some View {
-        VStack(spacing: 20) {
-            Text(L("auth.profile.prompt"))
-            TextField(L("auth.profile.name"), text: $viewModel.fullName)
-                .textFieldStyle(.roundedBorder)
-            // Optional email (board signup: Full name / Phone / Email).
-            // Sent as optional `email` in the register request; omitted
-            // when blank. No verification and NO "Continue with Google":
-            // there is no Google OAuth client — a fake Google button is
-            // forbidden. NOTE: the server does not store `email` yet, so
-            // it is ignored server-side until the backend adds it.
-            TextField(L("auth.profile.email"), text: $viewModel.email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder)
-            Button(L("auth.profile.continue")) {
+        BubuScreen(showsBack: false) {
+            AuthStepDots(count: stepCount, current: stepIndex)
+            BubuAvatar(name: viewModel.fullName, size: 96).frame(maxWidth: .infinity)
+            VStack(spacing: 6) {
+                Text(L("auth.profile.title")).bubuText(.title)
+                Text(L("auth.profile.prompt")).bubuText(.body, color: BubuColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            GlassCard(strong: true) {
+                VStack(spacing: 14) {
+                    BubuTextField(L("auth.profile.name"), text: $viewModel.fullName, label: L("auth.profile.name"),
+                                  leadingIcon: "profile", contentType: .name)
+                    BubuTextField(L("auth.profile.email"), text: $viewModel.email, label: L("auth.profile.email"),
+                                  leadingIcon: "document", keyboard: .emailAddress, contentType: .emailAddress,
+                                  noAutocapitalization: true)
+                }
+            }
+            if let error = viewModel.errorMessage {
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+            }
+            BubuButton(L("auth.profile.continue"), enabled: !viewModel.fullName.isEmpty, loading: viewModel.isLoading) {
                 Task {
                     if let user = await viewModel.completeProfile() { onSignedIn(user) }
                 }
             }
-            .kherjaPrimaryButton()
-            .disabled(viewModel.fullName.isEmpty)
-            Spacer()
         }
-        .padding()
-        .navigationTitle(L("auth.profile.title"))
     }
 }

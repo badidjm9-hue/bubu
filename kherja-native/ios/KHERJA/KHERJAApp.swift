@@ -121,6 +121,7 @@ struct RootView: View {
                 if appState.showBUBU && settings.bubuEnabled {
                     BUBUCompanionView()
                         .padding()
+                        .padding(.bottom, appState.flow == .auth ? 0 : 88)
                 }
             }
             if showIntro {
@@ -128,6 +129,7 @@ struct RootView: View {
                     .zIndex(1)
             }
         }
+        .bubuTheme()
         .task {
             // Bind the offline queue on launch: load persisted records and
             // auto-sync if online (I2).

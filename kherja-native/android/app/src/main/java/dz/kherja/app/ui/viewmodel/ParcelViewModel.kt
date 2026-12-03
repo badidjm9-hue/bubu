@@ -82,15 +82,37 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
         return true
     }
 
+    private val _estimateState = MutableStateFlow("idle")
+    /** idle | loading | ok | error — the price is only meaningful when "ok" (server estimate). */
+    val estimateState: StateFlow<String> = _estimateState.asStateFlow()
+
     fun refreshEstimate() {
         viewModelScope.launch {
+            _estimateState.value = "loading"
             val estimate = repository.estimate(_pickup.value, _destination.value, _size.value, _weightKg.value.toDouble())
-            if (estimate != null) _estimatedPriceDzd.value = estimate.priceDzd
+            if (estimate != null) { _estimatedPriceDzd.value = estimate.priceDzd; _estimateState.value = "ok" }
+            else _estimateState.value = "error"
         }
     }
 
+    /** Clears the form for a new parcel. */
+    fun resetForm() {
+        _recipientName.value = ""; _recipientPhone.value = ""; _description.value = ""; _weightKg.value = 0.5f
+        _size.value = ParcelSize.MEDIUM; _estimateState.value = "idle"; _bookedParcel.value = null; _tracking.value = null
+    }
+
+    private val _booking = MutableStateFlow(false)
+    val booking: StateFlow<Boolean> = _booking.asStateFlow()
+    private val _bookFailed = MutableStateFlow(false)
+    val bookFailed: StateFlow<Boolean> = _bookFailed.asStateFlow()
+
+    private val _cancelling = MutableStateFlow(false)
+    val cancelling: StateFlow<Boolean> = _cancelling.asStateFlow()
+    fun setCancelling(v: Boolean) { _cancelling.value = v }
+
     fun book(onBooked: () -> Unit = {}) {
         viewModelScope.launch {
+            _booking.value = true; _bookFailed.value = false
             _bookedParcel.value = repository.book(
                 pickup = _pickup.value,
                 destination = _destination.value,
@@ -101,6 +123,8 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
                 description = _description.value.ifBlank { null },
                 priceDzd = _estimatedPriceDzd.value
             )
+            _booking.value = false
+            if (_bookedParcel.value?.syncState == dz.kherja.app.data.model.SyncState.SYNC_FAILED) { _bookFailed.value = true; return@launch }
             onBooked()
         }
     }

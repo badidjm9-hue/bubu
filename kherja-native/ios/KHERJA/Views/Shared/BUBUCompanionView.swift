@@ -22,7 +22,7 @@ struct BUBUCompanionView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 if showTip {
                     Text(L("bubu.tip")).font(.caption).padding(8)
-                        .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 10))
+                        .background(BubuColor.lightBlue, in: RoundedRectangle(cornerRadius: 10))
                         .frame(maxWidth: 180)
                 }
                 HStack(alignment: .top, spacing: 0) {

@@ -1,20 +1,23 @@
 import SwiftUI
 
-/// Food ordering (design board, row 2–3): Restaurants list → Restaurant
-/// menu → Cart → Checkout. The catalogue is loaded from the real backend
-/// (`GET /restaurants`, `GET /restaurants/:id/menu`); checkout places a
-/// real food order (`POST /food-orders`) and tracking re-reads it
-/// (`GET /food-orders/:id`). The 4-digit delivery PIN is shown once to
-/// the customer, who reads it to the courier — PIN-only handover,
-/// no QR/barcode scan anywhere. Offline the seed catalogue can still be
-/// browsed, but checkout is refused (never claimed as ordered).
+// X04 Restaurants · X05 Restaurant menu · X06 Cart · X07 Checkout / order placed · P33 Food delivery ·
+// P38/P39 Order tracking + completed. The catalogue is the real backend (`GET /restaurants`,
+// `GET /restaurants/:id/menu`); checkout places a real order (`POST /food-orders`). The 4-digit delivery PIN is
+// shown once and read to the courier — PIN-only handover, never QR. Prices: the server prices the order
+// (items + its delivery fee); the app shows the server fee and the server total after ordering.
+// Visual check: NOT VERIFIED (needs macOS).
+
+// MARK: - X04 Restaurants
+
 struct RestaurantsView: View {
     @StateObject private var foodVM = FoodOrderViewModel()
     @State private var searchText = ""
     @State private var category: FoodCategory = .all
+    @State private var selectedRestaurantId: String?
+    @State private var showCart = false
     @State private var showToast = false
 
-    var filtered: [Restaurant] {
+    private var filtered: [Restaurant] {
         foodVM.restaurants.filter { r in
             (category == .all || r.category == category)
                 && (searchText.isEmpty || r.name.localizedCaseInsensitiveContains(searchText))
@@ -22,123 +25,84 @@ struct RestaurantsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                OfflineBanner()
-                TextField(L("food.search"), text: $searchText)
-                    .textFieldStyle(.roundedBorder)
-                    .padding()
-                Picker(L("food.category"), selection: $category) {
-                    ForEach(FoodCategory.allCases) { c in
-                        Text(L(c.labelKey)).tag(c)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                if foodVM.isLoadingCatalogue {
-                    ProgressView().padding()
-                    Spacer()
-                } else if filtered.isEmpty {
-                    Text(L("food.no_restaurants"))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                    Spacer()
-                } else {
-                    List(filtered) { restaurant in
-                        NavigationLink {
-                            RestaurantMenuView(restaurant: restaurant)
-                                .environmentObject(foodVM)
-                        } label: {
-                            RestaurantRow(restaurant: restaurant)
-                        }
-                    }
-                    .listStyle(.plain)
+        BubuScreen(title: L("food.title"), trailingIcon: "food_delivery", trailingLabel: L("food.cart.title"),
+                   trailingBadge: foodVM.itemCount, onTrailing: { showCart = true }) {
+            OfflineBanner()
+            BubuSearchBar(text: $searchText, placeholder: L("food.search"))
+            BubuSegmentedTabs(tabs: FoodCategory.allCases.map { L($0.labelKey) },
+                              selected: Binding(get: { FoodCategory.allCases.firstIndex(of: category) ?? 0 },
+                                                set: { category = FoodCategory.allCases[$0] }))
+            if foodVM.isLoadingCatalogue {
+                SkeletonList(count: 3)
+            } else if filtered.isEmpty {
+                EmptyState(title: L("food.no_restaurants"), illustration: "food_bag")
+            } else {
+                ForEach(filtered) { restaurant in
+                    RestaurantRow(restaurant: restaurant, onTap: { selectedRestaurantId = restaurant.id })
                 }
             }
-            .navigationTitle(L("food.title"))
-            .toolbar {
-                NavigationLink {
-                    FoodCartView().environmentObject(foodVM)
-                } label: {
-                    Label(L("food.cart.title"), systemImage: "cart")
-                        .overlay(alignment: .topTrailing) {
-                            if foodVM.itemCount > 0 {
-                                Text("\(foodVM.itemCount)")
-                                    .font(.caption2).bold()
-                                    .padding(4)
-                                    .background(KHERJAColor.burgundy, in: Circle())
-                                    .foregroundStyle(.white)
-                                    .offset(x: 8, y: -8)
-                            }
-                        }
-                }
-            }
-            .bubuToast(isPresented: showToast, text: L("food.added"))
-            .onChange(of: foodVM.itemCount) { oldCount, newCount in
-                // Toast only when items are ADDED (not removed).
-                guard newCount > oldCount else { return }
-                showToast = true
-                Task {
-                    try? await Task.sleep(for: .seconds(2))
-                    showToast = false
-                }
-            }
-            .task { await foodVM.loadRestaurants() }
         }
+        .navigationDestination(item: $selectedRestaurantId) { id in
+            if let restaurant = foodVM.restaurants.first(where: { $0.id == id }) {
+                RestaurantMenuView(restaurant: restaurant).environmentObject(foodVM)
+            }
+        }
+        .navigationDestination(isPresented: $showCart) { FoodCartView().environmentObject(foodVM) }
+        .bubuToast(isPresented: showToast, text: L("food.added"))
+        .onChange(of: foodVM.itemCount) { oldCount, newCount in
+            guard newCount > oldCount else { return }
+            showToast = true
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                showToast = false
+            }
+        }
+        .task { await foodVM.loadRestaurants() }
     }
 }
 
 struct RestaurantRow: View {
     var restaurant: Restaurant
+    var onTap: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 12) {
-            // Board food photo (asset catalog); the fork/knife icon
-            // tile stays only for restaurants without a board photo.
-            if let photo = restaurant.photoAssetName {
-                Image(photo)
-                    .resizable().scaledToFill()
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
-            } else {
-                Image(systemName: restaurant.category == .pizza ? "fork.knife.circle.fill" : "takeoutbag.and.cup.and.straw.fill")
-                    .font(.largeTitle).foregroundStyle(KHERJAColor.royalBlue)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(restaurant.name).font(.headline)
-                Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText))")
-                    .font(.subheadline)
-                if let address = restaurant.address, !address.isEmpty {
-                    Label(address, systemImage: "mappin.and.ellipse")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .lineLimit(1)
+        GlassCard(padding: 12, onTap: onTap) {
+            HStack(spacing: 12) {
+                if let photo = restaurant.photoAssetName {
+                    Image(photo).resizable().scaledToFill()
+                        .frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
+                        .accessibilityHidden(true)
+                } else {
+                    GlassIconTile("food_delivery", size: 72)
                 }
-                Text("\(restaurant.etaMinutes) min").font(.subheadline)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(restaurant.name).bubuText(.label)
+                    HStack(spacing: 4) {
+                        BubuIcon("star", size: 14)
+                        Text("\(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText))").bubuText(.bodySm)
+                    }
+                    if let address = restaurant.address, !address.isEmpty {
+                        Text(address).bubuText(.caption).lineLimit(1)
+                    }
+                    Text(String(format: L("ride.eta_min"), restaurant.etaMinutes)).bubuText(.caption)
+                }
+                Spacer(minLength: 4)
+                BubuIcon("chevron_right", size: 18, mirror: true)
             }
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
     }
 }
 
-/// Restaurant menu (board: Pizza House menu, Margherita 460 DA,
-/// Pepperoni 520 DA, Add to Cart). The menu is loaded from the server
-/// (`GET /restaurants/:id/menu`) when the list came from the server.
+// MARK: - X05 Menu
+
 struct RestaurantMenuView: View {
     var restaurant: Restaurant
     @EnvironmentObject private var foodVM: FoodOrderViewModel
+    @State private var showCart = false
 
-    /// The menu for this restaurant: the server-loaded one when available,
-    /// otherwise the embedded (catalogue) menu. Board-filtered: "Frites"
-    /// and any non-board item are dropped from the Pizza House menu
-    /// (board: Margherita 460, Pepperoni 520, Coca Cola 120).
-    var menu: [MenuItem] {
-        let raw = foodVM.restaurants.first(where: { $0.id == restaurant.id })?.menu
-            ?? restaurant.menu
+    private var menu: [MenuItem] {
+        let raw = foodVM.restaurants.first(where: { $0.id == restaurant.id })?.menu ?? restaurant.menu
         return raw.filter { item in
             guard item.name.lowercased() != "frites" else { return false }
             if restaurant.id == "pizza-house" || restaurant.name == "Pizza House" {
@@ -149,309 +113,240 @@ struct RestaurantMenuView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                // Board food photo at the top of the menu screen.
-                if let photo = restaurant.photoAssetName {
-                    Image(photo)
-                        .resizable().scaledToFill()
-                        .frame(height: 180)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(restaurant.name).font(.title2).bold()
-                    Text("★ \(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText)) · \(restaurant.etaMinutes) min")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if let address = restaurant.address, !address.isEmpty {
-                        Label(address, systemImage: "mappin.and.ellipse")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
+        BubuScreen(title: restaurant.name, trailingIcon: "food_delivery", trailingLabel: L("food.cart.title"),
+                   trailingBadge: foodVM.itemCount, onTrailing: { showCart = true }) {
+            OfflineBanner()
+            if let photo = restaurant.photoAssetName {
+                Image(photo).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity).frame(height: 170).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+                    .accessibilityHidden(true)
             }
-            Section(L("food.menu")) {
-                if menu.isEmpty && foodVM.isLoadingMenu {
-                    ProgressView()
-                } else {
-                    ForEach(menu) { item in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(item.name).font(.headline)
-                                Text(formatDZD(item.priceDZD)).font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if foodVM.quantity(of: item) > 0 {
-                                HStack(spacing: 12) {
-                                    Button { foodVM.remove(item) } label: {
-                                        Image(systemName: "minus.circle.fill")
-                                            .foregroundStyle(KHERJAColor.royalBlue)
-                                    }
-                                    .buttonStyle(.plain).kherjaMinTouchTarget()
-                                    Text("\(foodVM.quantity(of: item))").bold()
-                                    Button { foodVM.add(item) } label: {
-                                        Image(systemName: "plus.circle.fill")
-                                            .foregroundStyle(KHERJAColor.royalBlue)
-                                    }
-                                    .buttonStyle(.plain).kherjaMinTouchTarget()
-                                }
-                            } else {
-                                Button(L("food.add_to_cart")) {
-                                    foodVM.restaurant = restaurant
-                                    foodVM.add(item)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(KHERJAColor.royalBlue)
-                                .controlSize(.small)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
+            HStack(spacing: 6) {
+                BubuIcon("star", size: 16)
+                Text("\(String(format: "%.1f", restaurant.rating)) (\(restaurant.reviewsText)) · \(String(format: L("ride.eta_min"), restaurant.etaMinutes))")
+                    .bubuText(.bodySm)
+            }
+            SectionHeader(L("food.menu"))
+            if menu.isEmpty && foodVM.isLoadingMenu {
+                SkeletonList(count: 3)
+            } else if menu.isEmpty {
+                EmptyState(title: L("food.menu_empty"), illustration: "food_bag")
+            } else {
+                ForEach(menu) { item in menuRow(item) }
             }
         }
-        .listStyle(.plain)
-        .navigationTitle(restaurant.name)
-        .toolbar {
-            NavigationLink {
-                FoodCartView().environmentObject(foodVM)
-            } label: {
-                Label("\(L("food.cart.title")) (\(foodVM.itemCount))", systemImage: "cart")
+        .bubuFooter {
+            if foodVM.itemCount > 0 {
+                BubuButton("\(L("food.cart.title")) (\(foodVM.itemCount)) · \(formatDZD(foodVM.totalDZD))",
+                           trailingIcon: "chevron_right") { showCart = true }
             }
         }
+        .navigationDestination(isPresented: $showCart) { FoodCartView().environmentObject(foodVM) }
         .onAppear {
             foodVM.restaurant = restaurant
             Task { await foodVM.loadMenu(for: restaurant) }
         }
     }
+
+    private func menuRow(_ item: MenuItem) -> some View {
+        GlassCard(padding: 12) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name).bubuText(.label)
+                    Text(formatDZD(item.priceDZD)).bubuText(.bodySm, color: BubuColor.blue)
+                }
+                Spacer()
+                if foodVM.quantity(of: item) > 0 {
+                    quantityStepper(item)
+                } else {
+                    BubuButton(L("food.add_to_cart"), height: 44) {
+                        foodVM.restaurant = restaurant
+                        foodVM.add(item)
+                    }
+                    .frame(width: 140)
+                }
+            }
+        }
+    }
+
+    private func quantityStepper(_ item: MenuItem) -> some View {
+        HStack(spacing: 10) {
+            GlassIconButton("minus", size: 40, accessibilityText: L("food.remove")) { foodVM.remove(item) }
+            Text("\(foodVM.quantity(of: item))").bubuText(.label).frame(minWidth: 20)
+            GlassIconButton("plus", size: 40, accessibilityText: L("food.add_to_cart")) { foodVM.add(item) }
+        }
+    }
 }
 
-/// Cart (board: Margherita 460, Coca Cola 120, Total 580 DA, Checkout).
-/// The fee breakdown is shown BEFORE the order is placed: items subtotal
-/// + the restaurant's delivery fee from the server (`delivery_fee_dzd`,
-/// flat 150 DZD) = total the server will charge. The delivery address is
-/// a dedicated food address field (separate from the goods-delivery
-/// dropoff) — saved places are offered as quick choices, and checkout is
-/// refused while it is empty.
+// MARK: - X06 Cart · X07 Checkout
+
 struct FoodCartView: View {
     @EnvironmentObject private var foodVM: FoodOrderViewModel
     @StateObject private var placesVM = SavedPlacesViewModel()
     @State private var showTracking = false
 
-    /// The delivery fee for this order, from the server restaurant
-    /// (`delivery_fee_dzd`). Falls back to the flat contract fee (150 DZD)
-    /// only when no restaurant is loaded — the client never charges a
-    /// different fee.
-    var deliveryFeeDZD: Int { foodVM.restaurant?.deliveryFeeDZD ?? 150 }
-    var grandTotalDZD: Int { foodVM.totalDZD + deliveryFeeDZD }
-    var isDeliveryAddressEmpty: Bool {
+    private var deliveryFeeDZD: Int { foodVM.restaurant?.deliveryFeeDZD ?? 0 }
+    private var grandTotalDZD: Int { foodVM.totalDZD + deliveryFeeDZD }
+    private var isAddressEmpty: Bool {
         foodVM.deliveryAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        BubuScreen(title: L("food.cart.title")) {
             OfflineBanner()
-            if foodVM.lines.isEmpty && foodVM.placedOrder == nil {
-                Text(L("food.cart.empty")).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Spacer()
-            } else if let order = foodVM.placedOrder {
+            if let order = foodVM.placedOrder {
                 FoodOrderPlacedView(order: order)
-                Spacer()
+                BubuButton(L("food.order.track"), trailingIcon: "chevron_right") { showTracking = true }
+            } else if foodVM.lines.isEmpty {
+                EmptyState(title: L("food.cart.empty"), illustration: "food_bag")
             } else {
-                List {
-                    ForEach(foodVM.lines) { line in
-                        HStack {
-                            Text(line.item.name).font(.headline)
+                ForEach(foodVM.lines) { line in
+                    GlassCard(padding: 12) {
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(line.item.name).bubuText(.label)
+                                Text(formatDZD(line.item.priceDZD * line.quantity)).bubuText(.bodySm, color: BubuColor.blue)
+                            }
                             Spacer()
-                            HStack(spacing: 12) {
-                                Button { foodVM.remove(line.item) } label: {
-                                    Image(systemName: "minus.circle.fill")
-                                        .foregroundStyle(KHERJAColor.royalBlue)
-                                }
-                                .buttonStyle(.plain).kherjaMinTouchTarget()
-                                Text("\(line.quantity)").bold()
-                                Button { foodVM.add(line.item) } label: {
-                                    Image(systemName: "plus.circle.fill")
-                                        .foregroundStyle(KHERJAColor.royalBlue)
-                                }
-                                .buttonStyle(.plain).kherjaMinTouchTarget()
-                            }
-                            Text(formatDZD(line.item.priceDZD * line.quantity))
-                                .font(.subheadline).bold()
-                                .frame(minWidth: 80, alignment: .trailing)
+                            GlassIconButton("minus", size: 40, accessibilityText: L("food.remove")) { foodVM.remove(line.item) }
+                            Text("\(line.quantity)").bubuText(.label).frame(minWidth: 20)
+                            GlassIconButton("plus", size: 40, accessibilityText: L("food.add_to_cart")) { foodVM.add(line.item) }
                         }
-                        .padding(.vertical, 4)
                     }
                 }
-                .listStyle(.plain)
-                // Dedicated food delivery address — NOT the goods-delivery
-                // dropoff. Editable field + saved places as quick choices.
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("food.delivery_address")).font(.headline)
-                    TextField(L("food.delivery_address"), text: $foodVM.deliveryAddress)
-                        .textFieldStyle(.roundedBorder)
-                        .textContentType(.fullStreetAddress)
-                        .submitLabel(.done)
-                    if !placesVM.places.isEmpty {
-                        Text(L("food.delivery_address.saved_places"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
-                                ForEach(placesVM.places) { place in
-                                    Button {
-                                        foodVM.deliveryAddress = place.addressText
-                                    } label: {
-                                        VStack(alignment: .leading, spacing: 2) {
+                // Dedicated delivery address (NOT the goods dropoff) + saved places as quick choices.
+                GlassCard(strong: true) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        BubuTextField(L("food.delivery_address"), text: $foodVM.deliveryAddress,
+                                      label: L("food.delivery_address"), leadingIcon: "destination",
+                                      contentType: .fullStreetAddress)
+                        if !placesVM.places.isEmpty {
+                            Text(L("food.delivery_address.saved_places")).bubuText(.caption)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(placesVM.places) { place in
+                                        Button { foodVM.deliveryAddress = place.addressText } label: {
                                             Text(place.name ?? L(place.label.labelKey))
-                                                .font(.subheadline).bold()
-                                            Text(place.addressText)
-                                                .font(.caption).foregroundStyle(.secondary)
-                                                .lineLimit(1)
+                                                .bubuText(.label, color: BubuColor.blue)
+                                                .padding(.horizontal, 14).frame(minHeight: 44)
+                                                .background(Capsule().fill(BubuColor.lightBlue))
                                         }
-                                        .padding(.horizontal, 10).padding(.vertical, 6)
-                                        .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 10))
+                                        .buttonStyle(BubuPressStyle())
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
                     }
                 }
-                .padding(.horizontal)
-                VStack(spacing: 6) {
-                    HStack {
-                        Text(L("food.cart.items_total")).font(.subheadline)
-                        Spacer()
-                        Text(formatDZD(foodVM.totalDZD)).font(.subheadline)
-                    }
-                    HStack {
-                        Text(L("food.cart.delivery_fee")).font(.subheadline)
-                        Spacer()
-                        Text(formatDZD(deliveryFeeDZD)).font(.subheadline)
-                    }
-                    Divider()
-                    HStack {
-                        Text(L("food.cart.total")).font(.headline)
-                        Spacer()
-                        BubuOdometerNumber(value: grandTotalDZD, suffix: " DA")
-                            .font(.title3).bold()
-                            .foregroundStyle(KHERJAColor.royalBlue)
+                GlassCard {
+                    VStack(spacing: 8) {
+                        totalRow(L("food.cart.items_total"), foodVM.totalDZD)
+                        totalRow(L("food.cart.delivery_fee"), deliveryFeeDZD)
+                        Divider()
+                        HStack {
+                            Text(L("food.cart.total")).bubuText(.label)
+                            Spacer()
+                            Text(formatDZD(grandTotalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                        }
+                        Text(L("food.cart.server_note")).bubuText(.caption)
                     }
                 }
-                .padding(.horizontal)
                 if let error = foodVM.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                        .multilineTextAlignment(.center).padding(.horizontal)
+                    BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
                 }
-                Button(L("food.checkout")) {
+            }
+        }
+        .bubuFooter {
+            if foodVM.placedOrder == nil && !foodVM.lines.isEmpty {
+                BubuButton(L("food.checkout"), enabled: !isAddressEmpty, loading: foodVM.isSubmitting) {
                     Task {
                         await foodVM.checkout()
                         if foodVM.placedOrder != nil { showTracking = true }
                     }
                 }
-                .kherjaPrimaryButton()
-                .disabled(foodVM.isSubmitting || foodVM.lines.isEmpty || isDeliveryAddressEmpty)
-                .padding(.horizontal)
-                Button(L("food.order.track")) { showTracking = true }
-                    .buttonStyle(.bordered)
-                    .disabled(foodVM.placedOrder == nil)
-                    .padding(.horizontal)
             }
-            Spacer()
         }
-        .padding(.vertical)
-        .navigationTitle(L("food.cart.title"))
-        .sheet(isPresented: $showTracking) {
-            if let order = foodVM.placedOrder {
-                FoodOrderTrackingView(order: order)
-                    .environmentObject(foodVM)
-            }
+        .navigationDestination(isPresented: $showTracking) {
+            if let order = foodVM.placedOrder { FoodOrderTrackingView(order: order).environmentObject(foodVM) }
         }
         .task { await placesVM.refresh() }
     }
+
+    private func totalRow(_ title: String, _ amount: Int) -> some View {
+        HStack {
+            Text(title).bubuText(.body, color: BubuColor.textSecondary)
+            Spacer()
+            Text(formatDZD(amount)).bubuText(.label)
+        }
+    }
 }
 
-/// Order placed: shows the delivery PIN once (customer only) and the
-/// order status. The courier confirms with this PIN — no scan.
 struct FoodOrderPlacedView: View {
     var order: FoodOrder
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.largeTitle).foregroundStyle(.green)
-            Text(L("food.order.created")).font(.title3).bold()
-            if let name = order.restaurant?.name {
-                Text(name).font(.headline)
-            }
-            Text(order.items.map { "\($0.name) ×\($0.quantity)" }.joined(separator: ", "))
-                .font(.subheadline)
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Text(formatDZD(order.totalDZD)).font(.headline).bold()
-                .foregroundStyle(KHERJAColor.royalBlue)
-            if let pin = order.deliveryPIN {
-                VStack(spacing: 4) {
-                    Text(L("food.order.pin")).font(.subheadline)
-                    Text(pin).font(.largeTitle).bold().monospacedDigit()
-                        .foregroundStyle(KHERJAColor.royalBlue)
+        VStack(spacing: 14) {
+            SuccessState(title: L("food.order.created"), message: order.restaurant?.name)
+            GlassCard(strong: true) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(order.items.map { "\($0.name) ×\($0.quantity)" }.joined(separator: ", "))
+                        .bubuText(.body, color: BubuColor.textSecondary)
+                    HStack {
+                        Text(L("food.cart.total")).bubuText(.label)
+                        Spacer()
+                        Text(formatDZD(order.totalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                    }
+                    StatusBadge(DeliveryStatusInfo.label(order.status), status: DeliveryStatusInfo.badge(order.status))
                 }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
             }
-            Text("\(L("food.order.status")): \(order.status)")
-                .font(.subheadline).foregroundStyle(.secondary)
+            if let pin = order.deliveryPIN, !pin.isEmpty {
+                PINCard(pin: pin, hint: L("food.order.pin"))
+            }
         }
-        .padding()
     }
 }
 
-/// Food order tracking (board: "Your order is on the way", map).
-/// Live status from the server food order — no invented ETA.
+// MARK: - P38 tracking · P39 completed
+
 struct FoodOrderTrackingView: View {
     var order: FoodOrder
     @EnvironmentObject private var foodVM: FoodOrderViewModel
-    @Environment(\.dismiss) private var dismiss
 
-    /// The freshest order known: the view model's re-read when available.
-    var current: FoodOrder { foodVM.placedOrder ?? order }
+    private var current: FoodOrder { foodVM.placedOrder ?? order }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    LiveMapView()
-                    Text(L("food.order.tracking")).font(.title3).bold()
-                        .multilineTextAlignment(.center)
-                    if let name = current.restaurant?.name {
-                        Text(name).font(.headline)
+        BubuScreen(title: L("food.order.track")) {
+            OfflineBanner()
+            if current.status == "delivered" {
+                SuccessState(title: L("delivery.completed_title"), message: L("delivery.completed_body"))
+            }
+            GlassCard(strong: true) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text(current.restaurant?.name ?? L("food.title")).bubuText(.heading)
+                        Spacer()
+                        StatusBadge(DeliveryStatusInfo.label(current.status), status: DeliveryStatusInfo.badge(current.status))
                     }
                     Text(current.items.map { "\($0.name) ×\($0.quantity)" }.joined(separator: ", "))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Text("\(L("food.order.status")): \(current.status)")
-                        .font(.subheadline)
-                    Text(formatDZD(current.totalDZD)).font(.headline).bold()
-                        .foregroundStyle(KHERJAColor.royalBlue)
-                    SyncStateBadge(state: .confirmedOnline)
-                    if let pin = current.deliveryPIN {
-                        Text("\(L("food.order.pin")): \(pin)")
-                            .font(.subheadline).bold()
-                            .foregroundStyle(KHERJAColor.royalBlue)
-                    }
-                    Button(L("common.refresh")) {
-                        Task { await foodVM.refreshOrder() }
-                    }
-                    .buttonStyle(.bordered)
-                    Button(L("common.done")) { dismiss() }
-                        .kherjaPrimaryButton()
-                    Spacer()
+                        .bubuText(.bodySm)
+                    Text(formatDZD(current.totalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                    Divider()
+                    BubuTimeline(steps: DeliveryStatusInfo.timeline(steps: DeliveryStatusInfo.foodSteps,
+                                                                    current: current.status))
                 }
-                .padding()
             }
-            .navigationTitle(L("food.order.track"))
-            .task { await foodVM.refreshOrder() }
+            if let pin = current.deliveryPIN, !pin.isEmpty, current.status != "delivered" {
+                PINCard(pin: pin, hint: L("food.order.pin"))
+            }
+            BubuButton(L("common.refresh"), style: .glass) { Task { await foodVM.refreshOrder() } }
+        }
+        .task {
+            while !Task.isCancelled {
+                await foodVM.refreshOrder()
+                if foodVM.placedOrder?.status == "delivered" || foodVM.placedOrder?.status == "cancelled" { break }
+                try? await Task.sleep(for: .seconds(8))
+            }
         }
     }
 }

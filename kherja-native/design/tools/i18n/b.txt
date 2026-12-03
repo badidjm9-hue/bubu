@@ -1,0 +1,253 @@
+users.title|Users|Utilisateurs|المستخدمون
+users.sub|Riders, drivers and staff accounts.|Comptes passagers, chauffeurs et équipe.|حسابات الركاب والسائقين والموظفين.
+users.tab_users|Users|Utilisateurs|المستخدمون
+users.tab_tickets|Support tickets|Tickets support|تذاكر الدعم
+users.search|Search name or phone…|Rechercher nom ou téléphone…|ابحث بالاسم أو الهاتف…
+users.all_roles|All roles|Tous les rôles|كل الأدوار
+users.col_name|Name|Nom|الاسم
+users.col_phone|Phone|Téléphone|الهاتف
+users.col_role|Role|Rôle|الدور
+users.col_rating|Rating|Note|التقييم
+users.col_joined|Joined|Inscrit|انضم
+users.empty_title|No users found|Aucun utilisateur|لا يوجد مستخدمون
+users.empty_text|Try another search or role.|Essayez une autre recherche ou un autre rôle.|جرّب بحثاً أو دوراً آخر.
+users.profile|Profile|Profil|الملف الشخصي
+users.email|Email|E-mail|البريد الإلكتروني
+users.language|Language|Langue|اللغة
+users.notifications|Notifications|Notifications|الإشعارات
+users.updated|Last update|Dernière mise à jour|آخر تحديث
+users.id|ID|ID|المعرّف
+users.permissions|Permissions|Permissions|الصلاحيات
+users.manage_in_staff|Manage in Staff|Gérer dans Équipe|إدارة في الفريق
+users.driver_profile|Driver profile|Profil chauffeur|ملف السائق
+users.open_driver|Open driver profile|Ouvrir le profil chauffeur|فتح ملف السائق
+users.no_driver_profile|No driver profile found for this user.|Aucun profil chauffeur pour cet utilisateur.|لا يوجد ملف سائق لهذا المستخدم.
+users.no_history_note|Per-user ride history is not exposed by the backend; open rides from the Rides page.|L'historique par utilisateur n'est pas exposé par le backend ; ouvrez les courses depuis la page Courses.|سجل الرحلات لكل مستخدم غير متاح في الخادم؛ افتح الرحلات من صفحة الرحلات.
+users.edit|Edit account|Modifier le compte|تعديل الحساب
+users.edit_note|The backend lets admins change only the account status and role. Name and phone are read-only.|Le backend permet de modifier uniquement le statut et le rôle. Nom et téléphone sont en lecture seule.|يتيح الخادم تعديل الحالة والدور فقط. الاسم والهاتف للقراءة فقط.
+users.status_denied|You cannot change this account's status.|Vous ne pouvez pas changer le statut de ce compte.|لا يمكنك تغيير حالة هذا الحساب.
+users.role_hint|Only a super admin can change roles.|Seul un super admin peut changer les rôles.|المشرف العام فقط يستطيع تغيير الأدوار.
+users.role_denied|Only a super admin can change roles.|Seul un super admin peut changer les rôles.|المشرف العام فقط يستطيع تغيير الأدوار.
+users.confirm_edit|Save account changes?|Enregistrer les modifications ?|حفظ تغييرات الحساب؟
+users.saved|Account updated|Compte mis à jour|تم تحديث الحساب
+users.suspend|Suspend|Suspendre|إيقاف
+users.ban|Ban|Bannir|حظر
+users.activate|Reactivate|Réactiver|إعادة التفعيل
+users.confirm_suspended|Suspend this account?|Suspendre ce compte ?|إيقاف هذا الحساب؟
+users.confirm_suspended_text|{name} will be signed out and cannot sign in until reactivated.|{name} sera déconnecté et ne pourra plus se connecter.|سيتم تسجيل خروج {name} ولن يستطيع الدخول حتى إعادة التفعيل.
+users.confirm_banned|Ban this account?|Bannir ce compte ?|حظر هذا الحساب؟
+users.confirm_banned_text|{name} will lose access to BUBU.|{name} perdra l'accès à BUBU.|سيفقد {name} الوصول إلى BUBU.
+users.confirm_active|Reactivate this account?|Réactiver ce compte ?|إعادة تفعيل هذا الحساب؟
+users.confirm_active_text|{name} will be able to sign in again.|{name} pourra se reconnecter.|سيتمكن {name} من الدخول مجدداً.
+tickets.subject|Subject|Sujet|الموضوع
+tickets.messages|Messages|Messages|الرسائل
+tickets.empty|No tickets|Aucun ticket|لا توجد تذاكر
+tickets.empty_text|Support tickets will appear here.|Les tickets apparaîtront ici.|ستظهر تذاكر الدعم هنا.
+tickets.admin|Support|Support|الدعم
+tickets.user|User|Utilisateur|المستخدم
+tickets.reply|Send reply|Envoyer la réponse|إرسال الرد
+tickets.reply_msg|Your reply|Votre réponse|ردّك
+tickets.set_status|Set status|Définir le statut|تعيين الحالة
+tickets.sent|Reply sent|Réponse envoyée|تم إرسال الرد
+drivers.title|Drivers|Chauffeurs|السائقون
+drivers.sub|Applications, documents, vehicles and accounts.|Candidatures, documents, véhicules et comptes.|الطلبات والوثائق والمركبات والحسابات.
+drivers.col_driver|Driver|Chauffeur|السائق
+drivers.col_vehicle|Vehicle|Véhicule|المركبة
+drivers.col_online|Availability|Disponibilité|التوفر
+drivers.col_rating|Rating|Note|التقييم
+drivers.col_trips|Trips|Courses|الرحلات
+drivers.col_city|City|Ville|المدينة
+drivers.col_applied|Applied|Candidature|التقديم
+drivers.online|Online|En ligne|متصل
+drivers.offline|Offline|Hors ligne|غير متصل
+drivers.empty_title|No drivers|Aucun chauffeur|لا يوجد سائقون
+drivers.empty_text|No drivers match this filter.|Aucun chauffeur pour ce filtre.|لا سائقين يطابقون هذا التصفية.
+drivers.tab_overview|Overview|Aperçu|نظرة عامة
+drivers.tab_documents|Documents|Documents|الوثائق
+drivers.tab_vehicle|Vehicle|Véhicule|المركبة
+drivers.tab_account|Account|Compte|الحساب
+drivers.tab_commission|Commission|Commission|العمولة
+drivers.approve|Approve driver|Approuver le chauffeur|قبول السائق
+drivers.approve_title|Approve this driver?|Approuver ce chauffeur ?|قبول هذا السائق؟
+drivers.approve_text|The driver can go online and receive requests.|Le chauffeur pourra se mettre en ligne et recevoir des demandes.|سيتمكن السائق من الاتصال واستقبال الطلبات.
+drivers.approved_ok|Driver approved|Chauffeur approuvé|تم قبول السائق
+drivers.reject|Reject driver|Rejeter le chauffeur|رفض السائق
+drivers.reject_title|Reject this application?|Rejeter cette candidature ?|رفض هذا الطلب؟
+drivers.reject_text|The driver is told why. A reason is required.|Le chauffeur sera informé. Un motif est requis.|سيُبلَّغ السائق بالسبب. السبب مطلوب.
+drivers.reject_reason|Reason|Motif|السبب
+drivers.rejected_ok|Driver rejected|Chauffeur rejeté|تم رفض السائق
+drivers.rejected_reason|Rejected: {r}|Rejeté : {r}|مرفوض: {r}
+drivers.need_docs|All 5 documents must be approved first|Les 5 documents doivent d'abord être approuvés|يجب قبول الوثائق الخمس أولاً
+drivers.blocked_banner|Blocked for unpaid commission: {amt} overdue.|Bloqué pour commission impayée : {amt} en retard.|محظور بسبب عمولة غير مدفوعة: {amt} متأخرة.
+drivers.jobs_rides|Rides|Courses|رحلات
+drivers.jobs_parcels|Parcels|Colis|طرود
+drivers.jobs_goods|Goods|Marchandises|بضائع
+drivers.jobs_food|Food orders|Repas|طلبات طعام
+drivers.verification|Verification|Vérification|التحقق
+drivers.verification_sub|A driver can be approved when all 5 documents are approved.|Un chauffeur peut être approuvé quand les 5 documents le sont.|يمكن قبول السائق عند قبول الوثائق الخمس.
+drivers.docs_progress|{n} of {total} documents approved|{n} documents sur {total} approuvés|تم قبول {n} من {total} وثائق
+drivers.doc_missing|Not uploaded|Non envoyé|لم يُرفع
+drivers.review_docs|Review documents|Examiner les documents|مراجعة الوثائق
+drivers.profile|Profile|Profil|الملف الشخصي
+drivers.user_link|User account|Compte utilisateur|حساب المستخدم
+drivers.open_user|Open user|Ouvrir l'utilisateur|فتح المستخدم
+drivers.no_docs|No documents uploaded|Aucun document|لا وثائق مرفوعة
+drivers.no_docs_text|The driver has not uploaded documents yet.|Le chauffeur n'a pas encore envoyé de documents.|لم يرفع السائق وثائق بعد.
+drivers.docs_note|Approve or reject each document. Rejection needs a reason; every decision is audited.|Approuvez ou rejetez chaque document. Le rejet exige un motif ; chaque décision est auditée.|اقبل أو ارفض كل وثيقة. الرفض يتطلب سبباً وكل قرار يُسجَّل.
+drivers.uploaded|Uploaded {d}|Envoyé le {d}|رُفعت {d}
+drivers.open_file|Open file|Ouvrir le fichier|فتح الملف
+drivers.doc_approve_title|Approve {doc}?|Approuver {doc} ?|قبول {doc}؟
+drivers.doc_approve_text|The document is marked as verified.|Le document sera marqué vérifié.|ستُعلَّم الوثيقة كموثّقة.
+drivers.doc_reject_title|Reject {doc}?|Rejeter {doc} ?|رفض {doc}؟
+drivers.doc_reject_text|The driver must upload a new file.|Le chauffeur devra renvoyer un fichier.|سيتعيّن على السائق رفع ملف جديد.
+drivers.doc_approved_ok|Document approved|Document approuvé|تم قبول الوثيقة
+drivers.doc_rejected_ok|Document rejected|Document rejeté|تم رفض الوثيقة
+drivers.vehicle|Vehicle|Véhicule|المركبة
+drivers.no_vehicle|No vehicle|Aucun véhicule|لا توجد مركبة
+drivers.no_vehicle_text|This driver has no active vehicle.|Ce chauffeur n'a pas de véhicule actif.|لا مركبة نشطة لهذا السائق.
+drivers.vehicle_saved|Vehicle updated|Véhicule mis à jour|تم تحديث المركبة
+drivers.account|Account|Compte|الحساب
+drivers.approval|Approval|Approbation|الموافقة
+drivers.reviewed|Reviewed|Examiné|تمت المراجعة
+drivers.account_notes|Notes|Remarques|ملاحظات
+drivers.account_note_text|Suspending the account signs the driver out. Approval status is changed in Overview and Documents.|Suspendre le compte déconnecte le chauffeur. Le statut d'approbation se change dans Aperçu et Documents.|إيقاف الحساب يُخرج السائق. تُغيَّر حالة الموافقة من نظرة عامة والوثائق.
+vehicle.make|Make|Marque|الصنع
+vehicle.model|Model|Modèle|الطراز
+vehicle.year|Year|Année|السنة
+vehicle.color|Color|Couleur|اللون
+vehicle.plate|Plate number|Immatriculation|رقم اللوحة
+rides.title|Rides|Courses|الرحلات
+rides.sub|All rides, active trips, details and admin cancellation.|Toutes les courses, courses actives, détails et annulation admin.|كل الرحلات والنشطة منها والتفاصيل والإلغاء الإداري.
+rides.band_title|Every ride, in real time|Chaque course en temps réel|كل رحلة لحظة بلحظة
+rides.band_sub|Filter by status or date and open any trip.|Filtrez par statut ou date et ouvrez une course.|صفِّ حسب الحالة أو التاريخ وافتح أي رحلة.
+rides.tab_all|All rides|Toutes|كل الرحلات
+rides.tab_active|Active|Actives|النشطة
+rides.tab_offline|Offline requests|Demandes hors ligne|طلبات دون اتصال
+rides.col_id|ID|ID|المعرّف
+rides.col_rider|Rider|Passager|الراكب
+rides.col_route|Route|Trajet|المسار
+rides.col_driver|Driver|Chauffeur|السائق
+rides.col_vehicle|Vehicle|Véhicule|المركبة
+rides.col_fare|Fare|Tarif|الأجرة
+rides.empty_title|No rides|Aucune course|لا رحلات
+rides.empty_active|No active rides|Aucune course active|لا رحلات نشطة
+rides.empty_text|No rides match the filters.|Aucune course pour ces filtres.|لا رحلات تطابق التصفية.
+rides.detail_title|Ride #{id}|Course n°{id}|الرحلة #{id}
+rides.cancel|Cancel ride|Annuler la course|إلغاء الرحلة
+rides.cancel_title|Cancel this ride?|Annuler cette course ?|إلغاء هذه الرحلة؟
+rides.cancel_text|The rider and the driver are notified. This cannot be undone.|Le passager et le chauffeur sont notifiés. Irréversible.|سيُبلَّغ الراكب والسائق. لا يمكن التراجع.
+rides.cancel_audit|This action is recorded in the audit log with your name and the reason.|Cette action est enregistrée dans l'audit avec votre nom et le motif.|يُسجَّل هذا الإجراء في سجل التدقيق باسمك وبالسبب.
+rides.cancel_confirm|Cancel ride|Annuler la course|إلغاء الرحلة
+rides.cancel_reason|Reason for cancellation|Motif d'annulation|سبب الإلغاء
+rides.cancel_reason_ph|e.g. duplicate request, safety concern|ex. demande en double, sécurité|مثال: طلب مكرر، سبب أمني
+rides.cancelled_ok|Cancelled|Annulée|تم الإلغاء
+rides.cancelled_note|Cancelled: {n}|Annulée : {n}|أُلغيت: {n}
+rides.distance|Distance|Distance|المسافة
+rides.duration|Duration|Durée|المدة
+rides.payment|Payment|Paiement|الدفع
+rides.no_payment|No payment record|Aucun paiement|لا سجل دفع
+rides.monitoring|Monitoring|Suivi|المراقبة
+rides.monitor_live|Live: refreshes every 15 seconds.|En direct : actualisé toutes les 15 s.|مباشر: يتحدّث كل 15 ثانية.
+rides.monitor_done|Trip finished.|Course terminée.|انتهت الرحلة.
+rides.monitor_note|Plain coordinate plan, no map tiles.|Plan de coordonnées, sans fond de carte.|مخطط إحداثيات بلا خرائط.
+rides.driver_pos|Driver position|Position du chauffeur|موقع السائق
+rides.route|Route|Trajet|المسار
+rides.pickup|Pickup|Départ|الانطلاق
+rides.dropoff|Drop-off|Arrivée|الوجهة
+rides.proposed|Proposed fare|Tarif proposé|الأجرة المقترحة
+rides.eta|ETA|ETA|الوصول المتوقع
+rides.scheduled|Scheduled for|Prévue le|مجدولة في
+rides.participants|People|Personnes|الأطراف
+rides.rider|Rider|Passager|راكب
+rides.driver|Driver|Chauffeur|سائق
+rides.no_driver|No driver assigned yet.|Aucun chauffeur assigné.|لم يُعيَّن سائق بعد.
+rides.timeline|Timeline|Chronologie|الجدول الزمني
+rides.no_events|No status events yet.|Aucun événement.|لا أحداث بعد.
+rides.offers|Offers|Offres|العروض
+rides.money|Money|Argent|المال
+rides.amount|Amount|Montant|المبلغ
+rides.commission|Platform commission|Commission plateforme|عمولة المنصة
+rides.no_commission|Not accrued|Non comptabilisée|غير محتسبة
+rides.payment_id|Payment ID|ID paiement|معرّف الدفع
+rides.channel|Channel|Canal|القناة
+rides.dispatch|Dispatch|Dispatcher|إرسال
+rides.dispatch_title|Dispatch this request?|Dispatcher cette demande ?|إرسال هذا الطلب؟
+rides.dispatch_text|Marks the SMS request as dispatched.|Marque la demande SMS comme dispatchée.|يُعلِّم طلب الرسائل كمُرسَل.
+rides.expire|Expire|Expirer|إنهاء الصلاحية
+rides.expire_title|Expire this request?|Faire expirer cette demande ?|إنهاء صلاحية هذا الطلب؟
+rides.expire_text|The request will no longer be matched.|La demande ne sera plus appariée.|لن تتم مطابقة الطلب بعد الآن.
+rides.offline_empty|No offline requests|Aucune demande hors ligne|لا طلبات دون اتصال
+rides.offline_empty_text|Ride requests sent by SMS appear here.|Les demandes envoyées par SMS apparaissent ici.|تظهر هنا طلبات الرحلات المرسلة برسالة نصية.
+rides.offline_note|Offline requests come in by SMS when the rider has no data connection.|Les demandes hors ligne arrivent par SMS quand le passager n'a pas de données.|تصل الطلبات دون اتصال برسالة نصية عندما لا يملك الراكب بيانات.
+rides.kpi_total|Total rides|Courses totales|إجمالي الرحلات
+rides.kpi_completed|Completed|Terminées|مكتملة
+rides.kpi_cancelled|Cancelled|Annulées|ملغاة
+rides.kpi_active|Active now|Actives|نشطة الآن
+deliveries.title|Deliveries|Livraisons|التوصيل
+deliveries.sub|Goods and food orders. Delivery is confirmed by PIN only.|Marchandises et repas. Livraison confirmée par PIN uniquement.|البضائع وطلبات الطعام. يتم تأكيد التسليم بالرمز PIN فقط.
+deliveries.band_title|Food and goods on the move|Repas et marchandises en route|الطعام والبضائع في الطريق
+deliveries.band_sub|Track every order from placement to PIN confirmation.|Suivez chaque commande jusqu'à la confirmation par PIN.|تتبّع كل طلب حتى تأكيد الرمز PIN.
+deliveries.all|All|Tout|الكل
+deliveries.active|Active|Actives|النشطة
+deliveries.goods|Goods|Marchandises|بضائع
+deliveries.food|Food|Repas|طعام
+deliveries.col_type|Type|Type|النوع
+deliveries.col_customer|Customer|Client|العميل
+deliveries.col_total|Total|Total|الإجمالي
+deliveries.all_categories|All categories|Toutes catégories|كل الفئات
+deliveries.category|Category|Catégorie|الفئة
+deliveries.empty_title|No deliveries|Aucune livraison|لا توصيلات
+deliveries.empty_text|No orders match the filters.|Aucune commande pour ces filtres.|لا طلبات تطابق التصفية.
+deliveries.merge_note|Goods and food are merged from their latest records.|Marchandises et repas fusionnés depuis les derniers enregistrements.|تُدمج البضائع والطعام من أحدث السجلات.
+deliveries.pin_note|Deliveries are confirmed by the recipient's PIN only. The PIN is never shown to admins. There is no QR code.|Les livraisons sont confirmées par le PIN du destinataire uniquement. Le PIN n'est jamais montré. Pas de QR code.|يُؤكَّد التسليم برمز PIN المستلم فقط ولا يظهر للمشرفين. لا يوجد رمز QR.
+deliveries.detail_title_goods|Goods delivery #{id}|Livraison marchandises n°{id}|توصيل بضائع #{id}
+deliveries.detail_title_food|Food order #{id}|Commande repas n°{id}|طلب طعام #{id}
+deliveries.fee|Delivery fee|Frais de livraison|رسوم التوصيل
+deliveries.fee_note|Server-priced per km|Calculé par km côté serveur|يُحسب بالكيلومتر في الخادم
+deliveries.item|Item|Article|العنصر
+deliveries.qty|Qty|Qté|الكمية
+deliveries.unit|Unit price|Prix unitaire|سعر الوحدة
+deliveries.items_total|Items total|Total articles|مجموع العناصر
+deliveries.note|Customer note|Note client|ملاحظة العميل
+deliveries.cancel|Cancel order|Annuler la commande|إلغاء الطلب
+deliveries.cancel_title|Cancel this delivery?|Annuler cette livraison ?|إلغاء هذا التوصيل؟
+deliveries.cancel_text|The customer and the courier are notified. This cannot be undone.|Le client et le coursier sont notifiés. Irréversible.|سيُبلَّغ العميل والمندوب. لا يمكن التراجع.
+deliveries.cancel_confirm|Cancel delivery|Annuler la livraison|إلغاء التوصيل
+deliveries.cancelled_ok|Delivery cancelled|Livraison annulée|تم إلغاء التوصيل
+parcels.title|Parcels|Colis|الطرود
+parcels.sub|All parcels, tracking, PIN status and cancellation.|Tous les colis, suivi, statut PIN et annulation.|كل الطرود والتتبع وحالة PIN والإلغاء.
+parcels.band_title|Parcels, safely delivered|Colis livrés en sécurité|طرود تُسلَّم بأمان
+parcels.band_sub|Confirmed by the recipient's PIN, never by QR.|Confirmés par le PIN du destinataire, jamais par QR.|تُؤكَّد برمز PIN المستلم وليس QR.
+parcels.col_sender|Sender|Expéditeur|المرسل
+parcels.col_recipient|Recipient|Destinataire|المستلم
+parcels.col_size|Size|Taille|الحجم
+parcels.col_stage|Stage|Étape|المرحلة
+parcels.empty_title|No parcels|Aucun colis|لا طرود
+parcels.empty_text|No parcels match the filter.|Aucun colis pour ce filtre.|لا طرود تطابق التصفية.
+parcels.detail_title|Parcel #{id}|Colis n°{id}|الطرد #{id}
+parcels.tracking|Tracking|Suivi|التتبع
+parcels.tracking_sub|Stages recorded by the driver.|Étapes enregistrées par le chauffeur.|المراحل التي يسجّلها السائق.
+parcels.not_reached|Not reached yet|Pas encore atteinte|لم تتحقق بعد
+parcels.cancelled_banner|This parcel was cancelled.|Ce colis a été annulé.|أُلغي هذا الطرد.
+parcels.description|Description|Description|الوصف
+parcels.delivered_at|Delivered at|Livré le|وقت التسليم
+parcels.assign|Assign driver|Assigner un chauffeur|تعيين سائق
+parcels.assign_title|Assign a driver|Assigner un chauffeur|تعيين سائق
+parcels.assign_text|Only approved drivers who are not blocked can be assigned.|Seuls les chauffeurs approuvés et non bloqués peuvent être assignés.|يمكن تعيين السائقين المعتمدين وغير المحظورين فقط.
+parcels.choose_driver|Choose a driver…|Choisir un chauffeur…|اختر سائقاً…
+parcels.assigned_ok|Driver assigned|Chauffeur assigné|تم تعيين السائق
+parcels.cancel|Cancel parcel|Annuler le colis|إلغاء الطرد
+parcels.cancel_title|Cancel this parcel?|Annuler ce colis ?|إلغاء هذا الطرد؟
+parcels.cancel_text|The sender and the driver are notified. This cannot be undone.|L'expéditeur et le chauffeur sont notifiés. Irréversible.|سيُبلَّغ المرسل والسائق. لا يمكن التراجع.
+parcels.cancel_confirm|Cancel parcel|Annuler le colis|إلغاء الطرد
+parcels.cancelled_ok|Parcel cancelled|Colis annulé|تم إلغاء الطرد
+pin.title|PIN verification|Vérification PIN|التحقق بالرمز PIN
+pin.sub|Delivery is confirmed only when the recipient gives the correct PIN.|La livraison n'est confirmée que si le destinataire donne le bon PIN.|لا يتم التسليم إلا عند إدخال المستلم للرمز الصحيح.
+pin.confirmed|PIN confirmed|PIN confirmé|تم تأكيد الرمز
+pin.locked|Locked|Verrouillé|مقفل
+pin.waiting|Awaiting PIN|En attente du PIN|بانتظار الرمز
+pin.attempts|Failed attempts|Tentatives échouées|المحاولات الفاشلة
+pin.attempts_of|{n} of {max} attempts used|{n} tentatives sur {max}|استُخدمت {n} من {max} محاولات
+pin.left|{n} left|{n} restantes|تبقّى {n}
+pin.locked_note|Too many wrong attempts. Delivery is locked.|Trop d'essais erronés. Livraison verrouillée.|محاولات خاطئة كثيرة. التسليم مقفل.
+pin.never_shown|The PIN itself is never shown to admins.|Le PIN lui-même n'est jamais montré aux admins.|لا يُعرض الرمز نفسه للمشرفين أبداً.

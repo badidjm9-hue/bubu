@@ -1,163 +1,480 @@
 import SwiftUI
+import MapKit
 
-/// BookRide: pickup/destination, car vs motorcycle, fare estimate, and the
-/// passenger's proposed price (inDrive-style negotiation). The slider starts
-/// at the board starting fare for the picked tier (Economy 320 DA /
-/// Comfort 470 DA / Moto 250 DA); the passenger can offer less or more.
-/// The ride is created `offered` and drivers accept or counter-offer in
-/// FindingDriver.
-/// Names match Android (BookRide, FindingDriver, ActiveTrip).
+// P15 Ride service selection · P16 Pickup · P17 Destination · P18 Route preview · P19 Vehicle selection ·
+// P20 Fare proposal. Glass redesign; BookRideView keeps the existing PassengerViewModel wiring (estimate →
+// propose fare → book → FindingDriver). Fare negotiation: the passenger proposes, drivers accept/counter.
+// Visual check: NOT VERIFIED (needs macOS).
+
+/// Board vehicle tiers: Economy / Comfort (both car) / Moto. Comfort has no separate backend price.
+enum RideTier: String, CaseIterable {
+    case economy, comfort, moto
+
+    var vehicleType: VehicleType { self == .moto ? .motorcycle : .car }
+
+    /// Board reference fares (DA) shown ONLY when no server estimate is available — always labelled.
+    var referenceFareDZD: Int {
+        switch self {
+        case .economy: return 320
+        case .comfort: return 470
+        case .moto: return 250
+        }
+    }
+
+    var referenceEtaMinutes: Int {
+        switch self {
+        case .economy: return 4
+        case .comfort: return 6
+        case .moto: return 3
+        }
+    }
+
+    var illustration: String {
+        switch self {
+        case .economy: return "sedan_white"
+        case .comfort: return "sedan_blue"
+        case .moto: return "scooter_red"
+        }
+    }
+}
+
+enum BookRideStep: Int { case route = 0, vehicle, fare }
+
+struct RideTierRow: Identifiable {
+    let tier: RideTier
+    var etaMinutes: Int
+    var priceDZD: Int
+    var isReference: Bool
+    var id: String { tier.rawValue }
+}
+
+struct BookRideState {
+    var tiers: [RideTierRow]
+    var selectedTier: RideTier
+    var savedPlaces: [SavedAddress] = []
+    var fareRange: ClosedRange<Int> = 100...2000
+    var distanceText: String? = nil
+    var pickupCoordinate: CLLocationCoordinate2D? = nil
+    var destinationCoordinate: CLLocationCoordinate2D? = nil
+    var isEstimating: Bool = false
+    var isOffline: Bool = false
+    var isBooking: Bool = false
+    var errorMessage: String? = nil
+}
+
+struct BookRideActions {
+    var onClose: () -> Void = {}
+    var onUseGPS: () -> Void = {}
+    var onPickSaved: (SavedAddress) -> Void = { _ in }
+    var onSelectTier: (RideTier) -> Void = { _ in }
+    var onEnterVehicleStep: () -> Void = {}
+    var onConfirm: () -> Void = {}
+}
+
+struct BookRideContent: View {
+    let state: BookRideState
+    @Binding var step: BookRideStep
+    @Binding var pickupText: String
+    @Binding var destinationText: String
+    @Binding var fare: Int
+    @Binding var payment: Payment.Method
+    let actions: BookRideActions
+
+    private var canContinueFromRoute: Bool {
+        return !pickupText.trimmingCharacters(in: .whitespaces).isEmpty
+            && !destinationText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var stepTitle: String {
+        switch step {
+        case .route: return L("ride.book_title")
+        case .vehicle: return L("ride.choose_vehicle")
+        case .fare: return L("ride.fare.title")
+        }
+    }
+
+    var body: some View {
+        BubuBackground {
+            VStack(spacing: 0) {
+                BubuTopBar(title: stepTitle, subtitle: L("ride.step_of") + " \(step.rawValue + 1)/3",
+                           onBack: backAction)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        OfflineBanner()
+                        switch step {
+                        case .route: routeStep
+                        case .vehicle: vehicleStep
+                        case .fare: fareStep
+                        }
+                    }
+                    .padding(.horizontal, BubuSpace.screen)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+        }
+        .bubuFooter { footer }
+    }
+
+    private var backAction: () -> Void {
+        return {
+            switch step {
+            case .route: actions.onClose()
+            case .vehicle: step = .route
+            case .fare: step = .vehicle
+            }
+        }
+    }
+
+    // MARK: Step 1 — pickup + destination (P16, P17)
+
+    @ViewBuilder private var routeStep: some View {
+        GlassCard(strong: true) {
+            VStack(spacing: 14) {
+                BubuTextField(L("ride.pickup"), text: $pickupText, label: L("ride.pickup"),
+                              leadingIcon: "pickup_location", contentType: .fullStreetAddress)
+                Button(action: actions.onUseGPS) {
+                    HStack(spacing: 8) {
+                        BubuIcon("location_permission", size: 20)
+                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.blue)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(BubuPressStyle())
+                .accessibilityLabel(L("ride.use_gps"))
+                BubuTextField(L("ride.destination"), text: $destinationText, label: L("ride.destination"),
+                              leadingIcon: "destination", contentType: .fullStreetAddress)
+            }
+        }
+        if !state.savedPlaces.isEmpty {
+            SectionHeader(L("places.saved"))
+            ForEach(state.savedPlaces) { place in
+                GlassListRow(title: place.name ?? L(place.label.labelKey), subtitle: place.addressText,
+                             icon: "favorites", showChevron: true, onTap: { actions.onPickSaved(place) })
+            }
+        }
+    }
+
+    // MARK: Step 2 — route preview + vehicle (P18, P19, P15)
+
+    @ViewBuilder private var vehicleStep: some View {
+        RoutePreviewCard(pickup: pickupText, destination: destinationText,
+                         pickupCoordinate: state.pickupCoordinate,
+                         destinationCoordinate: state.destinationCoordinate,
+                         distanceText: state.distanceText)
+        if state.isEstimating {
+            SkeletonList(count: 3)
+        } else {
+            ForEach(state.tiers) { row in
+                RideTierCard(row: row, selected: state.selectedTier == row.tier,
+                             onTap: { actions.onSelectTier(row.tier) })
+            }
+            if state.selectedTier == .comfort {
+                Text(L("ride.tier.comfort_note")).bubuText(.caption)
+            }
+            if state.tiers.contains(where: { $0.isReference }) {
+                BubuNoticeBanner(text: L("ride.tier.reference_note"), status: .info, icon: "info")
+            }
+        }
+    }
+
+    // MARK: Step 3 — propose your fare (P20)
+
+    @ViewBuilder private var fareStep: some View {
+        GlassCard(strong: true) {
+            VStack(spacing: 12) {
+                Text(L("negotiation.your_price")).bubuText(.label, color: BubuColor.textSecondary)
+                HStack(spacing: 16) {
+                    GlassIconButton("minus", size: 48, accessibilityText: L("ride.fare.decrease")) { adjust(-50) }
+                    Text(formatDZD(fare))
+                        .bubuText(.price, color: BubuColor.blue)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                    GlassIconButton("plus", size: 48, accessibilityText: L("ride.fare.increase")) { adjust(50) }
+                }
+                Slider(value: Binding(get: { Double(fare) },
+                                      set: { fare = Int($0) }),
+                       in: Double(state.fareRange.lowerBound)...Double(state.fareRange.upperBound), step: 50)
+                    .tint(BubuColor.blue)
+                    .accessibilityLabel(L("negotiation.your_price"))
+                Text(String(format: L("ride.fare.range"),
+                            "\(formatDZD(state.fareRange.lowerBound)) – \(formatDZD(state.fareRange.upperBound))"))
+                    .bubuText(.caption)
+                Text(L("negotiation.price_hint")).bubuText(.bodySm).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("payment.method")).bubuText(.label, color: BubuColor.textSecondary)
+                HStack(spacing: 10) {
+                    paymentChip(L("payment.cash"), icon: "cash", method: .cash)
+                    paymentChip(L("payment.digital"), icon: "payment", method: .digital)
+                }
+                Text(payment == .cash ? L("payment.cash_hint") : L("payment.digital_placeholder"))
+                    .bubuText(.caption)
+            }
+        }
+        if let error = state.errorMessage {
+            BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+        }
+    }
+
+    private func adjust(_ delta: Int) {
+        let next = fare + delta
+        fare = min(max(next, state.fareRange.lowerBound), state.fareRange.upperBound)
+    }
+
+    private func paymentChip(_ title: String, icon: String, method: Payment.Method) -> some View {
+        let selected = payment == method
+        return Button(action: { payment = method }) {
+            HStack(spacing: 8) {
+                BubuIcon(icon, size: 22)
+                Text(title).bubuText(.label, color: selected ? BubuColor.blue : BubuColor.navy).lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
+                .fill(selected ? BubuColor.lightBlue : Color.white.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
+                .strokeBorder(selected ? BubuColor.blue : Color.white.opacity(0.8), lineWidth: selected ? 2 : 1))
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    // MARK: Footer
+
+    @ViewBuilder private var footer: some View {
+        switch step {
+        case .route:
+            BubuButton(L("ride.continue"), enabled: canContinueFromRoute, trailingIcon: "chevron_right") {
+                step = .vehicle
+                actions.onEnterVehicleStep()
+            }
+        case .vehicle:
+            BubuButton(L("ride.continue"), enabled: !state.isEstimating, trailingIcon: "chevron_right") {
+                step = .fare
+            }
+        case .fare:
+            BubuButton(L("ride.request"), style: .burgundy,
+                       enabled: !state.isBooking && payment == .cash, loading: state.isBooking) {
+                actions.onConfirm()
+            }
+        }
+    }
+}
+
+/// P18 route preview: map with both markers when the places have coordinates, otherwise an honest card.
+struct RoutePreviewCard: View {
+    let pickup: String
+    let destination: String
+    var pickupCoordinate: CLLocationCoordinate2D?
+    var destinationCoordinate: CLLocationCoordinate2D?
+    var distanceText: String?
+
+    var body: some View {
+        GlassCard(padding: 12) {
+            if let from = pickupCoordinate, let to = destinationCoordinate {
+                Map(initialPosition: .automatic) {
+                    Marker(pickup, coordinate: from).tint(BubuColor.burgundy)
+                    Marker(destination, coordinate: to).tint(BubuColor.blue)
+                    MapPolyline(coordinates: [from, to]).stroke(BubuColor.blue, lineWidth: 4)
+                }
+                .frame(height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
+                .accessibilityLabel(L("ride.route_preview"))
+            } else {
+                HStack(spacing: 12) {
+                    BubuIllustration("route_dots").frame(width: 64, height: 64)
+                    Text(L("ride.route_preview.unavailable")).bubuText(.bodySm)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                routeLine(color: BubuColor.burgundy, text: pickup)
+                routeLine(color: BubuColor.blue, text: destination)
+                if let distanceText = distanceText {
+                    Text(distanceText).bubuText(.label, color: BubuColor.blue)
+                }
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private func routeLine(color: Color, text: String) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(color).frame(width: 10, height: 10)
+            Text(text).bubuText(.body).lineLimit(1)
+        }
+    }
+}
+
+/// One selectable vehicle tier (P19).
+struct RideTierCard: View {
+    let row: RideTierRow
+    let selected: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+        Button(action: onTap) {
+            HStack(spacing: 12) {
+                BubuIllustration(row.tier.illustration)
+                    .frame(width: 72, height: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("ride.tier.\(row.tier.rawValue)")).bubuText(.label)
+                    Text(String(format: L("ride.eta_min"), row.etaMinutes)).bubuText(.bodySm)
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(formatDZD(row.priceDZD)).bubuText(.priceSm)
+                    if row.isReference {
+                        Text(L("ride.tier.reference")).bubuText(.caption)
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .glassSurface(shape, strong: selected)
+            .overlay(shape.strokeBorder(selected ? BubuColor.blue : Color.clear, lineWidth: 2))
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+}
+
+// MARK: - Wiring (existing PassengerViewModel)
+
 struct BookRideView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @EnvironmentObject private var appState: AppState
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
+    @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var showFindingDriver = false
-    /// Board vehicle tiers: Economy / Comfort (both car) / Moto.
-    /// Comfort has no separate backend price — it uses the car estimate
-    /// at the standard fare in V1 (see `ride.tier.comfort_note`).
+    @State private var step: BookRideStep = .route
     @State private var tier: RideTier = .economy
+    @State private var isBooking = false
 
-    enum RideTier: String, CaseIterable {
-        case economy, comfort, moto
-        var vehicleType: VehicleType { self == .moto ? .motorcycle : .car }
-        /// Board reference fares (DA) shown only when no server estimate
-        /// is available yet — always labelled as a reference fare.
-        var referenceFareDZD: Int {
-            switch self { case .economy: return 320; case .comfort: return 470; case .moto: return 250 }
+    private var pickupText: Binding<String> {
+        Binding(get: { vm.pickup.address },
+                set: {
+                    vm.pickup.address = $0
+                    vm.pickup.name = $0.split(separator: ",").first.map(String.init) ?? $0
+                })
+    }
+
+    private var destinationText: Binding<String> {
+        Binding(get: { vm.destination.address },
+                set: {
+                    vm.destination.address = $0
+                    vm.destination.name = $0.split(separator: ",").first.map(String.init) ?? $0
+                })
+    }
+
+    private func coordinate(_ place: Place) -> CLLocationCoordinate2D? {
+        if place.latitude == 0 && place.longitude == 0 { return nil }
+        return CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+    }
+
+    private var tierRows: [RideTierRow] {
+        return RideTier.allCases.map { tier in
+            let estimate = vm.estimates.first(where: { $0.vehicleType == tier.vehicleType })
+            return RideTierRow(tier: tier, etaMinutes: estimate?.etaMinutes ?? tier.referenceEtaMinutes,
+                               priceDZD: estimate?.priceDZD ?? tier.referenceFareDZD, isReference: estimate == nil)
         }
-        var referenceEtaMinutes: Int {
-            switch self { case .economy: return 4; case .comfort: return 6; case .moto: return 3 }
-        }
-        var systemImage: String {
-            switch self { case .economy: return "car.fill"; case .comfort: return "car.fill"; case .moto: return "bicycle" }
-        }
+    }
+
+    private var currentEstimate: FareEstimate? {
+        return vm.estimates.first(where: { $0.vehicleType == vm.vehicleType })
+    }
+
+    /// Slider bounds come from the server estimate (the API accepts 50 %–300 % of it); before an estimate
+    /// exists the old 100–2000 DA range applies.
+    private var fareRange: ClosedRange<Int> {
+        guard let estimate = currentEstimate, estimate.priceDZD > 0 else { return 100...2000 }
+        let low = estimate.fareMinDZD ?? Int(Double(estimate.priceDZD) * 0.5)
+        let high = estimate.fareMaxDZD ?? Int(Double(estimate.priceDZD) * 3)
+        return max(50, low)...max(max(50, low) + 50, high)
+    }
+
+    private var distanceText: String? {
+        guard let estimate = currentEstimate else { return nil }
+        return "\(String(format: "%.1f", estimate.distanceKm)) km · \(estimate.etaMinutes) min"
     }
 
     var body: some View {
         NavigationStack {
-            // ScrollView: on iPhone SE / large Dynamic Type the form is
-            // taller than the screen; a plain VStack would clip the
-            // confirm button with no way to reach it.
-            ScrollView {
-                VStack(spacing: 16) {
-                OfflineBanner()
-                PlaceField(label: L("ride.pickup"), place: $vm.pickup,
-                           savedPlaces: savedPlacesVM.places, location: vm.location, isPickup: true)
-                PlaceField(label: L("ride.destination"), place: $vm.destination,
-                           savedPlaces: savedPlacesVM.places, location: vm.location, isPickup: false)
-                // Choose a vehicle (board): Economy / Comfort / Moto.
-                // Fare + ETA come from the live server estimate when
-                // available; otherwise the board reference fare, labelled.
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("ride.choose_vehicle")).font(.headline)
-                    ForEach(RideTier.allCases, id: \.self) { t in
-                        let estimate = vm.estimates.first(where: { $0.vehicleType == t.vehicleType })
-                        Button {
-                            BubuMotion.animate(BubuMotion.spring) {
-                                tier = t
-                                vm.vehicleType = t.vehicleType
-                            }
-                            Task { await vm.estimateFare(referenceFareDZD: t.referenceFareDZD) }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: t.systemImage)
-                                    .font(.title2).foregroundStyle(KHERJAColor.royalBlue)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L("ride.tier.\(t.rawValue)")).font(.headline)
-                                    Text("\(estimate?.etaMinutes ?? t.referenceEtaMinutes) min")
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(formatDZD(estimate?.priceDZD ?? t.referenceFareDZD))
-                                        .font(.headline).bold()
-                                    if estimate == nil {
-                                        Text(L("ride.tier.reference")).font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                Image(systemName: tier == t ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(tier == t ? KHERJAColor.royalBlue : .secondary)
-                            }
-                            .padding()
-                            .background(tier == t ? KHERJAColor.royalBlue.opacity(0.08)
-                                                  : KHERJAColor.lightGray,
-                                        in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12)
-                                .stroke(tier == t ? KHERJAColor.royalBlue : .clear, lineWidth: 2))
+            BookRideContent(
+                state: BookRideState(tiers: tierRows, selectedTier: tier, savedPlaces: savedPlacesVM.places,
+                                     fareRange: fareRange, distanceText: distanceText,
+                                     pickupCoordinate: coordinate(vm.pickup),
+                                     destinationCoordinate: coordinate(vm.destination),
+                                     isEstimating: vm.phase == .estimating, isOffline: !monitor.isOnline,
+                                     isBooking: isBooking, errorMessage: vm.errorMessage),
+                step: $step, pickupText: pickupText, destinationText: destinationText,
+                fare: $vm.proposedFare, payment: $vm.paymentMethod,
+                actions: BookRideActions(
+                    onClose: { dismiss() },
+                    onUseGPS: useGPS,
+                    onPickSaved: { saved in
+                        var place = Place(addressText: saved.addressText)
+                        place.latitude = saved.latitude ?? place.latitude
+                        place.longitude = saved.longitude ?? place.longitude
+                        vm.destination = place
+                    },
+                    onSelectTier: { selected in
+                        BubuMotion.animate(BubuMotion.spring) {
+                            tier = selected
+                            vm.vehicleType = selected.vehicleType
                         }
-                        .buttonStyle(.plain)
-                    }
-                    if tier == .comfort {
-                        Text(L("ride.tier.comfort_note")).font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                if let estimate = vm.estimates.first(where: { $0.vehicleType == vm.vehicleType }) {
-                    FareCard(estimate: estimate)
-                }
-                // Proposed price: the passenger names their fare. Drivers
-                // see it in FindingDriver and accept or counter-offer.
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(L("negotiation.your_price")).font(.headline)
-                        Spacer()
-                        BubuOdometerNumber(value: vm.proposedFare, suffix: " DA")
-                            .font(.title3).bold()
-                            .foregroundStyle(KHERJAColor.royalBlue)
-                    }
-                    Slider(value: Binding(
-                        get: { Double(vm.proposedFare) },
-                        set: { vm.proposedFare = Int($0) }),
-                           in: 100...2000, step: 50)
-                    .tint(KHERJAColor.royalBlue)
-                    Text(L("negotiation.price_hint")).font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
-                Picker(L("payment.method"), selection: $vm.paymentMethod) {
-                    Text(L("payment.cash")).tag(Payment.Method.cash)
-                    Text(L("payment.digital")).tag(Payment.Method.digital)
-                }
-                .pickerStyle(.segmented)
-                if vm.paymentMethod == .digital {
-                    Text(L("payment.digital_placeholder")).font(.footnote)
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                        .multilineTextAlignment(.center)
-                }
-                Button(L("ride.confirm")) {
-                    Task {
-                        await vm.bookRide(riderId: appState.currentUser?.id ?? UUID(), context: context)
-                        appState.activeRideId = vm.currentRide?.id.uuidString
-                        // Server-rejected bookings stay on this screen with
-                        // the error above; only open FindingDriver when the
-                        // ride is confirmed or honestly pending sync.
-                        if vm.currentRide?.syncState != .syncFailed { showFindingDriver = true }
-                    }
-                }
-                .kherjaPrimaryButton()
-                .disabled(vm.phase == .estimating)
-                Spacer()
-                }
-            }
-            .padding()
-            .navigationTitle(L("ride.book_title"))
-            .task {
-                await savedPlacesVM.refresh()
-                await vm.estimateFare(referenceFareDZD: tier.referenceFareDZD)
-            }
+                        Task { await vm.estimateFare(referenceFareDZD: selected.referenceFareDZD) }
+                    },
+                    onEnterVehicleStep: {
+                        Task { await vm.estimateFare(referenceFareDZD: tier.referenceFareDZD) }
+                    },
+                    onConfirm: confirm))
+            .toolbar(.hidden, for: .navigationBar)
+            .task { await savedPlacesVM.refresh() }
             .sheet(isPresented: $showFindingDriver) { FindingDriverView() }
+            .onChange(of: showFindingDriver) { _, shown in
+                // Ride cancelled from the finding-driver sheet: close the booking flow as well.
+                if !shown && vm.currentRide == nil { dismiss() }
+            }
+        }
+    }
+
+    private func useGPS() {
+        vm.location.requestPermission()
+        vm.location.startUpdating()
+        if let coord = vm.location.lastLocation?.coordinate {
+            vm.pickup.latitude = coord.latitude
+            vm.pickup.longitude = coord.longitude
+            vm.pickup.name = L("ride.gps_pickup")
+            vm.pickup.address = L("ride.gps_pickup")
+        }
+    }
+
+    private func confirm() {
+        isBooking = true
+        Task {
+            await vm.bookRide(riderId: appState.currentUser?.id ?? UUID(), context: context)
+            appState.activeRideId = vm.currentRide?.id.uuidString
+            isBooking = false
+            // Server-rejected bookings stay here with the error shown; only open FindingDriver when the
+            // ride is confirmed or honestly pending sync.
+            if vm.currentRide?.syncState != .syncFailed { showFindingDriver = true }
         }
     }
 }
 
-/// Editable place field (Phase 2, I7): type an address, pick a saved
-/// place, or use GPS for the pickup. The old display-only field is gone.
+// MARK: - Glass place field (parcels / goods; same signature as before)
+
+/// Editable place field: type an address, pick a saved place, or use GPS for the pickup.
 struct PlaceField: View {
     var label: String
     @Binding var place: Place
@@ -167,13 +484,12 @@ struct PlaceField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
-            TextField(label, text: Binding(
+            BubuTextField(label, text: Binding(
                 get: { place.address },
-                set: { place.address = $0; place.name = $0.split(separator: ",").first.map(String.init) ?? $0 }))
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(label)
-            HStack(spacing: 8) {
+                set: { place.address = $0; place.name = $0.split(separator: ",").first.map(String.init) ?? $0 }),
+                          label: label, leadingIcon: isPickup ? "pickup_location" : "destination",
+                          contentType: .fullStreetAddress)
+            HStack(spacing: 14) {
                 if !savedPlaces.isEmpty {
                     Menu {
                         ForEach(savedPlaces) { saved in
@@ -184,13 +500,10 @@ struct PlaceField: View {
                             }
                         }
                     } label: {
-                        Label(L("places.saved"), systemImage: "bookmark")
+                        Text(L("places.saved")).bubuText(.label, color: BubuColor.blue).frame(minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .kherjaMinTouchTarget()
                 }
-                if isPickup, let location {
+                if isPickup, let location = location {
                     Button {
                         location.requestPermission()
                         location.startUpdating()
@@ -201,40 +514,35 @@ struct PlaceField: View {
                             place.address = L("ride.gps_pickup")
                         }
                     } label: {
-                        Label(L("ride.use_gps"), systemImage: "location.fill")
+                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.blue).frame(minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .kherjaMinTouchTarget()
-                    .accessibilityLabel(L("ride.use_gps"))
                     .accessibilityHint(L("ride.gps_pickup"))
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
+/// Fare summary card (kept for callers that show a server estimate).
 struct FareCard: View {
     var estimate: FareEstimate
+
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(formatDZD(estimate.priceDZD)).font(.title2).bold()
-                if let min = estimate.fareMinDZD, let max = estimate.fareMaxDZD {
-                    // Range: locale-formatted numbers, one "DA" suffix.
-                    Text("\(formatDZD(min).replacingOccurrences(of: " DA", with: ""))–\(formatDZD(max))").font(.subheadline).foregroundStyle(.secondary)
+        GlassCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(formatDZD(estimate.priceDZD)).bubuText(.price)
+                    if let min = estimate.fareMinDZD, let max = estimate.fareMaxDZD {
+                        Text("\(formatDZD(min)) – \(formatDZD(max))").bubuText(.bodySm)
+                    }
+                    Text("\(String(format: "%.1f", estimate.distanceKm)) km · \(estimate.etaMinutes) min")
+                        .bubuText(.bodySm)
                 }
-                Text("\(String(format: "%.1f", estimate.distanceKm)) km · \(estimate.etaMinutes) min")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if !NetworkMonitor.shared.isOnline {
-                SyncStateBadge(state: .availableOffline)
+                Spacer()
+                if !NetworkMonitor.shared.isOnline {
+                    SyncStateBadge(state: .availableOffline)
+                }
             }
         }
-        .padding().background(.white, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(radius: 2)
     }
 }

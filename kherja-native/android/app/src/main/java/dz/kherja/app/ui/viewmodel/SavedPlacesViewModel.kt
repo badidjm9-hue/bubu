@@ -23,12 +23,25 @@ class SavedPlacesViewModel(private val api: ApiService) : ViewModel() {
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val _loading = MutableStateFlow(false)
+    /** True while the list is being fetched (drives the skeleton). */
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
+    private val _loadFailed = MutableStateFlow(false)
+    /** True when the last refresh failed (drives the error + retry state). */
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     fun refresh() {
         viewModelScope.launch {
+            _loading.value = true
+            _loadFailed.value = false
             try {
                 _places.value = api.listSavedAddresses().data
             } catch (e: Exception) {
                 _message.value = e.message
+                _loadFailed.value = true
+            } finally {
+                _loading.value = false
             }
         }
     }

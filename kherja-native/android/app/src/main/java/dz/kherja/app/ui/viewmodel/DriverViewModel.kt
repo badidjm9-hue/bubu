@@ -30,6 +30,16 @@ class DriverViewModel(
     private val repository: DriverRepository,
     private val locationService: LocationService? = null
 ) : ViewModel() {
+    /** Glass redesign: typed-error API access (commission gate). Set by the wiring; null in plain unit/preview use. */
+    var work: dz.kherja.app.data.repository.DriverWorkRepository? = null
+
+    private val _commissionOverdue = MutableStateFlow<Double?>(null)
+    /** Overdue weekly commission (DZD) when go-online was refused by the commission gate, else null. */
+    val commissionOverdue: StateFlow<Double?> = _commissionOverdue.asStateFlow()
+
+    private val _onlineBusy = MutableStateFlow(false)
+    val onlineBusy: StateFlow<Boolean> = _onlineBusy.asStateFlow()
+
     private val _isOnline = MutableStateFlow(false)
     val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
@@ -163,7 +173,12 @@ class DriverViewModel(
     fun toggleOnline() {
         viewModelScope.launch {
             val next = !_isOnline.value
+            _onlineBusy.value = true
+            try {
             if (next) {
+                val c = work?.commission()?.okOrNull
+                if (c != null && c.blocked) { _commissionOverdue.value = c.overdueDzd; _onlineError.value = null; return@launch }
+                _commissionOverdue.value = null
                 val approval = repository.getApprovalStatus()
                 if (approval != null && approval.status != DriverApprovalStatus.APPROVED) {
                     _approvalStatus.value = approval.status
@@ -178,8 +193,11 @@ class DriverViewModel(
                 _onlineError.value = null
                 if (next) startLocationTracking() else stopLocationTracking()
             } else {
-                _onlineError.value = "approval_blocked"
+                // A refused go-online can be the commission gate (403 COMMISSION_OVERDUE) rather than approval.
+                val c = if (next) work?.commission()?.okOrNull else null
+                if (c != null && c.blocked) { _commissionOverdue.value = c.overdueDzd } else _onlineError.value = "approval_blocked"
             }
+            } finally { _onlineBusy.value = false }
         }
     }
 
@@ -217,8 +235,10 @@ class DriverViewModel(
             }
             repository.getProfile()?.let {
                 _driver.value = it
+                if (!_onlineBusy.value) _isOnline.value = it.isOnline
                 if (it.rejectionReason != null) _rejectionReason.value = it.rejectionReason
             }
+            work?.commission()?.okOrNull?.let { _commissionOverdue.value = if (it.blocked) it.overdueDzd else null }
         }
     }
 

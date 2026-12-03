@@ -45,7 +45,7 @@ final class GoodsDeliveryViewModel: ObservableObject {
                 "dropoff_address": .string(dropoffAddress),
                 "description": description.isEmpty ? .null : .string(description),
                 "weight_kg": .double(weightKg),
-                "fare": .int(fare),
+                "fare": .null,   // the server prices the delivery
                 "payment_method": .string(paymentMethod.rawValue),
             ]
             _ = OfflineSyncService.shared.enqueue(operation: .createGoodsDelivery, payload: payload)
@@ -57,7 +57,7 @@ final class GoodsDeliveryViewModel: ObservableObject {
                 category: category, pickupAddress: pickupAddress,
                 dropoffAddress: dropoffAddress,
                 description: description.isEmpty ? nil : description,
-                weightKg: weightKg, fare: fare, paymentMethod: paymentMethod)
+                weightKg: weightKg, fare: nil, paymentMethod: paymentMethod)   // server-side pricing; the app never computes a price
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

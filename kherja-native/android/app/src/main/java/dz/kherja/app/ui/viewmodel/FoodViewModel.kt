@@ -249,6 +249,7 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
                         restaurantId = restaurantId,
                         items = lines.map { FoodOrderLine(menuItemId = it.item.id, quantity = it.quantity) },
                         deliveryAddress = deliveryAddress,
+                        note = _note.value.ifBlank { null },
                         paymentMethod = "cash"
                     )
                 )
@@ -262,13 +263,60 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
         }
     }
 
+    // -- Server delivery quote (POST /food-orders/estimate: 90 DZD/km, computed by the server) --------
+    private val _quote = MutableStateFlow<dz.kherja.app.data.model.FoodEstimate?>(null)
+    val quote: StateFlow<dz.kherja.app.data.model.FoodEstimate?> = _quote.asStateFlow()
+    private val _quoteState = MutableStateFlow("idle")
+    /** idle | loading | ok | error */
+    val quoteState: StateFlow<String> = _quoteState.asStateFlow()
+    private val _deliveryAddress = MutableStateFlow("")
+    val deliveryAddress: StateFlow<String> = _deliveryAddress.asStateFlow()
+    fun setDeliveryAddress(v: String) { _deliveryAddress.value = v }
+    private val _note = MutableStateFlow("")
+    val note: StateFlow<String> = _note.asStateFlow()
+    fun setNote(v: String) { _note.value = v }
+
+    fun loadQuote() {
+        val api = api ?: run { _quoteState.value = "error"; return }
+        val rid = _selectedRestaurantId.value ?: return
+        viewModelScope.launch {
+            _quoteState.value = "loading"
+            try {
+                _quote.value = api.estimateFoodOrder(dz.kherja.app.data.model.FoodEstimateRequest(rid, _deliveryAddress.value.ifBlank { null }))
+                _quoteState.value = "ok"
+            } catch (e: Exception) { _quoteState.value = "error" }
+        }
+    }
+
+    // -- My food orders (GET /food-orders) ----------------------------------------------------------
+    private val _myOrders = MutableStateFlow<List<FoodOrder>>(emptyList())
+    val myOrders: StateFlow<List<FoodOrder>> = _myOrders.asStateFlow()
+    private val _myOrdersState = MutableStateFlow("idle")
+    val myOrdersState: StateFlow<String> = _myOrdersState.asStateFlow()
+    fun loadMyOrders() {
+        val api = api ?: run { _myOrdersState.value = "error"; return }
+        viewModelScope.launch {
+            _myOrdersState.value = "loading"
+            try { _myOrders.value = api.listFoodOrders().data; _myOrdersState.value = "ok" } catch (e: Exception) { _myOrdersState.value = "error" }
+        }
+    }
+
+    /** Opens an existing order (list -> tracking/details). Returns false when it cannot be loaded. */
+    suspend fun openOrder(id: String): Boolean {
+        val api = api ?: return false
+        return try { _placedOrder.value = api.getFoodOrder(id); true } catch (e: Exception) { false }
+    }
+
     /** Refreshes the placed order's status (GET /food-orders/:id). */
     fun refreshOrder() {
         val api = api ?: return
         val id = _placedOrder.value?.id ?: return
         viewModelScope.launch {
             try {
-                _placedOrder.value = api.getFoodOrder(id)
+                val old = _placedOrder.value
+                val fresh = api.getFoodOrder(id)
+                // The PIN is only returned at creation: keep the one we already hold.
+                _placedOrder.value = fresh.copy(deliveryPin = fresh.deliveryPin ?: old?.deliveryPin)
             } catch (e: Exception) {
                 // Keep the last known order; the screen keeps showing it.
             }

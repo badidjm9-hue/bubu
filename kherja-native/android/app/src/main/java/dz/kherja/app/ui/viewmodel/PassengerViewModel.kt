@@ -69,7 +69,7 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
         viewModelScope.launch {
             val fare = proposedFare
                 ?: _estimates.value.firstOrNull { it.vehicleType == _vehicleType.value }?.fareDzd
-                ?: if (_vehicleType.value == VehicleType.CAR) 320.0 else 250.0
+                ?: 0.0 // unknown: the server prices the ride; no app-side fare is invented
             _currentRide.value = repository.book(
                 pickup = _pickup.value,
                 destination = _destination.value,
@@ -96,12 +96,47 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
         }
     }
 
-    fun cancelRide() {
+    fun cancelRide(reason: String = "changed_plans", onDone: () -> Unit = {}) {
         viewModelScope.launch {
-            _currentRide.value?.let { repository.cancel(it) }
+            _currentRide.value?.let { repository.cancel(it, reason) }
             _currentRide.value = null
             _phase.value = BookingPhase.IDLE
+            onDone()
         }
+    }
+
+    private val _receipt = MutableStateFlow<dz.kherja.app.data.model.PaymentReceiptResponse?>(null)
+    /** Receipt of the last confirmed cash payment (GET /payments/{id}/receipt). */
+    val receipt: StateFlow<dz.kherja.app.data.model.PaymentReceiptResponse?> = _receipt.asStateFlow()
+
+    private val _receiptState = MutableStateFlow("idle")
+    /** idle | loading | loaded | none | error */
+    val receiptState: StateFlow<String> = _receiptState.asStateFlow()
+
+    fun loadReceipt() {
+        viewModelScope.launch {
+            val id = repository.lastPaymentId
+            if (id == null) { _receiptState.value = "none"; return@launch }
+            _receiptState.value = "loading"
+            val r = repository.getReceipt(id)
+            _receipt.value = r
+            _receiptState.value = if (r != null) "loaded" else "error"
+        }
+    }
+
+    /** Makes an accepted/agreed ride the current ride and moves to the trip phase (glass negotiation flow). */
+    fun adoptRide(ride: RideRequest) {
+        _currentRide.value = ride.copy(syncState = SyncState.CONFIRMED_ONLINE)
+        _phase.value = BookingPhase.ACTIVE_TRIP
+    }
+
+    /** Clears the finished ride so a new booking starts clean. */
+    fun finishRide() {
+        _currentRide.value = null
+        _paymentConfirmed.value = false
+        _receipt.value = null
+        _receiptState.value = "idle"
+        _phase.value = BookingPhase.IDLE
     }
 
     private val _paymentConfirmed = MutableStateFlow(false)

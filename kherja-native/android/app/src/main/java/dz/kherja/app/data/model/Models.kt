@@ -326,6 +326,7 @@ data class DriverRequest(
     val kind: String = "ride", // ride | parcel
     val ride: RideRequest? = null,
     val parcel: Parcel? = null,
+    val goods: GoodsDelivery? = null,
     @SerialName("offered_at") val offeredAt: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("distance_to_pickup_km") val distanceToPickupKm: Double? = null
@@ -1277,4 +1278,24 @@ data class BubuChatMessage(
 @Serializable
 data class BubuChatHistoryResponse(
     val data: List<BubuChatMessage> = emptyList()
+)
+
+// Server-computed food delivery quote (POST /food-orders/estimate): restaurant-to-address distance x per-km rate.
+@Serializable
+data class FoodEstimateRequest(
+    @SerialName("restaurant_id") val restaurantId: String,
+    @SerialName("delivery_address") val deliveryAddress: String? = null,
+    @SerialName("delivery_latitude") val deliveryLatitude: Double? = null,
+    @SerialName("delivery_longitude") val deliveryLongitude: Double? = null
+)
+
+@Serializable
+data class FoodEstimate(
+    @SerialName("restaurant_id") val restaurantId: String = "",
+    val currency: String = "DZD",
+    @SerialName("distance_km") val distanceKm: Double = 0.0,
+    @SerialName("distance_unknown") val distanceUnknown: Boolean = false,
+    @SerialName("per_km_dzd") val perKmDzd: Double = 0.0,
+    @SerialName("base_dzd") val baseDzd: Double = 0.0,
+    @SerialName("delivery_fee_dzd") val deliveryFeeDzd: Double = 0.0
 )

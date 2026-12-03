@@ -494,6 +494,46 @@ final class APIClient {
         return page.data
     }
 
+    /// Submit a weekly-commission payment (`POST /drivers/commission/settlements/{id}/payments`) as
+    /// multipart: `method`, `amount_dzd`, optional `reference`, optional `proof` image.
+    /// Idempotency-Key is passed so a retry never double-submits.
+    func submitCommissionPayment(settlementId: String, method: String, amountDZD: Int, reference: String?,
+                                 proof: Data?, proofFileName: String, proofContentType: String,
+                                 idempotencyKey: String) async throws -> CommissionPayment {
+        let online = await MainActor.run { NetworkMonitor.shared.isOnline }
+        guard online else { throw APIError.offline }
+        let boundary = "KHERJA-\(UUID().uuidString)"
+        var body = Data()
+        func append(_ string: String) { body.append(Data(string.utf8)) }
+        func field(_ name: String, _ value: String) {
+            append("--\(boundary)\r\n")
+            append("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n")
+            append("\(value)\r\n")
+        }
+        field("method", method)
+        field("amount_dzd", String(amountDZD))
+        if let reference, !reference.isEmpty { field("reference", reference) }
+        if let proof {
+            append("--\(boundary)\r\n")
+            append("Content-Disposition: form-data; name=\"proof\"; filename=\"\(proofFileName)\"\r\n")
+            append("Content-Type: \(proofContentType)\r\n\r\n")
+            body.append(proof)
+            append("\r\n")
+        }
+        append("--\(boundary)--\r\n")
+        var req = URLRequest(url: baseURL.appendingPathComponent("drivers/commission/settlements/\(settlementId)/payments"))
+        req.httpMethod = "POST"
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        if let token = authToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        req.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
+        let (responseData, response) = try await session.upload(for: req, from: body)
+        guard let http = response as? HTTPURLResponse else { throw APIError.unknown("No HTTP response") }
+        guard (200..<300).contains(http.statusCode) else {
+            throw Self.apiError(status: http.statusCode, data: responseData)
+        }
+        return try decoder.decode(CommissionPayment.self, from: responseData)
+    }
+
     // MARK: - Parcels (`/parcels/...`)
 
     func estimateParcel(pickup: Place, destination: Place, size: ParcelSize, weightKg: Double) async throws -> ParcelEstimateResponse {

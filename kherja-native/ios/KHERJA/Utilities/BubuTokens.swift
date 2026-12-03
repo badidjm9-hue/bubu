@@ -126,7 +126,7 @@ enum BubuElevation {
     static let buttonAlpha: Double = 0.3
 }
 
-enum BubuMotion {
+enum BubuMotionTokens {
     static let fast: Double = 160
     static let base: Double = 280
     static let slow: Double = 420

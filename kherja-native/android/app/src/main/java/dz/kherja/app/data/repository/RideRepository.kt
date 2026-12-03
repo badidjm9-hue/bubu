@@ -16,6 +16,7 @@ import dz.kherja.app.data.model.EstimateRideRequest
 import dz.kherja.app.data.model.FareEstimate
 import dz.kherja.app.data.model.OfflineRequest
 import dz.kherja.app.data.model.PaymentMethod
+import dz.kherja.app.data.model.PaymentReceiptResponse
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.PlaceInput
 import dz.kherja.app.data.model.ProposeOfferRequest
@@ -51,17 +52,8 @@ class RideRepository(
         destination: Place,
         vehicleType: VehicleType
     ): List<FareEstimate> {
-        if (!networkMonitor.isOnline.value) {
-            // Offline estimate from the reference fare table only, labelled as such.
-            // Hay Hydra -> Grande Poste is the 320 DA Economy car reference; moto is 250 DA.
-            return listOf(
-                FareEstimate(
-                    vehicleType = vehicleType,
-                    fareDzd = if (vehicleType == VehicleType.CAR) 320.0 else 250.0,
-                    distanceKm = 5.2, etaMinutes = 4
-                )
-            )
-        }
+        // Offline: NO estimate. Fares are priced by the server only; an invented offline fare is never shown.
+        if (!networkMonitor.isOnline.value) return emptyList()
         return try {
             api.estimateRide(
                 EstimateRideRequest(
@@ -139,9 +131,9 @@ class RideRepository(
         return local
     }
 
-    suspend fun cancel(ride: RideRequest) {
+    suspend fun cancel(ride: RideRequest, reason: String = "changed_plans") {
         val idempotencyKey = UUID.randomUUID().toString()
-        val body = CancelRideRequest(reason = "changed_plans")
+        val body = CancelRideRequest(reason = reason)
         sync.enqueue(
             operation = SyncOperationType.CANCEL_RIDE,
             method = "POST",
@@ -299,10 +291,21 @@ class RideRepository(
             )
             val paymentId = payment.id ?: return false
             api.confirmCashPayment(paymentId, UUID.randomUUID().toString())
+            lastPaymentId = paymentId
             true
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** Id of the payment created by the last confirmed cash payment (used to load its receipt). */
+    var lastPaymentId: String? = null
+        private set
+
+    /** GET /payments/{id}/receipt; null when offline or the server has no receipt. */
+    suspend fun getReceipt(paymentId: String): PaymentReceiptResponse? {
+        if (!networkMonitor.isOnline.value) return null
+        return try { api.getPaymentReceipt(paymentId) } catch (e: Exception) { null }
     }
 
     // ---------------------------------------------------------------- Ratings

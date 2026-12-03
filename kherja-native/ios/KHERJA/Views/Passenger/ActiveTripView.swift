@@ -1,115 +1,286 @@
 import SwiftUI
 
-/// ActiveTrip: live tracking + payment + rating, in that order.
-/// Payment: cash works end to end (`POST /payments`, settled in person);
-/// digital is clearly marked "coming soon" and cannot be selected for a
-/// charge — no real charge ever happens in V1.
+// P25 Driver approaching · P26 Driver arrived · P27 Active ride (started) · P28 Ride completed (cash payment) ·
+// P29 Ride rating · P30 Ride receipt · P31 Cancel ride (from the approaching state).
+// Payment: cash works end to end (`POST /payments`, settled in person). Digital is "coming soon" and cannot
+// be charged. Visual check: NOT VERIFIED (needs macOS).
+
+enum TripStage: Equatable {
+    case approaching, arrived, started, payment, rating, done, cancelled
+}
+
+struct ActiveTripState {
+    var stage: TripStage
+    var ride: Ride?
+    var route: String
+    var fareDZD: Int
+    var etaMinutes: Int
+    var driverLatitude: Double?
+    var driverLongitude: Double?
+    var paymentError: String? = nil
+    var ratingError: String? = nil
+    var isWorking: Bool = false
+    var receiptPaymentId: UUID? = nil
+}
+
+struct ActiveTripActions {
+    var onClose: () -> Void = {}
+    var onFinishTrip: () -> Void = {}
+    var onCancelRide: () -> Void = {}
+    var onConfirmCash: () -> Void = {}
+    var onSubmitRating: (Int, String) -> Void = { _, _ in }
+    var onShowReceipt: () -> Void = {}
+}
+
+struct ActiveTripContent: View {
+    let state: ActiveTripState
+    let actions: ActiveTripActions
+    @State private var stars = 5
+    @State private var comment = ""
+    @State private var showCancelDialog = false
+
+    private var title: String {
+        switch state.stage {
+        case .approaching: return L("trip.on_the_way")
+        case .arrived: return L("ride.status.arrived")
+        case .started: return L("ride.status.in_progress")
+        case .payment: return L("trip.completed_title")
+        case .rating: return L("rating.title")
+        case .done: return L("rating.thanks")
+        case .cancelled: return L("ride.status.cancelled")
+        }
+    }
+
+    private var progress: Double {
+        switch state.stage {
+        case .approaching: return 0.25
+        case .arrived: return 0.5
+        case .started: return 0.75
+        default: return 1
+        }
+    }
+
+    var body: some View {
+        BubuScreen(title: title, showsBack: false, trailingIcon: state.stage == .done ? nil : "close",
+                   trailingLabel: L("common.close"), onTrailing: actions.onClose) {
+            OfflineBanner()
+            switch state.stage {
+            case .approaching, .arrived, .started: tracking
+            case .payment: payment
+            case .rating: rating
+            case .done: done
+            case .cancelled:
+                EmptyState(title: L("ride.status.cancelled"), actionTitle: L("common.done"),
+                           action: actions.onClose, illustration: "empty_box")
+            }
+        }
+        .bubuDialog(isPresented: $showCancelDialog, title: L("ride.cancel.confirm_title"),
+                    message: L("ride.cancel.confirm_body"), icon: "cancellation",
+                    confirmTitle: L("ride.cancel"), dismissTitle: L("ride.cancel.keep"), destructive: true,
+                    onConfirm: actions.onCancelRide)
+    }
+
+    // MARK: P25 / P26 / P27
+
+    @ViewBuilder private var tracking: some View {
+        if state.stage == .approaching {
+            // "Your ride is on the way" hero (photoreal white sedan).
+            BubuIllustration("photo_car_road", fill: true)
+                .frame(maxWidth: .infinity)
+                .frame(height: 150)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+        }
+        LiveMapView(driverLatitude: state.ride?.driver == nil ? nil : state.driverLatitude,
+                    driverLongitude: state.ride?.driver == nil ? nil : state.driverLongitude, height: 200)
+        if let driver = state.ride?.driver { DriverCard(driver: driver) }
+        GlassCard(strong: true) {
+            VStack(spacing: 12) {
+                switch state.stage {
+                case .approaching:
+                    Text(String(format: L("trip.arriving_in"), state.etaMinutes)).bubuText(.title)
+                case .arrived:
+                    Text(L("trip.driver_arrived_body")).bubuText(.heading).multilineTextAlignment(.center)
+                default:
+                    Text(L("trip.in_progress_body")).bubuText(.heading).multilineTextAlignment(.center)
+                }
+                BubuRouteProgress(progress: progress)
+                Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                AmountPill(text: formatDZD(state.fareDZD), positive: true)
+                if let ride = state.ride { SyncStateBadge(state: ride.syncState) }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        if let ride = state.ride { SafetyRow(ride: ride) }
+        if state.stage == .started {
+            BubuButton(L("trip.arrived"), action: actions.onFinishTrip)
+        }
+        if state.stage == .approaching {
+            BubuButton(L("ride.cancel"), style: .destructive, height: 48) { showCancelDialog = true }
+        }
+    }
+
+    // MARK: P28 completed + cash payment
+
+    @ViewBuilder private var payment: some View {
+        SuccessState(title: L("trip.completed_title"), message: state.route)
+        GlassCard(strong: true) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(L("payment.title")).bubuText(.section)
+                    Spacer()
+                    Text(formatDZD(state.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                }
+                HStack(spacing: 12) {
+                    GlassIconTile("cash", size: BubuSize.iconTileSm)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("payment.cash")).bubuText(.label)
+                        Text(L("payment.cash_hint")).bubuText(.caption)
+                    }
+                    Spacer()
+                }
+                HStack(spacing: 12) {
+                    GlassIconTile("payment", size: BubuSize.iconTileSm)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("payment.digital")).bubuText(.label, color: BubuColor.textTertiary)
+                        Text(L("payment.digital_placeholder")).bubuText(.caption)
+                    }
+                    Spacer()
+                }
+                .opacity(0.6)
+            }
+        }
+        if let error = state.paymentError {
+            BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+        }
+        BubuButton(L("payment.confirm"), loading: state.isWorking, action: actions.onConfirmCash)
+    }
+
+    // MARK: P29 rating
+
+    @ViewBuilder private var rating: some View {
+        GlassCard(strong: true) {
+            VStack(spacing: 14) {
+                Text(L("payment.rate_driver")).bubuText(.heading)
+                HStack(spacing: 8) {
+                    ForEach(1...5, id: \.self) { value in
+                        Button(action: { stars = value }) {
+                            BubuIcon("star", size: 40).opacity(value <= stars ? 1 : 0.25)
+                                .frame(width: 48, height: 48)
+                        }
+                        .buttonStyle(BubuPressStyle())
+                        .accessibilityLabel("\(value) \(L("rating.stars"))")
+                        .accessibilityAddTraits(value == stars ? [.isSelected] : [])
+                    }
+                }
+                BubuTextField(L("rating.comment"), text: $comment, multiline: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        if let error = state.ratingError {
+            BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+        }
+        BubuButton(L("rating.submit"), loading: state.isWorking) { actions.onSubmitRating(stars, comment) }
+    }
+
+    // MARK: P30 receipt / done
+
+    @ViewBuilder private var done: some View {
+        SuccessState(title: L("rating.thanks"), message: L("trip.done_body"))
+        if state.receiptPaymentId != nil {
+            BubuButton(L("payment.receipt"), style: .glass, leadingIcon: "receipt", action: actions.onShowReceipt)
+        }
+        BubuButton(L("common.done"), action: actions.onClose)
+    }
+}
+
+// MARK: - Wiring (existing PassengerViewModel)
+
+/// ActiveTrip: live tracking → payment → rating → receipt. Trip status comes from `GET /trips/active`
+/// (polled); the stage can also be advanced by the passenger (existing "I have arrived" action).
 struct ActiveTripView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var phase: TripPhase = .tracking
-    @State private var paymentMethod: Payment.Method = .cash
+    @State private var override: TripStage?
     @State private var paymentError: String?
-    @State private var stars = 5
-    @State private var comment = ""
+    @State private var isWorking = false
     @State private var lastPayment: Payment?
+    @State private var showReceipt = false
 
-    enum TripPhase { case tracking, payment, rating, done }
+    private var derivedStage: TripStage {
+        guard let ride = vm.currentRide else { return .cancelled }
+        if ride.status == .cancelled { return .cancelled }
+        switch ride.trip?.status {
+        case .some(.arrived): return .arrived
+        case .some(.inProgress): return .started
+        case .some(.completed): return .payment
+        default: return ride.status == .completed ? .payment : .approaching
+        }
+    }
+
+    private var stage: TripStage { override ?? derivedStage }
+
+    private var state: ActiveTripState {
+        let ride = vm.currentRide
+        return ActiveTripState(
+            stage: stage, ride: ride,
+            route: ride.map { "\($0.pickup.name) → \($0.destination.name)" } ?? "",
+            fareDZD: vm.agreedFare ?? ride?.fareDZD ?? 0,
+            etaMinutes: ride?.etaMinutes ?? 2,
+            driverLatitude: ride?.trip?.driverLatitude, driverLongitude: ride?.trip?.driverLongitude,
+            paymentError: paymentError, ratingError: vm.errorMessage, isWorking: isWorking,
+            receiptPaymentId: lastPayment?.id)
+    }
 
     var body: some View {
-        // ScrollView: tracking + payment + rating exceed small screens
-        // at large Dynamic Type; a plain VStack clipped the confirm button.
-        ScrollView {
-            VStack(spacing: 16) {
-            OfflineBanner()
-            switch phase {
-            case .tracking:
-                if let ride = vm.currentRide {
-                    LiveMapView(driverLatitude: ride.driver == nil ? nil : ride.trip?.driverLatitude,
-                                driverLongitude: ride.driver == nil ? nil : ride.trip?.driverLongitude)
-                    if let driver = ride.driver { DriverCard(driver: driver) }
-                    // Board "On the way": ETA under the driver card.
-                    Text(String(format: L("trip.arriving_in"), ride.etaMinutes ?? 2))
-                        .font(.headline).foregroundStyle(KHERJAColor.royalBlue)
-                    Text("\(ride.pickup.name) → \(ride.destination.name)")
-                    Text("\(formatDZD(vm.agreedFare ?? ride.fareDZD))").font(.title2).bold()
-                    SyncStateBadge(state: ride.syncState)
-                    SafetyRow(ride: ride)
-                    Button(L("trip.arrived")) { phase = .payment }
-                        .kherjaPrimaryButton()
-                }
-            case .payment:
-                Text(L("payment.title")).font(.title2).bold()
-                Picker(L("payment.method"), selection: $paymentMethod) {
-                    Text(L("payment.cash")).tag(Payment.Method.cash)
-                    Text(L("payment.digital")).tag(Payment.Method.digital)
-                }
-                .pickerStyle(.segmented)
-                if paymentMethod == .digital {
-                    Text(L("payment.digital_placeholder")).font(.footnote)
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                } else {
-                    Text(L("payment.cash_hint")).font(.footnote)
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                if let error = paymentError {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                }
-                // Board payment screen: rate the driver here too — the
-                // same stars the rating step submits, tappable now.
-                VStack(spacing: 8) {
-                    Text(L("payment.rate_driver")).font(.headline)
-                    BubuPebbleStars(stars: $stars)
-                }
-                .padding(.vertical, 4)
-                // Cash is recorded with POST /payments and settled in person.
-                // Digital stays a placeholder until a provider is connected,
-                // so it cannot be confirmed — no charge is ever attempted.
-                Button(L("payment.confirm")) {
-                    Task {
-                        if let payment = await vm.createCashPayment() {
-                            lastPayment = payment
-                            phase = .rating
-                        } else {
-                            paymentError = L("payment.failed")
+        NavigationStack {
+            ActiveTripContent(
+                state: state,
+                actions: ActiveTripActions(
+                    onClose: { dismiss() },
+                    onFinishTrip: { override = .payment },
+                    onCancelRide: {
+                        Task {
+                            await vm.cancelRide(context: context)
+                            dismiss()
                         }
-                    }
-                }
-                .kherjaPrimaryButton()
-                .disabled(paymentMethod == .digital)
-            case .rating:
-                Text(L("rating.title")).font(.title2).bold()
-                // Pebble Rating port (UI Moments): stars wobble like
-                // pebbles when tapped, settling with a spring.
-                BubuPebbleStars(stars: $stars)
-                TextField(L("rating.comment"), text: $comment).textFieldStyle(.roundedBorder)
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                }
-                Button(L("rating.submit")) {
-                    Task {
-                        if await vm.submitRating(stars: stars, comment: comment, context: context) {
-                            phase = .done
+                    },
+                    onConfirmCash: {
+                        isWorking = true
+                        Task {
+                            if let payment = await vm.createCashPayment() {
+                                lastPayment = payment
+                                paymentError = nil
+                                override = .rating
+                            } else {
+                                paymentError = L("payment.failed")
+                            }
+                            isWorking = false
                         }
-                    }
-                }
-                .kherjaPrimaryButton()
-            case .done:
-                Text(L("rating.thanks")).font(.title2).bold()
-                Image("BUBU").resizable().scaledToFit().frame(width: 120, height: 120)
-                if let payment = lastPayment {
-                    NavigationLink(L("payment.receipt")) { ReceiptView(paymentId: payment.id) }
-                        .buttonStyle(.bordered)
-                }
-                // Board "Ride completed!": Done returns to the home screen.
-                Button(L("common.done")) { dismiss() }
-                    .kherjaPrimaryButton()
-            }
-            Spacer()
+                    },
+                    onSubmitRating: { stars, comment in
+                        isWorking = true
+                        Task {
+                            if await vm.submitRating(stars: stars, comment: comment.isEmpty ? nil : comment,
+                                                     context: context) {
+                                override = .done
+                            }
+                            isWorking = false
+                        }
+                    },
+                    onShowReceipt: { showReceipt = true }))
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showReceipt) {
+                if let payment = lastPayment { ReceiptView(paymentId: payment.id) }
             }
         }
-        .padding()
-        .navigationTitle(L("trip.title"))
+        // Poll the live trip while the passenger is still on the tracking stages.
+        .task {
+            while !Task.isCancelled {
+                await vm.refreshTrip()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
     }
 }

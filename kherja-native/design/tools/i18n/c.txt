@@ -1,0 +1,404 @@
+commissions.title|Commissions|Commissions|العمولات
+commissions.sub|Weekly driver commission: accrual, settlements, payment verification.|Commission hebdomadaire : cumul, règlements, vérification des paiements.|عمولة السائقين الأسبوعية: الاحتساب والتسويات والتحقق من الدفع.
+commissions.tab_overview|Overview|Aperçu|نظرة عامة
+commissions.tab_unpaid|Unpaid|Impayées|غير المدفوعة
+commissions.tab_settlements|Weekly settlements|Règlements hebdo|التسويات الأسبوعية
+commissions.tab_payments|Payment verification|Vérification des paiements|التحقق من المدفوعات
+commissions.tab_instructions|Payment instructions|Instructions de paiement|تعليمات الدفع
+commissions.tab_history|Rate history|Historique des taux|سجل النسب
+commissions.run|Run settlement|Lancer le règlement|تشغيل التسوية
+commissions.run_title|Run the weekly settlement now?|Lancer le règlement hebdo maintenant ?|تشغيل التسوية الأسبوعية الآن؟
+commissions.run_text|Rolls finished weeks into settlements and blocks drivers who are overdue.|Transforme les semaines terminées en règlements et bloque les chauffeurs en retard.|تحوّل الأسابيع المنتهية إلى تسويات وتحظر السائقين المتأخرين.
+commissions.run_done|{n} settlements created, {b} drivers blocked|{n} règlements créés, {b} chauffeurs bloqués|أُنشئت {n} تسويات وحُظر {b} سائقين
+commissions.accrued|Total accrued|Total cumulé|إجمالي المحتسب
+commissions.paid|Paid|Payé|المدفوع
+commissions.outstanding|Outstanding|Restant dû|المتبقي
+commissions.overdue|Overdue|En retard|المتأخر
+commissions.blocked|Blocked drivers|Chauffeurs bloqués|سائقون محظورون
+commissions.blocked_note|Cannot work until paid|Ne peuvent pas travailler|لا يعملون حتى السداد
+commissions.blocked_badge|Blocked|Bloqué|محظور
+commissions.in_grace|In grace period|En période de grâce|ضمن فترة السماح
+commissions.pending_review|Awaiting review|À vérifier|بانتظار المراجعة
+commissions.rate_title|Commission rate|Taux de commission|نسبة العمولة
+commissions.rate_sub|Platform share of each completed job.|Part de la plateforme sur chaque course terminée.|حصة المنصة من كل مهمة مكتملة.
+commissions.global_rate|Global rate|Taux global|النسبة العامة
+commissions.grace|Grace period|Délai de grâce|فترة السماح
+commissions.days|{n} days|{n} jours|{n} أيام
+commissions.rate_where|The global rate is edited in Pricing, with confirmation and history.|Le taux global se modifie dans Tarifs, avec confirmation et historique.|تُعدَّل النسبة العامة في التسعير مع التأكيد والسجل.
+commissions.edit_in_pricing|Edit in Pricing|Modifier dans Tarifs|التعديل في التسعير
+commissions.monitoring|Commission monitoring|Suivi des commissions|مراقبة العمولات
+commissions.oldest_due|oldest due {d}|plus ancienne échéance {d}|أقدم استحقاق {d}
+commissions.none_unpaid|No unpaid commissions|Aucune commission impayée|لا عمولات غير مدفوعة
+commissions.none_unpaid_text|Every driver is settled.|Tous les chauffeurs sont à jour.|جميع السائقين مسدِّدون.
+commissions.unpaid_title|Unpaid commissions|Commissions impayées|العمولات غير المدفوعة
+commissions.unpaid_sub|Drivers with open settlements. Overdue drivers are blocked from working.|Chauffeurs avec règlements ouverts. Les retardataires sont bloqués.|سائقون لديهم تسويات مفتوحة. المتأخرون ممنوعون من العمل.
+commissions.settlements_n|Settlements|Règlements|التسويات
+commissions.oldest_due_h|Oldest due date|Plus ancienne échéance|أقدم تاريخ استحقاق
+commissions.week|Week|Semaine|الأسبوع
+commissions.due|Due|Dû|المستحق
+commissions.due_date|Due date|Échéance|تاريخ الاستحقاق
+commissions.no_settlements|No settlements|Aucun règlement|لا تسويات
+commissions.no_settlements_text|Settlements appear after a week closes.|Les règlements apparaissent après la clôture d'une semaine.|تظهر التسويات بعد إغلاق الأسبوع.
+commissions.settlement_title|Weekly settlement|Règlement hebdomadaire|التسوية الأسبوعية
+commissions.payments_n|Payments|Paiements|المدفوعات
+commissions.no_payments|No payments submitted|Aucun paiement soumis|لا مدفوعات مقدَّمة
+commissions.waive|Waive|Annuler la dette|إعفاء
+commissions.waive_title|Waive this settlement?|Annuler ce règlement ?|إعفاء من هذه التسوية؟
+commissions.waive_text|The driver no longer owes this amount. A reason is required and audited.|Le chauffeur ne doit plus ce montant. Motif requis et audité.|لن يدين السائق بهذا المبلغ. السبب مطلوب ويُسجَّل.
+commissions.waive_reason|Reason for waiving|Motif|سبب الإعفاء
+commissions.waived_ok|Settlement waived|Règlement annulé|تم الإعفاء
+commissions.waived_reason|Waiver reason|Motif d'annulation|سبب الإعفاء
+commissions.verify_note|Review the proof, then approve or reject. Approving can unblock the driver.|Examinez la preuve puis approuvez ou rejetez. L'approbation peut débloquer le chauffeur.|راجع الإثبات ثم اقبل أو ارفض. قد يؤدي القبول إلى رفع الحظر عن السائق.
+commissions.method|Method|Méthode|الطريقة
+commissions.amount|Amount|Montant|المبلغ
+commissions.reference|Reference|Référence|المرجع
+commissions.proof|Proof|Preuve|الإثبات
+commissions.proof_yes|Attached|Jointe|مرفق
+commissions.proof_no|None|Aucune|لا يوجد
+commissions.no_payments_title|No payments here|Aucun paiement|لا مدفوعات
+commissions.no_payments_text|Nothing matches this status.|Rien pour ce statut.|لا شيء بهذه الحالة.
+commissions.verify_title|Verify payment|Vérifier le paiement|التحقق من الدفع
+commissions.reviewed_at|Reviewed|Examiné|تمت المراجعة
+commissions.reject_reason|Rejection reason|Motif du rejet|سبب الرفض
+commissions.no_review_perm|You can view this payment but not review it.|Vous pouvez voir ce paiement mais pas l'examiner.|يمكنك عرض الدفعة لكن لا يمكنك مراجعتها.
+commissions.view_proof|View proof|Voir la preuve|عرض الإثبات
+commissions.no_proof_text|No proof was attached.|Aucune preuve jointe.|لم يُرفق إثبات.
+commissions.external_proof|The proof is hosted outside BUBU; it opens in a new tab.|La preuve est hébergée hors BUBU ; elle s'ouvre dans un nouvel onglet.|الإثبات مستضاف خارج BUBU ويُفتح في تبويب جديد.
+commissions.proof_unviewable|The proof cannot be previewed here. Use the link.|Aperçu impossible. Utilisez le lien.|تعذّرت المعاينة هنا. استخدم الرابط.
+commissions.reject_title|Reject this payment?|Rejeter ce paiement ?|رفض هذه الدفعة؟
+commissions.reject_text|The driver is told the reason and can submit again.|Le chauffeur est informé et peut soumettre à nouveau.|سيُبلَّغ السائق بالسبب ويمكنه الإرسال مجدداً.
+commissions.rejected_ok|Payment rejected|Paiement rejeté|تم رفض الدفعة
+commissions.approve_title|Approve this payment?|Approuver ce paiement ?|قبول هذه الدفعة؟
+commissions.approve_text|{amt} will be credited to the settlement.|{amt} sera crédité au règlement.|سيُضاف {amt} إلى التسوية.
+commissions.approved_ok|Payment approved|Paiement approuvé|تم قبول الدفعة
+commissions.instr_title|Payment instructions|Instructions de paiement|تعليمات الدفع
+commissions.instr_sub|Shown to drivers when they pay their weekly commission.|Affichées aux chauffeurs au moment de payer leur commission.|تُعرض للسائقين عند دفع عمولتهم الأسبوعية.
+commissions.number|Number|Numéro|الرقم
+commissions.holder|Account holder|Titulaire|صاحب الحساب
+commissions.chargily_enabled|Enable Chargily|Activer Chargily|تفعيل Chargily
+commissions.chargily_note|Online payment, no proof needed.|Paiement en ligne, sans preuve.|دفع إلكتروني دون حاجة لإثبات.
+commissions.no_manage_perm|You can view but not edit payment instructions.|Vous pouvez voir mais pas modifier.|يمكنك العرض دون التعديل.
+commissions.instr_saved|Instructions saved|Instructions enregistrées|تم حفظ التعليمات
+commissions.history_title|Commission rate history|Historique des taux de commission|سجل نسب العمولة
+commissions.history_sub|Every global and per-driver rate change.|Chaque changement de taux global ou par chauffeur.|كل تغيير في النسبة العامة أو الخاصة بسائق.
+commissions.scope|Scope|Portée|النطاق
+commissions.scope_driver|Driver|Chauffeur|سائق
+commissions.scope_global|Global|Global|عام
+commissions.old_rate|Old rate|Ancien taux|النسبة السابقة
+commissions.new_rate|New rate|Nouveau taux|النسبة الجديدة
+commissions.reset|Reset to global|Retour au global|إعادة للعام
+commissions.note|Note|Note|ملاحظة
+commissions.no_history|No rate changes yet|Aucun changement de taux|لا تغييرات بعد
+commissions.no_history_text|Changes will be listed here.|Les changements seront listés ici.|ستُعرض التغييرات هنا.
+commissions.driver|Driver|Chauffeur|السائق
+commissions.driver_title|Driver commission|Commission du chauffeur|عمولة السائق
+commissions.rate|Rate|Taux|النسبة
+commissions.override|Driver override|Taux spécifique|نسبة خاصة
+commissions.global|Global rate|Taux global|النسبة العامة
+commissions.week_accrued|This week|Cette semaine|هذا الأسبوع
+commissions.week_jobs|{n} jobs|{n} courses|{n} مهام
+commissions.next_due|Next due {d}|Prochaine échéance {d}|الاستحقاق التالي {d}
+commissions.pending_n|{n} payments|{n} paiements|{n} دفعات
+commissions.total_paid|Total paid|Total payé|إجمالي المدفوع
+commissions.total_due|of {d} due|sur {d} dû|من {d} مستحق
+commissions.driver_rate|Driver-specific rate|Taux spécifique au chauffeur|نسبة خاصة بالسائق
+commissions.driver_rate_sub|Overrides the global rate for this driver only.|Remplace le taux global pour ce chauffeur uniquement.|تحلّ محل النسبة العامة لهذا السائق فقط.
+commissions.no_rate_perm|Changing rates needs the pricing permission.|Changer les taux exige la permission tarifs.|تغيير النسب يتطلب صلاحية التسعير.
+commissions.rate_pct|Rate (%)|Taux (%)|النسبة (٪)
+commissions.set_rate|Set rate|Appliquer le taux|تطبيق النسبة
+commissions.reset_rate|Use global rate|Utiliser le taux global|استخدام النسبة العامة
+commissions.rate_confirm|Change commission rate?|Changer le taux ?|تغيير نسبة العمولة؟
+commissions.rate_confirm_text|{old} → {neu} for this driver.|{old} → {neu} pour ce chauffeur.|{old} ← {neu} لهذا السائق.
+commissions.rate_reset_text|This driver returns to the global rate.|Ce chauffeur revient au taux global.|سيعود السائق إلى النسبة العامة.
+commissions.rate_saved|Rate updated|Taux mis à jour|تم تحديث النسبة
+commissions.accrual_status|Accrual status|Statut du cumul|حالة الاحتساب
+pricing.title|Pricing|Tarifs|التسعير
+pricing.sub|Fares, delivery rates and commission. Every change is confirmed and logged.|Tarifs, livraison et commission. Chaque changement est confirmé et journalisé.|الأجور وأسعار التوصيل والعمولة. كل تغيير يُؤكَّد ويُسجَّل.
+pricing.tab_overview|Overview|Aperçu|نظرة عامة
+pricing.tab_rides|Ride pricing|Tarifs courses|تسعير الرحلات
+pricing.tab_motorcycle|Motorcycle|Moto|الدراجة النارية
+pricing.tab_delivery|Delivery|Livraison|التوصيل
+pricing.tab_commission|Commission|Commission|العمولة
+pricing.tab_history|Change history|Historique|سجل التغييرات
+pricing.sub_rides|Car base fare and per-kilometre rate.|Prise en charge et tarif au km (voiture).|الأجرة الأساسية وسعر الكيلومتر للسيارة.
+pricing.sub_motorcycle|Motorcycle base fare and per-kilometre rate.|Prise en charge et tarif au km (moto).|الأجرة الأساسية وسعر الكيلومتر للدراجة.
+pricing.sub_delivery|Parcel/courier and food delivery rates.|Tarifs colis/coursier et livraison repas.|أسعار الطرود/المندوب وتوصيل الطعام.
+pricing.sub_commission|Platform share and payment grace period.|Part de la plateforme et délai de grâce.|حصة المنصة وفترة السماح للدفع.
+pricing.f_base_fare_car_dzd|Car base fare|Prise en charge voiture|الأجرة الأساسية للسيارة
+pricing.f_per_km_car_dzd|Car per km|Voiture par km|السيارة لكل كم
+pricing.f_base_fare_motorcycle_dzd|Motorcycle base fare|Prise en charge moto|الأجرة الأساسية للدراجة
+pricing.f_per_km_motorcycle_dzd|Motorcycle per km|Moto par km|الدراجة لكل كم
+pricing.f_parcel_base_dzd|Parcel base fee|Frais de base colis|الرسوم الأساسية للطرد
+pricing.f_parcel_per_km_dzd|Parcel / courier per km|Colis / coursier par km|الطرد / المندوب لكل كم
+pricing.f_food_delivery_fee_dzd|Food delivery base fee|Frais de base livraison repas|الرسوم الأساسية لتوصيل الطعام
+pricing.f_food_delivery_per_km_dzd|Food delivery per km|Livraison repas par km|توصيل الطعام لكل كم
+pricing.f_commission_rate|Commission rate|Taux de commission|نسبة العمولة
+pricing.f_commission_grace_days|Payment grace period|Délai de grâce de paiement|فترة السماح للدفع
+pricing.unit_per_km|DZD / km|DZD / km|د.ج / كم
+pricing.readonly|You can view prices but not change them. Editing needs the pricing permission.|Vous pouvez voir les tarifs mais pas les modifier. Permission tarifs requise.|يمكنك عرض الأسعار دون تعديلها. التعديل يتطلب صلاحية التسعير.
+pricing.recent_changes|Recent changes|Changements récents|أحدث التغييرات
+pricing.server_priced|Prices are calculated by the server from these values. Apps never set a price themselves.|Les prix sont calculés par le serveur à partir de ces valeurs.|يحسب الخادم الأسعار من هذه القيم ولا تحدد التطبيقات سعراً.
+pricing.current|Current: {v}|Actuel : {v}|الحالي: {v}
+pricing.delivery_note|Parcel/courier and food rates are separate fields, each editable.|Les tarifs colis/coursier et repas sont des champs séparés et modifiables.|أسعار الطرود والطعام حقول منفصلة وقابلة للتعديل.
+pricing.review|Review changes|Vérifier les changements|مراجعة التغييرات
+pricing.confirm_title|Confirm price change|Confirmer le changement de tarif|تأكيد تغيير السعر
+pricing.confirm_text|Check the old and new values before applying.|Vérifiez les anciennes et nouvelles valeurs avant d'appliquer.|تحقّق من القيم القديمة والجديدة قبل التطبيق.
+pricing.confirm_effect|New prices apply to every new request immediately.|Les nouveaux tarifs s'appliquent immédiatement à toute nouvelle demande.|تُطبَّق الأسعار الجديدة فوراً على كل طلب جديد.
+pricing.confirm_commission|Check the old and new commission values.|Vérifiez les anciennes et nouvelles valeurs.|تحقّق من قيم العمولة القديمة والجديدة.
+pricing.confirm_commission_effect|The new rate applies to jobs completed from now on.|Le nouveau taux s'applique aux courses terminées à partir de maintenant.|تُطبَّق النسبة الجديدة على المهام المكتملة من الآن.
+pricing.apply|Apply change|Appliquer|تطبيق التغيير
+pricing.field|Field|Champ|الحقل
+pricing.current_h|Current|Actuel|الحالي
+pricing.new_h|New|Nouveau|الجديد
+pricing.saved|Pricing updated|Tarifs mis à jour|تم تحديث التسعير
+pricing.rate_hint|0–50 %|0–50 %|0–50٪
+pricing.grace_hint|Days after a week closes before a driver is blocked (0–30).|Jours après la clôture avant blocage (0–30).|أيام بعد إغلاق الأسبوع قبل الحظر (0–30).
+pricing.grace_denied|Changing the grace period needs the configuration permission.|Changer le délai exige la permission configuration.|تغيير فترة السماح يتطلب صلاحية الإعدادات.
+pricing.driver_overrides|Per-driver rates are managed in Commissions.|Les taux par chauffeur se gèrent dans Commissions.|نسب السائقين تُدار في العمولات.
+pricing.history_title|Price change history|Historique des changements de tarif|سجل تغييرات الأسعار
+pricing.history_sub|Who changed what, and when.|Qui a changé quoi, et quand.|من غيّر ماذا ومتى.
+pricing.no_history|No changes yet|Aucun changement|لا تغييرات بعد
+pricing.no_history_text|Changes will be listed with the old and new value.|Les changements seront listés avec ancienne et nouvelle valeur.|ستُعرض التغييرات بالقيمة القديمة والجديدة.
+pricing.changed_by|Changed by|Modifié par|بواسطة
+finance.title|Finance|Finances|المالية
+finance.sub|Revenue, commission and transaction history.|Revenus, commission et historique des transactions.|الإيرادات والعمولة وسجل المعاملات.
+finance.tab_overview|Overview|Aperçu|نظرة عامة
+finance.tab_transactions|Transactions|Transactions|المعاملات
+finance.tab_confirm|Confirm payment|Confirmer un paiement|تأكيد دفعة
+finance.gross|Gross revenue|Revenu brut|الإيراد الإجمالي
+finance.gross_note|Paid payments|Paiements payés|المدفوعات المسدّدة
+finance.commission|Commission|Commission|العمولة
+finance.commission_note|Platform share|Part plateforme|حصة المنصة
+finance.net|Net|Net|الصافي
+finance.net_note|Gross − commission|Brut − commission|الإجمالي − العمولة
+finance.payouts|Driver payouts|Retraits chauffeurs|سحوبات السائقين
+finance.split|Cash vs digital|Espèces vs numérique|نقدي مقابل رقمي
+finance.cash|Cash|Espèces|نقدي
+finance.digital|Digital|Numérique|رقمي
+finance.cash_note|Ride payment is cash; the weekly commission is paid separately.|Le trajet se paie en espèces ; la commission hebdo est payée séparément.|تُدفع الرحلة نقداً وتُدفع العمولة الأسبوعية بشكل منفصل.
+finance.trend|Daily gross revenue|Revenu brut quotidien|الإيراد اليومي الإجمالي
+finance.trend_note|Last 14 days of the selected range.|14 derniers jours de la période.|آخر 14 يوماً من الفترة المحددة.
+finance.kind|Type|Type|النوع
+finance.all_kinds|All types|Tous les types|كل الأنواع
+finance.user|User|Utilisateur|المستخدم
+finance.description|Description|Description|الوصف
+finance.no_tx|No transactions|Aucune transaction|لا معاملات
+finance.no_tx_text|Ledger entries appear here.|Les écritures apparaissent ici.|تظهر قيود السجل هنا.
+finance.confirm_payment|Confirm payment|Confirmer le paiement|تأكيد الدفع
+finance.confirm_payment_text|Confirm only after verifying the transfer ({amt}) outside the system.|Ne confirmez qu'après vérification du virement ({amt}).|أكّد فقط بعد التحقق من التحويل ({amt}) خارج النظام.
+finance.confirm_by_id_text|Confirm only after verifying the transfer outside the system. Super admin only.|Ne confirmez qu'après vérification du virement. Super admin uniquement.|أكّد فقط بعد التحقق من التحويل خارج النظام. للمشرف العام فقط.
+finance.payment_confirmed|Payment confirmed|Paiement confirmé|تم تأكيد الدفع
+finance.confirm_sub|Manually complete a digital passenger payment.|Valider manuellement un paiement numérique passager.|إتمام دفعة رقمية للراكب يدوياً.
+finance.confirm_denied|Only a super admin with the confirm-payments permission can do this.|Réservé au super admin avec la permission de confirmation.|للمشرف العام صاحب صلاحية تأكيد المدفوعات فقط.
+finance.payment_id|Payment ID|ID du paiement|معرّف الدفعة
+finance.provider_ref|Provider reference (optional)|Référence prestataire (optionnel)|مرجع المزوّد (اختياري)
+range.7|Last 7 days|7 derniers jours|آخر 7 أيام
+range.30|Last 30 days|30 derniers jours|آخر 30 يوماً
+range.all|All time|Tout|كل الفترة
+analytics.title|Analytics|Analyses|التحليلات
+analytics.sub|Trends and detailed reports for any date range.|Tendances et rapports détaillés sur toute période.|اتجاهات وتقارير مفصّلة لأي فترة.
+analytics.tab_overview|Analytics|Analyses|التحليلات
+analytics.tab_reports|Detailed reports|Rapports détaillés|التقارير المفصّلة
+analytics.range_note|Figures come from the API's own date filters, one day at a time.|Les chiffres viennent des filtres de dates de l'API, jour par jour.|الأرقام من مرشّحات التاريخ في الخادم يوماً بيوم.
+analytics.rides_range|Rides|Courses|الرحلات
+analytics.completion|Completion rate|Taux de réussite|نسبة الإكمال
+analytics.completion_note|{d} done, {c} cancelled|{d} terminées, {c} annulées|{d} مكتملة، {c} ملغاة
+analytics.no_perm|You need rides or finance permission to see analytics.|Permission courses ou finances requise.|تحتاج صلاحية الرحلات أو المالية.
+analytics.rides_per_day|Rides per day|Courses par jour|الرحلات يومياً
+analytics.by_status|Rides by status|Courses par statut|الرحلات حسب الحالة
+analytics.revenue_per_day|Revenue per day|Revenu par jour|الإيراد يومياً
+analytics.last14|Last 14 days|14 derniers jours|آخر 14 يوماً
+analytics.report_title|Daily report|Rapport quotidien|التقرير اليومي
+analytics.report_cap|Reports are limited to 62 days.|Rapports limités à 62 jours.|التقارير محدودة بـ 62 يوماً.
+staff.title|Staff|Équipe|الفريق
+staff.sub|Create staff and give each person exactly the permissions they need.|Créez l'équipe et donnez à chacun exactement les permissions nécessaires.|أنشئ الموظفين وامنح كل شخص الصلاحيات التي يحتاجها بالضبط.
+staff.tab_list|Staff|Équipe|الموظفون
+staff.tab_roles|Roles|Rôles|الأدوار
+staff.tab_matrix|Permission matrix|Matrice des permissions|مصفوفة الصلاحيات
+staff.tab_activity|Activity log|Journal d'activité|سجل النشاط
+staff.create|Create staff|Créer un membre|إنشاء موظف
+staff.create_lead|The person signs in with this phone number and a one-time code.|La personne se connecte avec ce numéro et un code à usage unique.|يسجّل الشخص الدخول بهذا الرقم ورمز لمرة واحدة.
+staff.full_name|Full name|Nom complet|الاسم الكامل
+staff.start_from|Start from a preset|Partir d'un modèle|ابدأ من قالب
+staff.zero_warning|At least one permission is required: the backend treats an account with no permissions as a full legacy admin.|Au moins une permission est requise : le backend traite un compte sans permission comme admin complet.|مطلوب صلاحية واحدة على الأقل: يعامل الخادم الحساب بلا صلاحيات كمشرف كامل قديم.
+staff.need_one|Select at least one permission.|Sélectionnez au moins une permission.|اختر صلاحية واحدة على الأقل.
+staff.created|Staff created|Membre créé|تم إنشاء الموظف
+staff.empty_title|No staff yet|Pas encore d'équipe|لا موظفين بعد
+staff.empty_text|Create the first staff account.|Créez le premier compte.|أنشئ أول حساب موظف.
+staff.access|Access|Accès|الوصول
+staff.legacy_badge|Full legacy access|Accès complet hérité|وصول قديم كامل
+staff.legacy_note|This account has no explicit permissions, so the backend gives it full legacy access (except pricing). Save permissions to restrict it.|Ce compte n'a aucune permission explicite : le backend lui donne l'accès complet hérité (hors tarifs). Enregistrez des permissions pour le restreindre.|لا صلاحيات صريحة لهذا الحساب فيمنحه الخادم وصولاً قديماً كاملاً (عدا التسعير). احفظ صلاحيات لتقييده.
+staff.not_found|Staff member not found|Membre introuvable|الموظف غير موجود
+staff.suspend|Suspend|Suspendre|إيقاف
+staff.reactivate|Reactivate|Réactiver|إعادة التفعيل
+staff.suspend_title|Suspend this staff member?|Suspendre ce membre ?|إيقاف هذا الموظف؟
+staff.suspend_text|{name} is signed out and cannot sign in.|{name} est déconnecté et ne peut plus se connecter.|سيُخرَج {name} ولن يستطيع الدخول.
+staff.suspend_ok|Staff suspended|Membre suspendu|تم إيقاف الموظف
+staff.reactivate_title|Reactivate this staff member?|Réactiver ce membre ?|إعادة تفعيل هذا الموظف؟
+staff.reactivate_text|{name} can sign in again with the same permissions.|{name} pourra se reconnecter avec les mêmes permissions.|سيتمكن {name} من الدخول بالصلاحيات نفسها.
+staff.reactivate_ok|Staff reactivated|Membre réactivé|تمت إعادة التفعيل
+staff.permissions|Permissions|Permissions|الصلاحيات
+staff.permissions_sub|Tick exactly what this person may do. The server enforces it.|Cochez exactement ce que la personne peut faire. Le serveur l'applique.|حدّد بدقة ما يستطيع الشخص فعله. الخادم هو من يفرض ذلك.
+staff.save_perms|Save permissions|Enregistrer les permissions|حفظ الصلاحيات
+staff.confirm_perms|Save permissions?|Enregistrer les permissions ?|حفظ الصلاحيات؟
+staff.confirm_perms_text|This person will have {n} permissions from their next request.|Cette personne aura {n} permissions dès sa prochaine requête.|سيحصل الشخص على {n} صلاحية من طلبه التالي.
+staff.perms_saved|Permissions saved|Permissions enregistrées|تم حفظ الصلاحيات
+staff.super_only|Staff management is limited to super admins.|La gestion d'équipe est réservée aux super admins.|إدارة الفريق مقصورة على المشرفين العامين.
+staff.roles_note|Roles are presets that fill the permission matrix. The backend stores permissions, not roles.|Les rôles sont des modèles qui remplissent la matrice. Le backend stocke des permissions, pas des rôles.|الأدوار قوالب تملأ المصفوفة. يخزّن الخادم الصلاحيات لا الأدوار.
+staff.create_from_preset|Create staff from this preset|Créer depuis ce modèle|إنشاء موظف من هذا القالب
+staff.matrix_note|Reference of every permission grouped by area.|Référence de chaque permission par domaine.|مرجع لكل صلاحية مجمّعة حسب المجال.
+staff.staff_manage_note|The staff permission is listed for completeness: staff endpoints stay super-admin only.|La permission équipe est listée par exhaustivité : les endpoints équipe restent réservés au super admin.|صلاحية الفريق مذكورة للاكتمال: تبقى واجهات الفريق للمشرف العام فقط.
+perm.matrix|Permission matrix|Matrice des permissions|مصفوفة الصلاحيات
+perm.category|Area|Domaine|المجال
+perm.col_view|View|Voir|عرض
+perm.col_manage|Manage|Gérer|إدارة
+perm.col_approve|Approve|Approuver|موافقة
+perm.col_cancel|Cancel|Annuler|إلغاء
+perm.col_other|Other|Autres|أخرى
+perm.count|{n} of {total} permissions|{n} permissions sur {total}|{n} من {total} صلاحية
+perm.select_all|Select all|Tout cocher|تحديد الكل
+perm.clear|Clear|Tout décocher|مسح
+perm.payments.confirm|Confirm payments|Confirmer paiements|تأكيد المدفوعات
+perm.tickets.view|View tickets|Voir tickets|عرض التذاكر
+perm.tickets.manage|Reply to tickets|Répondre aux tickets|الرد على التذاكر
+perm.audit.view|View audit log|Voir l'audit|عرض سجل التدقيق
+perm.offline.view|View offline requests|Voir demandes hors ligne|عرض الطلبات دون اتصال
+perm.offline.manage|Manage offline requests|Gérer demandes hors ligne|إدارة الطلبات دون اتصال
+permcat.users|Users|Utilisateurs|المستخدمون
+permcat.drivers|Drivers|Chauffeurs|السائقون
+permcat.driver_documents|Driver documents|Documents chauffeurs|وثائق السائقين
+permcat.rides|Rides|Courses|الرحلات
+permcat.ride_cancellation|Ride cancellation|Annulation de courses|إلغاء الرحلات
+permcat.deliveries|Deliveries|Livraisons|التوصيل
+permcat.delivery_cancellation|Delivery cancellation|Annulation de livraisons|إلغاء التوصيل
+permcat.parcels|Parcels|Colis|الطرود
+permcat.parcel_cancellation|Parcel cancellation|Annulation de colis|إلغاء الطرود
+permcat.finance|Finance|Finances|المالية
+permcat.commissions|Commissions|Commissions|العمولات
+permcat.settlements|Settlements|Règlements|التسويات
+permcat.pricing|Pricing|Tarifs|التسعير
+permcat.staff|Staff|Équipe|الفريق
+permcat.analytics|Analytics|Analyses|التحليلات
+permcat.configuration|Configuration|Configuration|الإعدادات
+permcat.stats|Analytics|Analyses|التحليلات
+permcat.config|Configuration|Configuration|الإعدادات
+permcat.goods|Deliveries|Livraisons|التوصيل
+permcat.payments|Finance|Finances|المالية
+permcat.tickets|Configuration|Configuration|الإعدادات
+permcat.audit|Configuration|Configuration|الإعدادات
+permcat.offline|Configuration|Configuration|الإعدادات
+permcat_d.users|View accounts, suspend or reactivate|Voir les comptes, suspendre ou réactiver|عرض الحسابات وإيقافها أو إعادة تفعيلها
+permcat_d.drivers|View drivers, edit vehicles|Voir les chauffeurs, modifier les véhicules|عرض السائقين وتعديل المركبات
+permcat_d.driver_documents|Approve or reject documents and drivers|Approuver ou rejeter documents et chauffeurs|قبول أو رفض الوثائق والسائقين
+permcat_d.rides|View rides and details|Voir les courses et détails|عرض الرحلات وتفاصيلها
+permcat_d.ride_cancellation|Cancel rides as admin|Annuler des courses en tant qu'admin|إلغاء الرحلات كمشرف
+permcat_d.deliveries|Goods and food orders|Marchandises et repas|البضائع وطلبات الطعام
+permcat_d.delivery_cancellation|Cancel goods and food orders|Annuler marchandises et repas|إلغاء البضائع والطعام
+permcat_d.parcels|View and assign parcels|Voir et assigner les colis|عرض الطرود وتعيينها
+permcat_d.parcel_cancellation|Cancel parcels as admin|Annuler des colis|إلغاء الطرود كمشرف
+permcat_d.finance|Revenue, ledger, payment confirmation|Revenus, grand livre, confirmation|الإيرادات والسجل وتأكيد الدفع
+permcat_d.commissions|View commissions, run settlements, waive|Voir commissions, lancer règlements, annuler|عرض العمولات وتشغيل التسويات والإعفاء
+permcat_d.settlements|Verify commission payments|Vérifier les paiements de commission|التحقق من مدفوعات العمولة
+permcat_d.pricing|Change prices and rates|Changer tarifs et taux|تغيير الأسعار والنسب
+permcat_d.staff|Listed; staff endpoints are super-admin only|Listée ; endpoints réservés au super admin|مدرجة؛ واجهات الفريق للمشرف العام فقط
+permcat_d.analytics|Dashboard statistics|Statistiques du tableau de bord|إحصاءات لوحة التحكم
+permcat_d.configuration|Config, support, audit, offline|Config, support, audit, hors ligne|الإعدادات والدعم والتدقيق والطلبات دون اتصال
+preset.support_agent|Support agent|Agent support|موظف دعم
+preset.operations|Operations|Opérations|العمليات
+preset.driver_verifier|Driver verifier|Vérificateur chauffeurs|مدقّق السائقين
+preset.finance_officer|Finance officer|Responsable finance|مسؤول مالي
+preset.pricing_manager|Pricing manager|Responsable tarifs|مدير التسعير
+preset.auditor|Auditor (read-only)|Auditeur (lecture seule)|مدقّق (قراءة فقط)
+preset.full_admin|Full admin|Admin complet|مشرف كامل
+preset_d.support_agent|Helps users: tickets, read-only operations.|Aide les utilisateurs : tickets, opérations en lecture.|يساعد المستخدمين: التذاكر وعرض العمليات.
+preset_d.operations|Runs rides and deliveries, can cancel.|Gère courses et livraisons, peut annuler.|يدير الرحلات والتوصيل ويستطيع الإلغاء.
+preset_d.driver_verifier|Reviews driver applications and documents.|Examine candidatures et documents.|يراجع طلبات السائقين ووثائقهم.
+preset_d.finance_officer|Finance, commissions and payment verification.|Finances, commissions et vérification.|المالية والعمولات والتحقق من الدفع.
+preset_d.pricing_manager|Can change prices and commission rates.|Peut changer tarifs et taux.|يستطيع تغيير الأسعار والنسب.
+preset_d.auditor|Sees everything, changes nothing.|Voit tout, ne change rien.|يرى كل شيء ولا يغيّر شيئاً.
+preset_d.full_admin|Every permission.|Toutes les permissions.|كل الصلاحيات.
+audit.action|Action|Action|الإجراء
+audit.actor|Actor|Acteur|المنفّذ
+audit.target|Target|Cible|الهدف
+audit.details|Details|Détails|التفاصيل
+audit.all_targets|All targets|Toutes les cibles|كل الأهداف
+audit.filter_action|Filter by action…|Filtrer par action…|صفِّ حسب الإجراء…
+audit.empty|No audit entries|Aucune entrée d'audit|لا سجلات تدقيق
+audit.empty_text|Admin actions are recorded here.|Les actions admin sont enregistrées ici.|تُسجَّل إجراءات المشرفين هنا.
+settings.title|Settings|Réglages|الإعدادات
+settings.sub|Platform, notifications, language, profile and security.|Plateforme, notifications, langue, profil et sécurité.|المنصة والإشعارات واللغة والملف والأمان.
+settings.tab_general|General|Général|عام
+settings.tab_notifications|Notifications|Notifications|الإشعارات
+settings.tab_language|Language|Langue|اللغة
+settings.tab_profile|Profile|Profil|الملف الشخصي
+settings.tab_security|Security|Sécurité|الأمان
+settings.tab_audit|Audit logs|Journaux d'audit|سجلات التدقيق
+settings.tab_help|Help|Aide|المساعدة
+settings.general|General settings|Réglages généraux|الإعدادات العامة
+settings.config_denied|You can view the configuration but not edit it.|Vous pouvez voir la configuration sans la modifier.|يمكنك عرض الإعدادات دون تعديلها.
+settings.cities|Service cities|Villes desservies|مدن الخدمة
+settings.cities_hint|Comma separated|Séparées par des virgules|مفصولة بفواصل
+settings.support_phone|Support phone|Téléphone support|هاتف الدعم
+settings.platform|Platform status|État de la plateforme|حالة المنصة
+settings.platform_note|Provider names only; secrets are never shown.|Noms des prestataires uniquement ; aucun secret.|أسماء المزوّدين فقط ولا تُعرض الأسرار.
+settings.prov_sms|SMS|SMS|الرسائل النصية
+settings.prov_payments|Payments|Paiements|المدفوعات
+settings.prov_push|Push|Push|الإشعارات الفورية
+settings.prov_maps|Maps|Cartes|الخرائط
+settings.prov_storage|File storage|Stockage|التخزين
+settings.configured|configured|configuré|مُهيَّأ
+settings.not_configured|not configured|non configuré|غير مُهيَّأ
+settings.maintenance|Maintenance|Maintenance|الصيانة
+settings.cleanup_sub|Remove push devices not seen for a long time.|Supprimer les appareils push inactifs depuis longtemps.|إزالة أجهزة الإشعارات غير النشطة منذ مدة.
+settings.max_age|Older than (days)|Plus ancien que (jours)|أقدم من (أيام)
+settings.cleanup|Clean up push devices|Nettoyer les appareils push|تنظيف أجهزة الإشعارات
+settings.cleanup_title|Clean up push devices?|Nettoyer les appareils push ?|تنظيف أجهزة الإشعارات؟
+settings.cleanup_text|Devices not seen for {n} days are deleted.|Les appareils inactifs depuis {n} jours sont supprimés.|تُحذف الأجهزة غير النشطة منذ {n} يوماً.
+settings.cleanup_done|{n} devices removed|{n} appareils supprimés|أُزيل {n} جهاز
+settings.notif_account|Notifications for my account|Notifications pour mon compte|إشعارات حسابي
+settings.notif_account_sub|Turns push notifications for your own account on or off.|Active ou coupe les notifications push de votre compte.|تشغيل أو إيقاف الإشعارات الفورية لحسابك.
+settings.notif_rules|Alert rules|Règles d'alerte|قواعد التنبيه
+settings.notif_unavail_title|Not available yet|Pas encore disponible|غير متاح بعد
+settings.notif_unavail_text|The backend has no admin alert rules (email or push by event) yet.|Le backend n'a pas encore de règles d'alerte admin (e-mail ou push par événement).|لا تتوفر في الخادم قواعد تنبيه للمشرفين (بريد أو إشعار حسب الحدث) بعد.
+settings.language|Language|Langue|اللغة
+settings.language_sub|Switch between English, French and Arabic (right-to-left).|Passez entre anglais, français et arabe (droite à gauche).|بدّل بين الإنجليزية والفرنسية والعربية (من اليمين لليسار).
+settings.rtl_note|Arabic mirrors the whole layout: sidebar, tables, icons and forms.|L'arabe inverse toute la mise en page : menu, tableaux, icônes et formulaires.|تعكس العربية التخطيط كاملاً: القائمة والجداول والأيقونات والنماذج.
+settings.phone_fixed|The phone number is your sign-in and cannot be changed here.|Le numéro sert à la connexion et ne peut pas être changé ici.|رقم الهاتف هو وسيلة دخولك ولا يمكن تغييره هنا.
+settings.super_note|Super admins have every permission.|Les super admins ont toutes les permissions.|للمشرفين العامين كل الصلاحيات.
+lang.en|English|English|English
+lang.fr|Français|Français|Français
+lang.ar|العربية|العربية|العربية
+lang.en_sub|Left to right|De gauche à droite|من اليسار إلى اليمين
+lang.fr_sub|Left to right|De gauche à droite|من اليسار إلى اليمين
+lang.ar_sub|Right to left|De droite à gauche|من اليمين إلى اليسار
+security.method|Sign-in method|Méthode de connexion|طريقة الدخول
+security.method_otp|Phone number and one-time code|Numéro de téléphone et code unique|رقم الهاتف ورمز لمرة واحدة
+security.role|Role|Rôle|الدور
+security.token_exp|Access token expires|Le jeton expire|ينتهي الرمز المميز
+security.perms|Permissions|Permissions|الصلاحيات
+security.out_here|Sign out on this device|Se déconnecter ici|تسجيل الخروج من هذا الجهاز
+security.out_all|Sign out everywhere|Se déconnecter partout|تسجيل الخروج من كل الأجهزة
+security.out_title|Sign out?|Se déconnecter ?|تسجيل الخروج؟
+security.out_text|You will need a new code to sign in again.|Un nouveau code sera nécessaire.|ستحتاج رمزاً جديداً للدخول.
+security.all_title|Sign out on all devices?|Se déconnecter partout ?|تسجيل الخروج من كل الأجهزة؟
+security.all_text|Every session of this account ends immediately.|Toutes les sessions de ce compte prennent fin.|تنتهي كل جلسات هذا الحساب فوراً.
+security.not_available|Not available|Non disponible|غير متاح
+security.na_title|No password or 2FA settings|Pas de mot de passe ni 2FA|لا إعدادات كلمة مرور أو مصادقة ثنائية
+security.na_text|BUBU uses phone + one-time code only. Session lists and 2FA are not offered by the backend.|BUBU utilise uniquement téléphone + code. Liste des sessions et 2FA non proposés par le backend.|يعتمد BUBU على الهاتف ورمز لمرة واحدة فقط. قائمة الجلسات والمصادقة الثنائية غير متوفرة.
+help.start_t|Getting started|Prise en main|البدء
+help.start_b|Use the sidebar to move between sections. Search finds pages and users. Everything you see comes from the live backend.|Utilisez le menu pour naviguer. La recherche trouve pages et utilisateurs. Tout vient du backend en direct.|استخدم القائمة للتنقل. يجد البحث الصفحات والمستخدمين. كل ما تراه من الخادم مباشرة.
+help.perms_t|Permissions|Permissions|الصلاحيات
+help.perms_b|Buttons you cannot use are hidden or disabled, but the server always checks your permission and answers 403 if you try anyway.|Les boutons non autorisés sont masqués ou désactivés, mais le serveur vérifie toujours et répond 403.|تُخفى الأزرار غير المسموحة أو تُعطَّل لكن الخادم يتحقق دائماً ويرد 403.
+help.cancel_t|Cancelling rides, deliveries and parcels|Annuler courses, livraisons et colis|إلغاء الرحلات والتوصيل والطرود
+help.cancel_b|Open the item, choose Cancel, give a reason and confirm. Both parties are notified and the action is audited.|Ouvrez l'élément, choisissez Annuler, donnez un motif et confirmez. Les deux parties sont notifiées et l'action est auditée.|افتح العنصر واختر إلغاء وأدخل السبب وأكّد. يُبلَّغ الطرفان ويُسجَّل الإجراء.
+help.commission_t|Weekly commission|Commission hebdomadaire|العمولة الأسبوعية
+help.commission_b|Passengers pay drivers in cash. Drivers pay BUBU's share weekly by Flexy, BaridiMob or Chargily and upload proof. Verify proofs under Commissions → Payment verification.|Les passagers paient en espèces. Les chauffeurs paient la part de BUBU chaque semaine (Flexy, BaridiMob, Chargily) avec preuve. Vérifiez dans Commissions → Vérification.|يدفع الركاب نقداً للسائق ويدفع السائق حصة BUBU أسبوعياً عبر Flexy أو BaridiMob أو Chargily مع إثبات. تحقّق من الإثباتات في العمولات ← التحقق.
+help.pricing_t|Changing prices|Changer les tarifs|تغيير الأسعار
+help.pricing_b|Edit values in Pricing, review the old vs new table, then apply. Every change is kept in the history.|Modifiez dans Tarifs, vérifiez le tableau ancien/nouveau puis appliquez. Chaque changement est historisé.|عدّل القيم في التسعير وراجع جدول القديم والجديد ثم طبّق. يُحفظ كل تغيير في السجل.
+help.pin_t|PIN delivery|Livraison par PIN|التسليم بالرمز PIN
+help.pin_b|Parcels, goods and food are confirmed only by the recipient's PIN. Admins see attempts and locks, never the PIN. There is no QR code.|Colis, marchandises et repas sont confirmés uniquement par PIN. Les admins voient les tentatives, jamais le PIN. Pas de QR.|تؤكَّد الطرود والبضائع والطعام برمز PIN المستلم فقط. يرى المشرف المحاولات لا الرمز. لا يوجد QR.
+help.legacy_t|Legacy console|Ancienne console|الواجهة القديمة
+help.legacy_b|The previous console stays available as a fallback at|L'ancienne console reste disponible en secours à|تبقى الواجهة السابقة متاحة كاحتياط على
+help.contact|Support contact|Contact support|جهة اتصال الدعم
+help.contact_text|Support phone: {p}|Téléphone support : {p}|هاتف الدعم: {p}
+help.contact_none|No support phone configured.|Aucun téléphone support configuré.|لم يُضبط هاتف دعم.

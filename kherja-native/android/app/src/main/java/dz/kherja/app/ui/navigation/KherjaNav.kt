@@ -118,6 +118,47 @@ object Routes {
     const val SAVED_PLACES = "saved_places"
     const val PAYMENT_METHODS = "payment_methods"
     const val BUBU_CHAT = "bubu_chat"
+
+    // ---- BUBU glass redesign: passenger routes (inner passenger NavHost + outer NavHost) ----
+    // Ride booking wizard (P15-P20), negotiation (P21-P23), trip (P24-P28), rating/receipt/cancel (P29-P31)
+    const val RIDE_PICKUP = "ride_pickup"
+    const val RIDE_DESTINATION = "ride_destination"
+    const val RIDE_ROUTE = "ride_route"
+    const val RIDE_VEHICLE = "ride_vehicle"
+    const val RIDE_FARE = "ride_fare"
+    const val COUNTER_OFFER = "counter_offer/{offerId}"
+    const val RIDE_CANCEL = "ride_cancel"
+    const val RIDE_RATING = "ride_rating"
+    const val RIDE_RECEIPT = "ride_receipt"
+    const val TRIP_DETAILS = "trip_details/{rideId}"
+    // Home extras
+    const val ALL_SERVICES = "all_services"
+    // Delivery (P32-P39, P51-P52)
+    const val DELIVERY_HOME = "delivery_home"
+    const val DELIVERY_ADDRESS = "delivery_address"
+    const val DELIVERY_FARE = "delivery_fare"
+    const val DELIVERY_CONFIRM = "delivery_confirm"
+    const val DELIVERY_COMPLETED_ROUTE = "delivery_completed/{kind}/{id}"
+    const val DELIVERY_TRACKING = "delivery_tracking/{kind}/{id}"
+        const val DELIVERY_DETAILS = "delivery_details/{kind}/{id}"
+    // Parcels (P40-P48, P53-P54)
+    const val PARCEL_PACKAGE = "parcel_package"
+    const val PARCEL_SENDER = "parcel_sender"
+    const val PARCEL_RECIPIENT = "parcel_recipient"
+    const val PARCEL_PRICE = "parcel_price"
+    const val PARCEL_CONFIRM = "parcel_confirm"
+    const val PARCEL_PIN = "parcel_pin"
+    const val PARCEL_DONE = "parcel_done"
+    const val PARCEL_DETAILS = "parcel_details/{id}"
+    // Account / finance
+    const val WALLET = "wallet"
+    const val PAYMENT_DETAILS = "payment_details/{id}"
+    const val EDIT_PROFILE = "edit_profile"
+    const val PRIVACY_SECURITY = "privacy_security"
+    const val SUPPORT_TICKET = "support_ticket/{id}"
+    const val LANGUAGE = "language"
+    // Onboarding / auth (outer NavHost)
+    const val ONBOARDING_FLOW = "onboarding_flow"
 }
 
 /**

@@ -49,8 +49,8 @@ class ParcelRepository(
         weightKg: Double
     ): EstimateParcelResponse? {
         if (!networkMonitor.isOnline.value) {
-            // Offline estimate from the reference fare table only (450 DA example).
-            return EstimateParcelResponse(priceDzd = 450.0, etaMinutes = 25, distanceKm = 5.2)
+            // Offline: no estimate (the server prices parcels; an invented fare is never shown).
+            return null
         }
         return try {
             api.estimateParcel(

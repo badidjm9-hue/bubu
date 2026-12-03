@@ -1,229 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BuBu Admin — Dashboard</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="moments.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>BUBU Admin</title>
+  <link rel="icon" href="assets/bubu-logo.webp" type="image/webp">
+  <link rel="stylesheet" href="bubu-tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
 </head>
 <body>
-<!-- Login (shown until an admin token exists) -->
-<div id="loginView" class="login-wrap" hidden>
-  <div class="login-card">
-    <img class="logo" src="assets/bubu-logo.webp" alt="BuBu logo">
-    <h1 data-i18n="login_title">BuBu Admin</h1>
-    <p data-i18n="login_sub">Sign in with your admin phone number.</p>
-    <div class="field">
-      <label for="loginPhone" data-i18n="phone">Phone number</label>
-      <input id="loginPhone" type="tel" value="+213555000000" dir="ltr" autocomplete="tel">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="root">
+    <!-- A03 boot skeleton (shown until the session check finishes; replaced by JS) -->
+    <div class="boot" aria-busy="true" role="status" aria-label="Loading">
+      <div class="sk-side"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div class="sk-main"><div class="skeleton" style="height:44px;width:40%"></div><div class="kpi-grid"><div class="glass kpi"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:36px;width:70%"></div></div><div class="glass kpi"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:36px;width:70%"></div></div><div class="glass kpi"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:36px;width:70%"></div></div></div><div class="glass card"><div class="skeleton" style="height:240px"></div></div></div>
     </div>
-    <div class="field" id="otpField" hidden>
-      <label for="loginOtp" data-i18n="otp">6-digit code</label>
-      <input id="loginOtp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" dir="ltr">
-    </div>
-    <button id="loginBtn" class="btn primary" style="width:100%" data-i18n="send_code">Send code</button>
-    <div id="demoHint" class="demo-hint" hidden></div>
-    <div class="api-row">
-      <label for="apiBase" data-i18n="api_base">API base URL</label>
-      <input id="apiBase" type="text" dir="ltr" value="http://localhost:8080/api/v1">
-      <div class="small muted" style="margin-top:6px" data-i18n="api_base_hint">Local dev default. Production: https://bubu-api.onrender.com/api/v1 — the API must be started with CORS_ORIGINS set to this site's origin.</div>
-    </div>
-    <div style="margin-top:14px"><button id="demoModeBtn" class="btn" style="width:100%" data-i18n="view_demo">View demo data without signing in</button></div>
   </div>
-</div>
-
-<!-- App -->
-<div id="appView" class="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <img src="assets/bubu-logo.webp" alt="BuBu">
-      <div><div class="brand-name">BuBu</div><div class="brand-sub">Ride • Order • Deliver</div></div>
-    </div>
-    <nav class="nav" id="mainNav">
-      <button class="nav-item active" data-section="dashboard"><span class="ico">▦</span><span data-i18n="nav_dashboard">Dashboard</span></button>
-      <button class="nav-item" data-section="users"><span class="ico">👥</span><span data-i18n="nav_users">Users</span></button>
-      <button class="nav-item" data-section="drivers"><span class="ico">🚗</span><span data-i18n="nav_drivers">Drivers</span><span class="badge" id="pendingBadge" hidden>0</span></button>
-      <button class="nav-item" data-section="orders"><span class="ico">🧾</span><span data-i18n="nav_orders">Orders</span></button>
-      <button class="nav-item" data-section="deliveries"><span class="ico">📦</span><span data-i18n="nav_deliveries">Deliveries</span></button>
-      <button class="nav-item" data-section="analytics"><span class="ico">📊</span><span data-i18n="nav_analytics">Analytics</span></button>
-      <button class="nav-item" data-section="settings"><span class="ico">⚙</span><span data-i18n="nav_settings">Settings</span></button>
-    </nav>
-    <div class="sidebar-foot">
-      <div>BuBu Admin v1.0</div>
-      <div id="adminWho" class="small"></div>
-      <div style="margin-top:10px"><button id="logoutBtn" class="btn sm" data-i18n="logout">Log out</button></div>
-    </div>
-  </aside>
-
-  <main class="main">
-    <div class="topbar">
-      <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
-      <h1 id="pageTitle">Dashboard</h1>
-      <div class="spacer"></div>
-      <span class="mode-pill" id="modePill"><span class="dot"></span><span id="modeLabel">Live</span>
-        <button class="ink-switch" id="modeToggle" role="switch" aria-checked="true" aria-label="Live or demo data" title="Live / demo data"><span class="knob"></span></button>
-      </span>
-      <div style="position:relative">
-        <button class="bell-btn" id="bellBtn" aria-label="Notifications">🔔<span class="bell-badge" id="bellBadge" hidden>0</span></button>
-        <div class="bell-panel" id="bellPanel" hidden><strong data-i18n="recent_activity">Recent Activity</strong><div id="bellList" style="margin-top:8px"></div></div>
-      </div>
-      <div class="lang-switch" id="langSwitch">
-        <button data-lang="ar">ع</button><button data-lang="fr">FR</button><button data-lang="en" class="active">EN</button>
-      </div>
-    </div>
-
-    <div class="banner demo" id="demoBanner"></div>
-    <div class="banner error" id="errorBanner"></div>
-
-    <!-- Dashboard -->
-    <section class="section active" id="section-dashboard">
-      <div class="kpis">
-        <div class="kpi blue"><div class="label" data-i18n="kpi_users">Total Users</div><div class="value" id="kpiUsers">—</div><div class="sub" id="kpiUsersSub"></div></div>
-        <div class="kpi"><div class="label" data-i18n="kpi_orders">Total Orders</div><div class="value" id="kpiOrders">—</div><div class="sub" id="kpiOrdersSub"></div></div>
-        <div class="kpi burgundy"><div class="label" data-i18n="kpi_deliveries">Deliveries</div><div class="value" id="kpiDeliveries">—</div><div class="sub" id="kpiDeliveriesSub"></div></div>
-        <div class="kpi"><div class="label" data-i18n="kpi_revenue">Revenue today</div><div class="value" id="kpiRevenue">—</div><div class="sub" id="kpiRevenueSub"></div></div>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <h2 data-i18n="activity_overview">Activity Overview</h2>
-          <p class="hint" data-i18n="activity_hint">Orders per day, last 7 days (rides + parcels + food).</p>
-          <div id="activityChart"></div>
-        </div>
-        <div class="card">
-          <h2 data-i18n="recent_activity">Recent Activity</h2>
-          <p class="hint" data-i18n="recent_hint">Latest rides, orders and driver events.</p>
-          <div id="recentList"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Users -->
-    <section class="section" id="section-users">
-      <div class="card">
-        <h2 data-i18n="nav_users">Users</h2>
-        <p class="hint" data-i18n="users_hint">Search by name or phone. Suspend or reactivate an account.</p>
-        <div class="toolbar">
-          <input type="search" id="userSearch" data-i18n-ph="search_users" placeholder="Search name or phone…">
-          <select id="userRoleFilter"><option value="" data-i18n="all_roles">All roles</option><option value="rider">rider</option><option value="driver">driver</option><option value="courier">courier</option><option value="admin">admin</option><option value="super_admin">super_admin</option></select>
-          <button class="btn" id="userRefresh" data-i18n="refresh">Refresh</button>
-        </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_name">Name</th><th data-i18n="th_phone">Phone</th><th data-i18n="th_role">Role</th><th data-i18n="th_rating">Rating</th><th data-i18n="th_status">Status</th><th data-i18n="th_joined">Joined</th><th></th></tr></thead>
-          <tbody id="usersBody"></tbody>
-        </table></div>
-      </div>
-    </section>
-
-    <!-- Drivers -->
-    <section class="section" id="section-drivers">
-      <div class="card">
-        <h2 data-i18n="drivers_review">Drivers review queue</h2>
-        <p class="hint" data-i18n="drivers_hint">Manual review: a driver stays pending until ALL 5 documents are verified, then an admin approves or rejects (reject needs a reason). Approved drivers can go online.</p>
-        <div class="toolbar">
-          <select id="driverStatusFilter"><option value="pending" data-i18n="pending_first">Pending first</option><option value="" data-i18n="all">All</option><option value="pending_documents">pending_documents</option><option value="under_review">under_review</option><option value="approved">approved</option><option value="rejected">rejected</option></select>
-          <button class="btn" id="driverRefresh" data-i18n="refresh">Refresh</button>
-        </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_driver">Driver</th><th data-i18n="th_vehicle">Vehicle</th><th data-i18n="th_rating">Rating</th><th data-i18n="th_docs">Documents</th><th data-i18n="th_status">Status</th><th></th></tr></thead>
-          <tbody id="driversBody"></tbody>
-        </table></div>
-        <div id="driverDetail"></div>
-      </div>
-    </section>
-
-    <!-- Orders -->
-    <section class="section" id="section-orders">
-      <div class="card">
-        <h2 data-i18n="nav_orders">Orders</h2>
-        <p class="hint" data-i18n="orders_hint">Rides and food orders.</p>
-        <div class="toolbar">
-          <div class="leaf-tabs" id="ordersTabs">
-            <button data-tab="all" class="active" data-i18n="tab_all">All</button>
-            <button data-tab="rides" data-i18n="tab_rides">Rides</button>
-            <button data-tab="food" data-i18n="tab_food">Food</button>
-          </div>
-          <select id="orderStatusFilter"><option value="" data-i18n="all_status">All statuses</option></select>
-          <button class="btn" id="orderRefresh" data-i18n="refresh">Refresh</button>
-        </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_order">Order</th><th data-i18n="th_customer">Customer</th><th data-i18n="th_detail">Detail</th><th data-i18n="th_total">Total</th><th data-i18n="th_status">Status</th><th data-i18n="th_date">Date</th></tr></thead>
-          <tbody id="ordersBody"></tbody>
-        </table></div>
-      </div>
-    </section>
-
-    <!-- Deliveries -->
-    <section class="section" id="section-deliveries">
-      <div class="card">
-        <h2 data-i18n="nav_deliveries">Deliveries</h2>
-        <p class="hint" data-i18n="deliveries_hint">Parcels, goods and food deliveries. Delivery is confirmed by PIN only — never QR/barcode.</p>
-        <div class="toolbar">
-          <div class="leaf-tabs" id="deliveriesTabs">
-            <button data-tab="all" class="active" data-i18n="tab_all">All</button>
-            <button data-tab="parcels" data-i18n="tab_parcels">Parcels</button>
-            <button data-tab="goods" data-i18n="tab_goods">Goods</button>
-            <button data-tab="food" data-i18n="tab_food">Food</button>
-          </div>
-          <button class="btn" id="deliveryRefresh" data-i18n="refresh">Refresh</button>
-        </div>
-        <div class="table-wrap"><table>
-          <thead><tr><th data-i18n="th_delivery">Delivery</th><th data-i18n="th_type">Type</th><th data-i18n="th_route">Route</th><th data-i18n="th_price">Price</th><th data-i18n="th_status">Status</th><th data-i18n="th_date">Date</th></tr></thead>
-          <tbody id="deliveriesBody"></tbody>
-        </table></div>
-        <div id="deliveryDetail"></div>
-      </div>
-    </section>
-
-    <!-- Analytics -->
-    <section class="section" id="section-analytics">
-      <div class="kpis">
-        <div class="kpi blue"><div class="label" data-i18n="an_gross">Gross revenue</div><div class="value" id="anGross">—</div><div class="sub" data-i18n="an_gross_sub">Paid payments (DZD)</div></div>
-        <div class="kpi"><div class="label" data-i18n="an_commission">Commission</div><div class="value" id="anCommission">—</div><div class="sub" id="anCommissionSub"></div></div>
-        <div class="kpi burgundy"><div class="label" data-i18n="an_net">Net</div><div class="value" id="anNet">—</div><div class="sub" data-i18n="an_net_sub">Gross − commission</div></div>
-        <div class="kpi"><div class="label" data-i18n="an_cash">Cash / Digital</div><div class="value small" id="anCashDigital" style="font-size:20px;padding-top:8px">—</div><div class="sub" data-i18n="an_cash_sub">Paid payments split</div></div>
-      </div>
-      <div class="card">
-        <h2 data-i18n="an_chart">Orders per day</h2>
-        <p class="hint" data-i18n="an_chart_hint">Last 7 days, all order types.</p>
-        <div id="analyticsChart"></div>
-      </div>
-    </section>
-
-    <!-- Settings -->
-    <section class="section" id="section-settings">
-      <div class="card">
-        <h2 data-i18n="pricing">Pricing &amp; commission</h2>
-        <p class="hint" data-i18n="pricing_hint">Pricing, fees and commission require super_admin. Other fields need config.edit.</p>
-        <div class="form-grid" id="pricingForm">
-          <div class="field"><label>Base fare — car (DZD)</label><input type="number" min="0" step="1" data-cfg="base_fare_car_dzd"></div>
-          <div class="field"><label>Per km — car (DZD)</label><input type="number" min="0" step="1" data-cfg="per_km_car_dzd"></div>
-          <div class="field"><label>Base fare — motorcycle (DZD)</label><input type="number" min="0" step="1" data-cfg="base_fare_motorcycle_dzd"></div>
-          <div class="field"><label>Per km — motorcycle (DZD)</label><input type="number" min="0" step="1" data-cfg="per_km_motorcycle_dzd"></div>
-          <div class="field"><label>Parcel base (DZD)</label><input type="number" min="0" step="1" data-cfg="parcel_base_dzd"></div>
-          <div class="field"><label>Parcel per km (DZD)</label><input type="number" min="0" step="1" data-cfg="parcel_per_km_dzd"></div>
-          <div class="field"><label>Food delivery fee (DZD)</label><input type="number" min="0" step="1" data-cfg="food_delivery_fee_dzd"></div>
-          <div class="field"><label>Commission rate (0–0.5)</label><input type="number" min="0" max="0.5" step="0.01" data-cfg="commission_rate"></div>
-          <div class="field"><label>Support phone</label><input type="text" data-cfg="support_phone" dir="ltr"></div>
-        </div>
-        <div class="field" style="margin-top:14px;max-width:420px"><label>Service cities (comma separated)</label><input type="text" id="serviceCities" dir="ltr"></div>
-        <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
-          <button class="btn primary" id="saveConfig" data-i18n="save">Save settings</button>
-          <span class="small muted" id="configMeta"></span>
-        </div>
-      </div>
-      <div class="card">
-        <h2 data-i18n="api_settings">API connection</h2>
-        <p class="hint" data-i18n="api_settings_hint">Change the API base URL. The API must be started with CORS_ORIGINS set to this site's origin.</p>
-        <div class="field" style="max-width:480px"><label>API base URL</label><input type="text" id="apiBaseSettings" dir="ltr"></div>
-        <div style="margin-top:12px"><button class="btn" id="saveApiBase" data-i18n="save">Save settings</button></div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<div id="toasts"></div>
-<script src="moments.js"></script>
-<script src="app.js"></script>
+  <noscript>BUBU Admin needs JavaScript. The legacy console is at /admin-legacy.</noscript>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

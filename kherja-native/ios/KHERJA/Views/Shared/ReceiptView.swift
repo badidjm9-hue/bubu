@@ -1,52 +1,80 @@
 import SwiftUI
 
-/// Payment receipt (`GET /payments/{id}/receipt`): receipt number, amount,
-/// method, status and date. Linked from the Activity payments list.
-struct ReceiptView: View {
-    var paymentId: UUID
-    @State private var receipt: PaymentReceiptResponse?
-    @State private var errorMessage: String?
+// P30 Ride receipt / P56 Payment details (GET /payments/:id/receipt) + ratings list. NOT VERIFIED (needs macOS).
+
+enum ReceiptLoadState {
+    case loading
+    case loaded(PaymentReceiptResponse)
+    case failed(String)
+}
+
+struct ReceiptContent: View {
+    let state: ReceiptLoadState
+    let onRetry: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
+        BubuScreen(title: L("payment.receipt")) {
             OfflineBanner()
-            if let receipt {
-                Text(L("payment.receipt")).font(.title2).bold()
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("\(L("payment.receipt_number")): \(receipt.receiptNumber)").font(.headline)
-                    Text(formatDZD(receipt.payment.amountDZD)).font(.title).bold()
-                        .foregroundStyle(KHERJAColor.royalBlue)
-                    Text(L("payment.method.\(receipt.payment.method.rawValue)"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(L("payment.status.\(receipt.payment.status.rawValue)"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if let issued = receipt.issuedAt {
-                        Text(issued, style: .date).font(.subheadline).foregroundStyle(.secondary)
+            switch state {
+            case .loading:
+                SkeletonList(count: 2)
+            case .failed(let message):
+                ErrorState(title: L("receipt.error_title"), message: message,
+                           retryTitle: L("common.retry"), onRetry: onRetry)
+            case .loaded(let receipt):
+                GlassCard(strong: true) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            GlassIconTile("receipt", size: BubuSize.iconTileSm)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L("payment.receipt_number")).bubuText(.caption)
+                                Text(receipt.receiptNumber).bubuText(.label)
+                            }
+                            Spacer()
+                            StatusBadge(L("payment.status.\(receipt.payment.status.rawValue)"),
+                                        status: receipt.payment.status == .paid ? .success : .warning)
+                        }
+                        Text(formatDZD(receipt.payment.amountDZD)).bubuText(.display, color: BubuColor.blue)
+                        Divider()
+                        row(L("payment.method"), L("payment.method.\(receipt.payment.method.rawValue)"))
+                        if let issued = receipt.issuedAt {
+                            row(L("receipt.date"), formatDate(issued, dateStyle: .medium, timeStyle: .short))
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
-            } else if let error = errorMessage {
-                Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-            } else {
-                ProgressView()
+                Text(L("payment.cash_hint")).bubuText(.caption)
             }
-            Spacer()
         }
-        .padding()
-        .navigationTitle(L("payment.receipt"))
-        .task {
-            do {
-                receipt = try await APIClient.shared.paymentReceipt(id: paymentId)
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).bubuText(.body, color: BubuColor.textSecondary)
+            Spacer()
+            Text(value).bubuText(.label)
         }
     }
 }
 
-/// Ratings for a user/driver (`GET /ratings?target_type=…&target_id=…`):
-/// average stars + the list. Used on profiles.
+struct ReceiptView: View {
+    var paymentId: UUID
+    @State private var state: ReceiptLoadState = .loading
+
+    var body: some View {
+        ReceiptContent(state: state, onRetry: { Task { await load() } })
+            .task { await load() }
+    }
+
+    private func load() async {
+        state = .loading
+        do {
+            state = .loaded(try await APIClient.shared.paymentReceipt(id: paymentId))
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
+    }
+}
+
 struct RatingsListView: View {
     var targetType: String
     var targetId: UUID
@@ -54,17 +82,22 @@ struct RatingsListView: View {
     @State private var average: Double?
 
     var body: some View {
-        Group {
-            if let average {
-                Text("★ \(String(format: "%.1f", average)) (\(ratings.count))")
-                    .font(.subheadline)
+        VStack(alignment: .leading, spacing: 10) {
+            if let average = average {
+                HStack(spacing: 6) {
+                    BubuIcon("star", size: 18)
+                    Text("\(String(format: "%.1f", average)) (\(ratings.count))").bubuText(.label)
+                }
             }
             ForEach(ratings) { rating in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(repeating: "★", count: rating.stars)).foregroundStyle(.yellow)
-                        .accessibilityLabel("\(rating.stars) \(L("rating.stars"))")
+                    HStack(spacing: 2) {
+                        ForEach(0..<max(0, rating.stars), id: \.self) { _ in BubuIcon("star", size: 14) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(rating.stars) \(L("rating.stars"))")
                     if let comment = rating.comment, !comment.isEmpty {
-                        Text(comment).font(.subheadline).foregroundStyle(.secondary)
+                        Text(comment).bubuText(.bodySm)
                     }
                 }
             }
@@ -77,7 +110,6 @@ struct RatingsListView: View {
     }
 }
 
-/// Driver-profile ratings (target_type driver).
 struct DriverRatingsView: View {
     var targetId: UUID
     var body: some View { RatingsListView(targetType: "driver", targetId: targetId) }

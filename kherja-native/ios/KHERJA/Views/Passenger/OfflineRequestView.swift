@@ -1,97 +1,82 @@
 import SwiftUI
 
-/// BUBU Offline (new concept, the market differentiator).
-///
-/// A passenger without internet can still request a ride: the request goes
-/// by SMS, the driver must be online, and the confirmation returns by SMS.
-/// The screen is honest throughout:
-/// - Available Offline — the form works without connectivity.
-/// - Pending Synchronization — the SMS request is sent/queued, NOT booked.
-/// - Confirmed Online — a driver accepted and the confirmation SMS arrived.
-/// - Synchronization Failed — the intake could not be reached; the SMS text
-///   is shown so the passenger can send it manually, still unconfirmed.
-///
-/// The `simulateOffline` toggle lets the flow be tried with connectivity:
-/// the app behaves as if offline (queues first, shows the SMS card) while
-/// still attempting the no-auth SMS intake endpoint.
+// X02 BUBU Offline — request a ride by SMS. Honest throughout: Available Offline (form works without
+// connectivity) · Pending Synchronization (SMS request sent/queued, NOT booked) · Confirmed Online (a driver
+// accepted and the confirmation SMS arrived) · Synchronization Failed (SMS text shown to send manually, still
+// unconfirmed). Visual check: NOT VERIFIED (needs macOS).
+
 struct OfflineRequestView: View {
     @StateObject private var vm = OfflineRequestViewModel()
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
-        // ScrollView: the offline form + SMS preview exceed iPhone SE
-        // height at large Dynamic Type; a plain VStack clipped the send button.
-        ScrollView {
-            VStack(spacing: 16) {
-                Toggle(L("offline.simulate"), isOn: $vm.simulateOffline)
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
-            if let manual = vm.manualSMSText {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("offline.manual_sms_title")).font(.headline)
-                    Text(manual).font(.subheadline).monospaced()
-                    Text(L("offline.not_booked_yet")).font(.subheadline)
-                        .foregroundStyle(.orange)
+        BubuScreen(title: L("offline.title")) {
+            OfflineBanner()
+            GlassCard {
+                Toggle(isOn: $vm.simulateOffline) {
+                    Text(L("offline.simulate")).bubuText(.label)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
+                .tint(BubuColor.blue)
+            }
+            if let manual = vm.manualSMSText {
+                GlassCard(strong: true) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L("offline.manual_sms_title")).bubuText(.label)
+                        Text(manual).bubuText(.body).textSelection(.enabled)
+                        StatusBadge(L("offline.not_booked_badge"), status: .warning)
+                        Text(L("offline.not_booked_yet")).bubuText(.caption)
+                    }
+                }
             }
             if let request = vm.request {
                 OfflineRequestStatusCard(request: request)
                 if request.isConfirmed {
-                    Button(L("offline.view_ride")) { Task { await vm.refreshStatus() } }
-                        .kherjaPrimaryButton()
+                    BubuButton(L("offline.view_ride")) { Task { await vm.refreshStatus() } }
                 } else {
-                    Button(L("offline.check_status")) { Task { await vm.refreshStatus() } }
-                        .buttonStyle(.bordered)
-                    Button(L("offline.new_request"), role: .destructive) { vm.clear() }
-                        .font(.subheadline)
+                    BubuButton(L("offline.check_status"), style: .glass) { Task { await vm.refreshStatus() } }
+                    BubuButton(L("offline.new_request"), style: .destructive, height: 48) { vm.clear() }
                 }
             } else {
-                TextField(L("offline.phone"), text: $vm.phone)
-                    .keyboardType(.phonePad).textFieldStyle(.roundedBorder)
-                TextField(L("offline.pickup"), text: $vm.pickup)
-                    .textFieldStyle(.roundedBorder)
-                TextField(L("offline.dropoff"), text: $vm.dropoff)
-                    .textFieldStyle(.roundedBorder)
-                Picker(L("ride.vehicle"), selection: $vm.vehicleType) {
-                    Text(L("vehicle.car")).tag(VehicleType.car)
-                    Text(L("vehicle.motorcycle")).tag(VehicleType.motorcycle)
-                }
-                .pickerStyle(.segmented)
-                HStack {
-                    Text(L("offline.proposed_fare")); Spacer()
-                    TextField("DA", value: $vm.proposedFare, format: .number)
-                        .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                        .frame(width: 110).multilineTextAlignment(.trailing)
-                    Text("DA").foregroundStyle(.secondary)
-                }
-                // The exact SMS text, shown BEFORE sending so the passenger
-                // knows what goes out and can send it manually if needed.
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("offline.sms_preview")).font(.caption).foregroundStyle(.secondary)
-                    Text(vm.smsText).font(.headline).monospaced()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
-                if let error = vm.errorMessage {
-                    Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                }
-                Text(L("offline.honest_note")).font(.footnote)
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button(L("offline.send_sms_request")) {
-                    Task { await vm.submit() }
-                }
-                .kherjaPrimaryButton()
-                .disabled(vm.isSubmitting || vm.pickup.isEmpty || vm.dropoff.isEmpty)
-            }
-            Spacer()
+                form
             }
         }
-        .padding()
-        .navigationTitle(L("offline.title"))
         .onAppear {
             if vm.phone.isEmpty { vm.phone = appState.currentUser?.phone ?? "" }
             vm.restoreQueued()
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        GlassCard(strong: true) {
+            VStack(alignment: .leading, spacing: 12) {
+                BubuTextField(L("offline.phone"), text: $vm.phone, label: L("offline.phone"), leadingIcon: "phone",
+                              keyboard: .phonePad, contentType: .telephoneNumber)
+                BubuTextField(L("offline.pickup"), text: $vm.pickup, label: L("offline.pickup"),
+                              leadingIcon: "pickup_location")
+                BubuTextField(L("offline.dropoff"), text: $vm.dropoff, label: L("offline.dropoff"),
+                              leadingIcon: "destination")
+                BubuSegmentedTabs(tabs: [L("vehicle.car"), L("vehicle.motorcycle")],
+                                  selected: Binding(get: { vm.vehicleType == .car ? 0 : 1 },
+                                                    set: { vm.vehicleType = $0 == 0 ? .car : .motorcycle }))
+                BubuTextField("DA", text: Binding(get: { String(vm.proposedFare) },
+                                                  set: { vm.proposedFare = Int($0.filter(\.isNumber)) ?? 0 }),
+                              label: L("offline.proposed_fare"), leadingIcon: "cash", keyboard: .numberPad)
+            }
+        }
+        // The exact SMS text, shown BEFORE sending.
+        GlassCard {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("offline.sms_preview")).bubuText(.caption)
+                Text(vm.smsText).bubuText(.label).textSelection(.enabled)
+            }
+        }
+        BubuNoticeBanner(text: L("offline.honest_note"), status: .info, icon: "info")
+        if let error = vm.errorMessage {
+            BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+        }
+        BubuButton(L("offline.send_sms_request"),
+                   enabled: !vm.pickup.isEmpty && !vm.dropoff.isEmpty, loading: vm.isSubmitting) {
+            Task { await vm.submit() }
         }
     }
 }
@@ -101,28 +86,25 @@ struct OfflineRequestStatusCard: View {
     var request: OfflineRequest
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SyncStateBadge(state: request.syncState)
-            Text("\(request.pickup) → \(request.dropoff)").font(.headline)
-            Text("\(request.proposedFare.map { formatDZD($0) } ?? "") · \(request.vehicleType == .car ? L("vehicle.car") : L("vehicle.motorcycle"))")
-                .font(.subheadline).foregroundStyle(.secondary)
-            if let sms = request.smsText {
-                Text(L("offline.sms_sent")).font(.caption).foregroundStyle(.secondary)
-                Text(sms).font(.subheadline).monospaced()
-            }
-            if request.isConfirmed {
-                if let confirmation = request.confirmationSMSText {
-                    Text(L("offline.confirmed_title")).font(.headline).foregroundStyle(.green)
-                    Text(confirmation).font(.subheadline)
-                } else {
-                    Text(L("offline.confirmed_title")).font(.headline).foregroundStyle(.green)
+        GlassCard(strong: true) {
+            VStack(alignment: .leading, spacing: 10) {
+                SyncStateBadge(state: request.syncState)
+                Text("\(request.pickup) → \(request.dropoff)").bubuText(.heading)
+                Text("\(request.proposedFare.map { formatDZD($0) } ?? "") · \(request.vehicleType == .car ? L("vehicle.car") : L("vehicle.motorcycle"))")
+                    .bubuText(.bodySm)
+                if let sms = request.smsText {
+                    Text(L("offline.sms_sent")).bubuText(.caption)
+                    Text(sms).bubuText(.body)
                 }
-            } else {
-                Text(L("offline.not_booked_yet")).font(.subheadline)
-                    .foregroundStyle(.orange).multilineTextAlignment(.leading)
+                if request.isConfirmed {
+                    Text(L("offline.confirmed_title")).bubuText(.label, color: BubuColor.success)
+                    if let confirmation = request.confirmationSMSText {
+                        Text(confirmation).bubuText(.body)
+                    }
+                } else {
+                    BubuNoticeBanner(text: L("offline.not_booked_yet"), status: .warning, icon: "clock")
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
     }
 }

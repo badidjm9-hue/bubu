@@ -22,6 +22,26 @@ final class DriverViewModel: ObservableObject {
     let repository = DriverRepository()
     let location = LocationService()
 
+    // MARK: - Redesign state (queue incl. goods, commission, active delivery)
+
+    /// Unified queue (rides + parcels + goods) from `GET /drivers/requests`.
+    @Published var queue: [DriverQueueItem] = []
+    /// Server `commission_blocked`: overdue weekly commission blocks the queue and going online.
+    @Published var commissionBlocked = false
+    @Published var overdueDZD: Double = 0
+    @Published var commission: DriverCommissionSummary?
+    @Published var isLoadingQueue = false
+    @Published var queueLoaded = false
+    /// The parcel / goods delivery this driver accepted (the server has no driver-scoped list
+    /// for these, so the accept response is held here until it is delivered).
+    @Published var activeParcel: Parcel?
+    @Published var activeGoods: GoodsDelivery?
+    @Published var deliveryMessage: String?
+    /// Today's net earnings (`GET /drivers/earnings?period=today`); nil until loaded (never invented).
+    @Published var todayNet: Int?
+    @Published var lastCompletedFare: Int?
+    @Published var lastCompletedRoute: String?
+
     /// The 5 documents the server requires before a driver can be
     /// reviewed (`REQUIRED_DOCS` in backend/server/server.js). Uploading
     /// all 5 moves the profile to `under_review`; an admin then manually
@@ -53,8 +73,13 @@ final class DriverViewModel: ObservableObject {
         onlineError = nil
         guard await repository.setOnline(next, latitude: location.lastLocation?.coordinate.latitude,
                                          longitude: location.lastLocation?.coordinate.longitude) else {
-            onlineError = approvalStatus == .approved
-                ? L("driver.online.failed") : L("driver.online.not_approved")
+            await refreshCommission()
+            if approvalStatus == .approved && commissionBlocked {
+                onlineError = L("driver.commission.blocked_banner")
+            } else {
+                onlineError = approvalStatus == .approved
+                    ? L("driver.online.failed") : L("driver.online.not_approved")
+            }
             return
         }
         isOnline = next
@@ -65,7 +90,104 @@ final class DriverViewModel: ObservableObject {
         }
     }
 
+    func refreshToday() async {
+        guard NetworkMonitor.shared.isOnline else { return }
+        if let today = try? await APIClient.shared.earnings(period: "today") { todayNet = today.netDZD }
+    }
+
+    func refreshQueue() async {
+        guard NetworkMonitor.shared.isOnline else { return }
+        isLoadingQueue = true
+        defer { isLoadingQueue = false; queueLoaded = true }
+        if let page = try? await APIClient.shared.incomingRequestsPage() {
+            queue = page.data
+            commissionBlocked = page.commissionBlocked
+            overdueDZD = page.overdueDZD
+        }
+    }
+
+    func refreshCommission() async {
+        guard NetworkMonitor.shared.isOnline else { return }
+        if let summary = try? await APIClient.shared.driverCommission() {
+            commission = summary
+            commissionBlocked = summary.blocked
+            overdueDZD = summary.overdueDZD
+        }
+    }
+
+    /// Accept a parcel / goods queue item (rides keep using `accept(_:)`).
+    func acceptDelivery(_ item: DriverQueueItem) async -> Bool {
+        deliveryMessage = nil
+        do {
+            _ = try await APIClient.shared.acceptQueuedDelivery(id: item.id, idempotencyKey: UUID().uuidString)
+            if var parcel = item.parcel {
+                parcel.stage = .driverAssigned
+                activeParcel = parcel
+            }
+            if var goods = item.goods {
+                goods.status = "matched"
+                activeGoods = goods
+            }
+            queue.removeAll { $0.id == item.id }
+            return true
+        } catch {
+            deliveryMessage = commissionOverdue(error) ? L("driver.commission.blocked_banner")
+                : L("driver.requests.accept_failed")
+            return false
+        }
+    }
+
+    /// True when the server refused with 403 COMMISSION_OVERDUE.
+    func commissionOverdue(_ error: Error) -> Bool {
+        if let api = error as? APIError, case .api(let code, _, _) = api, code == "COMMISSION_OVERDUE" {
+            commissionBlocked = true
+            return true
+        }
+        return false
+    }
+
+    func advanceActiveParcel() async -> Bool {
+        guard let parcel = activeParcel, let next = await repository.advanceParcelStage(parcel) else { return false }
+        var updated = parcel
+        updated.stage = next
+        activeParcel = updated
+        return true
+    }
+
+    func advanceActiveGoods() async -> Bool {
+        guard let goods = activeGoods else { return false }
+        let next: String
+        switch goods.status {
+        case "matched": next = "picked_up"
+        case "picked_up": next = "in_transit"
+        default: return false
+        }
+        guard let updated = try? await APIClient.shared.goodsDeliveryStatus(id: goods.id, status: next) else { return false }
+        activeGoods = updated
+        return true
+    }
+
+    func confirmGoodsDelivery(pin: String) async -> Bool {
+        guard let goods = activeGoods else { return false }
+        if (try? await APIClient.shared.confirmGoodsDelivery(id: goods.id, pin: pin)) != nil {
+            lastCompletedFare = goods.fareDZD
+            lastCompletedRoute = "\(goods.pickupAddress) → \(goods.dropoffAddress)"
+            activeGoods = nil
+            return true
+        }
+        return false
+    }
+
+    func finishParcel(_ parcel: Parcel) {
+        lastCompletedFare = parcel.priceDZD
+        lastCompletedRoute = "\(parcel.pickup.name) → \(parcel.destination.name)"
+        activeParcel = nil
+    }
+
     func refresh() async {
+        await refreshToday()
+        await refreshQueue()
+        await refreshCommission()
         await repository.refreshRequests()
         await repository.refreshEarnings()
         await repository.refreshDocuments()
@@ -84,11 +206,16 @@ final class DriverViewModel: ObservableObject {
             // Refused by the server: the request stays listed (retry by
             // tapping Accept again). Offline the accept is queued, not
             // failed, so no error is shown.
-            if NetworkMonitor.shared.isOnline { acceptError = L("driver.requests.accept_failed") }
+            if NetworkMonitor.shared.isOnline {
+                acceptError = L("driver.requests.accept_failed")
+                await refreshQueue()
+                if commissionBlocked { acceptError = L("driver.commission.blocked_banner") }
+            }
             return
         }
         activeTrip = trip
         activeRide = ride
+        queue.removeAll { $0.id == ride.id }
         location.startDriverLocationPosting()
     }
 
@@ -121,6 +248,8 @@ final class DriverViewModel: ObservableObject {
         guard let updated = await repository.advanceTrip(trip, to: status) else { return false }
         activeTrip = updated
         if status == .completed {
+            lastCompletedFare = activeRide?.fareDZD
+            lastCompletedRoute = activeRide.map { "\($0.pickup.name) → \($0.destination.name)" }
             activeRide = nil; activeTrip = nil
             location.stopDriverLocationPosting()
         }

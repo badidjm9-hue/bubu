@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Offline banner + pending-sync list. Shown whenever the device is offline
-/// or items are waiting to sync. Wording is honest: nothing here claims a
-/// booking, match, payment or delivery happened while offline.
+// X10 Offline banner · X03 Pending sync list — glass redesign. NOT VERIFIED (needs macOS).
+
+/// Global offline / pending-sync strip. Honest: never presents a pending item as confirmed.
 struct OfflineBanner: View {
     @ObservedObject var monitor = NetworkMonitor.shared
     @ObservedObject var sync = OfflineSyncService.shared
@@ -10,54 +10,66 @@ struct OfflineBanner: View {
     var body: some View {
         VStack(spacing: 0) {
             if !monitor.isOnline {
-                Label(L("offline.banner"), systemImage: "wifi.slash")
-                    .font(.footnote).bold()
-                    .frame(maxWidth: .infinity).padding(8)
-                    .background(.orange.opacity(0.2))
+                BubuNoticeBanner(text: L("offline.banner"), status: .warning, icon: "offline")
             } else if !sync.pending.isEmpty {
-                Label(String(format: L("sync.pending.format"), sync.pending.count), systemImage: "arrow.triangle.2.circlepath")
-                    .font(.footnote)
-                    .frame(maxWidth: .infinity).padding(8)
-                    .background(KHERJAColor.lightGray)
+                BubuNoticeBanner(text: String(format: L("sync.pending.format"), sync.pending.count),
+                                 status: .info, icon: "clock")
             }
         }
     }
 }
 
+/// Sync-state chip (available offline / pending / confirmed / failed).
 struct SyncStateBadge: View {
     var state: SyncState
+
+    private var status: BubuStatus {
+        switch state {
+        case .availableOffline: return .neutral
+        case .pendingSync: return .warning
+        case .confirmedOnline: return .success
+        case .syncFailed: return .burgundy
+        }
+    }
+
     var body: some View {
-        Text(L(state.labelKey))
-            .font(.caption).bold().padding(.horizontal, 8).padding(.vertical, 4)
-            .background(state.color.opacity(0.15), in: Capsule())
-            .foregroundStyle(state.color)
+        StatusBadge(L(state.labelKey), status: status)
     }
 }
 
+/// X03 — queue of operations that have not reached the server yet.
 struct PendingSyncListView: View {
     @ObservedObject var sync = OfflineSyncService.shared
+    @ObservedObject var monitor = NetworkMonitor.shared
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        List {
+        BubuScreen(title: L("sync.title")) {
+            OfflineBanner()
             if sync.pending.isEmpty {
-                Text(L("sync.none_pending")).foregroundStyle(.secondary)
-            }
-            ForEach(sync.pending) { record in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(record.operation.rawValue).font(.headline)
-                    SyncStateBadge(state: record.state)
-                    Text(String(format: L("sync.attempts.format"), record.attempts)).font(.caption).foregroundStyle(.secondary)
-                    if let error = record.lastError {
-                        Text(error).font(.caption).foregroundStyle(KHERJAColor.burgundy)
+                EmptyState(title: L("sync.none_pending"), illustration: "success_burst")
+            } else {
+                ForEach(sync.pending) { record in
+                    GlassCard(padding: 14) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(record.operation.rawValue).bubuText(.label)
+                                Spacer()
+                                SyncStateBadge(state: record.state)
+                            }
+                            Text(String(format: L("sync.attempts.format"), record.attempts)).bubuText(.caption)
+                            if let error = record.lastError {
+                                Text(error).bubuText(.caption, color: BubuColor.burgundy)
+                            }
+                        }
                     }
                 }
             }
-            Button(L("sync.retry_now")) {
+        }
+        .bubuFooter {
+            BubuButton(L("sync.retry_now"), enabled: monitor.isOnline && !sync.isSyncing, loading: sync.isSyncing) {
                 Task { await sync.syncAll(context: context) }
             }
-            .disabled(!NetworkMonitor.shared.isOnline || sync.isSyncing)
         }
-        .navigationTitle(L("sync.title"))
     }
 }

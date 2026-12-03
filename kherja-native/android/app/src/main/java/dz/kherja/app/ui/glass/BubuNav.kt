@@ -83,12 +83,13 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
 fun BubuTopBar(
     title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null,
     trailingIcon: String? = null, onTrailing: (() -> Unit)? = null, trailingBadge: Int = 0, subtitle: String? = null,
+    backDescription: String? = null,
 ) {
     Row(
         modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = "Back")
+        if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = backDescription ?: "Back")
         Column(Modifier.weight(1f)) {
             Text(title, style = BubuType.heading, maxLines = 1)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)

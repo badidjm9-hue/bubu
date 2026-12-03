@@ -20,16 +20,16 @@ struct BubuChatView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            BubuBackground { VStack(spacing: 0) {
                 OfflineBanner()
                 chatScroll
                 quickChips
                 if let error = vm.errorMessage {
-                    Text(error).font(.footnote).foregroundStyle(KHERJAColor.burgundy)
+                    Text(error).font(.footnote).foregroundStyle(BubuColor.burgundy)
                         .padding(.horizontal).padding(.top, 4)
                 }
                 inputBar
-            }
+            } }
             .navigationTitle(L("bubu.chat.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,7 +99,7 @@ struct BubuChatView: View {
                 Text(item.text)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(
-                        item.role == .user ? KHERJAColor.royalBlue : KHERJAColor.lightGray,
+                        item.role == .user ? BubuColor.blue : BubuColor.lightBlue,
                         in: RoundedRectangle(cornerRadius: 16))
                     .foregroundStyle(item.role == .user ? .white : .primary)
                 if item.isOfflineCached {
@@ -152,14 +152,14 @@ struct BubuChatView: View {
         HStack(spacing: 8) {
             TextField(L("bubu.chat.placeholder"), text: $vm.inputText, axis: .vertical)
                 .lineLimit(1...4)
-                .textFieldStyle(.roundedBorder)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous).fill(Color.white.opacity(0.8)))
                 .submitLabel(.send)
                 .onSubmit { vm.sendInput() }
-            Button(L("bubu.chat.send")) { vm.sendInput() }
-                .kherjaPrimaryButton()
+            BubuButton(L("bubu.chat.send"), enabled: vm.canSend, height: 48) { vm.sendInput() }
+                .frame(width: 110)
                 .accessibilityLabel(L("bubu.chat.send"))
                 .accessibilityHint(L("bubu.chat.placeholder"))
-                .disabled(!vm.canSend)
         }
         .padding()
     }
@@ -170,7 +170,7 @@ struct BubuChatView: View {
                 .clipShape(Circle())
             TypingDots(animationsAllowed: settings.animationsAllowed)
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 16))
+                .background(BubuColor.lightBlue, in: RoundedRectangle(cornerRadius: 16))
             Spacer()
         }
         .accessibilityLabel(L("bubu.chat.typing"))
@@ -212,7 +212,7 @@ private struct FlowChips: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .kherjaMinTouchTarget()
-                    .tint(KHERJAColor.royalBlue)
+                    .tint(BubuColor.blue)
             }
         }
     }

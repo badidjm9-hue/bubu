@@ -59,7 +59,7 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
                 dropoffAddress = _dropoff.value.addressText,
                 description = _description.value.ifBlank { null },
                 weightKg = _weightKg.value.toDouble(),
-                fare = _fare.value,
+                fare = null, // the server prices courier deliveries by distance; no app-side fare
                 paymentMethod = paymentMethod
             )
             // `create` returns null on failure: only report completion when

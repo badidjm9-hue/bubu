@@ -1,86 +1,234 @@
 import SwiftUI
 
-/// FindingDriver: shown after booking. If the ride is Pending Synchronization
-/// (offline), it says so plainly — no driver is being matched yet.
-/// While negotiating, the driver offers list is shown (accept / counter
-/// with your price); once an offer is accepted, `AgreedView` shows the
-/// final fare and the trip starts.
+// P21 Searching for driver · P22 offers · P23 counter-offer response · P24 Driver found · P31 Cancel ride.
+// Ride states: searching / offers / pending sync (offline) / sync failed / agreed / no driver / cancelled.
+// Visual check: NOT VERIFIED (needs macOS).
+
+enum FindingDriverPhase: Equatable {
+    case pendingSync          // offline: request stored locally, NOT sent, no driver is being matched
+    case syncFailed           // server rejected / failed: retry
+    case searching            // proposed fare sent, no driver offer yet
+    case offers               // at least one pending offer / counter-offer
+    case agreed               // an offer was accepted
+    case noDriver
+    case cancelled
+}
+
+struct FindingDriverState {
+    var phase: FindingDriverPhase
+    var route: String
+    var proposedFare: Int
+    var offers: [RideOffer] = []
+    var driver: Driver? = nil
+    var agreedFare: Int? = nil
+    var errorMessage: String? = nil
+    var canPropose: Bool = false
+}
+
+struct FindingDriverActions {
+    var onClose: () -> Void = {}
+    var onCancelRide: () -> Void = {}
+    var onRetry: () -> Void = {}
+    var onAccept: (RideOffer) -> Void = { _ in }
+    var onDecline: (RideOffer) -> Void = { _ in }
+    var onPropose: (Int) -> Void = { _ in }
+    var onRefresh: () -> Void = {}
+    var onViewTrip: () -> Void = {}
+}
+
+/// Stateless P21–P24/P31 content.
+struct FindingDriverContent: View {
+    let state: FindingDriverState
+    let actions: FindingDriverActions
+    @State private var showCancelDialog = false
+
+    private var title: String {
+        switch state.phase {
+        case .agreed: return L("negotiation.agreed_title")
+        default: return L("ride.finding_title")
+        }
+    }
+
+    var body: some View {
+        BubuScreen(title: title, showsBack: false, trailingIcon: "close", trailingLabel: L("common.close"),
+                   onTrailing: actions.onClose) {
+            OfflineBanner()
+            if let error = state.errorMessage {
+                BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
+            }
+            switch state.phase {
+            case .pendingSync: pendingSync
+            case .syncFailed: syncFailed
+            case .searching: searching
+            case .offers: offers
+            case .agreed:
+                DriverFoundContent(driver: state.driver, agreedFare: state.agreedFare, route: state.route,
+                                   onViewTrip: actions.onViewTrip)
+            case .noDriver:
+                EmptyState(title: L("ride.status.no_driver_found"), message: L("ride.no_driver_body"),
+                           actionTitle: L("common.retry"), action: actions.onRetry, illustration: "empty_box")
+            case .cancelled:
+                EmptyState(title: L("ride.status.cancelled"), actionTitle: L("common.done"),
+                           action: actions.onClose, illustration: "empty_box")
+            }
+            if showsCancel {
+                BubuButton(L("ride.cancel"), style: .destructive) { showCancelDialog = true }
+            }
+        }
+        .bubuDialog(isPresented: $showCancelDialog, title: L("ride.cancel.confirm_title"),
+                    message: L("ride.cancel.confirm_body"), icon: "cancellation",
+                    confirmTitle: L("ride.cancel"), dismissTitle: L("ride.cancel.keep"), destructive: true,
+                    onConfirm: actions.onCancelRide)
+    }
+
+    private var showsCancel: Bool {
+        switch state.phase {
+        case .agreed, .cancelled, .noDriver: return false
+        default: return true
+        }
+    }
+
+    // P21 searching
+    @ViewBuilder private var searching: some View {
+        GlassCard(strong: true) {
+            VStack(spacing: 14) {
+                SearchPulse()
+                Text(L("ride.finding_driver")).bubuText(.heading).multilineTextAlignment(.center)
+                Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                AmountPill(text: formatDZD(state.proposedFare), positive: true)
+                Text(L("negotiation.waiting")).bubuText(.caption).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        NegotiationContent(offers: [], canPropose: state.canPropose, currentFare: state.proposedFare,
+                           onAccept: actions.onAccept, onDecline: actions.onDecline,
+                           onPropose: actions.onPropose, onRefresh: actions.onRefresh)
+    }
+
+    // P22 / P23 offers + response
+    @ViewBuilder private var offers: some View {
+        GlassCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state.route).bubuText(.label).lineLimit(2)
+                    Text(L("negotiation.your_price")).bubuText(.caption)
+                }
+                Spacer()
+                AmountPill(text: formatDZD(state.proposedFare), positive: true)
+            }
+        }
+        NegotiationContent(offers: state.offers, canPropose: state.canPropose, currentFare: state.proposedFare,
+                           onAccept: actions.onAccept, onDecline: actions.onDecline,
+                           onPropose: actions.onPropose, onRefresh: actions.onRefresh)
+    }
+
+    // Offline: honest "not sent yet"
+    @ViewBuilder private var pendingSync: some View {
+        GlassCard(strong: true) {
+            VStack(spacing: 12) {
+                BubuIllustration("route_dots").frame(width: 120, height: 120)
+                SyncStateBadge(state: .pendingSync)
+                Text(L("ride.waiting_sync")).bubuText(.heading).multilineTextAlignment(.center)
+                Text(L("ride.waiting_sync.detail")).bubuText(.body, color: BubuColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder private var syncFailed: some View {
+        ErrorState(title: L("ride.sync_failed"), retryTitle: L("common.retry"), onRetry: actions.onRetry)
+    }
+}
+
+/// Pulsing rings around the vehicle glyph while searching (static under Reduce Motion).
+struct SearchPulse: View {
+    @State private var expanded = false
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { index in
+                Circle()
+                    .stroke(BubuColor.blue.opacity(0.25), lineWidth: 2)
+                    .scaleEffect(expanded ? 1.0 : 0.55)
+                    .opacity(expanded ? 0 : 0.9)
+                    .animation(BubuMotion.animationsEnabled
+                               ? .easeOut(duration: 1.8).repeatForever(autoreverses: false).delay(Double(index) * 0.7)
+                               : nil, value: expanded)
+            }
+            ZStack {
+                Circle().fill(BubuGradient.primary)
+                BubuIcon("car", size: 30, tint: .white)
+            }
+            .frame(width: 64, height: 64)
+            .shadow(color: BubuColor.blue.opacity(0.35), radius: 8, x: 0, y: 5)
+        }
+        .frame(width: 140, height: 140)
+        .onAppear { expanded = BubuMotion.animationsEnabled }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Wiring (existing PassengerViewModel)
+
+/// FindingDriver: shown after booking. If the ride is Pending Synchronization (offline) it says so plainly —
+/// no driver is being matched yet.
 struct FindingDriverView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var showActiveTrip = false
-    @State private var showAgreed = false
+
+    private var phase: FindingDriverPhase {
+        guard let ride = vm.currentRide else { return .cancelled }
+        switch ride.syncState {
+        case .pendingSync: return .pendingSync
+        case .syncFailed: return .syncFailed
+        default: break
+        }
+        if ride.status == .cancelled { return .cancelled }
+        if ride.status == .noDriverFound { return .noDriver }
+        if ride.status.isNegotiating {
+            return vm.offers.contains(where: { $0.status == .pending }) ? .offers : .searching
+        }
+        return .agreed
+    }
+
+    private var state: FindingDriverState {
+        let ride = vm.currentRide
+        return FindingDriverState(
+            phase: phase,
+            route: ride.map { "\($0.pickup.name) → \($0.destination.name)" } ?? "",
+            proposedFare: ride?.offeredFareDZD ?? vm.proposedFare,
+            offers: vm.offers.filter { $0.status == .pending },
+            driver: ride?.driver,
+            agreedFare: vm.agreedFare ?? ride?.fareDZD,
+            errorMessage: vm.errorMessage,
+            canPropose: ride?.status.isNegotiating ?? false)
+    }
 
     var body: some View {
-        // ScrollView: the negotiation list + counter field can exceed a
-        // small screen (and the sheet has no other scroll container).
-        ScrollView {
-            VStack(spacing: 20) {
-                OfflineBanner()
-                if let ride = vm.currentRide {
-                    SyncStateBadge(state: ride.syncState)
-                    if let error = vm.errorMessage {
-                        Text(error).font(.subheadline).foregroundStyle(KHERJAColor.burgundy)
-                            .multilineTextAlignment(.center)
+        FindingDriverContent(
+            state: state,
+            actions: FindingDriverActions(
+                onClose: { dismiss() },
+                onCancelRide: {
+                    Task {
+                        await vm.cancelRide(context: context)
+                        dismiss()
                     }
-                    switch ride.syncState {
-                    case .pendingSync:
-                        Text(L("ride.waiting_sync")).multilineTextAlignment(.center)
-                        Text(L("ride.waiting_sync.detail")).font(.subheadline)
-                            .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        // Download Ring port (UI Moments): pending-sync progress.
-                        BubuDownloadRing(progress: 0.5)
-                    case .syncFailed:
-                        Text(L("ride.sync_failed")).foregroundStyle(KHERJAColor.burgundy)
-                            .multilineTextAlignment(.center)
-                        Button(L("common.retry")) {
-                            Task {
-                                await vm.bookRide(riderId: ride.riderId, context: context)
-                            }
-                        }
-                        .kherjaPrimaryButton()
-                    default:
-                        if ride.status.isNegotiating {
-                            Text(L("ride.finding_driver")).multilineTextAlignment(.center)
-                            // Tide Progress port (UI Moments): rising wave
-                            // while searching for a driver.
-                            BubuTideProgress()
-                            Text("\(formatDZD(ride.offeredFareDZD)) · \(ride.pickup.name) → \(ride.destination.name)")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                            NegotiationView()
-                        } else if let agreed = vm.agreedFare {
-                            Text(L("negotiation.agreed_title")).font(.headline)
-                            Text(formatDZD(agreed)).font(.largeTitle).bold()
-                                .foregroundStyle(KHERJAColor.royalBlue)
-                            Button(L("ride.view_trip")) { showActiveTrip = true }
-                                .kherjaPrimaryButton()
-                        } else {
-                            ProgressView()
-                            Text(L("ride.finding_driver")).multilineTextAlignment(.center)
-                            Text("\(formatDZD(ride.fareDZD)) · \(ride.pickup.name) → \(ride.destination.name)")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                if let driver = ride.driver {
-                    DriverCard(driver: driver)
-                    Button(L("ride.view_trip")) { showActiveTrip = true }
-                        .kherjaPrimaryButton()
-                }
-                Button(L("ride.cancel"), role: .destructive) {
-                    Task { await vm.cancelRide(context: context); dismiss() }
-                }
-            } else {
-                ProgressView(); Text(L("ride.finding_driver"))
-            }
-            Spacer()
-            }
-        }
-        .padding()
-        .navigationTitle(L("ride.finding_title"))
+                },
+                onRetry: {
+                    guard let ride = vm.currentRide else { dismiss(); return }
+                    Task { await vm.bookRide(riderId: ride.riderId, context: context) }
+                },
+                onAccept: { offer in Task { await vm.acceptOffer(offer) } },
+                onDecline: { offer in Task { await vm.declineOffer(offer) } },
+                onPropose: { fare in Task { await vm.proposePrice(fare) } },
+                onRefresh: { Task { await vm.refreshOffers() } },
+                onViewTrip: { showActiveTrip = true }))
         .task { await vm.refreshOffers() }
-        // Poll the offers list while negotiating (cancelled on leave —
-        // the .task is cancelled when this view disappears).
+        // Poll the offers list while negotiating (cancelled when this view disappears).
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
@@ -91,51 +239,5 @@ struct FindingDriverView: View {
             }
         }
         .sheet(isPresented: $showActiveTrip) { ActiveTripView() }
-        .sheet(isPresented: $showAgreed) { AgreedView() }
-        .onChange(of: vm.agreedFare) { _, fare in
-            if fare != nil { showAgreed = true }
-        }
-    }
-}
-
-struct DriverCard: View {
-    var driver: Driver
-    @EnvironmentObject private var appState: AppState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "person.circle.fill").font(.largeTitle)
-                    .foregroundStyle(KHERJAColor.royalBlue)
-                VStack(alignment: .leading) {
-                    Text(driver.user.fullName).font(.headline)
-                    Text(driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text("★ \(String(format: "%.1f", driver.user.rating))")
-                        .font(.subheadline)
-                }
-                Spacer()
-            }
-            // Board "Driver found!": Call / Message the driver.
-            HStack(spacing: 12) {
-                if let phoneURL = URL(string: "tel:\(driver.user.phone.filter { $0.isNumber || $0 == "+" })") {
-                    Link(destination: phoneURL) {
-                        Label(L("ride.call"), systemImage: "phone.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent).tint(KHERJAColor.royalBlue)
-                    .controlSize(.small)
-                }
-                Button {
-                    // Message goes to BUBU chat with this ride as context.
-                    appState.openBubuChat = true
-                } label: {
-                    Label(L("ride.message"), systemImage: "message.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered).controlSize(.small)
-            }
-        }
-        .padding().background(KHERJAColor.lightGray, in: RoundedRectangle(cornerRadius: 12))
     }
 }

@@ -44,9 +44,9 @@ class OfflineViewModel(
     val vehicleType: StateFlow<VehicleType> = _vehicleType.asStateFlow()
     fun setVehicleType(type: VehicleType) { _vehicleType.value = type }
 
-    private val _proposedFare = MutableStateFlow(700.0)
+    private val _proposedFare = MutableStateFlow(0.0) // 0 = no proposed fare (the passenger types their own; nothing is invented)
     val proposedFare: StateFlow<Double> = _proposedFare.asStateFlow()
-    fun setProposedFare(value: Double) { _proposedFare.value = value.coerceAtLeast(50.0) }
+    fun setProposedFare(value: Double) { _proposedFare.value = value.coerceAtLeast(0.0) }
 
     private val _phone = MutableStateFlow("")
     val phone: StateFlow<String> = _phone.asStateFlow()
@@ -69,7 +69,7 @@ class OfflineViewModel(
     fun smsText(): String = OfflineRequest.smsText(
         _pickup.value.placeName ?: _pickup.value.addressText,
         _dropoff.value.placeName ?: _dropoff.value.addressText,
-        _proposedFare.value
+        _proposedFare.value.takeIf { it > 0 }
     )
 
     fun submit() {
@@ -86,7 +86,7 @@ class OfflineViewModel(
                 pickup = _pickup.value.placeName ?: _pickup.value.addressText,
                 dropoff = _dropoff.value.placeName ?: _dropoff.value.addressText,
                 vehicleType = _vehicleType.value,
-                proposedFare = _proposedFare.value
+                proposedFare = _proposedFare.value.takeIf { it > 0 }
             )
             if (result != null) {
                 _request.value = result
