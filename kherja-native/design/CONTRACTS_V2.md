@@ -45,3 +45,13 @@ Clients send header `X-Bubu-App: passenger|driver` (informational; authorization
 
 ## 6. New permissions
 `safety.view`, `safety.manage`, `mesh.view`.
+
+## 7. Backend v3 additions (2026-12-05) — additive; details in `status/*_v3.md`, `status/tester_accounts.md`, `status/offline_matrix.md`
+- **Gender (optional, self-declared, sensitive)**: `PATCH /users/me {gender: female|male|unspecified|null}` (also `PATCH /drivers/me`). Returned only on the caller's own profile / driver profile and admin views, never on nested rider/driver objects.
+  Staff: `PATCH /admin/drivers/{id}/gender {gender?, verified?}` (verify needs gender female + approved `national_id` and `profile_photo`; changing gender drops verification).
+- **Women-driver option**: `prefer_female_driver: boolean` on `POST /rides`, `/parcels`, `/goods-deliveries` (echoed in the objects). Only a passenger whose gender is `female` may set it (403 `WOMEN_DRIVER_NOT_ALLOWED`). Such requests appear only for verified women drivers; others get 403 `WOMEN_ONLY_REQUEST` on accept / open offer / counter; admin assignment 409 `WOMEN_ONLY_REQUEST`. `GET /drivers/nearby-count?latitude&longitude&[vehicle_type]&[prefer_female_driver=true]` -> `{count, radius_km, women_only}`.
+- **Capabilities**: `GET /config/capabilities` (public) lists real feature flags; apps hide what is false. Honest errors: 503 `SMS_NOT_CONFIGURED`, 501 `PAYMENTS_NOT_CONFIGURED`.
+- **Privacy**: `GET /privacy` (HTML, root path), `GET /legal/privacy` (JSON, version, DRAFT status), `POST /users/me/consents {doc:"privacy", version}`, `GET /users/me/consents`, `GET /users/me/export`, `POST/GET /users/me/data-requests`; `DELETE /users/me` (OTP) unchanged.
+- **Orders**: `pin_length` on parcel/goods/food objects; `GET /drivers/jobs/active`, `GET /requests/active`; `POST /goods-deliveries/estimate`; `eta_minutes` (alias `eta_min`) + `distance_to_pickup_km` on driver offers and `eta_minutes` on queue items (null when positions are unknown); `/drivers/earnings` adds `ledger_*`, `cash_*`, `total_*` fields (old `gross_dzd/commission_dzd/net_dzd` unchanged = ledger).
+- **Offline**: `client_event_id` (8-64 chars) on ride/parcel/goods creation and `POST /offline-requests` makes replays return the same object (200).
+- **Tester accounts**: `TESTER_MODE=true` only; see `status/tester_accounts.md`.

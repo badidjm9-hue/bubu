@@ -51,8 +51,11 @@ struct Parcel: Identifiable, Codable, Equatable {
     var syncState: SyncState
     var createdAt: Date
     var deliveredAt: Date?
+    /// Contract v2 §1: 6 for new orders, 4 for legacy rows. nil when the server omits it (→ 6).
+    var pinLength: Int? = nil
 
     enum CodingKeys: String, CodingKey {
+        case pinLength = "pin_length"
         case id, size, status
         case senderId = "sender_id"
         case driverId = "driver_id"

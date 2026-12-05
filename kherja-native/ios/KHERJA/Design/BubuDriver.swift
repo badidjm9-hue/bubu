@@ -207,36 +207,42 @@ extension BubuRequestCard where Actions == EmptyView {
     }
 }
 
-// MARK: - 4-digit PIN entry (PIN only — never a scan)
+// MARK: - Delivery PIN entry (6 digits; 4 for legacy orders) — PIN only, never a scan
 
-/// Four glass boxes backed by one hidden numeric field. `error` shows below in burgundy.
+/// One glass box per digit backed by one hidden numeric field. `length` = DeliveryPinPolicy.length(serverPinLength:).
+/// Boxes flex to the screen width (6 x <=52 pt). `error` shows below in burgundy.
 struct BubuPinEntry: View {
     @Binding var pin: String
-    var length: Int = 4
+    var length: Int = DeliveryPinPolicy.defaultLength
     var error: String? = nil
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 10) {
             ZStack {
-                HStack(spacing: 12) {
+                HStack(spacing: length > 4 ? 8 : 12) {
                     ForEach(0..<length, id: \.self) { index in
                         let chars = Array(pin)
                         let filled = index < chars.count
+                        let current = index == chars.count && focused
                         ZStack {
                             RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
                                 .fill(BubuColor.surfaceLow)
                             RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                                .strokeBorder(index == chars.count && focused ? BubuColor.blue
-                                              : BubuColor.outlineVariant,
-                                              lineWidth: index == chars.count && focused ? 2 : 1)
+                                .strokeBorder(current ? BubuColor.blue : (error != nil ? BubuColor.danger : BubuColor.outlineVariant),
+                                              lineWidth: current ? 2 : 1)
                             if filled {
                                 Text(String(chars[index])).bubuText(.display)
+                                    .transition(reduceMotion ? .identity
+                                                : .scale(scale: BubuMotionSpec.pageInFromScale).combined(with: .opacity))
                             }
                         }
-                        .frame(width: 56, height: 64)
+                        .frame(maxWidth: length > 4 ? 52 : 56)
+                        .frame(height: 64)
                     }
                 }
+                .animation(reduceMotion ? nil : BubuMotionKit.state, value: pin)
                 TextField("", text: $pin)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
@@ -244,10 +250,11 @@ struct BubuPinEntry: View {
                     .opacity(0.02)
                     .frame(maxWidth: .infinity, maxHeight: 68)
                     .onChange(of: pin) { _, newValue in
-                        let digits = String(newValue.filter { $0.isNumber }.prefix(length))
+                        let digits = DeliveryPinPolicy.sanitize(newValue, length: length)
                         if digits != newValue { pin = digits }
                     }
                     .accessibilityLabel(L("parcel.pin.label"))
+                    .accessibilityValue(String(format: L("pin.digits_of"), pin.count, length))
             }
             .contentShape(Rectangle())
             .onTapGesture { focused = true }
@@ -530,6 +537,7 @@ struct BubuAmountStepper: View {
                 Spacer()
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     Text("\(value)").bubuText(.displayLg).lineLimit(1).minimumScaleFactor(0.6)
+                        .bubuPriceTransition(value)
                     Text(currency).bubuText(.bodyLg, color: BubuColor.textSecondary)
                 }
                 Spacer()

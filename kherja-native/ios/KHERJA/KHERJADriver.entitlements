@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  BUBU Driver (dz.bubu.driver) — entitlements for the `BUBU Driver` target (contracts v2 §5).
+  Same capabilities as the passenger target (KHERJA.entitlements): Push Notifications only.
+  Bluetooth background modes are Info.plist UIBackgroundModes, not entitlements.
+  No Team ID, no key, no certificate in this file. aps-environment = development for Debug; Xcode takes the
+  distribution value from the provisioning profile when archiving.
+-->
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

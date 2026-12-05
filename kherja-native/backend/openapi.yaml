@@ -64,6 +64,12 @@ tags:
     description: Goods delivery (food, parcel, clothes, documents) with PIN confirmation
   - name: Offline
     description: BUBU Offline — SMS ride-request intake (never confirmed until a driver accepts)
+  - name: Safety
+    description: SOS alerts and emergency contacts (contracts v2)
+  - name: Mesh
+    description: BUBU Mesh offline BLE relay sync (contracts v2)
+  - name: Devices
+    description: Device signing keys (ECDSA P-256) for offline confirmations and mesh envelopes
   - name: Legal
     description: Privacy policy and terms of service (AR/FR/EN)
 security:
@@ -74,7 +80,7 @@ paths:
     post:
       operationId: sendOtp
       tags: [Auth]
-      summary: Send OTP to a phone number
+      summary: 'Send OTP to a phone number. 429 RATE_LIMITED (durable per phone / per IP / per IP+phone). 503 SMS_NOT_CONFIGURED when no SMS provider is configured and DEMO_OTP is off (the OTP cannot be delivered, so the server says so; see GET /config/capabilities otp_sms_delivery). 403 TESTER_MODE_OFF for tester accounts while TESTER_MODE is off. Tester phones (TESTER_MODE=true only) use the documented fixed OTP and send no SMS.'
       security: []
       requestBody:
         required: true
@@ -327,6 +333,8 @@ paths:
                 language: { $ref: '#/components/schemas/Language' }
                 avatar_url: { type: string, format: uri }
                 notifications_enabled: { type: boolean }
+                mesh_relay_enabled: { type: boolean }
+                gender: { type: [string, 'null'], enum: [female, male, unspecified, null], description: 'Optional, self-declared, SENSITIVE (used only for the women-driver option; never shown to other users). Changes are audit-logged; for a driver a change drops staff gender verification.' }
       responses:
         '200':
           description: Updated profile
@@ -473,6 +481,8 @@ paths:
                 proposed_fare: { type: number, example: 700, description: 'Passenger-proposed fare in DZD; must be within 50%–300% of the server estimate.' }
                 scheduled_for: { type: string, format: date-time }
                 note_for_driver: { type: string, example: 'Ring the bell twice' }
+                prefer_female_driver: { type: boolean, description: 'Women-driver option. Allowed only when the caller''s profile gender is female (403 WOMEN_DRIVER_NOT_ALLOWED otherwise). When true the request is shown/accepted ONLY by verified women drivers (others: 403 WOMEN_ONLY_REQUEST; admin assignment: 409). Omitted/false: behaviour unchanged. Same field on POST /parcels and POST /goods-deliveries.' }
+                client_event_id: { type: string, minLength: 8, maxLength: 64, description: 'Offline queues: a client-generated id makes creation replay-safe (the same id never creates a second ride; 200 with the existing ride is returned). Same on parcels, goods and offline-requests.' }
       responses:
         '201':
           description: Ride created, matching in progress
@@ -645,6 +655,7 @@ paths:
               properties:
                 vehicle: { $ref: '#/components/schemas/VehicleInput' }
                 city: { type: string }
+                gender: { type: [string, 'null'], enum: [female, male, unspecified, null], description: 'Self-declared (same value as PATCH /users/me). Changing it removes staff verification for the women-driver option until staff re-verify from documents.' }
       responses:
         '200':
           description: Updated profile
@@ -694,6 +705,7 @@ paths:
     get:
       operationId: downloadDocumentFile
       tags: [Drivers]
+      security: []
       summary: Download a stored document via its HMAC-signed presigned URL (exp + sig query params). No bearer token — the signature IS the authentication. Local provider serves the raw bytes (Content-Type sniffed from content, Content-Disposition inline); S3 provider 302-redirects to a presigned URL. Keys are validated before serving — arbitrary keys are never served.
       parameters:
         - name: namespace
@@ -950,7 +962,7 @@ paths:
     post:
       operationId: createParcel
       tags: [Parcels]
-      summary: Create a parcel delivery (generates a 4-digit delivery PIN)
+      summary: 'Create a parcel delivery (generates a 6-digit delivery PIN, returned ONCE here to the sender; the sender can re-show it with GET /parcels/{id}/pin). Optional pickup.wilaya selects regional pricing.'
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
@@ -1101,7 +1113,7 @@ paths:
     post:
       operationId: confirmParcelDelivery
       tags: [Parcels]
-      summary: Confirm delivery with the recipient PIN (driver enters the PIN the recipient gives)
+      summary: 'Confirm delivery with the recipient PIN (driver enters the PIN the recipient gives). 400 wrong format (length must equal pin_length) · 401 wrong PIN (attempts++) · 409 locked (PIN_LOCKED) · 410 PIN_EXPIRED · 409 already delivered (pin_used_at set — reuse impossible). Every attempt writes delivery_pin_events.'
       parameters:
         - { $ref: '#/components/parameters/ParcelId' }
         - { $ref: '#/components/parameters/IdempotencyKey' }
@@ -1113,7 +1125,7 @@ paths:
               type: object
               required: [pin]
               properties:
-                pin: { type: string, pattern: '^\d{4}$', example: '4821' }
+                pin: { type: string, pattern: '^(\d{4}|\d{6})$', example: '048213', description: 'Length must equal the order''s pin_length (6 for new orders, 4 for legacy rows)' }
       responses:
         '200':
           description: Delivery confirmed
@@ -1127,7 +1139,7 @@ paths:
     post:
       operationId: createPayment
       tags: [Payments]
-      summary: Create a payment for a ride, parcel, or goods delivery. The reference must exist and belong to the payer, amount_dzd must equal its fare/price exactly, and only one pending/paid payment may exist per reference (409 otherwise). Digital payments are recorded pending. With PAYMENTS_PROVIDER=manual (default) they complete ONLY via POST /admin/payments/{paymentId}/confirm (manual admin confirmation after off-system verification) — no payment provider is integrated. With PAYMENTS_PROVIDER=http a checkout is created with the provider and checkout_url/provider_reference appear on the payment (poll GET /payments/{paymentId}); completion then also happens via the signed webhook POST /payments/webhook.
+      summary: Create a payment for a ride, parcel, or goods delivery. 501 PAYMENTS_NOT_CONFIGURED when PAYMENTS_PROVIDER=http lacks credentials (nothing is recorded); 403 TESTER_NO_REAL_PAYMENTS for tester accounts. The reference must exist and belong to the payer, amount_dzd must equal its fare/price exactly, and only one pending/paid payment may exist per reference (409 otherwise). Digital payments are recorded pending. With PAYMENTS_PROVIDER=manual (default) they complete ONLY via POST /admin/payments/{paymentId}/confirm (manual admin confirmation after off-system verification) — no payment provider is integrated. With PAYMENTS_PROVIDER=http a checkout is created with the provider and checkout_url/provider_reference appear on the payment (poll GET /payments/{paymentId}); completion then also happens via the signed webhook POST /payments/webhook.
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
@@ -1219,6 +1231,7 @@ paths:
     post:
       operationId: paymentWebhook
       tags: [Payments]
+      security: []
       summary: 'Phase 5/7: payment-provider webhook (server-to-server). Accepts ONLY when PAYMENTS_WEBHOOK_SECRET is set and the X-Payment-Signature header verifies (HMAC-SHA256 over the raw body); otherwise 503 (secret unset) or 401 (bad signature). Statuses are classified into paid / failed / pending / refunded. A paid status for a known provider_reference marks the pending digital payment paid and posts the ledger (replays return already_paid); a failed status marks a pending payment failed (no ledger); a pending status changes nothing (still_pending); a refunded status after paid posts a ledger reversal in one transaction so the payment nets to zero, while a refunded status while pending just marks it refunded with no ledger. Refunded/failed payments are terminal — a late paid event never flips them back (already_refunded / already_failed). Unknown references / unrecognised statuses are acknowledged with received:false. A success-page redirect is never proof of payment.'
       requestBody:
         required: true
@@ -2366,7 +2379,7 @@ paths:
     post:
       operationId: createGoodsDelivery
       tags: [Goods]
-      summary: 'Create a goods delivery (categories: food, parcel, clothes, documents). Generates a 4-digit delivery PIN returned ONLY at creation.'
+      summary: 'Create a goods delivery (categories: food, grocery, shopping, parcel, documents, clothes — food→food rate, grocery→grocery rate, shopping→shopping rate, others→parcel rate). Generates a 6-digit delivery PIN returned ONCE at creation (sender can re-show it with GET /goods-deliveries/{id}/pin).'
       description: 'Phase 4 fare bounds: a client-supplied `fare` must be within 50%–300% of the server parcel estimate for the distance (400 otherwise); without `fare` the server prices the delivery. `fare_dzd` and `commission_rate` in the request body are ignored.'
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
@@ -2494,7 +2507,7 @@ paths:
     post:
       operationId: confirmGoodsDelivery
       tags: [Goods]
-      summary: Confirm goods delivery with the 4-digit PIN (assigned driver or admin; 5 failed attempts lock the PIN)
+      summary: 'Confirm goods delivery with the PIN (assigned driver or admin). 400 wrong format (length must equal pin_length) · 401 wrong PIN · 409 locked (attempts >= delivery_pin_max_attempts, code PIN_LOCKED) · 410 PIN_EXPIRED · 409 already delivered. Every attempt is logged.'
       parameters:
         - name: id
           in: path
@@ -2763,7 +2776,7 @@ paths:
     post:
       operationId: createFoodOrder
       tags: [Food]
-      summary: 'Place a food order (Phase 9). Prices come from the server menu; total = items + flat food_delivery_fee_dzd. Returns a 4-digit delivery PIN ONLY at creation.'
+      summary: 'Place a food order (Phase 9). Prices come from the server menu; total = items + delivery fee (base + per-km). Returns a 6-digit delivery PIN ONCE at creation (customer can re-show it with GET /food-orders/{id}/pin).'
       description: 'Payment is cash on delivery for V1 (payment_method must be cash or omitted). The delivery PIN is returned ONLY in this response — the courier confirms delivery with it; there is no QR/barcode scan.'
       security: [{ bearerAuth: [] }]
       parameters:
@@ -2904,7 +2917,7 @@ paths:
     post:
       operationId: confirmFoodDelivery
       tags: [Food]
-      summary: 'Confirm food delivery with the 4-digit PIN (Phase 9). PIN-only — never QR/barcode. 5 failed attempts lock the PIN.'
+      summary: 'Confirm food delivery with the PIN (Phase 9). PIN-only — never QR/barcode. Same 400/401/409/410 rules as parcels.'
       security: [{ bearerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
@@ -3556,6 +3569,624 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '403': { $ref: '#/components/responses/Forbidden' }
+  # ---------------------------------------------------------------- Contracts v2 (2026-12-03, design/CONTRACTS_V2.md)
+  /parcels/{id}/pin:
+    get:
+      operationId: getParcelPin
+      tags: [Parcels]
+      summary: 'Re-show the delivery PIN to the SENDER only (never the courier/driver, never staff) while not delivered, cancelled or expired. Rate limited (30 views / 10 min). Every view is logged in delivery_pin_events (owner_viewed).'
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: The PIN, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerPin' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Already delivered / cancelled, or PIN_NOT_RECOVERABLE (legacy 4-digit row created before re-display existed)', content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+        '410': { description: PIN_EXPIRED, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /goods-deliveries/{id}/pin:
+    get:
+      operationId: getGoodsPin
+      tags: [Goods]
+      summary: Re-show the delivery PIN to the sender only (same rules as GET /parcels/{id}/pin).
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: The PIN, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerPin' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410': { description: PIN_EXPIRED, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+  /food-orders/{id}/pin:
+    get:
+      operationId: getFoodOrderPin
+      tags: [Goods]
+      summary: Re-show the delivery PIN to the customer only (same rules as GET /parcels/{id}/pin).
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: The PIN, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerPin' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410': { description: PIN_EXPIRED, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+  /devices/keys:
+    post:
+      operationId: registerDeviceKey
+      tags: [Devices]
+      summary: 'Register this device''s ECDSA P-256 public key (SPKI DER, base64). One ACTIVE key per (user, device_id): registering again revokes the previous one. Used to verify offline delivery confirmations and mesh envelopes. Rate limited (10 / hour / user).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, public_key_spki_b64]
+              properties:
+                device_id: { type: string, minLength: 1, maxLength: 128 }
+                public_key_spki_b64: { type: string, description: 'base64 of the DER SubjectPublicKeyInfo of a prime256v1 (P-256) key' }
+      responses:
+        '201':
+          description: Key registered (status active)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { id: { type: string }, device_id: { type: string }, status: { type: string, enum: [active] }, created_at: { type: string, format: date-time } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /sync/delivery-confirmations:
+    post:
+      operationId: syncOfflineDeliveryConfirmations
+      tags: [Sync]
+      summary: 'Upload delivery confirmations made OFFLINE by the assigned driver/courier. signature = ECDSA P-256 / SHA-256 (base64 DER; a 64-byte IEEE-P1363 r||s signature is also accepted) over the UTF-8 string `event_id|order_type|order_id|pin|confirmed_at_device`, made with the CALLER''s active key for device_id. The PIN is re-validated at sync time (expiry is judged at sync time). Results per event: verified | rejected_pin | rejected_signature | duplicate | expired | locked, plus `invalid` for a malformed event, an unknown order, or a caller who is not the assigned driver. Clients show "Confirmed offline — waiting for sync" until verified. Max 50 events per call; rate limited (30 calls / 10 min).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [event_id, order_type, order_id, pin, confirmed_at_device, device_id, signature]
+                    properties:
+                      event_id: { type: string, format: uuid }
+                      order_type: { type: string, enum: [parcel, goods, food] }
+                      order_id: { type: string }
+                      pin: { type: string }
+                      confirmed_at_device: { type: string, format: date-time }
+                      device_id: { type: string }
+                      signature: { type: string }
+      responses:
+        '200':
+          description: One result per event, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        event_id: { type: string }
+                        order_type: { type: string }
+                        order_id: { type: string }
+                        result: { type: string, enum: [verified, rejected_pin, rejected_signature, duplicate, expired, locked, invalid] }
+                        detail: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/me/emergency-contacts:
+    get:
+      operationId: listEmergencyContacts
+      tags: [Safety]
+      summary: The caller's emergency contacts (max 5).
+      responses:
+        '200':
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/EmergencyContact' } }
+                  max: { type: integer, example: 5 }
+    post:
+      operationId: createEmergencyContact
+      tags: [Safety]
+      summary: Add an emergency contact (max 5; phone E.164, unique per user).
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name: { type: string, maxLength: 100 }
+                phone: { type: string, example: '+213555123456' }
+                relation: { type: string, maxLength: 50 }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/EmergencyContact' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteEmergencyContactByBody
+      tags: [Safety]
+      summary: Delete one emergency contact, id given in the JSON body {id} or as ?id= (collection form of the contract).
+      parameters:
+        - { name: id, in: query, required: false, schema: { type: string } }
+      responses:
+        '204': { description: Deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users/me/emergency-contacts/{contactId}:
+    delete:
+      operationId: deleteEmergencyContact
+      tags: [Safety]
+      summary: Delete one of the caller's emergency contacts.
+      parameters:
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sos:
+    post:
+      operationId: createSos
+      tags: [Safety]
+      summary: 'Raise an SOS. Idempotent on client_event_id (a replay returns the same alert with replayed=true). Channels: push_contacts (in-app + push to contacts who use BUBU), sms_contacts (NEVER reported as "sent": not_configured while SMS_PROVIDER=log, queued when handed to a configured provider), admin_queue. ride_id/trip_id must belong to the caller. Rate limited (10 new alerts / 10 min).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [captured_at, source, client_event_id]
+              properties:
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+                accuracy_m: { type: number, minimum: 0 }
+                captured_at: { type: string, format: date-time }
+                ride_id: { type: string }
+                trip_id: { type: string }
+                source: { type: string, enum: [online, sms_fallback, mesh] }
+                client_event_id: { type: string, maxLength: 128 }
+      responses:
+        '201': { description: Alert (new or replayed), content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /sos/{id}:
+    get:
+      operationId: getSos
+      tags: [Safety]
+      summary: One of the caller's SOS alerts.
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: Alert, content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sos/{id}/cancel:
+    post:
+      operationId: cancelSos
+      tags: [Safety]
+      summary: Owner cancels an open/acknowledged alert.
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/sos:
+    get:
+      operationId: adminListSos
+      tags: [Admin, Safety]
+      summary: SOS queue (permission safety.view), newest first, with user and emergency contacts.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, acknowledged, resolved, cancelled] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Page of alerts, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/SosAlert' } }, page: { type: integer }, page_size: { type: integer }, total: { type: integer } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/sos/{id}:
+    get:
+      operationId: adminGetSos
+      tags: [Admin, Safety]
+      summary: One SOS alert with user + contacts (permission safety.view).
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      responses:
+        '200': { description: Alert, content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/sos/{id}/acknowledge:
+    post:
+      operationId: adminAcknowledgeSos
+      tags: [Admin, Safety]
+      summary: open → acknowledged (permission safety.manage). Audited; the user is notified.
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { note: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        '200': { description: Acknowledged, content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/sos/{id}/resolve:
+    post:
+      operationId: adminResolveSos
+      tags: [Admin, Safety]
+      summary: open|acknowledged → resolved (permission safety.manage). Audited; the user is notified.
+      parameters: [{ $ref: '#/components/parameters/PathId' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { note: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        '200': { description: Resolved, content: { application/json: { schema: { $ref: '#/components/schemas/SosAlert' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /mesh/sync:
+    post:
+      operationId: meshSync
+      tags: [Mesh]
+      summary: 'Upload BUBU_MESH_V1 envelopes received over BLE (from the originator or a relay). The server verifies the ORIGIN device signature (key from POST /devices/keys), rejects expired, over-hop (hop_count > max_hops, max_hops <= 5), TTL > 24 h, future-dated and replayed envelopes (accepted message_id is unique), and dedups by (originator, request_id, message_type). RIDE_REQUEST / DELIVERY_REQUEST create the real ride / parcel / goods delivery for the ORIGINATOR (sync_state pending_sync → confirmed_online); DRIVER_ACK opens the driver''s negotiation thread (driver_offers) — it never confirms a ride; BOOKING_CONFIRM is the passenger''s confirmation (passenger-signed only); SOS_ALERT raises an SOS (source mesh); CANCEL cancels the originator''s request. A relay that is not the originator must have mesh_relay_enabled=true. Delivery PINs are never returned through a relay. Max 50 envelopes per call; rate limited (60 calls / 10 min). v1 confidentiality = TLS on sync + signature; on-air confidentiality relies on per-hop GATT encryption + minimal payload (documented limitation).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [envelopes]
+              properties:
+                envelopes: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/MeshEnvelope' } }
+      responses:
+        '200':
+          description: One result per envelope
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message_id: { type: string }
+                        result: { type: string, enum: [accepted, duplicate, expired, bad_signature, invalid] }
+                        resource_id: { type: string, description: 'ride / parcel / goods_delivery / driver_offer / sos_alert id (accepted, and duplicate when known)' }
+                        resource_type: { type: string }
+                        detail: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /mesh/requests/{request_id}:
+    get:
+      operationId: getMeshRequest
+      tags: [Mesh]
+      summary: Current server state of a mesh request, for its ORIGINATOR only (404 for anyone else).
+      parameters:
+        - { name: request_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id: { type: string }
+                  message_type: { type: string }
+                  resource_type: { type: string, enum: [ride, parcel, goods_delivery] }
+                  resource_id: { type: string }
+                  sync_state: { type: string }
+                  status: { type: string }
+                  open_driver_offers: { type: integer, nullable: true }
+                  resource: { type: object }
+                  messages: { type: array, items: { type: object } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/mesh/stats:
+    get:
+      operationId: adminMeshStats
+      tags: [Admin, Mesh]
+      summary: Mesh counters (permission mesh.view) — by result, accepted by type, last 24 h, relays, opt-in users, active device keys.
+      responses:
+        '200': { description: Stats, content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/mesh/events:
+    get:
+      operationId: adminMeshEvents
+      tags: [Admin, Mesh]
+      summary: Mesh envelope log (permission mesh.view). Payloads are never stored.
+      parameters:
+        - { name: result, in: query, schema: { type: string, enum: [accepted, duplicate, expired, bad_signature, invalid] } }
+        - { name: message_type, in: query, schema: { type: string } }
+        - { name: request_id, in: query, schema: { type: string } }
+        - { name: message_id, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Page of events, content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/pricing/regions:
+    get:
+      operationId: adminListPricingRegions
+      tags: [Admin]
+      summary: Every wilaya with regional pricing overrides, plus the list of overridable fields (permission config.view).
+      responses:
+        '200': { description: Regions, content: { application/json: { schema: { type: object, properties: { fields: { type: array, items: { type: string } }, data: { type: array, items: { $ref: '#/components/schemas/PricingRegion' } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/pricing/regions/{wilaya}:
+    get:
+      operationId: adminGetPricingRegion
+      tags: [Admin]
+      summary: Overrides for one wilaya (name normalised to lower case; empty overrides when none). Permission config.view.
+      parameters: [{ name: wilaya, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Region, content: { application/json: { schema: { $ref: '#/components/schemas/PricingRegion' } } } }
+    put:
+      operationId: adminPutPricingRegion
+      tags: [Admin]
+      summary: 'Set overrides {field: value} for the wilaya (merge; null removes a field). Fields: base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd, min_fare_car_dzd, min_fare_motorcycle_dzd, parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, food_delivery_per_km_dzd, grocery_per_km_dzd, shopping_per_km_dzd. Estimates use the pickup wilaya when known (pickup.wilaya or pickup_wilaya). Permission pricing.edit; every change goes to pricing_history as region:<wilaya>:<field>.'
+      parameters: [{ name: wilaya, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: { type: number, nullable: true, minimum: 0 } } } } }
+      responses:
+        '200': { description: Region, content: { application/json: { schema: { $ref: '#/components/schemas/PricingRegion' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      operationId: adminDeletePricingRegion
+      tags: [Admin]
+      summary: Remove every override for the wilaya (permission pricing.edit; history kept).
+      parameters: [{ name: wilaya, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Region (now empty) + removed count, content: { application/json: { schema: { $ref: '#/components/schemas/PricingRegion' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /config/capabilities:
+    get:
+      operationId: getCapabilities
+      tags: [Config]
+      summary: 'Real feature flags of this deployment (apps hide what is false/absent; no promise beyond what is true). Features: otp_sms_delivery, push_notifications, digital_payments_provider, digital_payments_manual, live_routing, document_upload, sos_sms_to_contacts, offline_sms_intake, women_driver_option, driver_withdrawals (request_only), food_ordering, bubu_assistant (rule_based), tester_mode ...'
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { version: { type: integer }, privacy_policy_version: { type: string }, features: { type: object, additionalProperties: true } } }
+  /legal/privacy:
+    get:
+      operationId: getLegalPrivacy
+      tags: [Legal]
+      summary: 'Privacy policy (DRAFT: needs legal review before launch) as JSON with version; HTML at GET /privacy on the server root'
+      security: []
+      parameters:
+        - name: lang
+          in: query
+          schema: { type: string, enum: [ar, fr, en, dz] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { lang: { type: string }, title: { type: string }, version: { type: string }, updated_at: { type: string }, status: { type: string }, body: { type: string }, html_url: { type: string } } }
+  /users/me/consents:
+    get:
+      operationId: listMyConsents
+      tags: [Legal]
+      summary: 'Consents recorded for the caller and the current policy version'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { current_version: { type: string }, data: { type: array, items: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: recordConsent
+      tags: [Legal]
+      summary: 'Record acceptance of the privacy policy version (409 CONSENT_VERSION_MISMATCH when it is not the current version; idempotent)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [doc, version], properties: { doc: { type: string, enum: [privacy] }, version: { type: string } } }
+      responses:
+        '200': { description: Already recorded }
+        '201': { description: Recorded }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/me/export:
+    get:
+      operationId: exportMyData
+      tags: [Legal]
+      summary: 'Right of access: everything held about the caller as JSON (own rows only; rate limited 5/day)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/me/data-requests:
+    get:
+      operationId: listMyDataRequests
+      tags: [Legal]
+      summary: 'Callers export/deletion requests'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createDataRequest
+      tags: [Legal]
+      summary: 'Ask for an export (completed immediately; use GET /users/me/export) or a deletion handled by staff (use when no OTP can be received; DELETE /users/me with OTP is instant)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [kind], properties: { kind: { type: string, enum: [export, deletion] }, note: { type: string, maxLength: 500 } } }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/data-requests:
+    get:
+      operationId: adminListDataRequests
+      tags: [Admin]
+      summary: 'List access/deletion requests (permission users.manage)'
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/data-requests/{id}/complete:
+    post:
+      operationId: adminCompleteDataRequest
+      tags: [Admin]
+      summary: 'Complete a request (a deletion anonymises the account; permission users.manage)'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Completed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/drivers/{driverId}/gender:
+    patch:
+      operationId: adminReviewDriverGender
+      tags: [Admin]
+      summary: 'Set/verify a driver''s gender for the women-driver option after document review (permission drivers.manage). verified=true needs gender female and approved national_id + profile_photo (409 DOCUMENTS_NOT_APPROVED).'
+      parameters:
+        - name: driverId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { gender: { type: [string, 'null'], enum: [female, male, unspecified, null] }, verified: { type: boolean } } }
+      responses:
+        '200': { description: Updated driver profile (includes gender, gender_verified, women_driver_eligible) }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /drivers/nearby-count:
+    get:
+      operationId: nearbyDriverCount
+      tags: [Drivers]
+      summary: 'Count of online approved drivers near a point. prefer_female_driver=true counts only verified women drivers and is allowed only for passengers whose profile gender is female (403 WOMEN_DRIVER_NOT_ALLOWED).'
+      parameters:
+        - { name: latitude, in: query, required: true, schema: { type: number } }
+        - { name: longitude, in: query, required: true, schema: { type: number } }
+        - { name: radius_km, in: query, schema: { type: number, default: 5, maximum: 25 } }
+        - { name: vehicle_type, in: query, schema: { type: string, enum: [car, motorcycle] } }
+        - { name: prefer_female_driver, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { count: { type: integer }, radius_km: { type: number }, women_only: { type: boolean }, vehicle_type: { type: [string, 'null'] } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/jobs/active:
+    get:
+      operationId: getDriverActiveJob
+      tags: [Drivers]
+      summary: 'The drivers current job across rides, parcels, goods and food (job null when idle) so the app can resume after a restart'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { job: { type: [object, 'null'], description: 'kind = ride|parcel|goods|food plus the matching object (ride+trip / parcel / goods / food_order)' }, others: { type: array, items: { type: string } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /requests/active:
+    get:
+      operationId: getActiveRequest
+      tags: [Requests]
+      summary: 'The passengers newest non-terminal request across rides, parcels, goods and food (request null when none)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { request: { type: [object, 'null'] }, others: { type: array, items: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /goods-deliveries/estimate:
+    post:
+      operationId: estimateGoodsDelivery
+      tags: [Goods]
+      summary: 'Price estimate for a goods delivery (same body as POST /goods-deliveries; distance_unknown true when coordinates are missing)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [pickup_address, dropoff_address, category], properties: { pickup_address: { type: string }, dropoff_address: { type: string }, pickup: { $ref: '#/components/schemas/PlaceInput' }, dropoff: { $ref: '#/components/schemas/PlaceInput' }, category: { type: string } } }
+      responses:
+        '200':
+          description: Estimate
+          content:
+            application/json:
+              schema: { type: object, properties: { fare_dzd: { type: number }, distance_km: { type: [number, 'null'] }, distance_unknown: { type: boolean }, eta_minutes: { type: [integer, 'null'] }, currency: { type: string }, category: { type: string }, pricing_wilaya: { type: [string, 'null'] } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /admin/testers:
+    get:
+      operationId: adminListTesters
+      tags: [Admin]
+      summary: 'List tester accounts (is_tester=1) and whether TESTER_MODE is on (permission users.view)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/testers/seed:
+    post:
+      operationId: adminSeedTesters
+      tags: [Admin]
+      summary: 'Idempotently create the fictional tester accounts (super_admin; 409 TESTER_MODE_OFF unless TESTER_MODE=true)'
+      responses:
+        '200': { description: Seeded }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/testers/purge:
+    post:
+      operationId: adminPurgeTesters
+      tags: [Admin]
+      summary: 'Hard-delete every tester account and its data (super_admin)'
+      responses:
+        '200': { description: '{purged, anonymised}' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
@@ -3564,6 +4195,11 @@ components:
       bearerFormat: Custom HMAC token (not JWT)
       description: 'Custom HMAC-signed access token (NOT a JWT) from /auth/phone/verify-otp, /auth/login or /auth/refresh. Send as `Authorization: Bearer <token>`. Admin endpoints additionally require role admin or super_admin, plus the permission named on the operation (super_admin bypasses all permission checks; a legacy full admin has all permissions).'
   parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -3655,11 +4291,88 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
     TooManyRequests:
-      description: Rate limited — OTP sends (5/phone/hour), BUBU chat (20/user/min, 429 since Phase 4), offline intake (5/phone/hour). Error code RATE_LIMITED.
+      description: Rate limited (durable, DB-backed since backend v3) — OTP sends (5/phone/hour, 15/IP/hour, 3/IP+phone/10 min), OTP verifies (10/phone and 30/IP per 10 min), BUBU chat (20/user/min), offline intake (5/phone/hour), gateway-secret failures (20/IP/10 min), PIN views, exports, SOS, mesh. Error code RATE_LIMITED with details.retry_after_sec.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
   schemas:
+    OwnerPin:
+      type: object
+      properties:
+        pin: { type: string, example: '048213' }
+        pin_length: { type: integer, enum: [4, 6] }
+        expires_at: { type: string, format: date-time, nullable: true }
+    PinStatus:
+      type: object
+      description: Admin view of a delivery PIN — never the PIN itself.
+      properties:
+        attempts: { type: integer }
+        max_attempts: { type: integer }
+        locked: { type: boolean }
+        expired: { type: boolean }
+        expires_at: { type: string, format: date-time, nullable: true }
+        used_at: { type: string, format: date-time, nullable: true }
+        pin_length: { type: integer, enum: [4, 6] }
+        confirmed: { type: boolean }
+    EmergencyContact:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        relation: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SosAlert:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, acknowledged, resolved, cancelled] }
+        source: { type: string, enum: [online, sms_fallback, mesh] }
+        client_event_id: { type: string }
+        latitude: { type: number, nullable: true }
+        longitude: { type: number, nullable: true }
+        accuracy_m: { type: number, nullable: true }
+        captured_at: { type: string, format: date-time }
+        ride_id: { type: string, nullable: true }
+        trip_id: { type: string, nullable: true }
+        channels:
+          type: array
+          items:
+            type: object
+            properties:
+              channel: { type: string, enum: [push_contacts, sms_contacts, admin_queue] }
+              status: { type: string, enum: [queued, sent, not_configured, failed], description: 'sms_contacts is never "sent": not_configured while SMS_PROVIDER=log, queued once handed to a provider' }
+              detail: { type: string }
+        replayed: { type: boolean, description: 'POST /sos only: true when client_event_id was already used' }
+        acknowledged_at: { type: string, format: date-time, nullable: true }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    MeshEnvelope:
+      type: object
+      description: 'BUBU_MESH_V1 envelope. signature = ECDSA P-256 / SHA-256 (base64 DER, or 64-byte IEEE-P1363) by the ORIGIN device key over the UTF-8 string BUBU_MESH_V1|protocol_version|message_id|request_id|origin_device_id|created_at_utc|expires_at_utc|max_hops|message_type|payload (each value exactly as sent; hop_count is NOT signed because relays increment it).'
+      required: [protocol_version, message_id, request_id, origin_device_id, created_at_utc, expires_at_utc, hop_count, max_hops, message_type, payload, signature]
+      properties:
+        protocol_version: { type: integer, enum: [1] }
+        message_id: { type: string, maxLength: 128 }
+        request_id: { type: string, maxLength: 128 }
+        origin_device_id: { type: string, maxLength: 128 }
+        created_at_utc: { description: epoch milliseconds (or ISO-8601), oneOf: [{ type: integer }, { type: string }] }
+        expires_at_utc: { description: epoch milliseconds (or ISO-8601); at most 24 h after created_at_utc, oneOf: [{ type: integer }, { type: string }] }
+        hop_count: { type: integer, minimum: 0 }
+        max_hops: { type: integer, minimum: 1, maximum: 5 }
+        message_type: { type: string, enum: [RIDE_REQUEST, DELIVERY_REQUEST, DRIVER_ACK, BOOKING_CONFIRM, SOS_ALERT, CANCEL] }
+        payload: { type: string, description: 'base64 of a JSON object (max 8192 chars). RIDE_REQUEST = POST /rides body; DELIVERY_REQUEST = POST /parcels body with kind=parcel, or POST /goods-deliveries body; DRIVER_ACK = {ride_id?, fare_dzd?} (ride resolved from request_id when ride_id is absent); BOOKING_CONFIRM = {offer_id}; SOS_ALERT = POST /sos fields; CANCEL = {ride_id?} (else the originator''s request_id)' }
+        signature: { type: string }
+    PricingRegion:
+      type: object
+      properties:
+        wilaya: { type: string, example: oran }
+        overrides: { type: object, additionalProperties: { type: number } }
+        updated_at: { type: string, format: date-time, nullable: true }
+        removed: { type: integer, description: DELETE only }
     ApiError:
       type: object
       required: [code, message]
@@ -3728,6 +4441,9 @@ components:
         average_rating: { type: number, example: 4.9 }
         ratings_count: { type: integer, example: 42 }
         notifications_enabled: { type: boolean, default: true }
+        gender: { type: [string, 'null'], enum: [female, male, unspecified, null], description: 'Self-declared, optional, SENSITIVE. Present ONLY on the caller''s own profile (GET/PATCH /users/me, auth responses) and on admin views; never in nested rider/driver objects shown to other users.' }
+        is_tester: { type: boolean, description: 'Own profile / admin views only. Tester accounts work only while the server runs TESTER_MODE=true.' }
+        privacy_consent: { type: [object, 'null'], description: 'Own profile only: latest accepted privacy-policy version.', properties: { version: { type: string }, accepted_at: { type: string, format: date-time }, current: { type: boolean } } }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     StaffPermission:
@@ -3860,6 +4576,7 @@ components:
         cancel_reason: { type: ['string', 'null'] }
         sync_state: { $ref: '#/components/schemas/SyncState' }
         trip: { $ref: '#/components/schemas/Trip' }
+        prefer_female_driver: { type: boolean, description: 'Women-driver option: when true only verified women drivers see/accept this request.' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
       example:
@@ -3918,6 +4635,16 @@ components:
         trips_count: { type: integer, example: 23 }
         online_hours: { type: number, example: 31.5 }
         currency: { type: string, example: DZD }
+        ledger_gross_dzd: { type: number, description: 'In-app ledger (confirmed payments). Same value as gross_dzd (kept for compatibility).' }
+        ledger_commission_dzd: { type: number }
+        ledger_net_dzd: { type: number }
+        cash_gross_dzd: { type: number, description: 'Cash the driver collected on completed/delivered jobs whose payment is NOT yet confirmed in the ledger. Commission on these is owed through the weekly settlement.' }
+        cash_commission_dzd: { type: number, description: 'Accrued commission on those cash jobs (0 for tester accounts).' }
+        cash_net_dzd: { type: number }
+        cash_jobs_count: { type: integer }
+        total_gross_dzd: { type: number, description: 'ledger + cash' }
+        total_commission_dzd: { type: number }
+        total_net_dzd: { type: number }
         trips:
           type: array
           items:
@@ -3949,6 +4676,8 @@ components:
     Parcel:
       type: object
       properties:
+        pin_length: { type: integer, enum: [4, 6], description: 'Number of PIN digits the recipient must give (4 = legacy rows).' }
+        prefer_female_driver: { type: boolean }
         id: { type: string, format: uuid }
         sender_id: { type: string, format: uuid }
         sender: { $ref: '#/components/schemas/User' }
@@ -4176,6 +4905,8 @@ components:
     GoodsDelivery:
       type: object
       properties:
+        pin_length: { type: integer, enum: [4, 6] }
+        prefer_female_driver: { type: boolean }
         id: { type: string, format: uuid }
         sender_id: { type: string, format: uuid }
         driver_id: { type: ['string', 'null'], format: uuid }
@@ -4187,7 +4918,7 @@ components:
         fare: { type: number, example: 500 }
         fare_dzd: { type: number, example: 500 }
         status: { type: string, enum: [created, searching, matched, picked_up, in_transit, delivered, cancelled, failed] }
-        delivery_pin: { type: string, description: '4-digit PIN, returned ONLY at creation to the sender.' }
+        delivery_pin: { type: string, description: '6-digit PIN (contracts v2), returned ONLY at creation to the sender; re-show via the owner-only GET …/pin.' }
         payment_method: { $ref: '#/components/schemas/PaymentMethod' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -4224,6 +4955,7 @@ components:
       type: object
       description: 'Phase 9 food ordering. Delivery confirmed by PIN only (never QR/barcode).'
       properties:
+        pin_length: { type: integer, enum: [4, 6] }
         id: { type: string, format: uuid }
         user_id: { type: string, format: uuid }
         restaurant_id: { type: string, format: uuid }
@@ -4247,7 +4979,7 @@ components:
         delivery_address: { type: string, example: 'Hay Hydra, Algiers' }
         delivery_location: { type: ['object', 'null'], properties: { latitude: { type: number }, longitude: { type: number } } }
         note: { type: ['string', 'null'] }
-        delivery_pin: { type: string, description: '4-digit PIN, returned ONLY at creation to the customer.' }
+        delivery_pin: { type: string, description: '6-digit PIN (contracts v2), returned ONLY at creation to the customer; re-show via GET /food-orders/{id}/pin.' }
         payment_method: { type: string, enum: [cash], example: cash }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

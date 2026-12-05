@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wd_title">Prefer a woman driver</string>
+    <string name="wd_note">Only verified women drivers will see this request. It may take longer to find a driver.</string>
+    <string name="wd_on_hint">Offers will come only from women drivers.</string>
+    <string name="wd_not_allowed">The server did not accept this option for your profile. Check your gender in Edit profile, then try again.</string>
+    <string name="wd_badge">Woman driver preferred</string>
+    <string name="wd_badge_offers">Offers only from women drivers</string>
+    <string name="gender_title">Gender (optional)</string>
+    <string name="gender_female">Woman</string>
+    <string name="gender_male">Man</string>
+    <string name="gender_skip">Prefer not to say</string>
+    <string name="gender_privacy">Visible only to you. It is used only to offer the women-driver option and is never shown to drivers.</string>
+    <string name="pax_assist_title">Ask BUBU</string>
+    <string name="pax_assist_caption">Quick answers about rides, parcels and payments</string>
+    <string name="ob_ride_needs_network">No connection. Nothing has been sent: your ride request can only be sent when the network is back.</string>
+    <string name="ob_waiting_network">Waiting for network</string>
+    <string name="ob_not_sent">Not sent</string>
+</resources>

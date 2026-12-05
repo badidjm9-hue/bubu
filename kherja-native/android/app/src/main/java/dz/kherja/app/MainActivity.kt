@@ -3,7 +3,7 @@ package dz.kherja.app
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
@@ -43,23 +43,14 @@ import kotlinx.coroutines.launch
 import dz.kherja.app.ui.navigation.AppState
 import dz.kherja.app.ui.navigation.DeepLink
 import dz.kherja.app.ui.navigation.Routes
-import dz.kherja.app.ui.screens.auth.AuthFlowScreen
 import dz.kherja.app.ui.screens.driver.DriverDocumentsScreen
 import dz.kherja.app.ui.screens.driver.DriverFlow
 import dz.kherja.app.ui.screens.driver.DriverRegisterScreen
 import dz.kherja.app.ui.screens.driver.DriverRoleScreen
 import dz.kherja.app.ui.screens.passenger.PassengerFlow
 import dz.kherja.app.ui.shared.BubuCompanion
-import dz.kherja.app.ui.screens.shared.OnboardingScreen
-import dz.kherja.app.ui.screens.shared.SplashIntroScreen
+import dz.kherja.app.ui.screens.shared.BubuIntroFlow
 import dz.kherja.app.ui.screens.shared.BubuChatScreen
-import dz.kherja.app.ui.shared.LegalScreen
-import dz.kherja.app.ui.shared.NotificationsScreen
-import dz.kherja.app.ui.shared.PaymentMethodsScreen
-import dz.kherja.app.ui.shared.SavedPlacesScreen
-import dz.kherja.app.ui.shared.SettingsScreen
-import dz.kherja.app.ui.shared.SupportScreen
-import dz.kherja.app.ui.shared.SyncListScreen
 import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
@@ -88,7 +79,7 @@ fun <T : ViewModel> viewModelFactory(create: () -> T): ViewModelProvider.Factory
  * with the small dismissible BUBU companion overlaid bottom-end (never
  * covering navigation/buttons).
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     /**
      * Hoisted out of `setContent` so `onNewIntent` (a link opened while the
      * app is already running) can reach the same instance the UI observes.
@@ -102,23 +93,20 @@ class MainActivity : ComponentActivity() {
         // and routed by RootScreen once the user is signed in.
         appState.handleDeepLink(intent?.data)
         val container = (application as KherjaApp).container
+        // Language: AppCompat applies + persists the per-app locale before the first frame. Installs that stored a
+        // language in DataStore before per-app locales existed are migrated once (tiny read, only while no locale is set).
+        if (!dz.kherja.app.i18n.AppLocale.isExplicit()) {
+            val saved = kotlinx.coroutines.runBlocking { runCatching { container.settingsStore.loadLanguageCode() }.getOrNull() }
+            dz.kherja.app.i18n.AppLocale.bootstrapFromSaved(saved)
+        }
         setContent {
             KherjaTheme {
                 val settingsVm: SettingsViewModel = viewModel(
                     factory = viewModelFactory { SettingsViewModel(applicationContext, container.settingsStore) }
                 )
-                val language by settingsVm.language.collectAsState()
-                // Apply the chosen locale (AR = RTL) to the whole app via
-                // AppCompatDelegate — the per-app locale API. This recreates
-                // the activity with the new locale; the old
-                // resources.updateConfiguration approach is deprecated and
-                // does not survive process death.
-                LaunchedEffect(language) {
-                    AppCompatDelegate.setApplicationLocales(
-                        LocaleListCompat.create(Locale.forLanguageTag(language.localeTag))
-                    )
-                }
-
+                // The language is applied by SettingsViewModel.setLanguage → AppLocale (AppCompatDelegate per-app locale):
+                // the activity is re-created with the new strings / fonts / RTL. Nothing re-applies it here (the old
+                // LaunchedEffect forced a stale default on every start).
                 val authVm: AuthViewModel = viewModel(
                     factory = viewModelFactory {
                         AuthViewModel(container.authService, settingsVm.language)
@@ -158,7 +146,12 @@ class MainActivity : ComponentActivity() {
                         BubuChatViewModel(container.api, container.networkMonitor, settingsVm.language)
                     }
                 )
-                RootScreen(container.authService, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm, foodVm)
+                // Reduce Motion = system "Remove animations" OR the in-app BUBU animations toggle (Settings).
+                val inAppMotionOff by settingsVm.bubuAnimationsDisabled.collectAsState()
+                val reduceMotion = inAppMotionOff || dz.kherja.app.ui.glass.motion.systemReduceMotion(applicationContext)
+                dz.kherja.app.ui.glass.motion.ProvideBubuMotion(reduceMotion) {
+                    RootScreen(container, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm, foodVm)
+                }
             }
         }
     }
@@ -177,7 +170,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun RootScreen(
-    authService: AuthService,
+    container: AppContainer,
     appState: AppState,
     settingsVm: SettingsViewModel,
     authVm: AuthViewModel,
@@ -194,7 +187,10 @@ private fun RootScreen(
 ) {
     // Route every UI sign-out through AuthService.signOut() (server logout
     // with the refresh token + local token clear).
+    val authService: AuthService = container.authService
     val signOutScope = rememberCoroutineScope()
+    // Scopes the device-key registration (offline PIN signatures) to the signed-in user.
+    LaunchedEffect(appState.currentUser?.id) { container.signedInUserId = appState.currentUser?.id }
     LaunchedEffect(Unit) {
         appState.onSignOut = {
             signOutScope.launch { authService.signOut() }
@@ -202,6 +198,10 @@ private fun RootScreen(
     }
     val navController = rememberNavController()
     val bubuEnabled by settingsVm.bubuEnabled.collectAsState()
+    // Backend capabilities (GET /config/capabilities): a feature reported unavailable is not offered at all (no dead entry points).
+    val caps by container.capabilities.capabilities.collectAsState()
+    LaunchedEffect(Unit) { container.capabilities.refresh() }
+    val bubuAiAvailable = caps.isAvailable(dz.kherja.app.data.api.Capabilities.BUBU_AI)
     // Deep-link routing (Phase 5): while signed out the link stays pending
     // on AppState and this effect re-runs on sign-in. BUBU is routed here
     // (outer NavHost); ride/parcel links first navigate to the right home
@@ -214,10 +214,12 @@ private fun RootScreen(
         when (link) {
             is DeepLink.Bubu -> {
                 appState.consumeDeepLink()
-                navController.navigate(Routes.BUBU_CHAT) { launchSingleTop = true }
+                if (container.capabilities.capabilities.value.isAvailable(dz.kherja.app.data.api.Capabilities.BUBU_AI)) navController.navigate(Routes.BUBU_CHAT) { launchSingleTop = true }
             }
             is DeepLink.Ride, is DeepLink.Parcel -> {
-                if (appState.role == UserRole.DRIVER) {
+                if (!dz.kherja.app.AppFlavor.accepts(appState.role)) {
+                    navController.navigate(Routes.WRONG_APP) { launchSingleTop = true }
+                } else if (appState.role == UserRole.DRIVER) {
                     navController.navigate(Routes.DRIVER_DASHBOARD) { launchSingleTop = true }
                 } else {
                     navController.navigate(Routes.PASSENGER_HOME) { launchSingleTop = true }
@@ -234,8 +236,8 @@ private fun RootScreen(
     var showIntro by rememberSaveable { mutableStateOf(true) }
     val firstLaunch = rememberSaveable { !onboardingPrefs.getBoolean("onboarding_seen", false) }
     if (showIntro) {
-        // Stitch/BUBU glass pre-login flow: P01 splash -> P02 welcome -> P03 intro -> P04-P06 pages -> P07 language.
-        dz.kherja.app.ui.screens.passenger.glass.GlassIntroFlow(settingsVm, firstLaunch) {
+        // Aqua pre-login flow: motion splash -> language chooser -> (passenger) 3 intro pages.
+        BubuIntroFlow(settingsVm, firstLaunch, legalVm, container.consent) {
             onboardingPrefs.edit().putBoolean("onboarding_seen", true).apply()
             showIntro = false
         }
@@ -243,7 +245,7 @@ private fun RootScreen(
     }
     Scaffold(
         floatingActionButton = {
-            if (appState.showBubu && bubuEnabled && appState.isAuthenticated) {
+            if (appState.showBubu && bubuEnabled && bubuAiAvailable && appState.isAuthenticated) {
                 // BUBU lives on the OUTER Scaffold while the bottom bar
                 // lives on the INNER flow Scaffold: without this lift the
                 // bubble floats over the "Profile" tab label. 88 dp clears
@@ -260,32 +262,14 @@ private fun RootScreen(
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
-            // Transitions: push screens slide + fade (250 ms); the two
-            // top-level tab destinations switch instantly like iOS
-            // TabView (no animation), which kills the "ghost text"
-            // overlap. Reduced motion / animations disabled → no
-            // animation anywhere (same rule BUBU already follows).
-            val animationsAllowed = settingsVm.animationsAllowed
-            val pushEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
-                if (animationsAllowed) slideInHorizontally(
-                    initialOffsetX = { it }, animationSpec = tween(250)
-                ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
-            }
-            val pushExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
-                if (animationsAllowed) slideOutHorizontally(
-                    targetOffsetX = { -it }, animationSpec = tween(250)
-                ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
-            }
-            val pushPopEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
-                if (animationsAllowed) slideInHorizontally(
-                    initialOffsetX = { -it }, animationSpec = tween(250)
-                ) + fadeIn(animationSpec = tween(250)) else EnterTransition.None
-            }
-            val pushPopExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
-                if (animationsAllowed) slideOutHorizontally(
-                    targetOffsetX = { it }, animationSpec = tween(250)
-                ) + fadeOut(animationSpec = tween(250)) else ExitTransition.None
-            }
+            // Transitions (design-reference motion, ui/glass/motion): every page enters with `pageIn`
+            // (fade + scale .992 → 1, 360 ms) and the old page leaves with the 180 ms surface-exit fade, so the
+            // two never double-expose text. Tab roots switch without animation. Reduce Motion → none.
+            val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+            val pushEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { motion.pageEnter() }
+            val pushExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = { motion.pageExit() }
+            val pushPopEnter = pushEnter
+            val pushPopExit = pushExit
             val noTransitionEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition =
                 { EnterTransition.None }
             val noTransitionExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition =
@@ -305,7 +289,8 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                composable(
+                // Passenger app only (R8 drops the branch in BUBU Driver: IS_DRIVER_APP is a constant).
+                if (!dz.kherja.app.AppFlavor.IS_DRIVER_APP) composable(
                     Routes.PASSENGER_HOME,
                     enterTransition = noTransitionEnter,
                     exitTransition = noTransitionExit,
@@ -327,7 +312,8 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                composable(
+                // Driver app only: dashboard, onboarding/registration/documents (DriverGlassFlow).
+                if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) composable(
                     Routes.DRIVER_DASHBOARD,
                     enterTransition = noTransitionEnter,
                     exitTransition = noTransitionExit,
@@ -342,21 +328,60 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                composable(Routes.DRIVER_ROLE) {
-                    DriverRoleScreen(vm = driverVm, navController = navController)
+                if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) {
+                    composable(Routes.DRIVER_ROLE) {
+                        DriverRoleScreen(vm = driverVm, navController = navController)
+                    }
+                    composable(Routes.DRIVER_REGISTER) {
+                        DriverRegisterScreen(
+                            vm = driverVm,
+                            navController = navController,
+                            userName = appState.currentUser?.fullName
+                        )
+                    }
+                    composable(Routes.DRIVER_DOCUMENTS) {
+                        DriverDocumentsScreen(vm = driverVm, navController = navController)
+                    }
                 }
-                composable(Routes.DRIVER_REGISTER) {
-                    DriverRegisterScreen(
-                        vm = driverVm,
-                        navController = navController,
-                        userName = appState.currentUser?.fullName
+                // Split apps: the other role's account lands here (polite pointer to the other app).
+                composable(Routes.WRONG_APP) {
+                    dz.kherja.app.ui.screens.safety.WrongAppRoute(
+                        driverAccount = appState.role == UserRole.DRIVER,
+                        onSignOut = {
+                            appState.signOut()
+                            navController.navigate(Routes.AUTH_PHONE) { popUpTo(0) { inclusive = true } }
+                        }
                     )
                 }
-                composable(Routes.DRIVER_DOCUMENTS) {
-                    DriverDocumentsScreen(vm = driverVm, navController = navController)
+                // SOS (CONTRACTS_V2 §2) — both apps.
+                composable(
+                    Routes.SOS,
+                    arguments = listOf(
+                        androidx.navigation.navArgument("rideId") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                        androidx.navigation.navArgument("tripId") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                    )
+                ) { entry ->
+                    dz.kherja.app.ui.screens.safety.SosRoute(
+                        container,
+                        entry.arguments?.getString("rideId")?.takeIf { it.isNotBlank() },
+                        entry.arguments?.getString("tripId")?.takeIf { it.isNotBlank() },
+                        navController
+                    )
                 }
+                composable(Routes.EMERGENCY_CONTACTS) {
+                    dz.kherja.app.ui.screens.safety.EmergencyContactsRoute(container, navController)
+                }
+                // Account / support routes (reached from the driver app and from deep links): the same Aqua glass screens the
+                // passenger inner host uses — no separate legacy Material copies.
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(appState = appState, settingsVm = settingsVm, navController = navController)
+                    dz.kherja.app.ui.screens.passenger.glass.SettingsScreenGlass(appState, settingsVm, navController, navController)
+                }
+                composable(Routes.LANGUAGE) { dz.kherja.app.ui.screens.passenger.glass.LanguageScreenGlass(settingsVm, navController) }
+                composable(Routes.PRIVACY_SECURITY) {
+                    dz.kherja.app.ui.screens.passenger.glass.PrivacySecurityScreenGlass(appState, navController, navController)
+                }
+                composable("delete_account") {
+                    dz.kherja.app.ui.screens.passenger.glass.DeleteAccountScreenGlass(appState, navController, navController)
                 }
                 composable(Routes.PRIVACY) {
                     dz.kherja.app.ui.screens.passenger.glass.LegalScreenGlass("privacy", settingsVm, legalVm, navController)
@@ -365,15 +390,20 @@ private fun RootScreen(
                     dz.kherja.app.ui.screens.passenger.glass.LegalScreenGlass("terms", settingsVm, legalVm, navController)
                 }
                 composable(Routes.SAVED_PLACES) {
-                    SavedPlacesScreen(vm = savedPlacesVm)
+                    dz.kherja.app.ui.screens.passenger.glass.SavedPlacesScreenGlass(savedPlacesVm, navController)
                 }
-                composable(Routes.PAYMENT_METHODS) {
-                    PaymentMethodsScreen()
+                composable(Routes.PAYMENT_METHODS) { dz.kherja.app.ui.screens.passenger.glass.PaymentMethodsScreenGlass(navController) }
+                composable(Routes.SYNC_LIST) { dz.kherja.app.ui.screens.passenger.glass.SyncListScreenGlass(navController) }
+                composable(Routes.SUPPORT) { dz.kherja.app.ui.screens.passenger.glass.SupportScreenGlass(navController) }
+                composable("support_new") { dz.kherja.app.ui.screens.passenger.glass.NewTicketScreenGlass(navController) }
+                composable(
+                    Routes.SUPPORT_TICKET,
+                    arguments = listOf(androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.StringType })
+                ) { entry ->
+                    dz.kherja.app.ui.screens.passenger.glass.TicketDetailScreenGlass(entry.arguments?.getString("id").orEmpty(), navController)
                 }
-                composable(Routes.SYNC_LIST) { SyncListScreen() }
-                composable(Routes.SUPPORT) { SupportScreen() }
-                composable(Routes.NOTIFICATIONS) { NotificationsScreen(settingsVm) }
-                composable(Routes.BUBU_CHAT) {
+                composable(Routes.NOTIFICATIONS) { dz.kherja.app.ui.screens.passenger.glass.NotificationsScreenGlass(navController) }
+                if (bubuAiAvailable) composable(Routes.BUBU_CHAT) {
                     BubuChatScreen(
                         vm = bubuChatVm,
                         settingsVm = settingsVm,

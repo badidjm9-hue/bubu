@@ -9,6 +9,7 @@ import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.data.repository.RideRepository
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,19 +24,64 @@ import kotlinx.coroutines.launch
 class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
     enum class BookingPhase { IDLE, ESTIMATING, FINDING_DRIVER, ACTIVE_TRIP, PAYMENT, RATING, DONE }
 
-    private val _pickup = MutableStateFlow(Place.hayHydra)
+    // Pickup and destination start EMPTY (no demo places): the pickup is filled from the phone's GPS on the
+    // "Where to?" screen, the destination is chosen by the passenger. An empty addressText means "not chosen yet".
+    private val _pickup = MutableStateFlow(Place(""))
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
-    fun setPickup(place: Place) { _pickup.value = place }
+    fun setPickup(place: Place) { _pickup.value = place; _pickupIsGps.value = false }
 
-    private val _destination = MutableStateFlow(Place.grandePoste)
+    private val _pickupIsGps = MutableStateFlow(false)
+    /** True while the pickup is the phone's current GPS position (the default) rather than a place the passenger chose. */
+    val pickupIsGps: StateFlow<Boolean> = _pickupIsGps.asStateFlow()
+    fun setGpsPickup(place: Place) { _pickup.value = place; _pickupIsGps.value = true }
+
+    private val _locating = MutableStateFlow(false)
+    /** True while the phone is getting a GPS fix for the pickup. */
+    val locating: StateFlow<Boolean> = _locating.asStateFlow()
+    private val _locateFailed = MutableStateFlow(false)
+    /** True when the last GPS attempt gave no position (no permission, GPS off, no signal). */
+    val locateFailed: StateFlow<Boolean> = _locateFailed.asStateFlow()
+
+    /**
+     * Fills the pickup from GPS in the ViewModel scope (so leaving the screen does not lose the answer):
+     * [fix] returns the raw position (coordinates), [refine] may turn it into a street address — both optional steps
+     * are supplied by the UI layer because the ViewModel holds no Context.
+     */
+    fun locatePickup(fix: suspend () -> Place?, refine: suspend (Place) -> Place? = { null }) {
+        viewModelScope.launch {
+            _locating.value = true; _locateFailed.value = false
+            val p = fix()
+            if (p == null) _locateFailed.value = true
+            else {
+                // Do not overwrite a pickup the passenger chose by hand while we were waiting for the fix.
+                val manual = _pickup.value.addressText.isNotBlank() && !_pickupIsGps.value
+                if (!manual) { setGpsPickup(p); refine(p)?.let { if (!_pickup.value.addressText.isBlank() && _pickupIsGps.value) setGpsPickup(it) } }
+            }
+            _locating.value = false
+        }
+    }
+
+    private val _destination = MutableStateFlow(Place(""))
     val destination: StateFlow<Place> = _destination.asStateFlow()
     fun setDestination(place: Place) { _destination.value = place }
 
     private val _vehicleType = MutableStateFlow(VehicleType.CAR)
     val vehicleType: StateFlow<VehicleType> = _vehicleType.asStateFlow()
+    /** Re-estimates (kept for callers that change the vehicle outside the confirm screen). */
     fun setVehicleType(type: VehicleType) {
         _vehicleType.value = type
         estimateFare()
+    }
+    /** Switches vehicle WITHOUT a network call: both vehicles are already estimated by [estimateFare]. */
+    fun selectVehicle(type: VehicleType) { _vehicleType.value = type }
+
+    /** Starts a clean request: forget the previous destination/estimates/error (the pickup is kept — it is the phone's GPS). */
+    fun startNewRequest() {
+        estimateJob?.cancel()
+        _destination.value = Place("")
+        _estimates.value = emptyList()
+        _errorMessage.value = null
+        if (_phase.value == BookingPhase.ESTIMATING || _phase.value == BookingPhase.IDLE) _phase.value = BookingPhase.IDLE
     }
 
     private val _estimates = MutableStateFlow<List<FareEstimate>>(emptyList())
@@ -53,17 +99,50 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
 
     val history = repository.observeHistory()
 
+    private var estimateJob: kotlinx.coroutines.Job? = null
+    private val _estimateFailed = MutableStateFlow(false)
+    /** True when the last estimate came back empty (offline or server error) — the confirm screen shows Retry. */
+    val estimateFailed: StateFlow<Boolean> = _estimateFailed.asStateFlow()
+
+    /** Estimates BOTH vehicles for the current pickup → destination (server prices only). Older in-flight calls are cancelled. */
     fun estimateFare() {
-        viewModelScope.launch {
+        if (_pickup.value.addressText.isBlank() || _destination.value.addressText.isBlank()) return
+        estimateJob?.cancel()
+        estimateJob = viewModelScope.launch {
             _phase.value = BookingPhase.ESTIMATING
-            _estimates.value = repository.estimate(_pickup.value, _destination.value, _vehicleType.value)
+            _estimateFailed.value = false
+            val result = repository.estimateAll(_pickup.value, _destination.value)
+            kotlinx.coroutines.currentCoroutineContext().ensureActive() // a newer estimate replaced this one
+            _estimates.value = result
+            _estimateFailed.value = result.isEmpty()
             if (_phase.value == BookingPhase.ESTIMATING) _phase.value = BookingPhase.IDLE
         }
+    }
+
+    /**
+     * After a process restart [currentRide] is empty although the server still holds an open request: look it up
+     * so the passenger never loses a ride that is searching or on its way. No-op when a ride is already held.
+     */
+    fun restoreActiveRide() {
+        if (_currentRide.value != null) return
+        viewModelScope.launch {
+            val open = repository.refreshHistoryFromServer().firstOrNull { it.status.isActive } ?: return@launch
+            if (_currentRide.value == null) {
+                _currentRide.value = open.copy(syncState = SyncState.CONFIRMED_ONLINE)
+                _phase.value = if (open.status in OPEN_STATUSES) BookingPhase.FINDING_DRIVER else BookingPhase.ACTIVE_TRIP
+            }
+        }
+    }
+
+    companion object {
+        /** Statuses in which the request is still looking for a driver (the waiting / offers screen). */
+        val OPEN_STATUSES = setOf(dz.kherja.app.data.model.RideStatus.SEARCHING, dz.kherja.app.data.model.RideStatus.OFFERED, dz.kherja.app.data.model.RideStatus.COUNTER_OFFERED)
     }
 
     fun bookRide(
         paymentMethod: PaymentMethod = PaymentMethod.CASH,
         proposedFare: Double? = null,
+        preferFemaleDriver: Boolean = false,
         onBooked: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -76,14 +155,15 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
                 vehicleType = _vehicleType.value,
                 paymentMethod = paymentMethod,
                 fareDzd = fare,
-                proposedFare = proposedFare
+                proposedFare = proposedFare,
+                preferFemaleDriver = preferFemaleDriver
             )
             // Server-rejected (SYNC_FAILED): surface the error instead of
             // failing silently — the FindingDriver screen shows it with a
             // retry. "sync_failed" is a sentinel mapped to a localised
             // string in the UI (ViewModels hold no Context).
             if (_currentRide.value?.syncState == SyncState.SYNC_FAILED) {
-                _errorMessage.value = "sync_failed"
+                _errorMessage.value = if (_currentRide.value?.errorCode in dz.kherja.app.data.api.ApiCodes.FEMALE_NOT_ALLOWED) "female_not_allowed" else "sync_failed"
             } else {
                 _errorMessage.value = null
             }
@@ -93,6 +173,19 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
             // counter-offer; without one it is `searching`.
             _phase.value = BookingPhase.FINDING_DRIVER
             onBooked()
+        }
+    }
+
+    /**
+     * A ride booked offline sits in the outbox with its local id. Once the outbox entry is gone (the server confirmed it)
+     * the real ride is the passenger's newest open one: swap it in. Returns without touching anything while still queued.
+     */
+    fun resolvePendingRide() {
+        val local = _currentRide.value?.takeIf { it.syncState == SyncState.PENDING_SYNC } ?: return
+        viewModelScope.launch {
+            if (repository.queuedRideFailed(local)) { _currentRide.value = local.copy(syncState = SyncState.SYNC_FAILED); _errorMessage.value = "sync_failed"; return@launch }
+            val real = repository.resolveQueuedRide(local) ?: return@launch
+            if (_currentRide.value?.id == local.id) { _currentRide.value = real; _phase.value = if (real.status in OPEN_STATUSES) BookingPhase.FINDING_DRIVER else BookingPhase.ACTIVE_TRIP }
         }
     }
 

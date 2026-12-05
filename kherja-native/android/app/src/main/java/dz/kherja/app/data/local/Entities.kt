@@ -162,3 +162,25 @@ data class StoredOfflineRequest(
 ) {
     val isConfirmedBooking: Boolean get() = statusRaw == "MATCHED" && rideId != null
 }
+
+/**
+ * Offline delivery-PIN confirmation (CONTRACTS_V2 §1), stored until `POST /sync/delivery-confirmations`
+ * returns a per-event result. [pinCipher] is AES-GCM ciphertext (Android Keystore key, see FieldCipher);
+ * the Room file itself is not encrypted (no SQLCipher in this app — documented limitation).
+ * [statusRaw]: PENDING_SYNC | VERIFIED | REJECTED_PIN | REJECTED_SIGNATURE | DUPLICATE | EXPIRED | LOCKED | INVALID.
+ */
+@Entity(tableName = "stored_pin_confirmations")
+data class StoredPinConfirmation(
+    @PrimaryKey val eventId: String,
+    val orderType: String,
+    val orderId: String,
+    val pinCipher: String,
+    val confirmedAtDevice: String,
+    val deviceId: String,
+    val signature: String,
+    val statusRaw: String,
+    val detail: String? = null,
+    val attempts: Int = 0,
+    val createdAtMillis: Long,
+    val syncedAtMillis: Long? = null,
+)

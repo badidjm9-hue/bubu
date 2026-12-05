@@ -18,7 +18,7 @@
 //       from a suite's scratch SQLite path, e.g.
 //       /tmp/kherja-pricing-18321.db -> bubu_kherja_pricing_18321_db.
 //   migrateSqliteFileToPg(sqlitePath, databaseUrl) — runs
-//       scripts/migrate-sqlite-to-pg.js migrate (schema + COPY + counts).
+//       scripts/sqlite-to-postgres.js (schema via db.js + rows + counts).
 //
 // All helpers throw on failure (never pretend a reset/migration happened).
 // Nothing here touches a production database: the URLs passed in are
@@ -131,13 +131,12 @@ async function dropPgDatabase(databaseUrl) {
 // gets PGPASSWORD from the URL so psql authenticates even when the shell
 // has no PGPASSWORD set.
 function migrateSqliteFileToPg(sqlitePath, databaseUrl) {
-  const cfg = parseDatabaseUrl(databaseUrl);
-  const env = { ...process.env, PGPASSWORD: cfg.password || process.env.PGPASSWORD || '' };
-  const r = spawnSync(process.execPath, [MIGRATE_SCRIPT, 'migrate', '--db', sqlitePath, '--database-url', databaseUrl],
-    { encoding: 'utf8', env });
+  // Backend v3: uses scripts/sqlite-to-postgres.js (same code path as the server: schema by db.js, rows through the driver).
+  const r = spawnSync(process.execPath, [path.join(BACKEND_DIR, 'scripts', 'sqlite-to-postgres.js'), '--from', sqlitePath],
+    { encoding: 'utf8', env: { ...process.env, DB_DRIVER: 'postgres', DATABASE_URL: databaseUrl } });
   const out = (r.stdout || '') + (r.stderr || '');
   if (r.status !== 0) {
-    throw new Error('migrate-sqlite-to-pg failed for ' + sqlitePath + ' -> ' + databaseUrl + ' (exit ' + r.status + '):\n' + out.slice(-3000));
+    throw new Error('sqlite-to-postgres failed for ' + sqlitePath + ' -> ' + databaseUrl + ' (exit ' + r.status + '):\n' + out.slice(-3000));
   }
   return out;
 }

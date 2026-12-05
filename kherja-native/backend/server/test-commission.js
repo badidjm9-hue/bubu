@@ -68,7 +68,7 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   check('driver queue lists the parcel and reports commission_blocked=false', queue.status === 200 && queue.json.data.some((x) => x.kind === 'parcel' && x.id === parcel.json.id) && queue.json.commission_blocked === false);
   const acc = await req('POST', '/drivers/requests/' + parcel.json.id + '/accept', {}, drv.token);
   check('driver can accept a parcel request himself', acc.status === 200 && acc.json.status === 'matched', 'HTTP ' + acc.status);
-  const wrong = await req('POST', '/parcels/' + parcel.json.id + '/confirm-delivery', { pin: '0000' === parcel.json.delivery_pin ? '1111' : '0000' }, drv.token);
+  const wrong = await req('POST', '/parcels/' + parcel.json.id + '/confirm-delivery', { pin: '000000' === parcel.json.delivery_pin ? '111111' : '000000' }, drv.token);
   check('wrong PIN refused (PIN-only)', wrong.status === 401);
   const done = await req('POST', '/parcels/' + parcel.json.id + '/confirm-delivery', { pin: parcel.json.delivery_pin }, drv.token);
   check('correct PIN delivers the parcel', done.status === 200 && done.json.status === 'delivered');
@@ -103,7 +103,7 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   const coX = await req('POST', '/rides/' + rideX.json.id + '/counter-offer', { counter_fare: 650 }, drv.token);
   check('unblocked driver can counter-offer', coX.status === 201, 'HTTP ' + coX.status);
   // ---------- simulate last week: back-date the accrual, then settle
-  const raw = new DatabaseSync(DB_PATH);
+  const raw = (/^(postgres|pg)$/i.test(process.env.DB_DRIVER || '') ? require('./pg-testutil').openTestDb(DB_PATH) : new DatabaseSync(DB_PATH));
   raw.exec('PRAGMA busy_timeout = 5000');
   const old = new Date(Date.now() - 21 * 86400000).toISOString(); // 3 weeks ago: well past week end + 3d grace
   raw.prepare('UPDATE commission_accruals SET created_at = ? WHERE driver_id = ?').run(old, drv.pid);

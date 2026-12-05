@@ -2,8 +2,8 @@
 import { h } from './ui.js';
 import { t, fmtNum } from './i18n.js';
 
-export const ALL_PERMS = ['stats.view', 'users.view', 'users.manage', 'drivers.view', 'drivers.approve', 'drivers.manage', 'rides.view', 'rides.manage', 'rides.cancel', 'parcels.view', 'parcels.manage', 'parcels.cancel', 'goods.view', 'goods.manage', 'goods.cancel', 'finance.view', 'finance.manage', 'config.view', 'config.edit', 'pricing.edit', 'tickets.view', 'tickets.manage', 'staff.manage', 'audit.view', 'offline.view', 'offline.manage', 'payments.confirm', 'commissions.view', 'commissions.manage', 'commissions.review'];
-/* the 16 spec categories -> real backend permissions, per column */
+export const ALL_PERMS = ['stats.view', 'users.view', 'users.manage', 'drivers.view', 'drivers.approve', 'drivers.manage', 'rides.view', 'rides.manage', 'rides.cancel', 'parcels.view', 'parcels.manage', 'parcels.cancel', 'goods.view', 'goods.manage', 'goods.cancel', 'finance.view', 'finance.manage', 'config.view', 'config.edit', 'pricing.edit', 'tickets.view', 'tickets.manage', 'staff.manage', 'audit.view', 'offline.view', 'offline.manage', 'payments.confirm', 'commissions.view', 'commissions.manage', 'commissions.review', 'safety.view', 'safety.manage', 'mesh.view'];
+/* the 18 spec categories -> real backend permissions, per column */
 export const CATEGORIES = [
   { id: 'users', view: ['users.view'], manage: ['users.manage'] },
   { id: 'drivers', view: ['drivers.view'], manage: ['drivers.manage'] },
@@ -18,17 +18,20 @@ export const CATEGORIES = [
   { id: 'commissions', view: ['commissions.view'], manage: ['commissions.manage'] },
   { id: 'settlements', approve: ['commissions.review'] },
   { id: 'pricing', manage: ['pricing.edit'] },
+  { id: 'safety', view: ['safety.view'], manage: ['safety.manage'] },
+  { id: 'mesh', view: ['mesh.view'] },
   { id: 'staff', manage: ['staff.manage'] },
   { id: 'analytics', view: ['stats.view'] },
   { id: 'configuration', view: ['config.view'], manage: ['config.edit'], other: ['tickets.view', 'tickets.manage', 'audit.view', 'offline.view', 'offline.manage'] },
 ];
 export const COLUMNS = ['view', 'manage', 'approve', 'cancel', 'other'];
-export const DEPS = { 'users.manage': 'users.view', 'drivers.approve': 'drivers.view', 'drivers.manage': 'drivers.view', 'rides.manage': 'rides.view', 'rides.cancel': 'rides.view', 'parcels.manage': 'parcels.view', 'parcels.cancel': 'parcels.view', 'goods.manage': 'goods.view', 'goods.cancel': 'goods.view', 'finance.manage': 'finance.view', 'commissions.manage': 'commissions.view', 'commissions.review': 'commissions.view', 'pricing.edit': 'config.view', 'config.edit': 'config.view', 'tickets.manage': 'tickets.view', 'offline.manage': 'offline.view' };
+export const DEPS = { 'users.manage': 'users.view', 'drivers.approve': 'drivers.view', 'drivers.manage': 'drivers.view', 'rides.manage': 'rides.view', 'rides.cancel': 'rides.view', 'parcels.manage': 'parcels.view', 'parcels.cancel': 'parcels.view', 'goods.manage': 'goods.view', 'goods.cancel': 'goods.view', 'finance.manage': 'finance.view', 'commissions.manage': 'commissions.view', 'commissions.review': 'commissions.view', 'pricing.edit': 'config.view', 'config.edit': 'config.view', 'tickets.manage': 'tickets.view', 'offline.manage': 'offline.view', 'safety.manage': 'safety.view' };
 export const PRESETS = {
   support_agent: ['users.view', 'drivers.view', 'rides.view', 'parcels.view', 'goods.view', 'tickets.view', 'tickets.manage', 'offline.view', 'offline.manage'],
   operations: ['stats.view', 'users.view', 'drivers.view', 'rides.view', 'rides.manage', 'rides.cancel', 'parcels.view', 'parcels.manage', 'parcels.cancel', 'goods.view', 'goods.manage', 'goods.cancel', 'offline.view', 'offline.manage'],
   driver_verifier: ['users.view', 'drivers.view', 'drivers.approve', 'drivers.manage'],
   finance_officer: ['stats.view', 'finance.view', 'finance.manage', 'payments.confirm', 'commissions.view', 'commissions.manage', 'commissions.review', 'config.view'],
+  safety_officer: ['stats.view', 'users.view', 'rides.view', 'safety.view', 'safety.manage', 'mesh.view', 'audit.view'],
   pricing_manager: ['stats.view', 'config.view', 'pricing.edit', 'commissions.view'],
   auditor: ['stats.view', 'users.view', 'drivers.view', 'rides.view', 'parcels.view', 'goods.view', 'finance.view', 'commissions.view', 'config.view', 'audit.view'],
   full_admin: [...ALL_PERMS],

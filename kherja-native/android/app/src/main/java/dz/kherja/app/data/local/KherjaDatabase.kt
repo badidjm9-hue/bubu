@@ -38,6 +38,47 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
     }
 }
 
+/**
+ * Room migration 2 → 3 (v1.1.0-beta1): offline delivery-PIN confirmations (CONTRACTS_V2 §1).
+ * Additive only — every v2 table and row is kept. Verified by RoomMigrationTest (JVM, sqlite-jdbc).
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `stored_pin_confirmations` (" +
+                "`eventId` TEXT NOT NULL, `orderType` TEXT NOT NULL, `orderId` TEXT NOT NULL, " +
+                "`pinCipher` TEXT NOT NULL, `confirmedAtDevice` TEXT NOT NULL, `deviceId` TEXT NOT NULL, " +
+                "`signature` TEXT NOT NULL, `statusRaw` TEXT NOT NULL, `detail` TEXT, " +
+                "`attempts` INTEGER NOT NULL, `createdAtMillis` INTEGER NOT NULL, `syncedAtMillis` INTEGER, " +
+                "PRIMARY KEY(`eventId`))"
+        )
+    }
+}
+
+/** Every migration, in order — used by the builder and by RoomMigrationTest. */
+val ALL_MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
+@Dao
+interface PinConfirmationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(row: StoredPinConfirmation)
+
+    @Update
+    suspend fun update(row: StoredPinConfirmation)
+
+    @Query("SELECT * FROM stored_pin_confirmations WHERE statusRaw = 'PENDING_SYNC' ORDER BY createdAtMillis ASC")
+    suspend fun pending(): List<StoredPinConfirmation>
+
+    @Query("SELECT * FROM stored_pin_confirmations WHERE eventId = :id LIMIT 1")
+    suspend fun get(id: String): StoredPinConfirmation?
+
+    @Query("SELECT * FROM stored_pin_confirmations WHERE orderId = :orderId ORDER BY createdAtMillis DESC LIMIT 1")
+    fun observeLatestFor(orderId: String): Flow<StoredPinConfirmation?>
+
+    @Query("SELECT * FROM stored_pin_confirmations ORDER BY createdAtMillis DESC")
+    fun observeAll(): Flow<List<StoredPinConfirmation>>
+}
+
 @Dao
 interface RideDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -135,9 +176,10 @@ interface OfflineRequestDao {
 }
 
 @Database(
-    entities = [StoredRide::class, StoredParcel::class, StoredNotification::class, StoredSyncRecord::class, StoredLegalDocument::class, StoredOfflineRequest::class],
-    version = 2,
-    exportSchema = false
+    entities = [StoredRide::class, StoredParcel::class, StoredNotification::class, StoredSyncRecord::class, StoredLegalDocument::class, StoredOfflineRequest::class, StoredPinConfirmation::class],
+    version = 3,
+    // Schema JSON exported to app/schemas/ (RoomMigrationTest compares the migrated DB to it).
+    exportSchema = true
 )
 abstract class KherjaDatabase : RoomDatabase() {
     abstract fun rideDao(): RideDao
@@ -146,6 +188,7 @@ abstract class KherjaDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
     abstract fun legalDao(): LegalDao
     abstract fun offlineRequestDao(): OfflineRequestDao
+    abstract fun pinConfirmationDao(): PinConfirmationDao
 
     companion object {
         @Volatile
@@ -162,7 +205,7 @@ abstract class KherjaDatabase : RoomDatabase() {
                     // keep the local cache. No destructive fallback — the
                     // server stays the source of truth, but a version bump
                     // must never silently wipe pending sync records.
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(*ALL_MIGRATIONS)
                     .build().also { instance = it }
             }
     }

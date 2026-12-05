@@ -58,6 +58,7 @@ class KherjaApp : Application() {
             container.networkMonitor.isOnline.collect { online ->
                 if (online) {
                     container.syncService.syncAll()
+                    runCatching { container.pinRepository.syncPending() }
                     container.syncService.scheduleBackgroundSync()
                 }
             }
@@ -70,6 +71,8 @@ class AppContainer(context: android.content.Context) {
     val settingsStore = SettingsStore(context.settingsDataStore)
     val api = ApiClient.create(tokenStore)
     val networkMonitor = NetworkMonitor(context)
+    val capabilities = dz.kherja.app.data.api.CapabilitiesRepository(api)
+    val consent = dz.kherja.app.data.local.ConsentStore(context)
     val locationService = LocationService(context)
     val database: KherjaDatabase = KherjaDatabase.get(context)
     val pushRegistrar = PushRegistrar(api)
@@ -79,4 +82,12 @@ class AppContainer(context: android.content.Context) {
     val parcelRepository = ParcelRepository(api, database, networkMonitor, syncService)
     val goodsRepository = GoodsRepository(api, database, networkMonitor, syncService)
     val driverRepository = DriverRepository(context, api, networkMonitor, syncService)
+
+    /** Signed-in user id (set by RootScreen) — scopes the device-key registration (one key per user+device). */
+    @Volatile var signedInUserId: String? = null
+    val deviceKeys = dz.kherja.app.data.security.DeviceKeyManager(context)
+    val pinRepository = dz.kherja.app.data.repository.DeliveryPinRepository(api, database, networkMonitor, deviceKeys, { signedInUserId }, onQueued = { syncService.scheduleBackgroundSync() })
+    val sosRepository = dz.kherja.app.data.repository.SosRepository(
+        api, networkMonitor, dz.kherja.app.data.repository.PrefsEmergencyContactsCache(context)
+    )
 }

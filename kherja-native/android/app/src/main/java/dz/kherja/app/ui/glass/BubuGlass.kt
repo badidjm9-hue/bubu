@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +42,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -133,17 +138,54 @@ fun GlassCard(
     Column(clickable.padding(contentPadding), content = content)
 }
 
-/** Subtle press feedback (scale spring) used by every tappable glass element. */
-fun Modifier.pressScale(onClick: () -> Unit, enabled: Boolean = true, pressed: Float = 0.97f): Modifier = composed {
+/**
+ * Press / release feedback used by EVERY tappable glass element (buttons, cards, tiles, rows, chips) — the
+ * design-reference motion (BubuMotionSpec): scale to 0.96 in 220 ms cubic-bezier(.22,1,.36,1), and an aqua
+ * ripple dot (64 dp, aqua @0.28, scale 0→2.6, opacity .45→0, 550 ms) from the touch point on pointer-down.
+ * Drawn in graphicsLayer / draw phase (no relayout). Reduce Motion → no scale, no ripple.
+ * [pressed] is kept for source compatibility but the spec scale is used. [guardMs] > 0 ignores a second
+ * tap inside that window (double-tap protection for async actions).
+ */
+@Suppress("UNUSED_PARAMETER")
+fun Modifier.pressScale(onClick: () -> Unit, enabled: Boolean = true, pressed: Float = BubuMotionSpec.PressScale, guardMs: Long = 0L, ripple: Boolean = true): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
+    val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
     val s by animateFloatAsState(
-        if (isPressed) pressed else 1f,
-        spring(dampingRatio = BubuMotion.SpringDamping, stiffness = BubuMotion.SpringStiffness), label = "press"
+        if (isPressed && !motion.reduced) BubuMotionSpec.PressScale else 1f,
+        if (isPressed) motion.pressDown() else motion.pressReturn(), label = "press"
     )
+    val rippleProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+    val rippleAt = remember { floatArrayOf(0f, 0f) }
+    if (ripple && !motion.reduced) {
+        androidx.compose.runtime.LaunchedEffect(interaction) {
+            interaction.interactions.collect { i ->
+                if (i is androidx.compose.foundation.interaction.PressInteraction.Press) {
+                    rippleAt[0] = i.pressPosition.x; rippleAt[1] = i.pressPosition.y
+                    rippleProgress.snapTo(0f)
+                    launch { rippleProgress.animateTo(1f, motion.ripple()) }
+                }
+            }
+        }
+    }
+    val lastClick = remember { longArrayOf(0L) }
     this
-        .scale(s)
-        .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+        .graphicsLayer { scaleX = s; scaleY = s }
+        .drawWithContent {
+            drawContent()
+            val p = rippleProgress.value
+            if (p < 1f) {
+                val r = (BubuMotionSpec.RippleSizeDp / 2f).dp.toPx() * BubuMotionSpec.RippleToScale * p
+                drawCircle(
+                    BubuColor.Aqua.copy(alpha = BubuMotionSpec.RippleColorAlpha * BubuMotionSpec.RippleFromOpacity * (1f - p)),
+                    radius = r, center = Offset(rippleAt[0], rippleAt[1])
+                )
+            }
+        }
+        .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (guardMs <= 0L || now - lastClick[0] >= guardMs) { lastClick[0] = now; onClick() }
+        }
 }
 
 // ============================================================================ buttons
@@ -168,30 +210,36 @@ fun BubuButton(
 ) {
     // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
     val shape = RoundedCornerShape(BubuRadius.Pill)
-    val (bg, fg, border) = when (style) {
+    val (bg0, fg0, border0) = when (style) {
         BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), Color.White, null)
         BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), Color.White, null)
-        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White.copy(alpha = 0.92f)), BubuColor.Navy, BorderStroke(1.dp, Color.White))
+        // visible edge on light glass (white-on-white borders vanished): 1.5 dp aqua-teal @ 45 %
+        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White.copy(alpha = 0.96f)), BubuColor.Navy, BorderStroke(1.5.dp, BubuColor.Blue.copy(alpha = 0.45f)))
         BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), Color.White, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
         BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.Blue, BorderStroke(1.5.dp, BubuColor.Blue))
     }
     val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
-    val hasShadow = style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy
+    // Disabled = clearly different (flat grey fill + dark-grey label, still >= 4.5:1), not just 50 % opacity of a teal pill.
+    val (bg, fg, border) = if (enabled) Triple(bg0, fg0, border0) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.OutlineVariant), BubuColor.TextSecondary, null)
+    val hasShadow = enabled && style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy
     val m = modifier
-        .fillMaxWidth().height(height)
+        // accessibility: never below 48 dp, and it GROWS (instead of clipping the label) with large font scales
+        .fillMaxWidth().heightIn(min = height.coerceAtLeast(48.dp))
         .then(if (hasShadow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = glow, alpha = 0.30f) else Modifier)
         .clip(shape).background(bg)
         .let { if (border != null) it.border(border, shape) else it }
-        .alpha(if (enabled) 1f else 0.5f)
-        .pressScale(onClick = { if (enabled && !loading) onClick() }, enabled = enabled, pressed = 0.98f)
+        .pressScale(onClick = { if (enabled && !loading) onClick() }, enabled = enabled, pressed = BubuMotion.PressScale, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
         .semantics { contentDescription = text }
     Box(m, contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (loading) BubuSpinner(color = fg)
-            else {
-                if (leadingIcon != null) BubuIcon(leadingIcon, size = 20.dp, tint = fg)
-                Text(text, color = fg, style = BubuType.button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (trailingIcon != null) BubuIcon(trailingIcon, size = 18.dp, tint = fg, mirror = true)
+        // Loading-in-button: label cross-fades to the spinner (state token, 150 ms); taps are ignored while loading.
+        androidx.compose.animation.AnimatedContent(loading, transitionSpec = dz.kherja.app.ui.glass.motion.bubuMotion().stateTransform(), label = "btnLoading") { busy ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) BubuSpinner(color = fg)
+                else {
+                    if (leadingIcon != null) BubuIcon(leadingIcon, size = 20.dp, tint = fg)
+                    Text(text, color = fg, style = BubuType.button.copy(color = fg), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    if (trailingIcon != null) BubuIcon(trailingIcon, size = 18.dp, tint = fg, mirror = true)
+                }
             }
         }
     }
@@ -201,7 +249,8 @@ fun BubuButton(
 fun BubuTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.Blue) {
     Text(
         text, color = color, style = BubuType.label.copy(color = color),
-        modifier = modifier.pressScale(onClick).padding(horizontal = 8.dp, vertical = 6.dp), textAlign = TextAlign.Center
+        // 48 dp minimum touch target (age-inclusive: large, easy to hit)
+        modifier = modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(onClick).padding(horizontal = 8.dp, vertical = 6.dp), textAlign = TextAlign.Center
     )
 }
 
@@ -211,13 +260,16 @@ fun GlassIconButton(
     contentDescription: String? = null, mirror: Boolean = false, dot: Boolean = false,
 ) {
     // Stitch button-icon: 44px round, bg-surface/85, white border, shadow 0 8 20 -6 navy .12, 20px glyph.
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    // The TOUCH target is always >= 48 dp (the visual circle may be smaller): press + semantics live on the outer box.
+    val target = if (size < 48.dp) 48.dp else size
+    Box(
+        modifier.size(target).pressScale(onClick).semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
         Box(
             Modifier.size(size)
                 .bubuShadow(shape = CircleShape, y = 8.dp, blur = 20.dp, color = BubuColor.ShadowNavy, alpha = 0.12f)
-                .clip(CircleShape).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, CircleShape)
-                .pressScale(onClick, pressed = 0.96f)
-                .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+                .clip(CircleShape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), CircleShape),
             contentAlignment = Alignment.Center
         ) { BubuIcon(icon, size = 20.dp, mirror = mirror) }
         if (badge > 0) BubuBadge(badge, Modifier.align(Alignment.TopEnd))
@@ -251,7 +303,7 @@ fun BubuTextField(
         ) {
             if (leadingIcon != null) { BubuIcon(leadingIcon, size = 22.dp); Spacer(Modifier.width(10.dp)) }
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(placeholder, style = BubuType.body.copy(color = BubuColor.TextTertiary))
+                if (value.isEmpty()) Text(placeholder, style = BubuType.body.copy(color = BubuA11y.TextHint))
                 BasicTextField(
                     value = value, onValueChange = onValueChange, enabled = enabled, singleLine = singleLine,
                     textStyle = BubuType.bodyLg, cursorBrush = SolidColor(BubuColor.Blue),

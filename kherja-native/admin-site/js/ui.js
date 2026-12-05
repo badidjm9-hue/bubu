@@ -1,6 +1,7 @@
 /* BUBU glass UI kit: DOM helper, icons, toast, dialogs, states, tables, charts. Everything is built with textContent
    (never innerHTML with data) so API strings cannot inject markup. */
 import { t, fmtNum, fmtDzd, enumLabel } from './i18n.js';
+import * as motion from './motion.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 export function h(tag, props, ...kids) {
@@ -71,7 +72,7 @@ let toastBox;
 export function toast(msg, kind) {
   if (!toastBox) { toastBox = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(toastBox); }
   const el = h('div', { class: 'toast ' + (kind || 'ok'), role: kind === 'bad' ? 'alert' : 'status' }, icon(kind === 'bad' ? 'error_circle' : 'success_circle'), h('span', null, msg));
-  toastBox.append(el); setTimeout(() => el.remove(), kind === 'bad' ? 6500 : 3800);
+  toastBox.append(el); motion.toastIn(el); setTimeout(() => el.remove(), kind === 'bad' ? 6500 : 3800);
 }
 export function errMsg(e) {
   if (!e) return t('err.generic');
@@ -109,7 +110,7 @@ export function openDialog({ title, lead, body, actions, size, drawer, onClose, 
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
   document.addEventListener('keydown', key, true);
-  document.body.append(scrim);
+  document.body.append(scrim); motion.dialogIn(scrim, dlg, drawer);
   const first = dlg.querySelector('input:not([type=hidden]),select,textarea') || dlg.querySelector('.form-actions .btn') || closeBtn; setTimeout(() => first.focus(), 30);
   return { close, el: dlg, scrim };
 }
@@ -153,7 +154,7 @@ export async function loadInto(el, fetcher, renderer, opts = {}) {
   try {
     const data = await fetcher();
     if (!el.isConnected && opts.requireConnected !== false) return;
-    clear(el); const out = renderer(data); if (out) el.append(out);
+    clear(el); const out = renderer(data); if (out) el.append(out); motion.enter(el);
   } catch (e) {
     if (!el.isConnected) return;
     clear(el);
@@ -190,7 +191,7 @@ export function dataList({ load, columns, onRow, pageSize = 20, empty, label, fi
     try {
       const r = await load(page, pageSize); last = r; clear(root);
       if (!r.data.length) { root.append(empty || stateView('empty')); return; }
-      root.append(table(columns, r.data, { onRow, label }), pager({ page, pageSize, total: r.total, onChange: (n) => reload(n) }));
+      root.append(table(columns, r.data, { onRow, label }), pager({ page, pageSize, total: r.total, onChange: (n) => reload(n) })); motion.rows(root);
     } catch (e) {
       clear(root); root.append(e.status === 403 ? stateView('forbidden', { text: errMsg(e) }) : stateView('error', { text: errMsg(e), retry: () => reload() }));
     }
@@ -260,32 +261,32 @@ export function areaChart({ labels, series, height = 240, fmt, ariaLabel }) {
   const gid = 'g' + Math.random().toString(36).slice(2, 7);
   const s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': ariaLabel || '', preserveAspectRatio: 'xMidYMid meet' });
   const defs = svg('defs'); s.append(defs);
-  for (let i = 0; i <= 4; i++) { const y = pt + ih - (ih * i) / 4; s.append(svg('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(30,58,138,0.10)', 'stroke-dasharray': i ? '4 5' : '' }), svg('text', { x: pl - 8, y: y + 4, 'text-anchor': 'end' }, f((max * i) / 4))); }
+  for (let i = 0; i <= 4; i++) { const y = pt + ih - (ih * i) / 4; s.append(svg('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(0,103,125,0.10)', 'stroke-dasharray': i ? '4 5' : '' }), svg('text', { x: pl - 8, y: y + 4, 'text-anchor': 'end' }, f((max * i) / 4))); }
   const n = labels.length; const x = (i) => pl + (n === 1 ? iw / 2 : (iw * i) / (n - 1));
   const every = Math.ceil(n / 8); labels.forEach((l, i) => { if (i % every === 0 || i === n - 1) s.append(svg('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, l)); });
   series.forEach((se, si) => {
     const col = se.color || 'var(--bubu-blue)'; const pts = se.values.map((v, i) => [x(i), pt + ih - (ih * v) / max]);
     defs.append(svg('linearGradient', { id: gid + si, x1: 0, x2: 0, y1: 0, y2: 1 }, svg('stop', { offset: '0%', 'stop-color': col, 'stop-opacity': 0.30 }), svg('stop', { offset: '100%', 'stop-color': col, 'stop-opacity': 0.02 })));
     const line = smooth(pts);
-    if (se.fill !== false) s.append(svg('path', { d: line + ' L' + pts[pts.length - 1][0] + ',' + (pt + ih) + ' L' + pts[0][0] + ',' + (pt + ih) + ' Z', fill: 'url(#' + gid + si + ')' }));
-    s.append(svg('path', { d: line, fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-    pts.forEach((p, i) => { const c = svg('circle', { cx: p[0], cy: p[1], r: n > 20 ? 0 : 4, fill: '#fff', stroke: col, 'stroke-width': 2.5 }); c.append(svg('title', null)); c.firstChild.textContent = (labels[i] || '') + ': ' + f(se.values[i]); s.append(c); });
+    if (se.fill !== false) s.append(svg('path', { class: 'mo-area', d: line + ' L' + pts[pts.length - 1][0] + ',' + (pt + ih) + ' L' + pts[0][0] + ',' + (pt + ih) + ' Z', fill: 'url(#' + gid + si + ')' }));
+    s.append(svg('path', { class: 'mo-line', d: line, fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    pts.forEach((p, i) => { const c = svg('circle', { class: 'mo-dot', cx: p[0], cy: p[1], r: n > 20 ? 0 : 4, fill: '#fff', stroke: col, 'stroke-width': 2.5 }); c.append(svg('title', null)); c.firstChild.textContent = (labels[i] || '') + ': ' + f(se.values[i]); s.append(c); });
   });
   return s;
 }
 export function barChart({ labels, values, height = 220, color, fmt, ariaLabel }) {
   const W = 720, H = height, pl = 46, pr = 14, pt = 14, pb = 28; const iw = W - pl - pr, ih = H - pt - pb; const max = niceMax(Math.max(1, ...values)); const f = fmt || ((v) => fmtNum(v));
   const s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': ariaLabel || '' });
-  for (let i = 0; i <= 4; i++) { const y = pt + ih - (ih * i) / 4; s.append(svg('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(30,58,138,0.10)', 'stroke-dasharray': i ? '4 5' : '' }), svg('text', { x: pl - 8, y: y + 4, 'text-anchor': 'end' }, f((max * i) / 4))); }
+  for (let i = 0; i <= 4; i++) { const y = pt + ih - (ih * i) / 4; s.append(svg('line', { x1: pl, x2: W - pr, y1: y, y2: y, stroke: 'rgba(0,103,125,0.10)', 'stroke-dasharray': i ? '4 5' : '' }), svg('text', { x: pl - 8, y: y + 4, 'text-anchor': 'end' }, f((max * i) / 4))); }
   const bw = iw / labels.length; const every = Math.ceil(labels.length / 10);
-  labels.forEach((l, i) => { const bh = (ih * values[i]) / max; const bx = pl + bw * i + bw * 0.18; const r = svg('rect', { x: bx, y: pt + ih - bh, width: bw * 0.64, height: Math.max(bh, values[i] ? 2 : 0), rx: Math.min(8, bw * 0.2), fill: color || 'var(--bubu-blue)', opacity: 0.92 }); const tt = svg('title'); tt.textContent = l + ': ' + f(values[i]); r.append(tt); s.append(r); if (i % every === 0) s.append(svg('text', { x: bx + bw * 0.32, y: H - 6, 'text-anchor': 'middle' }, l)); });
+  labels.forEach((l, i) => { const bh = (ih * values[i]) / max; const bx = pl + bw * i + bw * 0.18; const r = svg('rect', { class: 'mo-bar', x: bx, y: pt + ih - bh, width: bw * 0.64, height: Math.max(bh, values[i] ? 2 : 0), rx: Math.min(8, bw * 0.2), fill: color || 'var(--bubu-blue)', opacity: 0.92 }); const tt = svg('title'); tt.textContent = l + ': ' + f(values[i]); r.append(tt); s.append(r); if (i % every === 0) s.append(svg('text', { x: bx + bw * 0.32, y: H - 6, 'text-anchor': 'middle' }, l)); });
   return s;
 }
 export const PALETTE = ['var(--bubu-blue)', 'var(--bubu-burgundy)', 'var(--bubu-success)', 'var(--bubu-warning)', 'var(--bubu-navy-mid)', 'var(--bubu-burgundy-soft)', 'var(--bubu-blue-soft)'];
 export function donut({ items, size = 180, center, ariaLabel }) {
   const total = items.reduce((a, b) => a + b.value, 0) || 1; const r = 64, c = 2 * Math.PI * r; let off = 0;
   const s = svg('svg', { class: 'chart', viewBox: '0 0 180 180', width: size, height: size, role: 'img', 'aria-label': ariaLabel || '' });
-  s.append(svg('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: 'rgba(30,58,138,0.08)', 'stroke-width': 22 }));
+  s.append(svg('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: 'rgba(0,103,125,0.08)', 'stroke-width': 22 }));
   items.forEach((it, i) => { if (!it.value) return; const len = (it.value / total) * c; const e = svg('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: it.color || PALETTE[i % PALETTE.length], 'stroke-width': 22, 'stroke-dasharray': len + ' ' + (c - len), 'stroke-dashoffset': -off, transform: 'rotate(-90 90 90)' }); const tt = svg('title'); tt.textContent = it.label + ': ' + fmtNum(it.value); e.append(tt); s.append(e); off += len; });
   if (center) { s.append(svg('text', { x: 90, y: 88, 'text-anchor': 'middle', style: 'font-size:22px;font-weight:800;fill:var(--bubu-navy)' }, center.value), svg('text', { x: 90, y: 106, 'text-anchor': 'middle' }, center.label)); }
   return s;

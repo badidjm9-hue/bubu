@@ -34,15 +34,16 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
     val size: StateFlow<ParcelSize> = _size.asStateFlow()
     fun setSize(v: ParcelSize) { _size.value = v }
 
-    private val _pickup = MutableStateFlow(Place.hayHydra)
+    private val _pickup = MutableStateFlow(Place(""))
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
     fun setPickup(v: Place) { _pickup.value = v }
 
-    private val _destination = MutableStateFlow(Place.grandePoste)
+    private val _destination = MutableStateFlow(Place(""))
     val destination: StateFlow<Place> = _destination.asStateFlow()
     fun setDestination(v: Place) { _destination.value = v }
 
-    private val _estimatedPriceDzd = MutableStateFlow(450.0)
+    /** Server estimate only (POST /parcels/estimate). 0 = no estimate yet — never an invented default price. */
+    private val _estimatedPriceDzd = MutableStateFlow(0.0)
     val estimatedPriceDzd: StateFlow<Double> = _estimatedPriceDzd.asStateFlow()
 
     private val _bookedParcel = MutableStateFlow<Parcel?>(null)
@@ -86,8 +87,11 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
     /** idle | loading | ok | error — the price is only meaningful when "ok" (server estimate). */
     val estimateState: StateFlow<String> = _estimateState.asStateFlow()
 
+    private var estimateJob: kotlinx.coroutines.Job? = null
+
     fun refreshEstimate() {
-        viewModelScope.launch {
+        estimateJob?.cancel()
+        estimateJob = viewModelScope.launch {
             _estimateState.value = "loading"
             val estimate = repository.estimate(_pickup.value, _destination.value, _size.value, _weightKg.value.toDouble())
             if (estimate != null) { _estimatedPriceDzd.value = estimate.priceDzd; _estimateState.value = "ok" }
@@ -98,7 +102,7 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
     /** Clears the form for a new parcel. */
     fun resetForm() {
         _recipientName.value = ""; _recipientPhone.value = ""; _description.value = ""; _weightKg.value = 0.5f
-        _size.value = ParcelSize.MEDIUM; _estimateState.value = "idle"; _bookedParcel.value = null; _tracking.value = null
+        _destination.value = Place(""); _size.value = ParcelSize.MEDIUM; _estimateState.value = "idle"; _estimatedPriceDzd.value = 0.0; _bookedParcel.value = null; _tracking.value = null
     }
 
     private val _booking = MutableStateFlow(false)
@@ -110,8 +114,15 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
     val cancelling: StateFlow<Boolean> = _cancelling.asStateFlow()
     fun setCancelling(v: Boolean) { _cancelling.value = v }
 
-    fun book(onBooked: () -> Unit = {}) {
+    private val _womenNotAllowed = MutableStateFlow(false)
+    /** The server refused the women-driver option (403): the form shows why and switches it off. */
+    val womenNotAllowed: StateFlow<Boolean> = _womenNotAllowed.asStateFlow()
+    fun clearWomenNotAllowed() { _womenNotAllowed.value = false }
+
+    fun book(preferFemaleDriver: Boolean = false, onBooked: () -> Unit = {}) {
         viewModelScope.launch {
+            // Price must come from the server estimate: never book on a client-side default.
+            if (_estimateState.value != "ok" || _estimatedPriceDzd.value <= 0.0) { _bookFailed.value = true; return@launch }
             _booking.value = true; _bookFailed.value = false
             _bookedParcel.value = repository.book(
                 pickup = _pickup.value,
@@ -121,10 +132,14 @@ class ParcelViewModel(private val repository: ParcelRepository) : ViewModel() {
                 size = _size.value,
                 weightKg = _weightKg.value.toDouble(),
                 description = _description.value.ifBlank { null },
-                priceDzd = _estimatedPriceDzd.value
+                priceDzd = _estimatedPriceDzd.value,
+                preferFemaleDriver = preferFemaleDriver
             )
             _booking.value = false
-            if (_bookedParcel.value?.syncState == dz.kherja.app.data.model.SyncState.SYNC_FAILED) { _bookFailed.value = true; return@launch }
+            if (_bookedParcel.value?.syncState == dz.kherja.app.data.model.SyncState.SYNC_FAILED) {
+                if (_bookedParcel.value?.errorCode in dz.kherja.app.data.api.ApiCodes.FEMALE_NOT_ALLOWED) _womenNotAllowed.value = true else _bookFailed.value = true
+                return@launch
+            }
             onBooked()
         }
     }

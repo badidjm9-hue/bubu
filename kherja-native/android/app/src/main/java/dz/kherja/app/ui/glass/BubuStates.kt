@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,7 +85,7 @@ fun BubuHeroCard(
             if (ctaText != null && onCta != null) {
                 Row(
                     Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = RoundedCornerShape(BubuRadius.Pill), color = BubuColor.Burgundy, alpha = 0.35f)
-                        .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Burgundy).pressScale(onCta, pressed = 0.98f)
+                        .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Burgundy).pressScale(onCta)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -175,7 +176,7 @@ fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp
         val stepX = size.width / (values.size - 1)
         fun pt(i: Int) = Offset(i * stepX, size.height - ((values[i] - minV) / range) * (size.height * 0.82f) - size.height * 0.08f)
         // faint grid
-        for (g in 0..3) drawLine(Color(0xFF98A2C0).copy(alpha = 0.18f), Offset(0f, size.height * g / 3f), Offset(size.width, size.height * g / 3f), 1.dp.toPx())
+        for (g in 0..3) drawLine(Color(0xFF6D797E).copy(alpha = 0.18f), Offset(0f, size.height * g / 3f), Offset(size.width, size.height * g / 3f), 1.dp.toPx())
         val line = Path().apply {
             moveTo(pt(0).x, pt(0).y)
             for (i in 1 until values.size) {
@@ -192,6 +193,8 @@ fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp
 // ============================================================================ states
 @Composable
 fun Modifier.shimmer(): Modifier {
+    // Reduce Motion: a static soft block (no sweeping highlight).
+    if (dz.kherja.app.ui.glass.motion.LocalReduceMotion.current) return this.background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(BubuRadius.Sm))
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
     return this.background(
@@ -271,7 +274,20 @@ fun BubuDialog(
     confirmText: String, onConfirm: () -> Unit, dismissText: String? = null, destructive: Boolean = false, content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        GlassCard(modifier.fillMaxWidth(), shape = RoundedCornerShape(BubuRadius.Sheet), strong = true, contentPadding = 22.dp) {
+        // Reference popIn keyframes: scale .94 → 1.015 (70 %) → 1, opacity 0 → 1 (450 ms); Reduce Motion → static.
+        val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
+        val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0.94f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (!reduced) pop.animateTo(1f, androidx.compose.animation.core.keyframes {
+                durationMillis = BubuMotionSpec.PopInDurationMs.toInt()
+                0.94f at 0 using BubuMotionSpec.PopInEasing
+                1.015f at (BubuMotionSpec.PopInDurationMs * 0.7f).toInt() using BubuMotionSpec.PopInEasing
+            })
+        }
+        GlassCard(modifier.fillMaxWidth().graphicsLayer {
+            scaleX = pop.value; scaleY = pop.value
+            alpha = if (reduced) 1f else ((pop.value - 0.94f) / 0.06f).coerceIn(0f, 1f)
+        }, shape = RoundedCornerShape(BubuRadius.Sheet), strong = true, contentPadding = 22.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (icon != null) GlassIconTile(icon, size = 64.dp, tint = if (destructive) BubuColor.LightBurgundy else BubuColor.LightBlue)
                 Text(title, style = BubuType.heading, textAlign = TextAlign.Center)

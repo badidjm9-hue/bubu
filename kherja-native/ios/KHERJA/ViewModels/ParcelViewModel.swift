@@ -62,6 +62,11 @@ final class ParcelViewModel: ObservableObject {
         // creation) — `creationPIN` above is the only copy and is kept.
         tracking = await repository.tracking(id: id) ?? bookedParcel
         trackingEvents = await repository.trackingEvents(id: id)
+        // Contract v2 §1: the sender can re-show the PIN (GET /parcels/:id/pin, owner only) while undelivered.
+        if creationPIN == nil, tracking?.isDelivered == false, NetworkMonitor.shared.isOnline,
+           let pin = try? await APIClient.shared.ownerDeliveryPin(orderType: .parcel, id: id), !pin.isEmpty {
+            creationPIN = pin
+        }
     }
 
     /// Returns true only when the server confirms the PIN. Offline returns

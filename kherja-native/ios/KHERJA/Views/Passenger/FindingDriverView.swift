@@ -47,6 +47,9 @@ struct FindingDriverContent: View {
     let state: FindingDriverState
     let actions: FindingDriverActions
     @State private var showCancelDialog = false
+    /// Offer → trip: shared namespace for the accepted fare (DriverThreadCard → DriverFoundContent).
+    @Namespace private var fareNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var title: String {
         switch state.phase {
@@ -69,7 +72,8 @@ struct FindingDriverContent: View {
             case .offers: offers
             case .agreed:
                 DriverFoundContent(driver: state.driver, agreedFare: state.agreedFare, route: state.route,
-                                   onViewTrip: actions.onViewTrip)
+                                   fareNamespace: fareNamespace, onViewTrip: actions.onViewTrip)
+                    .transition(.opacity)
             case .noDriver:
                 EmptyState(title: L("ride.status.no_driver_found"), message: L("ride.no_driver_body"),
                            actionTitle: L("common.retry"), action: actions.onRetry, illustration: "empty_box")
@@ -81,6 +85,7 @@ struct FindingDriverContent: View {
                 BubuButton(L("ride.cancel"), style: .destructive) { showCancelDialog = true }
             }
         }
+        .animation(reduceMotion ? nil : BubuMotionKit.surfaceIn, value: state.phase)
         .bubuDialog(isPresented: $showCancelDialog, title: L("ride.cancel.confirm_title"),
                     message: L("ride.cancel.confirm_body"), icon: "cancellation",
                     confirmTitle: L("ride.cancel"), dismissTitle: L("ride.cancel.keep"), destructive: true,
@@ -102,6 +107,7 @@ struct FindingDriverContent: View {
                 Text(L("ride.finding_driver")).bubuText(.heading).multilineTextAlignment(.center)
                 Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
                 AmountPill(text: formatDZD(state.proposedFare), positive: true)
+                    .bubuPriceTransition(state.proposedFare)
                 Text(L("negotiation.waiting")).bubuText(.caption).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
@@ -122,6 +128,7 @@ struct FindingDriverContent: View {
                 }
                 Spacer()
                 AmountPill(text: formatDZD(state.proposedFare), positive: true)
+                    .bubuPriceTransition(state.proposedFare)
             }
         }
         threadCards
@@ -134,6 +141,7 @@ struct FindingDriverContent: View {
     @ViewBuilder private var threadCards: some View {
         if state.threads.contains(where: { $0.isActive }) {
             DriverThreadsContent(threads: state.threads, workingId: state.threadWorkingId, message: state.threadMessage,
+                                 route: state.route, fareNamespace: fareNamespace,
                                  onAccept: actions.onThreadAccept, onCounter: actions.onThreadCounter,
                                  onReject: actions.onThreadReject)
         }

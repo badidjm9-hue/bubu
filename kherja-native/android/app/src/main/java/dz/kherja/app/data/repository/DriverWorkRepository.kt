@@ -26,6 +26,30 @@ sealed class AcceptedWork {
     data class GoodsJob(val goods: GoodsDelivery) : AcceptedWork()
 }
 
+/** The job `GET /drivers/jobs/active` reports (rides keep their own trip flow, see DriverViewModel.restoreActiveTrip). */
+sealed class RemoteJob {
+    data class Ride(val ride: RideRequest?, val trip: Trip?) : RemoteJob()
+    data class ParcelJob(val parcel: Parcel) : RemoteJob()
+    data class GoodsJob(val goods: GoodsDelivery) : RemoteJob()
+    data class FoodJob(val order: FoodOrder) : RemoteJob()
+}
+
+object ActiveJobParser {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    /** null = no job or an unknown kind / malformed body (never throws: a bad body must not break the dashboard). */
+    fun parse(job: JsonObject?): RemoteJob? = try {
+        when ((job?.get("kind") as? kotlinx.serialization.json.JsonPrimitive)?.content) {
+            "parcel" -> RemoteJob.ParcelJob(json.decodeFromJsonElement(Parcel.serializer(), job!!["parcel"]!!))
+            "goods" -> RemoteJob.GoodsJob(json.decodeFromJsonElement(GoodsDelivery.serializer(), job!!["goods"]!!))
+            "food" -> RemoteJob.FoodJob(json.decodeFromJsonElement(FoodOrder.serializer(), job!!["food_order"]!!))
+            "ride" -> RemoteJob.Ride(
+                job!!["ride"]?.let { json.decodeFromJsonElement(RideRequest.serializer(), it) },
+                job["trip"]?.let { json.decodeFromJsonElement(Trip.serializer(), it) })
+            else -> null
+        }
+    } catch (_: Exception) { null }
+}
+
 /**
  * Driver commission, history, delivery and parcel calls. Every call reports a typed [DriverApiError]
  * (offline, COMMISSION_OVERDUE with the amount, HTTP code/message) so screens never show a dead end.
@@ -104,11 +128,15 @@ class DriverWorkRepository(
     suspend fun earnings(period: String) = call { api.getEarnings(period) }
     suspend fun approval() = call { api.getApprovalStatus() }
     suspend fun profile() = call { api.getDriverProfile() }
+    suspend fun register(v: VehicleInput, role: String) = call { api.registerDriver(RegisterDriverRequest(vehicle = v, role = role)) }
     suspend fun updateVehicle(v: VehicleInput) = call { api.updateDriverProfile(UpdateDriverRequest(vehicle = v)) }
     suspend fun counterOffer(rideId: String, fare: Double) =
         call { api.counterOffer(rideId, UUID.randomUUID().toString(), CounterOfferRequest(fare)) }
     suspend fun acceptPassengerOffer(rideId: String, offerId: String) = call { api.acceptOffer(rideId, offerId, UUID.randomUUID().toString()) }
     suspend fun activeTrip() = call { api.getActiveTrip().trip }
+    /** Ok(null) = the server says the driver is idle; Err(Http 404) = older server without the endpoint. */
+    suspend fun activeJob(): DResult<RemoteJob?> = call { api.getDriverActiveJob().job?.let { ActiveJobParser.parse(it) ?: throw java.io.IOException("unreadable active job") } }
+    suspend fun setGender(gender: String) = call { api.updateDriverProfile(UpdateDriverRequest(gender = gender)) }
     suspend fun getTrip(id: String) = call { api.getTrip(id) }
     suspend fun getRide(id: String) = call { api.getRide(id) }
     suspend fun tripStatus(tripId: String, status: TripStatus) = call { api.updateTripStatus(tripId, UUID.randomUUID().toString(), UpdateTripStatusRequest(status)) }

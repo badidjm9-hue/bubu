@@ -86,93 +86,6 @@ class DriverRepository(
         }
     }
 
-    suspend fun accept(request: DriverRequest): Trip? {
-        val idempotencyKey = UUID.randomUUID().toString()
-        sync.enqueue(
-            operation = SyncOperationType.ACCEPT_REQUEST,
-            method = "POST",
-            path = "/drivers/requests/${request.id}/accept",
-            payloadJson = "{}",
-            idempotencyKey = idempotencyKey
-        )
-        val trip = if (networkMonitor.isOnline.value) {
-            try {
-                api.acceptRequest(request.id, idempotencyKey)
-            } catch (e: Exception) {
-                null // Queued; the sync service will retry it with the same key.
-            }
-        } else {
-            null
-        }
-        // The request leaves the list ONLY on a confirmed accept. Offline or
-        // failed accepts stay visible — the queued replay still owns them.
-        if (trip != null) {
-            sync.removeQueued(idempotencyKey)
-            _requests.value = _requests.value.filterNot { it.id == request.id }
-        }
-        return trip
-    }
-
-    suspend fun decline(request: DriverRequest): Boolean {
-        val idempotencyKey = UUID.randomUUID().toString()
-        sync.enqueue(
-            operation = SyncOperationType.DECLINE_REQUEST,
-            method = "POST",
-            path = "/drivers/requests/${request.id}/decline",
-            payloadJson = "{}",
-            idempotencyKey = idempotencyKey
-        )
-        if (!networkMonitor.isOnline.value) return false
-        return try {
-            api.declineRequest(request.id, DeclineRequest())
-            sync.removeQueued(idempotencyKey)
-            _requests.value = _requests.value.filterNot { it.id == request.id }
-            true
-        } catch (e: Exception) {
-            // Queued; the request stays visible until the replay confirms.
-            false
-        }
-    }
-
-    /**
-     * Driver counter-offer (inDrive-style): POST /rides/{id}/counter-offer.
-     * The ride becomes `counter_offered`; the passenger accepts or declines.
-     * The server resolves driver_id from the authenticated driver profile
-     * when it is not supplied, so a null id is fine.
-     */
-    suspend fun counterOffer(rideId: String, counterFare: Double): RideOffer? {
-        val idempotencyKey = UUID.randomUUID().toString()
-        val driverId = try {
-            getProfile()?.id
-        } catch (e: Exception) {
-            null
-        }
-        sync.enqueue(
-            operation = SyncOperationType.COUNTER_OFFER,
-            method = "POST",
-            path = "/rides/$rideId/counter-offer",
-            payloadJson = "{\"counter_fare\":$counterFare}",
-            idempotencyKey = idempotencyKey
-        )
-        if (!networkMonitor.isOnline.value) return null
-        return try {
-            api.counterOffer(rideId, idempotencyKey, CounterOfferRequest(counterFare, driverId))
-                .also { sync.removeQueued(idempotencyKey) }
-        } catch (e: Exception) {
-            null // Queued; the sync service will retry it with the same key.
-        }
-    }
-
-    /** Driver accepts a passenger's proposed price: the ride becomes `accepted` at that fare. */
-    suspend fun acceptPassengerOffer(rideId: String, offerId: String): RideRequest? {
-        if (!networkMonitor.isOnline.value) return null
-        return try {
-            api.acceptOffer(rideId, offerId, UUID.randomUUID().toString())
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     /**
      * Sets the driver online/offline. Returns true when the server confirmed
      * it OR the change was queued while offline. Returns false on a live
@@ -183,12 +96,13 @@ class DriverRepository(
      */
     suspend fun setOnline(online: Boolean, latitude: Double? = null, longitude: Double? = null): Boolean {
         val idempotencyKey = UUID.randomUUID().toString()
-        val location = LocationUpdateRequest(latitude ?: 36.7538, longitude ?: 3.0588)
+        // No GPS fix = no position: never invent one (the app used to send the centre of Algiers).
+        val location = if (latitude != null && longitude != null) LocationUpdateRequest(latitude, longitude) else null
         sync.enqueue(
             operation = SyncOperationType.UPDATE_DRIVER_STATUS,
             method = "POST",
             path = if (online) "/drivers/online" else "/drivers/offline",
-            payloadJson = if (online) {
+            payloadJson = if (online && location != null) {
                 dz.kherja.app.data.api.ApiClient.json.encodeToString(
                     LocationUpdateRequest.serializer(), location
                 )
@@ -197,7 +111,7 @@ class DriverRepository(
         )
         if (!networkMonitor.isOnline.value) return true // Queued; replayed on reconnect.
         return try {
-            if (online) api.goOnline(location) else api.goOffline()
+            if (!online) api.goOffline() else if (location != null) api.goOnline(location) else api.goOnlineWithoutPosition()
             sync.removeQueued(idempotencyKey)
             true
         } catch (e: retrofit2.HttpException) {
@@ -213,24 +127,30 @@ class DriverRepository(
         }
     }
 
+    /** Fixes taken without a connection (or whose send failed) wait here; [flushLocation] sends the newest one on reconnect. */
+    val locationBuffer = LocationBuffer()
+
     suspend fun updateLocation(latitude: Double, longitude: Double, heading: Double? = null) {
-        if (!networkMonitor.isOnline.value) return
+        val fix = LocationUpdateRequest(latitude = latitude, longitude = longitude, heading = heading, recordedAt = java.time.Instant.now().toString())
+        if (!networkMonitor.isOnline.value) { locationBuffer.add(fix); return }
         try {
-            api.updateDriverLocation(
-                LocationUpdateRequest(latitude = latitude, longitude = longitude, heading = heading)
-            )
+            api.updateDriverLocation(fix)
         } catch (e: Exception) {
-            // Location updates are best-effort and never queued.
+            locationBuffer.add(fix) // best-effort: kept for the next flush, never queued as a mutation
         }
+    }
+
+    /** Reconnect: the newest buffered fix is the driver's position now (the server stores one position, no track). True when something was sent. */
+    suspend fun flushLocation(): Boolean {
+        val p = locationBuffer.newest() ?: return false
+        if (!networkMonitor.isOnline.value) return false
+        return try { api.updateDriverLocation(p); locationBuffer.clear(); true } catch (e: Exception) { false }
     }
 
     suspend fun advanceTrip(trip: Trip, status: dz.kherja.app.data.model.TripStatus): Trip? {
         if (!networkMonitor.isOnline.value) return null
         return try {
-            api.updateTripStatus(
-                trip.id, UUID.randomUUID().toString(),
-                UpdateTripStatusRequest(status = status)
-            )
+            api.updateTripStatus(trip.id, UUID.randomUUID().toString(), UpdateTripStatusRequest(status = status))
         } catch (e: Exception) {
             null
         }
@@ -242,37 +162,6 @@ class DriverRepository(
             api.getEarnings(period)
         } catch (e: Exception) {
             null
-        }
-    }
-
-    suspend fun requestWithdrawal(amountDzd: Double, method: String, accountReference: String?): Withdrawal? {
-        if (!networkMonitor.isOnline.value) return null
-        return try {
-            api.createWithdrawal(
-                UUID.randomUUID().toString(),
-                CreateWithdrawalRequest(amountDzd = amountDzd, method = method, accountReference = accountReference)
-            )
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun listWithdrawals(): List<Withdrawal> {
-        if (!networkMonitor.isOnline.value) return emptyList()
-        return try {
-            api.listWithdrawals().data
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    /** Ratings received by a driver (GET /ratings?target_type=driver&target_id=…). */
-    suspend fun listRatings(targetType: String, targetId: String): List<dz.kherja.app.data.model.Rating> {
-        if (!networkMonitor.isOnline.value) return emptyList()
-        return try {
-            api.listRatings(targetType = targetType, targetId = targetId).data
-        } catch (e: Exception) {
-            emptyList()
         }
     }
 

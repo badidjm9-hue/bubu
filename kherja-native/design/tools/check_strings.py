@@ -9,7 +9,11 @@ def keys(d):
     if not os.path.isdir(dd): return out
     for f in os.listdir(dd):  # every values*/*.xml string file (strings.xml, glass_*.xml, ...)
         if f.endswith('.xml'):
-            out |= set(re.findall(r'<(?:string|plurals|string-array)\s+name="([^"]+)"', open(os.path.join(dd, f), encoding='utf-8').read()))
+            txt = open(os.path.join(dd, f), encoding='utf-8').read()
+            # translatable="false" entries (brand names, the multilingual language-chooser labels) are intentionally single-locale
+            for m in re.finditer(r'<(?:string|plurals|string-array)\s+name="([^"]+)"([^>]*)>', txt):
+                if 'translatable="false"' not in m.group(2):
+                    out.add(m.group(1))
     return out
 en, ar, fr = keys('values'), keys('values-ar'), keys('values-fr')
 bad = False

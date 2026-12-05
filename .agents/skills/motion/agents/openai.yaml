@@ -1,0 +1,3 @@
+interface:
+  display_name: "Motion"
+  short_description: "What animates, curves, gestures, exits and blur"

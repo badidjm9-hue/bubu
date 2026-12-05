@@ -339,14 +339,10 @@ struct ParcelTrackingContent: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(L("parcel.pin.prompt")).bubuText(.body)
-                            BubuTextField("••••", text: $pinInput, label: L("parcel.pin.label"),
-                                          leadingIcon: "lock", keyboard: .numberPad, centered: true)
-                                .onChange(of: pinInput) { _, newValue in
-                                    let digits = newValue.filter(\.isNumber)
-                                    if digits.count > 4 || digits != newValue { pinInput = String(digits.prefix(4)) }
-                                }
-                            BubuButton(L("parcel.pin.confirm"), enabled: pinInput.count == 4, loading: isConfirming,
-                                       action: onConfirm)
+                            let pinLength = DeliveryPinPolicy.length(serverPinLength: parcel.pinLength)
+                            BubuPinEntry(pin: $pinInput, length: pinLength)
+                            BubuButton(L("parcel.pin.confirm"), enabled: DeliveryPinPolicy.isComplete(pinInput, length: pinLength),
+                                       loading: isConfirming, action: onConfirm)
                             if let message = message {
                                 Text(message).bubuText(.bodySm).multilineTextAlignment(.leading)
                             }

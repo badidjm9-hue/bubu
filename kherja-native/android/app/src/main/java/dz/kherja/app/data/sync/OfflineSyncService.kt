@@ -110,16 +110,27 @@ class OfflineSyncService(
         refreshPending()
     }
 
+    /** True while an outbox entry with [idempotencyKey] still waits (or failed) — i.e. the server has NOT confirmed it. */
+    suspend fun isQueued(idempotencyKey: String): Boolean = db.syncDao().getByIdempotencyKey(idempotencyKey) != null
+
+    /** True when the outbox gave up on [idempotencyKey] (5 attempts or a server conflict): the request was NOT created. */
+    suspend fun isFailed(idempotencyKey: String): Boolean = db.syncDao().getByIdempotencyKey(idempotencyKey)?.stateRaw == SyncStatus.FAILED.name
+
     suspend fun refreshPending() {
         _pending.value = db.syncDao().getPending().map { it.toSyncRecord() }
     }
 
     /** Sends every pending record, in creation order. Safe to call on reconnect. */
-    suspend fun syncAll() {
+    suspend fun syncAll(retryFailed: Boolean = false) {
         if (!networkMonitor.isOnline.value || _isSyncing.value) return
         _isSyncing.value = true
         try {
-            val pendingRecords = db.syncDao().getPending()
+            val now = System.currentTimeMillis()
+            val all = db.syncDao().getPending()
+            // A creation that waited too long is dropped (marked FAILED, never sent): see OutboxRules.
+            all.filter { OutboxRules.isStale(SyncOperationType.fromRaw(it.operationRaw), it.createdAtMillis, now) && it.stateRaw != SyncStatus.FAILED.name }
+                .forEach { db.syncDao().update(it.copy(stateRaw = SyncStatus.FAILED.name, lastError = OutboxRules.STALE_ERROR)) }
+            val pendingRecords = all.filter { OutboxRules.shouldSend(SyncOperationType.fromRaw(it.operationRaw), it.createdAtMillis, it.stateRaw == SyncStatus.FAILED.name, now, retryFailed) }
             if (pendingRecords.isEmpty()) return
             val operations = pendingRecords.map {
                 // The stored payload is the original request JSON; the server
@@ -164,7 +175,7 @@ class OfflineSyncService(
         } catch (e: Exception) {
             // Whole batch failed (e.g. server unreachable): count one attempt
             // per record and keep them pending with backoff, unless exhausted.
-            for (stored in db.syncDao().getPending()) {
+            for (stored in db.syncDao().getPending().filter { it.stateRaw != SyncStatus.FAILED.name }) {
                 markAttempt(stored, e.message)
             }
         } finally {
@@ -255,7 +266,10 @@ class SyncWorker(
             ?: return Result.failure()
         return try {
             app.container.syncService.syncAll()
-            if (app.container.syncService.pending.value.isEmpty()) Result.success()
+            // Offline delivery-PIN confirmations (CONTRACTS_V2 §1) ride the same worker.
+            app.container.pinRepository.syncPending()
+            val pinsLeft = app.container.database.pinConfirmationDao().pending().isNotEmpty()
+            if (app.container.syncService.pending.value.isEmpty() && !pinsLeft) Result.success()
             else Result.retry()
         } catch (e: Exception) {
             Result.retry()

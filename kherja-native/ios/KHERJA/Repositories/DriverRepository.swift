@@ -44,9 +44,10 @@ final class DriverRepository: ObservableObject {
             return (try? await api.confirmParcelDelivery(id: parcelId, pin: pin,
                                                          idempotencyKey: UUID().uuidString)) != nil
         }
-        _ = sync.enqueue(operation: .confirmParcelDelivery,
-                         payload: ["parcelId": parcelId.uuidString, "pin": pin])
-        return false
+        // Offline path moved to DeliveryConfirmationService (signed event, contract v2 §1); kept for callers.
+        return await DeliveryConfirmationService.shared.confirm(orderType: .parcel, orderId: parcelId, pin: pin) {
+            _ = try await self.api.confirmParcelDelivery(id: parcelId, pin: pin, idempotencyKey: UUID().uuidString)
+        } == .confirmed
     }
 
     /// Confirms cash received for a ride's payment (driver side, after

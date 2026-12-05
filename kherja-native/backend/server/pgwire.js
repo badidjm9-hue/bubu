@@ -121,7 +121,7 @@ function resolvePgConfig(env) {
   if (env.DATABASE_URL) {
     const cfg = parseDatabaseUrl(env.DATABASE_URL);
     if (!cfg.user) throw new Error('FATAL: DATABASE_URL has no user (expected postgres://user:pass@host:port/dbname)');
-    return { ...cfg, sslmode: cfg.sslmode || env.PGSSLMODE || 'prefer', redacted: redactUrl(env.DATABASE_URL) };
+    return { ...cfg, sslmode: cfg.sslmode || env.PGSSLMODE || 'prefer', sslrootcert: env.PGSSLROOTCERT || undefined, redacted: redactUrl(env.DATABASE_URL) };
   }
   const database = env.PGDATABASE;
   if (!database) {
@@ -135,6 +135,7 @@ function resolvePgConfig(env) {
     password: env.PGPASSWORD || '',
     database,
     sslmode: (env.PGSSLMODE || 'prefer').toLowerCase(),
+    sslrootcert: env.PGSSLROOTCERT || undefined,
     redacted: `postgres://${env.PGUSER || env.USER || 'postgres'}@${env.PGHOST || '127.0.0.1'}:${env.PGPORT || 5432}/${database}`,
   };
 }
@@ -502,11 +503,15 @@ class PgClient {
       if (b !== 0x53) { // 'S'
         throw new Error(`Postgres at ${cfg.host}:${cfg.port} refused TLS (sslmode=${sslmode} requires it)`);
       }
-      const tlsSocket = tls.connect({
+      const tlsOpts = {
         socket: this.socket,
         servername: cfg.host,
         rejectUnauthorized: sslmode !== 'require',
-      });
+      };
+      // Managed Postgres (e.g. Supabase) signs with its own CA: PGSSLROOTCERT=/path/to/ca.crt (read at connect time, never stored).
+      if (cfg.sslrootcert) tlsOpts.ca = require('node:fs').readFileSync(cfg.sslrootcert);
+      if (sslmode === 'verify-ca') tlsOpts.checkServerIdentity = () => undefined; // libpq: verify-ca checks the chain only
+      const tlsSocket = tls.connect(tlsOpts);
       this.socket.removeAllListeners('data');
       this.socket = tlsSocket;
       this.socket.on('data', (c) => this._onData(c));

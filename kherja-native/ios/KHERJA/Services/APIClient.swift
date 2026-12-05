@@ -164,6 +164,8 @@ final class APIClient {
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(AppVersion.userAgent, forHTTPHeaderField: "User-Agent")
+        // Contract §5: which app sent this (informational; authorization stays role-based on the server).
+        req.setValue(AppFlavor.current.headerValue, forHTTPHeaderField: "X-Bubu-App")
         if let token = authToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let key = idempotencyKey { req.setValue(key, forHTTPHeaderField: "Idempotency-Key") }
         if let body { req.httpBody = try encoder.encode(AnyEncodable(body)) }
@@ -440,6 +442,7 @@ final class APIClient {
         var req = URLRequest(url: baseURL.appendingPathComponent("drivers/documents"))
         req.httpMethod = "POST"
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppFlavor.current.headerValue, forHTTPHeaderField: "X-Bubu-App")
         if let token = authToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         req.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
         let (responseData, response) = try await session.upload(for: req, from: body)
@@ -524,6 +527,7 @@ final class APIClient {
         var req = URLRequest(url: baseURL.appendingPathComponent("drivers/commission/settlements/\(settlementId)/payments"))
         req.httpMethod = "POST"
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppFlavor.current.headerValue, forHTTPHeaderField: "X-Bubu-App")
         if let token = authToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         req.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
         let (responseData, response) = try await session.upload(for: req, from: body)

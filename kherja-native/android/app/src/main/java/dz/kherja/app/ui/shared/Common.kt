@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -317,7 +318,7 @@ fun DriverCard(driver: DriverProfile, etaMinutes: Int? = null) {
             Spacer(modifier = Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("ETA", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(stringResource(R.string.common_eta), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     Text(
                         "$etaMinutes min",
                         style = MaterialTheme.typography.headlineSmall,
@@ -403,10 +404,30 @@ fun KherjaMap(
             }
         }
         if (driverLatitude != null && driverLongitude != null) {
-            Marker(
-                state = MarkerState(LatLng(driverLatitude, driverLongitude)),
-                title = "Driver"
-            )
+            // Glides between CONSECUTIVE server positions only (MarkerInterpolator); never extrapolates.
+            val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
+            val interp = remember { dz.kherja.app.ui.glass.motion.MarkerInterpolator() }
+            val markerState = remember { MarkerState(LatLng(driverLatitude, driverLongitude)) }
+            LaunchedEffect(driverLatitude, driverLongitude) {
+                val received = System.currentTimeMillis()
+                interp.push(dz.kherja.app.ui.glass.motion.MarkerInterpolator.Fix(driverLatitude, driverLongitude, received))
+                if (reduced) { markerState.position = LatLng(driverLatitude, driverLongitude); return@LaunchedEffect }
+                while (true) {
+                    val p = interp.positionAt(System.currentTimeMillis(), received) ?: break
+                    markerState.position = LatLng(p.lat, p.lng)
+                    if (p.lat == driverLatitude && p.lng == driverLongitude) break
+                    kotlinx.coroutines.delay(16)
+                }
+            }
+            Marker(state = markerState)
+        }
+    }
+    // Camera easing: follow the newest real driver fix with a short eased camera move (surface-in duration).
+    if (driverLatitude != null && driverLongitude != null) {
+        val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
+        LaunchedEffect(driverLatitude, driverLongitude) {
+            val update = com.google.android.gms.maps.CameraUpdateFactory.newLatLng(LatLng(driverLatitude, driverLongitude))
+            try { if (reduced) cameraPositionState.move(update) else cameraPositionState.animate(update, dz.kherja.app.ui.glass.motion.BubuMotionTokens.SURFACE_IN_MS * 3) } catch (_: Exception) { }
         }
     }
 }
@@ -500,33 +521,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
             drawCircle(color = Burgundy, radius = 14f, center = Offset(w * 0.82f, h * 0.72f))
             drawCircle(color = Color.White, radius = 6f, center = Offset(w * 0.82f, h * 0.72f))
         }
-        // P-12 floating labels: pickup name over the blue pin, destination
-        // name over the burgundy pin. The pickup label sits top-start so
-        // it never covers the route; the destination label sits bottom-end.
-        Text(
-            text = "Hydra",
-            color = RoyalBlue,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .liquidGlassBackground(corner = 8.dp)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        )
-        Text(
-            text = "Grande Poste",
-            color = Burgundy,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .liquidGlassBackground(corner = 8.dp)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        )
+        // (the fixed "Hydra" / "Grande Poste" labels were fabricated place names — removed)
         Text(
             text = stringResource(R.string.map_placeholder),
             style = MaterialTheme.typography.labelSmall,

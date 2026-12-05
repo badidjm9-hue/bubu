@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -13,11 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,36 +23,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
-import dz.kherja.app.ui.theme.CardBorderGray
-import dz.kherja.app.ui.theme.softCardShadow
+import dz.kherja.app.ui.glass.BubuColor
+import dz.kherja.app.ui.glass.BubuIcon
+import dz.kherja.app.ui.glass.BubuMotionSpec
+import dz.kherja.app.ui.glass.BubuType
+import dz.kherja.app.ui.glass.Text
+import dz.kherja.app.ui.glass.bubuShadow
+import dz.kherja.app.ui.glass.pressScale
+import dz.kherja.app.ui.screens.shared.BubuAiMark
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
 
 /**
- * BUBU — the app's mascot. Fully light-blue shy fluffy hooded blob
- * (fur #8EC5EE, face/hands #8FAFFF, dot eyes, tiny smile, blush, clasped
- * hands — user-approved 2026-11-29).
- *
- * The artwork is `res/drawable/bubu.png`: the generated light-blue shy
- * character sheet, copied unchanged from
- * `ios/Assets.xcassets/BUBU.imageset/bubu.png`
- * (== `~/workspace/bubu/media-generation-bubu-blue-shy-3d-…png`).
- * `bubu_hero.png` is the earlier 3D hero and `bubu_shades.png` the shade
- * variants — kept as references, not used in the UI.
- *
- * Small (64dp), non-intrusive, dismissible with the × button, tap for a
- * tip. Animations stop when the system reduce-motion setting is on or the
- * user disables them in Settings → BUBU, and BUBU can be hidden globally
- * there too. It never blocks content, navigation, buttons or maps.
+ * The BUBU assistant button (Aqua): a 56 dp aqua disc with the sparkle mark that floats gently (BubuMotionSpec float token,
+ * frozen under Reduce Motion / the in-app animations switch) and a small labelled-for-TalkBack "hide" control. It replaces
+ * the pre-Aqua pastel mascot bitmap. Never covers navigation (MainActivity lifts it above the bottom bar).
  */
 @Composable
 fun BubuCompanion(
@@ -64,83 +52,40 @@ fun BubuCompanion(
     onChatClick: (() -> Unit)? = null,
     tipRes: Int = R.string.bubu_tip
 ) {
-    // The tip bubble is kept for the pre-sign-in case (MainActivity only
-    // shows the companion once authenticated, so onChatClick is the normal
-    // path): tapping BUBU opens the BUBU AI chat; the × dismisses it.
     var showTip by remember { mutableStateOf(false) }
     val animationsAllowed = settingsVm.animationsAllowed
-    // Gentle bob; frozen at 0 when animations are disabled (user setting or
-    // system reduce-motion) so BUBU is never animated against the user's wish.
-    val infiniteTransition = rememberInfiniteTransition(label = "bubu-bob")
-    val bobOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = if (animationsAllowed) -4f else 0f,
-        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
-        label = "bubu-bob-offset"
+    val float = rememberInfiniteTransition(label = "bubu-float")
+    val bob by float.animateFloat(
+        initialValue = 0f, targetValue = if (animationsAllowed) BubuMotionSpec.FloatAmplitudeY else 0f,
+        animationSpec = infiniteRepeatable(tween((BubuMotionSpec.FloatPeriodMs / 2).toInt()), RepeatMode.Reverse), label = "bubu-float-y"
     )
     Column(horizontalAlignment = Alignment.End) {
         if (showTip) {
-            // Speech bubble: white card with a small tail pointing down
-            // at BUBU, as on the prototype (P-12 BUBU tip). The tail is
-            // a 45° white square tucked under the bubble's bottom-end
-            // corner; mascot colours and the bob animation are untouched.
-            Box(modifier = Modifier.padding(bottom = 6.dp, end = 4.dp)) {
-                Text(
-                    text = stringResource(tipRes),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier
-                        .softCardShadow()
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                        .background(Color.White)
-                        .border(1.dp, CardBorderGray, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                        .width(180.dp)
-                        .padding(8.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .rotate(45f)
-                        .background(Color.White)
-                        .align(Alignment.BottomEnd)
-                        .offset(x = (-16).dp, y = 6.dp)
-                )
-            }
+            val shape = RoundedCornerShape(16.dp)
+            Text(
+                stringResource(tipRes), style = BubuType.labelMd,
+                modifier = Modifier.padding(bottom = 8.dp).widthIn(max = 220.dp).bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.14f)
+                    .clip(shape).background(Color.White).border(1.dp, Color.White, shape).padding(12.dp)
+            )
         }
-        Box {
+        Box(Modifier.size(72.dp)) {
             val openChatLabel = stringResource(R.string.bubu_chat_open)
-            IconButton(
-                onClick = {
-                    // Signed-in: open the BUBU AI chat. The companion is
-                    // only shown once authenticated (see MainActivity), so
-                    // this is the normal path; the tip is the fallback
-                    // when no chat handler is wired.
-                    onChatClick?.invoke() ?: run { showTip = !showTip }
-                },
-                modifier = Modifier
-                    .size(64.dp)
-                    .offset(y = bobOffset.dp)
-                    .semantics { contentDescription = openChatLabel }
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.bubu),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .shadow(4.dp, CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clip(CircleShape)
-                )
-            }
+            Box(
+                Modifier.align(Alignment.BottomStart).size(56.dp).graphicsLayer { translationY = bob * density }
+                    .pressScale({ onChatClick?.invoke() ?: run { showTip = !showTip } })
+                    .semantics { contentDescription = openChatLabel },
+                contentAlignment = Alignment.Center
+            ) { BubuAiMark(56.dp) }
             val dismissLabel = stringResource(R.string.bubu_dismiss)
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .size(24.dp)
-                    .align(Alignment.TopEnd)
-                    .semantics { contentDescription = dismissLabel }
+            // 48 dp touch target around a small visual badge
+            Box(
+                Modifier.align(Alignment.TopEnd).size(48.dp).offset(x = 12.dp, y = (-12).dp).pressScale(onDismiss, ripple = false)
+                    .semantics { contentDescription = dismissLabel },
+                contentAlignment = Alignment.Center
             ) {
-                Text("×", style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White).border(1.dp, BubuColor.OutlineVariant, CircleShape), contentAlignment = Alignment.Center) {
+                    BubuIcon("close", size = 14.dp, tint = BubuColor.Navy)
+                }
             }
         }
     }

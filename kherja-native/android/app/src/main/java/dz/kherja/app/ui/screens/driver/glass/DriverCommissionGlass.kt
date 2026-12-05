@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,8 +62,8 @@ fun CommissionDashboardContent(s: CommissionUi, a: CommissionActions) {
         trailing = { s.ratePercent?.let { DriverChip(stringResource(R.string.gd_rate_pct, it)) } },
         notice = { DriverOfflineStrip(s.offline) },
         footer = {
-            if (canPay) BubuButton(
-                stringResource(R.string.gd_pay_commission_amount, money(s.outstandingDzd)), a.onPay, leadingIcon = "payments", height = 52.dp,
+            if (canPay) DriverButton(
+                stringResource(R.string.gd_pay_commission_amount, money(s.outstandingDzd)), a.onPay, leadingIcon = "payments",
                 style = if (s.state == CommissionState.OVERDUE) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary
             )
         }
@@ -72,7 +74,7 @@ fun CommissionDashboardContent(s: CommissionUi, a: CommissionActions) {
         StateBanner(s, a)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.gd_recent_settlements), style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), modifier = Modifier.weight(1f))
-            if (s.recent.isNotEmpty()) BubuTextButton(stringResource(R.string.gd_see_all), a.onHistory)
+            if (s.recent.isNotEmpty()) DriverTextButton(stringResource(R.string.gd_see_all), a.onHistory)
         }
         if (s.recent.isEmpty()) Text(stringResource(R.string.gd_no_settlements), style = BubuType.body.copy(color = BubuColor.TextSecondary))
         s.recent.take(3).forEach { PaymentCard(it) }
@@ -141,24 +143,38 @@ fun CommissionOverdueContent(s: OverdueUi, onSettle: () -> Unit, onHistory: () -
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BubuColor.LightBurgundy, BubuColor.Background)))) {
         Column(Modifier.fillMaxSize()) {
             DriverTopBar("", onBack, backDescription = stringResource(R.string.gd_back))
-            Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            // Scrolls (large font / small phones); the pay button below is pinned so "how do I fix this" is always one tap away.
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(64.dp).clip(CircleShape).background(BubuColor.DangerSoft), contentAlignment = Alignment.Center) { BubuIcon("warning", size = 32.dp, tint = BubuColor.OnDangerSoft) }
-                Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.gd_overdue_title), style = BubuType.heading, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.gd_overdue_body), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
                 WhiteCard {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.gd_outstanding_balance), style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))
                         StatusBadge(stringResource(R.string.gd_account_restricted), BubuStatus.Danger)
                     }
-                    Text(money(s.overdueDzd), style = BubuType.title.copy(color = BubuColor.Burgundy), modifier = Modifier.padding(vertical = 12.dp))
-                    Text(stringResource(R.string.gd_overdue_hint, s.deadlineText ?: stringResource(R.string.gd_dash)), style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                    Text(money(s.overdueDzd), style = BubuType.display.copy(color = BubuColor.Burgundy), modifier = Modifier.padding(vertical = 8.dp), maxLines = 1)
+                    if (s.deadlineText != null) Text(stringResource(R.string.gd_overdue_hint, s.deadlineText), style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                }
+                WhiteCard {
+                    Text(stringResource(R.string.dv_overdue_why_title), style = BubuType.label)
+                    Text(stringResource(R.string.dv_overdue_why_body), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 6.dp))
+                }
+                WhiteCard {
+                    Text(stringResource(R.string.dv_overdue_steps_title), style = BubuType.label)
+                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(R.string.dv_overdue_step1, R.string.dv_overdue_step2, R.string.dv_overdue_step3).forEachIndexed { i, res ->
+                            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(28.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { Text("${i + 1}", style = BubuType.labelMd.copy(color = Color.White)) }
+                                Text(stringResource(res), style = BubuType.bodyLg, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DriverOfflineStrip(s.offline)
-                BubuButton(stringResource(R.string.gd_settle_now), onSettle, style = BubuButtonStyle.Burgundy, height = 52.dp)
-                BubuButton(stringResource(R.string.gd_view_history), onHistory, style = BubuButtonStyle.Glass, height = 48.dp)
+                DriverButton(stringResource(R.string.gd_settle_now), onSettle, style = BubuButtonStyle.Burgundy)
+                DriverButton(stringResource(R.string.gd_view_history), onHistory, style = BubuButtonStyle.Glass, compact = true)
             }
         }
     }
@@ -173,7 +189,7 @@ data class PayMethodUi(val amountDzd: Double = 0.0, val methods: List<MethodOpti
 fun CommissionMethodContent(s: PayMethodUi, onSelect: (String) -> Unit, onNext: () -> Unit, onBack: () -> Unit, onRetry: () -> Unit = {}) {
     DriverFormPage(
         title = stringResource(R.string.gd_pay_commission), onBack = onBack, backDescription = stringResource(R.string.gd_back),
-        footer = { BubuButton(stringResource(R.string.gd_view_instructions), onNext, trailingIcon = "arrow_forward", enabled = s.selected != null && !s.noTarget, height = 52.dp) }
+        footer = { DriverButton(stringResource(R.string.gd_view_instructions), onNext, trailingIcon = "arrow_forward", enabled = s.selected != null && !s.noTarget) }
     ) {
         WhiteCard(padding = 20.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +248,7 @@ fun CommissionInstructionsContent(s: PayInstructionsUi, a: PayInstructionsAction
     val canSubmit = !s.offline && !s.amountInvalid && s.amountText.isNotBlank() && (!s.needsProof || s.proofAttached || (s.method == "chargily" && s.reference.isNotBlank()))
     DriverFormPage(
         title = stringResource(R.string.gd_payment_instructions), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(R.string.gd_submit_payment), a.onSubmit, loading = s.submitting, enabled = canSubmit, height = 52.dp) }
+        footer = { DriverButton(stringResource(R.string.gd_submit_payment), a.onSubmit, loading = s.submitting, enabled = canSubmit) }
     ) {
         WhiteCard {
             Text(paymentTitle(s.method), style = BubuType.heading)
@@ -254,7 +270,7 @@ fun CommissionInstructionsContent(s: PayInstructionsUi, a: PayInstructionsAction
                 BubuTextField(s.reference, a.onReference, label = stringResource(R.string.gd_reference), placeholder = stringResource(R.string.gd_reference_hint))
                 Text(stringResource(R.string.gd_proof_label), style = BubuType.label)
                 if (s.proofAttached) BubuNoticeBanner(stringResource(R.string.gd_proof_attached), BubuStatus.Success, icon = "check_circle", actionText = stringResource(R.string.gd_remove), onAction = a.onClearProof)
-                else BubuButton(stringResource(R.string.gd_attach_proof), a.onPickProof, style = BubuButtonStyle.Glass, leadingIcon = "upload_file", height = 48.dp)
+                else DriverButton(stringResource(R.string.gd_attach_proof), a.onPickProof, style = BubuButtonStyle.Glass, leadingIcon = "upload_file", compact = true)
                 if (s.needsProof && !s.proofAttached) Text(stringResource(R.string.gd_proof_required), style = BubuType.bodySm)
                 if (s.errorText != null) BubuInlineError(s.errorText)
             }
@@ -268,8 +284,8 @@ fun CommissionResultContent(confirmed: Boolean, amountDzd: Double, method: Strin
     DriverFormPage(
         title = "", onBack = null,
         footer = {
-            BubuButton(stringResource(R.string.gd_done), onDone, height = 52.dp)
-            BubuButton(stringResource(R.string.gd_view_history), onHistory, style = BubuButtonStyle.Glass, height = 48.dp)
+            DriverButton(stringResource(R.string.gd_done), onDone)
+            DriverButton(stringResource(R.string.gd_view_history), onHistory, style = BubuButtonStyle.Glass, compact = true)
         }
     ) {
         Spacer(Modifier.height(48.dp))

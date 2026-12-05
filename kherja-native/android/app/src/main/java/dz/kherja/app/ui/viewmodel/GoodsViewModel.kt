@@ -23,11 +23,11 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
     val category: StateFlow<GoodsCategory> = _category.asStateFlow()
     fun setCategory(category: GoodsCategory) { _category.value = category }
 
-    private val _pickup = MutableStateFlow(Place.hayHydra)
+    private val _pickup = MutableStateFlow(Place(""))
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
     fun setPickup(place: Place) { _pickup.value = place }
 
-    private val _dropoff = MutableStateFlow(Place.grandePoste)
+    private val _dropoff = MutableStateFlow(Place(""))
     val dropoff: StateFlow<Place> = _dropoff.asStateFlow()
     fun setDropoff(place: Place) { _dropoff.value = place }
 
@@ -39,8 +39,8 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
     val weightKg: StateFlow<Float> = _weightKg.asStateFlow()
     fun setWeightKg(value: Float) { _weightKg.value = value.coerceIn(0.1f, 30f) }
 
-    /** Suggested fare in DA (Hay Hydra -> Grande Poste parcel reference: 450 DA). */
-    private val _fare = MutableStateFlow(450.0)
+    /** Not sent: the server prices goods deliveries (no invented client default). */
+    private val _fare = MutableStateFlow(0.0)
     val fare: StateFlow<Double> = _fare.asStateFlow()
     fun setFare(value: Double) { _fare.value = value.coerceAtLeast(50.0) }
 
@@ -57,6 +57,7 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
                 category = _category.value,
                 pickupAddress = _pickup.value.addressText,
                 dropoffAddress = _dropoff.value.addressText,
+                pickup = _pickup.value, dropoff = _dropoff.value,
                 description = _description.value.ifBlank { null },
                 weightKg = _weightKg.value.toDouble(),
                 fare = null, // the server prices courier deliveries by distance; no app-side fare
@@ -72,6 +73,11 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch { repository.refresh() }
+    }
+
+    /** Starts an empty goods request (keeps the pickup, which defaults to the phone's GPS). */
+    fun resetForm() {
+        _created.value = null; _description.value = ""; _weightKg.value = 1.0f; _dropoff.value = Place("")
     }
 
     private val _selected = MutableStateFlow<GoodsDelivery?>(null)

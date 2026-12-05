@@ -102,6 +102,8 @@ function accrueCommission(db, { driverProfileId, sourceType, sourceId, grossDzd,
   if (!SOURCE_TYPES.includes(sourceType)) throw new CommissionError('bad_source', 'unknown source type ' + sourceType, 400);
   const gross = round2(grossDzd);
   if (!driverProfileId || !(gross >= 0)) return null;
+  // Tester accounts (is_tester) never accrue real commission.
+  if (db.prepare('SELECT 1 FROM driver_profiles dp JOIN users u ON u.id = dp.user_id WHERE dp.id = ? AND u.is_tester = 1').get(driverProfileId)) return null;
   const existing = db.prepare('SELECT * FROM commission_accruals WHERE source_type = ? AND source_id = ?').get(sourceType, sourceId);
   if (existing) return existing;
   const rate = effectiveRate(db, driverProfileId);

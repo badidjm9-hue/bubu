@@ -117,6 +117,8 @@ async function routeDistanceAsync(origin, destination) {
     || origin.latitude == null || destination.latitude == null) {
     return { ...fallback, source: 'haversine' };
   }
+  // Defence in depth: only finite numbers are ever interpolated into a provider URL.
+  if (![origin.latitude, origin.longitude, destination.latitude, destination.longitude].every((x) => typeof x === 'number' && Number.isFinite(x))) return { ...fallback, source: 'haversine' };
   if (!c.apiKey) {
     const error = 'MAPS_API_KEY is not set for MAPS_PROVIDER=' + c.provider;
     warnFallback(error);

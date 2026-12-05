@@ -19,14 +19,13 @@ import org.junit.Test
 class StitchArabicScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = LayoutDirection.RTL), theme = "android:Theme.Material.Light.NoActionBar")
-    private fun snap(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { BubuTheme { content() } } }
+    private fun snap(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { content() } } } }
     private val nav = listOf(BubuNavItem("home", "الرئيسية", "home"), BubuNavItem("trips", "رحلاتي", "directions_car"), BubuNavItem("deliveries", "التوصيلات", "local_shipping"), BubuNavItem("profile", "حسابي", "person"))
     private val route = RouteSummary("حيدرة، الجزائر", "البريد المركزي، وسط الجزائر", 5.4, 11)
 
     @Test
     fun arabic() {
         snap("ar_p13_home") { Box(Modifier) { PassengerHomeContent(PassengerHomeState("صباح الخير،", "أمين بوضياف", 2), PassengerHomeActions()); BubuBottomBar(nav, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
-        snap("ar_p20_fare_proposal") { FareProposalContent(FareProposalUiState(route, VehicleType.CAR, 850.0, 850.0), FareProposalActions()) }
         snap("ar_p22_offers") {
             RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = listOf(
                 OfferItem("a", 950.0, true, "ياسين بن علي", 4.9, "رينو كليو", "driver", "pending", 84),

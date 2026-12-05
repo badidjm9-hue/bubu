@@ -1,17 +1,8 @@
 import SwiftUI
 import UIKit
 
-// X09 Safety: SOS (calls the Algerian emergency number 1548) and trip sharing. NOT VERIFIED (needs macOS).
-
-struct SOSButton: View {
-    var body: some View {
-        BubuButton(L("safety.sos"), style: .burgundy, leadingIcon: "warning", height: 48) {
-            if let sosURL = URL(string: "tel:1548") {
-                UIApplication.shared.open(sosURL)
-            }
-        }
-    }
-}
+// X09 Safety: SOS (opens the m07 SOS screen — Safety/SOSViews.swift; never auto-sends) and trip sharing.
+// The old direct `tel:1548` button is replaced; 14 / 17 / 1548 call buttons live on the SOS screen. NOT VERIFIED (needs macOS).
 
 struct ShareTripButton: View {
     var ride: Ride
@@ -49,7 +40,7 @@ struct SafetyRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            SOSButton()
+            SOSButton(rideId: ride.id.uuidString.lowercased())
             ShareTripButton(ride: ride)
         }
     }

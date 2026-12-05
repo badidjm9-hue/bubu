@@ -185,9 +185,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[languageKey] = language.code }
     }
 
+    /** The stored language code, or null when the user never chose one (no hard-coded default: the device decides). */
+    suspend fun loadLanguageCode(): String? = dataStore.data.map { it[languageKey] }.firstOrNull()
+
     suspend fun loadLanguage(): Language {
-        val code = dataStore.data.map { it[languageKey] }.firstOrNull() ?: "ar"
-        return Language.entries.firstOrNull { it.code == code } ?: Language.ARABIC
+        val code = loadLanguageCode()
+        return Language.entries.firstOrNull { it.code == code } ?: dz.kherja.app.i18n.AppLocale.fallback
     }
 
     suspend fun saveBubuEnabled(enabled: Boolean) {
@@ -353,6 +356,8 @@ object ApiClient {
                 // Real app version (BuildConfig.VERSION_NAME), e.g.
                 // "BUBU-Android/1.0.0" — never a hardcoded string.
                 .addHeader("User-Agent", "BUBU-Android/${BuildConfig.VERSION_NAME}")
+                // Which app is calling (informational; auth stays role-based server-side).
+                .addHeader("X-Bubu-App", dz.kherja.app.AppFlavor.HEADER_VALUE)
             if (!token.isNullOrBlank()) {
                 builder.addHeader("Authorization", "Bearer $token")
             }
@@ -365,6 +370,9 @@ object ApiClient {
         // Plain client for the token refresh: no auth interceptor, so the
         // authenticator can never recurse into itself.
         val plainClient = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().header("X-Bubu-App", dz.kherja.app.AppFlavor.HEADER_VALUE).build())
+            }
             .addInterceptor(logging)
             .build()
         val plainApi = Retrofit.Builder()

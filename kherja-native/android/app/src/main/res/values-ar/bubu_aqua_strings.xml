@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_chooser_hint">يمكنك تغيير اللغة في أي وقت من الإعدادات.</string>
+    <string name="lang_chooser_selected">محدّدة</string>
+    <string name="lang_chooser_a11y_group">لغة التطبيق</string>
+
+    <string name="common_eta">الوصول</string>
+    <string name="splash_tagline_services">رحلات · توصيل · طرود</string>
+    <string name="consent_title">خصوصيتك</string>
+    <string name="consent_summary">يستخدم BUBU رقم هاتفك وموقعك أثناء الرحلة وتفاصيل توصيلاتك فقط لتشغيل الرحلات والتوصيل. لا نبيع بياناتك. يمكنك قراءة السياسة كاملة وحذف حسابك في أي وقت من الإعدادات.</string>
+    <string name="consent_checkbox">قرأتُ سياسة الخصوصية والشروط وأوافق عليها.</string>
+    <string name="consent_read">قراءة السياسة كاملة</string>
+    <string name="privacy_bundled_body">سياسة خصوصية BUBU (ملخّص، نسخة دون اتصال)\n\nما نجمعه: رقم هاتفك واسمك وموقعك عند استخدام الرحلات أو التوصيل أو SOS وتفاصيل طلباتك.\n\nلماذا: لربطك بالسائقين وتسعير الرحلات وتتبعها وحمايتك ودعمك.\n\nالمشاركة: فقط مع سائق رحلتك أو عميلها ومع السلطات عندما يفرض القانون ذلك. لا نبيع بياناتك.\n\nحقوقك: يمكنك طلب نسخة من بياناتك أو حذف حسابك من الإعدادات > الخصوصية والأمان.\n\nتُحمَّل السياسة الكاملة والحديثة من خوادمنا عند الاتصال بالإنترنت.</string>
+    <string name="tester_account">حساب تجريبي</string>
+</resources>

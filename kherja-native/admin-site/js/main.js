@@ -5,6 +5,7 @@ import { bootstrap, state, can, isSuper, setUser } from './state.js';
 import { api, get, getSession, setSession } from './api.js';
 import { route, match, go } from './router.js';
 import { renderLogin } from './pages/login.js';
+import * as motion from './motion.js';
 
 const root = document.getElementById('root');
 const NAV = [
@@ -14,6 +15,8 @@ const NAV = [
   { id: 'rides', icon: 'rides', ok: () => can('rides.view') || can('offline.view') },
   { id: 'deliveries', icon: 'deliveries', ok: () => can('goods.view') },
   { id: 'parcels', icon: 'parcels', ok: () => can('parcels.view') },
+  { id: 'mesh', icon: 'hub', ok: () => can('mesh.view') },
+  { id: 'safety', icon: 'sos', ok: () => can('safety.view') },
   { id: 'finance', icon: 'finance', ok: () => can('finance.view') || can('payments.confirm') },
   { id: 'commissions', icon: 'commissions', ok: () => can('commissions.view') },
   { id: 'pricing', icon: 'pricing', ok: () => can('config.view') },
@@ -25,6 +28,7 @@ const loaders = {
   overview: () => import('./pages/overview.js'), users: () => import('./pages/users.js'), drivers: () => import('./pages/drivers.js'),
   rides: () => import('./pages/rides.js'), deliveries: () => import('./pages/deliveries.js'), parcels: () => import('./pages/parcels.js'),
   finance: () => import('./pages/finance.js'), commissions: () => import('./pages/commissions.js'), pricing: () => import('./pages/pricing.js'),
+  mesh: () => import('./pages/mesh.js'), safety: () => import('./pages/safety.js'),
   staff: () => import('./pages/staff.js'), analytics: () => import('./pages/analytics.js'), settings: () => import('./pages/settings.js'),
 };
 const sections = Object.keys(loaders);
@@ -45,7 +49,7 @@ function buildShell() {
   sidebar.append(
     h('button', { class: 'sb-close', type: 'button', 'aria-label': t('common.close'), onclick: () => closeNav() }, icon('close', 'sm')),
     h('div', { class: 'sb-top' },
-      h('div', { class: 'sb-brand' }, h('div', { class: 'mark' }, 'B'), h('div', { class: 'bt' }, h('div', { class: 'bn' }, 'BUBU Admin'), h('div', { class: 'bs' }, t('app.tagline')))),
+      h('div', { class: 'sb-brand' }, h('img', { class: 'mark', src: 'assets/bubu-logo-aqua-96.png', alt: '', width: 40, height: 40 }), h('div', { class: 'bt' }, h('div', { class: 'bn' }, 'BUBU Admin'), h('div', { class: 'bs' }, t('app.tagline')))),
       navEl),
     h('div', { class: 'sb-user' },
       h('a', { class: 'who', href: '#/settings/profile', 'aria-label': t('settings.tab_profile') }, h('span', { class: 'avatar' }, (state.user.full_name || '?')[0]), h('div', null, h('div', { class: 'nm' }, state.user.full_name), h('div', { class: 'rl' }, t('role.' + state.user.role)))),
@@ -99,6 +103,7 @@ async function refreshBadges() {
   navBadges = {};
   try { if (can('stats.view')) { const s = await get('/admin/stats'); navBadges.drivers = s.pending_driver_approvals; navBadges.users = s.open_support_tickets; } } catch (_) { /* optional */ }
   try { if (can('commissions.view')) { const o = await get('/admin/commissions/overview'); navBadges.commissions = o.pending_payments; } } catch (_) { /* optional */ }
+  try { if (can('safety.view')) { const o = await get('/admin/sos', { status: 'open', page_size: 1 }); navBadges.safety = o.total; } } catch (_) { /* optional */ }
   document.querySelectorAll('[data-badge]').forEach((b) => { const v = navBadges[b.dataset.badge]; b.hidden = !v; b.textContent = v ? fmtNum(v) : ''; });
 }
 window.addEventListener('bubu:refresh-badges', refreshBadges);
@@ -123,6 +128,7 @@ async function render() {
     page.append(wrap);
     await m.route.handler({ el: wrap, params: m.params, query: m.query, cleanup, path: m.path });
     if (tok !== renderToken) return;
+    motion.enter(page);
     const title = document.getElementById('page-title'); if (title) document.title = title.textContent + ' · BUBU Admin';
     window.scrollTo(0, 0);
   } catch (e) { if (tok !== renderToken) return; clear(page); page.append(stateView(e.status === 403 ? 'forbidden' : 'error', { text: e.message, retry: render })); }

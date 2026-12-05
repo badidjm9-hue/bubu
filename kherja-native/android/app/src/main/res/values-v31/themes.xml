@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash: aqua sky background + the Aqua logo (flavor drawable splash_mark) — never the old
+         blue / burgundy / launcher-letters look. The Compose splash continues from this exact frame. -->
+    <style name="Theme.KHERJA" parent="Theme.KHERJA.Base">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">@color/bubu_sky_mid</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+</resources>

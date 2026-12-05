@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 
 private object DR {
     const val HOME = "gd_home"; const val TRIPS = "gd_trips"; const val EARN = "gd_earn"; const val PROFILE = "gd_profile"
-    const val MAP = "gd_map"; const val QUEUE = "gd_queue/{mode}"; const val REQ = "gd_req"; const val NEGO = "gd_nego/{rideId}"
+    const val QUEUE = "gd_queue/{mode}"; const val REQ = "gd_req"; const val NEGO = "gd_nego/{rideId}"
     const val TRIP = "gd_trip"; const val DONE = "gd_done"; const val SUMMARY = "gd_summary"
     const val DELIV = "gd_deliv"; const val PIN = "gd_pin"; const val DELIVDONE = "gd_delivdone"
     const val COMM = "gd_comm"; const val OVERDUE = "gd_overdue"; const val PAYM = "gd_paym"; const val PAYI = "gd_payi"; const val PAYR = "gd_payr"; const val SETTLE = "gd_settle"
@@ -74,6 +74,7 @@ private class FlowState {
 private class Ctx(
     val appState: AppState, val driverVm: DriverViewModel, val gvm: DriverGlassViewModel, val settingsVm: SettingsViewModel,
     val outer: NavController, val nav: NavController, val st: FlowState, val online: Boolean, val toggle: () -> Unit, val work: DriverWorkRepository,
+    val caps: dz.kherja.app.data.api.Capabilities = dz.kherja.app.data.api.Capabilities(),
 )
 
 private fun NavController.goTab(route: String) = navigate(route) { popUpTo(DR.HOME) { inclusive = false }; launchSingleTop = true }
@@ -85,7 +86,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     val container = (context.applicationContext as KherjaApp).container
     val work = remember { DriverWorkRepository(context.applicationContext, container.api, container.networkMonitor) }
     driverVm.work = work
-    val gvm: DriverGlassViewModel = viewModel(factory = viewModelFactory { DriverGlassViewModel(work) })
+    val gvm: DriverGlassViewModel = viewModel(factory = viewModelFactory { DriverGlassViewModel(work, container.pinRepository, dz.kherja.app.ui.viewmodel.ActiveJobStore(context.applicationContext.getSharedPreferences("bubu_driver_job", android.content.Context.MODE_PRIVATE))) })
     val nav = rememberNavController()
     val st = remember { FlowState() }
     val online by container.networkMonitor.isOnline.collectAsState()
@@ -97,11 +98,16 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     val toggle = {
         val has = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (isOnline || has) driverVm.toggleOnline() else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        // Never pretend to be online without a connection: the server (and the passengers) would not know.
+        if (!isOnline && !container.networkMonitor.isOnline.value) driverVm.reportOnlineNeedsNetwork()
+        else if (isOnline || has) driverVm.toggleOnline() else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
-    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, online, toggle, work)
+    val caps by container.capabilities.capabilities.collectAsState()
+    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, online, toggle, work, caps)
 
-    LaunchedEffect(Unit) { driverVm.refresh(); gvm.loadDashboard(); driverVm.restoreActiveTrip() }
+    LaunchedEffect(Unit) { driverVm.refresh(); gvm.loadDashboard(); driverVm.restoreActiveTrip(); gvm.restoreActiveJob(); gvm.warmUpOffline() }
+    // Connection drops while online -> "connection lost" state; reconnect -> newest buffered position is sent and the server state re-read.
+    LaunchedEffect(online) { driverVm.onConnectivity(online) }
     val pendingLink = appState.pendingDeepLink
     LaunchedEffect(pendingLink) {
         when (pendingLink) {
@@ -113,12 +119,12 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val selectedTab = when (route) { DR.TRIPS -> DriverTab.TRIPS; DR.EARN -> DriverTab.EARNINGS; DR.PROFILE -> DriverTab.PROFILE; else -> DriverTab.HOME }
     Box(Modifier) {
-        NavHost(nav, startDestination = DR.HOME) {
+        val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+        NavHost(nav, startDestination = DR.HOME, enterTransition = { motion.pageEnter() }, exitTransition = { motion.pageExit() }, popEnterTransition = { motion.pageEnter() }, popExitTransition = { motion.pageExit() }) {
             composable(DR.HOME) { HomeRoute(c) }
             composable(DR.TRIPS) { TripsRoute(c) }
             composable(DR.EARN) { EarningsRoute(c) }
             composable(DR.PROFILE) { ProfileRoute(c) }
-            composable(DR.MAP) { MapRoute(c) }
             composable(DR.QUEUE, arguments = listOf(navArgument("mode") { type = NavType.StringType })) { QueueRoute(c, it.arguments?.getString("mode") ?: "rides") }
             composable(DR.REQ) { RequestRoute(c) }
             composable(DR.NEGO, arguments = listOf(navArgument("rideId") { type = NavType.StringType })) { NegoRoute(c, it.arguments?.getString("rideId") ?: "") }
@@ -127,6 +133,13 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
             composable(DR.SUMMARY) { SummaryRoute(c) }
             composable(DR.DELIV) { DeliveryRoute(c) }
             composable(DR.PIN) { PinRoute(c) }
+            // SOS + emergency contacts (CONTRACTS_V2 §2).
+            composable(Routes.SOS, arguments = listOf(navArgument("rideId") { type = NavType.StringType; defaultValue = "" }, navArgument("tripId") { type = NavType.StringType; defaultValue = "" })) { e ->
+                dz.kherja.app.ui.screens.safety.SosRoute(container, e.arguments?.getString("rideId")?.ifBlank { null }, e.arguments?.getString("tripId")?.ifBlank { null }, nav)
+            }
+            composable(Routes.EMERGENCY_CONTACTS) { dz.kherja.app.ui.screens.safety.EmergencyContactsRoute(container, nav) }
+            // BUBU Mesh (m02–m06, mesh agent). Live requests accepted online continue in the normal trip screen.
+            dz.kherja.app.ui.screens.mesh.MeshEntry.register(this, nav, onSos = { nav.navigate(Routes.sos()) }, onOpenLiveRequest = { _ -> nav.navigate(DR.TRIP) })
             composable(DR.DELIVDONE) { DeliveryDoneRoute(c) }
             composable(DR.COMM) { CommissionRoute(c) }
             composable(DR.OVERDUE) { OverdueRoute(c) }
@@ -181,17 +194,17 @@ private fun dial(context: android.content.Context, phone: String) {
 private fun DriverRequest.toUi(now: Long): DriverRequestUi = when (kind) {
     "parcel" -> DriverRequestUi(
         RequestKind.PARCEL, id, from = placeName(parcel?.pickup), to = placeName(parcel?.dropoff), priceDzd = parcel?.priceDzd ?: 0.0,
-        distanceKm = distanceToPickupKm, itemLine = parcel?.let { "${it.weightKg} kg" }, secondsLeft = OfferLogic.secondsLeft(expiresAt, now)
+        distanceKm = distanceToPickupKm, itemLine = parcel?.let { "${it.weightKg} kg" }, secondsLeft = OfferLogic.secondsLeft(expiresAt, now), womenOnly = womenOnly
     )
     "goods" -> DriverRequestUi(
         RequestKind.GOODS, id, from = goods?.pickupAddress ?: "", to = goods?.dropoffAddress ?: "", priceDzd = goods?.priceDzd ?: 0.0,
-        distanceKm = distanceToPickupKm, itemLine = goods?.description, secondsLeft = OfferLogic.secondsLeft(expiresAt, now)
+        distanceKm = distanceToPickupKm, itemLine = goods?.description, secondsLeft = OfferLogic.secondsLeft(expiresAt, now), womenOnly = womenOnly
     )
     else -> DriverRequestUi(
         RequestKind.RIDE, id, distanceKm = ride?.distanceKm, durationMin = ride?.durationMinutes, from = placeName(ride?.pickup), to = placeName(ride?.dropoff),
         fromHint = distanceToPickupKm?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) },
         partyName = ride?.rider?.fullName, partyRating = ride?.rider?.takeIf { it.ratingsCount > 0 }?.let { "%.1f".format(java.util.Locale.US, it.averageRating) },
-        priceDzd = ride?.proposedFare ?: ride?.fareDzd ?: 0.0, secondsLeft = OfferLogic.secondsLeft(expiresAt, now), canCounter = true
+        priceDzd = ride?.proposedFare ?: ride?.fareDzd ?: 0.0, secondsLeft = OfferLogic.secondsLeft(expiresAt, now), canCounter = true, womenOnly = womenOnly, pickupEtaMin = etaMinutes
     )
 }
 
@@ -208,15 +221,15 @@ private fun HomeRoute(c: Ctx) {
     val onlineError by c.driverVm.onlineError.collectAsState(); val trip by c.driverVm.activeTrip.collectAsState()
     val comm by c.gvm.commission.collectAsState(); val today by c.gvm.today.collectAsState(); val week by c.gvm.week.collectAsState(); val queue by c.gvm.queue.collectAsState()
     val unread by c.gvm.unread.collectAsState(); val active by c.gvm.active.collectAsState()
-    LaunchedEffect(isOnline) { c.gvm.loadDashboard() }
+    LaunchedEffect(isOnline) { c.gvm.loadDashboard(); if (isOnline) while (true) { delay(5000); c.gvm.loadQueue(); if (c.driverVm.activeTrip.value == null) c.driverVm.restoreActiveTrip() } }
     val blocked = overdue ?: queue.value?.takeIf { it.commissionBlocked }?.overdueDzd ?: comm.value?.takeIf { it.blocked }?.overdueDzd
     val state = DriverDashboardState(
         name = c.appState.currentUser?.fullName ?: driver?.user?.fullName ?: "",
         rating = driver?.takeIf { it.ratingsCount > 0 }?.averageRating, verified = approval == DriverApprovalStatus.APPROVED,
-        todayDzd = today.value?.grossDzd, weekDzd = week.value?.grossDzd, ridesToday = today.value?.tripsCount,
+        todayDzd = today.value?.let { dz.kherja.app.ui.viewmodel.EarningsLogic.reconcile(it, null).gross }, weekDzd = week.value?.let { dz.kherja.app.ui.viewmodel.EarningsLogic.reconcile(it, null).gross }, ridesToday = today.value?.tripsCount,
         commissionWeekDzd = comm.value?.currentWeek?.accruedCommissionDzd, loadingStats = today.loading, statsError = today.error != null && today.value == null,
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
-        offline = !c.online, unread = unread, nearbyRequests = queue.value?.data?.size, zone = driver?.city,
+        offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
         docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
     )
     DriverDashboardContent(
@@ -224,22 +237,8 @@ private fun HomeRoute(c: Ctx) {
         DriverDashboardActions(
             onToggleOnline = c.toggle, onBell = { c.outer.navigate(Routes.NOTIFICATIONS) }, onRequests = { c.nav.navigate(DR.queue("rides")) }, onDeliveries = { c.nav.navigate(DR.queue("deliveries")) },
             onBalance = { c.nav.navigate(DR.COMM) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.OVERDUE) },
-            onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onMap = { c.nav.navigate(DR.MAP) }, onEarnings = { c.nav.goTab(DR.EARN) },
+            onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
             onRetryStats = { c.gvm.loadDashboard() }, onResume = { c.nav.navigate(if (trip != null) DR.TRIP else DR.DELIV) },
-        )
-    )
-}
-
-@Composable
-private fun MapRoute(c: Ctx) {
-    val isOnline by c.driverVm.isOnline.collectAsState(); val busy by c.driverVm.onlineBusy.collectAsState(); val approval by c.driverVm.approvalStatus.collectAsState()
-    val overdue by c.driverVm.commissionOverdue.collectAsState(); val queue by c.gvm.queue.collectAsState()
-    LaunchedEffect(isOnline) { while (true) { c.gvm.loadQueue(); delay(5000) } }
-    DriverMapContent(
-        DriverMapState(isOnline, busy, queue.value?.data?.size, overdue, !c.online, approval == DriverApprovalStatus.APPROVED),
-        DriverMapActions(
-            onBack = { c.nav.popBackStack() }, onBell = { c.outer.navigate(Routes.NOTIFICATIONS) }, onToggleOnline = c.toggle,
-            onRequests = { c.nav.navigate(DR.queue("rides")) }, onPay = { c.nav.navigate(DR.OVERDUE) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) },
         )
     )
 }
@@ -250,31 +249,40 @@ private fun QueueRoute(c: Ctx, mode: String) {
     val queue by c.gvm.queue.collectAsState(); val food by c.gvm.food.collectAsState(); val threads by c.gvm.threads.collectAsState()
     val isOnline by c.driverVm.isOnline.collectAsState(); val approval by c.driverVm.approvalStatus.collectAsState(); val overdue by c.driverVm.commissionOverdue.collectAsState()
     val now = nowMs()
-    LaunchedEffect(mode) { while (true) { c.gvm.loadQueue(); c.gvm.loadFood(); c.gvm.loadThreads(); delay(4000) } }
+    LaunchedEffect(mode) { c.gvm.clearNegoError(); while (true) { c.gvm.loadQueue(); if (c.caps.isAvailable("food_ordering")) c.gvm.loadFood(); c.gvm.loadThreads(); delay(4000) } }
+    val negoBusy by c.gvm.negoBusy.collectAsState(); val negoErr by c.gvm.negoError.collectAsState(); val liveTrip by c.driverVm.activeTrip.collectAsState()
+    LaunchedEffect(mode) { while (true) { if (liveTrip == null) c.driverVm.restoreActiveTrip(); delay(4000) } }
+    var acceptingId by remember { mutableStateOf<String?>(null) }; var blockedDzd by remember { mutableStateOf<Double?>(null) }
     val rides = mode == "rides"
     val badgePending = stringResource(R.string.gd_nego_badge_pending); val badgeCountered = stringResource(R.string.gd_nego_badge_countered); val badgeConfirm = stringResource(R.string.gd_nego_badge_confirm)
+    LaunchedEffect(negoErr) { (negoErr as? DriverApiError.CommissionOverdue)?.let { blockedDzd = it.overdueDzd } }
     val reqs = queue.value?.data.orEmpty()
     val activeThreads = if (rides) threads.value.orEmpty().filter { OfferLogic.isActive(it) } else emptyList()
     val threadRideIds = activeThreads.map { it.rideId }.toSet()
     val rows = buildList {
         activeThreads.forEach { t ->
             add(DriverQueueRow("t_" + t.id, RequestKind.RIDE, placeName(t.ride?.pickup), placeName(t.ride?.dropoff), "", t.currentFareDzd, OfferLogic.secondsLeft(t.expiresAt, now),
-                badge = when (t.status) { "countered" -> badgeCountered; "driver_accepted" -> badgeConfirm; else -> badgePending }, threadRideId = t.rideId))
+                badge = when (t.status) { "countered" -> badgeCountered; "driver_accepted" -> badgeConfirm; else -> badgePending }, threadRideId = t.rideId, womenOnly = t.ride?.preferFemaleDriver == true))
         }
         reqs.filter { if (rides) it.kind == "ride" && it.ride?.id !in threadRideIds else it.kind != "ride" }.forEach { r ->
             val ui = r.toUi(now)
-            add(DriverQueueRow(r.id, ui.kind, ui.from, ui.to, listOfNotNull(ui.distanceKm?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) }).joinToString(" • "), ui.priceDzd, ui.secondsLeft))
+            add(DriverQueueRow(r.id, ui.kind, ui.from, ui.to, listOfNotNull(ui.fromHint?.let { stringResource(R.string.dv_pickup_away, it) }, ui.distanceKm?.takeIf { ui.kind != RequestKind.RIDE }?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) }).joinToString(" • "), ui.priceDzd, ui.secondsLeft, canAccept = ui.kind == RequestKind.RIDE, womenOnly = ui.womenOnly))
         }
-        if (!rides) food.value.orEmpty().forEach { o -> val ui = o.toUi(); add(DriverQueueRow(o.id, RequestKind.FOOD, ui.from, ui.to, ui.itemLine ?: "", ui.priceDzd)) }
+        if (!rides && c.caps.isAvailable("food_ordering")) food.value.orEmpty().forEach { o -> val ui = o.toUi(); add(DriverQueueRow(o.id, RequestKind.FOOD, ui.from, ui.to, ui.itemLine ?: "", ui.priceDzd)) }
     }
-    val err = (queue.error ?: food.error)?.let { errText(it) }
+    val err = (queue.error ?: food.error.takeIf { c.caps.isAvailable("food_ordering") })?.let { errText(it) }
     DriverQueueContent(
         DriverQueueState(
             rows = rows, loading = queue.loading && queue.value == null, error = if (rows.isEmpty()) err else null, offline = !c.online, online = isOnline,
-            commissionBlockedDzd = overdue ?: queue.value?.takeIf { it.commissionBlocked }?.overdueDzd, approved = approval == DriverApprovalStatus.APPROVED,
+            commissionBlockedDzd = blockedDzd ?: overdue ?: queue.value?.takeIf { it.commissionBlocked }?.overdueDzd, approved = approval == DriverApprovalStatus.APPROVED,
             title = stringResource(if (rides) R.string.gd_tile_requests else R.string.gd_tile_deliveries),
+            acceptingId = if (negoBusy) acceptingId else null, activeTrip = liveTrip != null, actionError = if (negoErr != null && negoErr !is DriverApiError.CommissionOverdue) errText(negoErr) else null,
         ),
         DriverQueueActions(
+            onAccept = { r ->
+                c.gvm.clearNegoError(); acceptingId = r.id
+                c.gvm.openOffer(r.id, null) { c.nav.navigate(DR.nego(r.id)) }
+            },
             onOpen = { r ->
                 when {
                     r.threadRideId != null -> c.nav.navigate(DR.nego(r.threadRideId))
@@ -282,7 +290,8 @@ private fun QueueRoute(c: Ctx, mode: String) {
                     else -> { c.st.selectedFood = null; c.st.selected = reqs.firstOrNull { it.id == r.id }; c.nav.navigate(DR.REQ) }
                 }
             },
-            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
+            onResume = { c.nav.navigate(DR.TRIP) },
+            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if (c.caps.isAvailable("food_ordering")) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
             onGoOnline = c.toggle, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onRefresh = { c.gvm.loadQueue(); c.gvm.loadFood(); c.gvm.loadThreads() },
         ),
         bottomInset = 24.dp
@@ -309,6 +318,8 @@ private fun RequestRoute(c: Ctx) {
         }
     }
     val errGeneric = stringResource(R.string.gd_err_generic); val errOffline = stringResource(R.string.gd_err_offline)
+    // Accepted food / parcel / goods: no extra "Continue" tap, go straight to the job.
+    LaunchedEffect(phase) { if (phase == RequestPhase.ACCEPTED) c.nav.navigate(DR.DELIV) { popUpTo(DR.REQ) { inclusive = true } } }
     DriverRequestContent(
         ui,
         DriverRequestActions(
@@ -398,6 +409,8 @@ private fun NegoRoute(c: Ctx, rideId: String) {
         onRetry = { c.gvm.clearNegoError(); c.gvm.loadThreads() },
         onContinue = { c.driverVm.restoreActiveTrip { ok -> if (ok) c.nav.navigate(DR.TRIP) { popUpTo(DR.HOME) } else c.gvm.loadThreads() } },
     )
+    // The passenger chose me: open the trip at once (no "Continue" tap). The "accepted" screen stays only if the trip cannot be loaded.
+    LaunchedEffect(phase) { if (phase == CounterUiPhase.ACCEPTED) actions.onContinue() }
     if (phase == CounterUiPhase.COMPOSE || phase == CounterUiPhase.SENDING) DriverCounterContent(ui, actions) else DriverCounterStatusContent(ui, actions)
 }
 
@@ -423,7 +436,7 @@ private fun TripRoute(c: Ctx) {
     val ui = DriverTripUi(
         stage, ride?.rider?.fullName ?: "", placeName(ride?.pickup), placeName(ride?.dropoff), fare, eta, ride?.distanceKm, elapsed, busy,
         errorText = if (terr != null) stringResource(R.string.gd_ride_fare_error) else null, offline = !c.online, confirmComplete = confirmComplete, confirmCancel = confirmCancel,
-        canCall = !phone.isNullOrBlank(),
+        canCall = !phone.isNullOrBlank(), cash = ride?.paymentMethod?.let { it == PaymentMethod.CASH } ?: true,
     )
     val rate = comm.value?.rate
     DriverTripContent(
@@ -437,12 +450,13 @@ private fun TripRoute(c: Ctx) {
                 }
             },
             onCancel = { confirmCancel = true }, onDismiss = { confirmComplete = false; confirmCancel = false },
+            onSos = { c.nav.navigate(Routes.sos(rideId = ride?.id, tripId = t.id)) },
             onConfirmCancel = { confirmCancel = false; c.driverVm.cancelActiveRide { ok -> if (ok) c.nav.goTab(DR.HOME) } },
             onConfirmComplete = {
                 confirmComplete = false
                 val snap = DriverCompletedUi(
                     from = placeName(ride?.pickup), to = placeName(ride?.dropoff), ref = ride?.id?.takeLast(6)?.uppercase(), fareDzd = fare, distanceKm = ride?.distanceKm, durationMin = ride?.durationMinutes,
-                    commissionRate = rate, passengerName = ride?.rider?.fullName, tripId = t.id,
+                    commissionRate = rate, passengerName = ride?.rider?.fullName, tripId = t.id, cash = ride?.paymentMethod?.let { it == PaymentMethod.CASH } ?: true,
                 )
                 c.driverVm.finishTrip { ok -> if (ok) { c.st.completed = snap; c.gvm.resetRating(); c.gvm.loadDashboard(); c.nav.navigate(DR.DONE) { popUpTo(DR.HOME) } } }
             },
@@ -495,21 +509,15 @@ private fun DeliveryRoute(c: Ctx) {
         "picked_up" -> R.string.gd_st_picked_up; "in_transit" -> R.string.gd_st_in_transit; "out_for_delivery" -> R.string.gd_st_out_for_delivery; "preparing" -> R.string.gd_st_preparing
         "ready" -> R.string.gd_st_ready; "confirmed" -> R.string.gd_st_confirmed; "matched" -> R.string.gd_st_matched; "driver_assigned" -> R.string.gd_st_assigned; else -> R.string.gd_st_created
     })
-    val nextKey = when (j) {
-        is ActiveJob.Goods -> DriverGlassViewModel.nextGoods(j.goods.status)
-        is ActiveJob.Food -> DriverGlassViewModel.nextFood(j.order.status)
-        is ActiveJob.ParcelJob -> DriverGlassViewModel.nextParcelStage(j.parcel.currentStage)?.name?.lowercase()
-    }
-    val primary = stringResource(if (!hasNext) R.string.gd_enter_pin else when (nextKey) {
-        "picked_up" -> R.string.gd_mark_picked_up; "in_transit" -> R.string.gd_mark_in_transit; "preparing" -> R.string.gd_mark_preparing; "ready" -> R.string.gd_mark_ready
-        "out_for_delivery" -> R.string.gd_mark_out_for_delivery; else -> R.string.gd_mark_assigned
-    })
+    // One tap covers every remaining server step to "on my way" (see DriverGlassViewModel.advance); the next action is then the PIN.
+    val primary = stringResource(if (!hasNext) R.string.gd_enter_pin else R.string.gd_mark_picked_up)
     val kind = jobKind(j)
     DriverDeliveryContent(
         DriverDeliveryUi(kind, ref, atPickup, pickup, dropoff, title, line, if (atPickup) null else cash, stText, statusKey == "picked_up" || statusKey == "in_transit" || statusKey == "out_for_delivery", primary, busy, err?.let { errText(it) }, !c.online),
         DriverDeliveryActions(
             onPrimary = { if (hasNext) c.gvm.advance() else c.nav.navigate(DR.PIN) },
             onNavigate = { openMaps(context, if (atPickup) pickupPlace else dropPlace) }, onBack = { c.nav.popBackStack() },
+            onSos = { c.nav.navigate(Routes.sos()) },
         )
     )
 }
@@ -524,10 +532,24 @@ private fun PinRoute(c: Ctx) {
     val kind = j?.let { jobKind(it) } ?: RequestKind.PARCEL
     val ref = when (j) { is ActiveJob.Goods -> j.goods.id; is ActiveJob.Food -> j.order.id; is ActiveJob.ParcelJob -> j.parcel.id; null -> null }?.takeLast(6)?.uppercase()
     val recipient = (j as? ActiveJob.ParcelJob)?.parcel?.recipientName
-    val problem = when { locked || pinErr == "locked" -> PinProblem.LOCKED; pinErr == "wrong" -> PinProblem.WRONG; err != null -> PinProblem.GENERIC; else -> PinProblem.NONE }
+    val target = remember(j) { c.gvm.pinTarget(j) }
+    // The server omits pin_length from driver responses, so the length is often unknown: then show the current 6 boxes and also accept a legacy 4-digit PIN.
+    val lengthKnown = c.gvm.pinLengthKnown(j)
+    val pinLength = if (lengthKnown) (target?.third ?: 6) else 6
+    // Latest offline confirmation stored for this order (Room) → per-event sync result.
+    val offlineRow by remember(target?.second) { c.gvm.observeOfflinePin(target?.second.orEmpty()) ?: kotlinx.coroutines.flow.flowOf(null) }.collectAsState(initial = null)
+    var tryAgain by remember(target?.second, offlineRow?.eventId) { mutableStateOf(false) }
+    val offlineState = if (tryAgain) null else offlineRow?.let { dz.kherja.app.data.repository.PinLogic.outcomeOfStored(it.statusRaw) }
+    val problem = when {
+        locked || pinErr == "locked" -> PinProblem.LOCKED; pinErr == "wrong" -> PinProblem.WRONG; pinErr == "expired" -> PinProblem.EXPIRED
+        pinErr == "already" -> PinProblem.ALREADY_DELIVERED; pinErr == "format" -> PinProblem.FORMAT; err != null -> PinProblem.GENERIC; else -> PinProblem.NONE
+    }
     DriverPinContent(
-        DriverPinUi(kind, ref, recipient, null, pin, problem, if (problem == PinProblem.GENERIC) err?.let { errText(it) } else null, busy, !c.online),
-        DriverPinActions(onPin = { pin = it; if (pinErr != null) c.gvm.clearError() }, onVerify = { c.gvm.confirmPin(pin) }, onBack = { c.nav.popBackStack() }, onSupport = { c.outer.navigate(Routes.SUPPORT) })
+        DriverPinUi(kind, ref, recipient, null, pin, problem, if (problem == PinProblem.GENERIC) err?.let { errText(it) } else null, busy, !c.online, pinLength, offlineState, pinFlexible = !lengthKnown),
+        DriverPinActions(
+            onPin = { pin = it; if (pinErr != null) c.gvm.clearError() }, onVerify = { c.gvm.confirmPin(pin) }, onBack = { c.nav.popBackStack() },
+            onSupport = { c.outer.navigate(Routes.SUPPORT) }, onConfirmOffline = { c.gvm.confirmPinOffline(pin) }, onHome = { c.nav.goTab(DR.HOME) }, onTryAgain = { pin = ""; c.gvm.clearError(); tryAgain = true },
+        )
     )
 }
 
@@ -548,10 +570,12 @@ private fun EarningsRoute(c: Ctx) {
     LaunchedEffect(period) { c.gvm.loadEarnings(keys[period]); c.gvm.loadCommission() }
     val v = e.value
     val byDate = v?.trips.orEmpty().groupBy { it.date }.toSortedMap().entries.toList().takeLast(7)
+    val ratePct = comm.value?.ratePercent
+    val money = v?.let { dz.kherja.app.ui.viewmodel.EarningsLogic.reconcile(it, ratePct) }
     DriverEarningsContent(
         DriverEarningsUi(
-            period, rangeLabel(period), v?.grossDzd ?: 0.0, v?.commissionDzd ?: 0.0, v?.netDzd ?: 0.0, v?.tripsCount ?: 0, comm.value?.ratePercent,
-            byDate.map { en -> en.value.sumOf { it.fareDzd }.toFloat() }, byDate.map { isoShort(it.key) }, e.loading && v == null, if (e.error != null && v == null) errText(e.error) else null, !c.online, v != null,
+            period, rangeLabel(period), money?.gross ?: 0.0, money?.commission ?: 0.0, money?.net ?: 0.0, v?.tripsCount ?: 0, comm.value?.ratePercent,
+            byDate.map { en -> en.value.sumOf { it.fareDzd }.toFloat() }, byDate.map { isoShort(it.key) }, e.loading && v == null, if (e.error != null && v == null) errText(e.error) else null, !c.online, v != null, commissionEstimated = money?.estimated == true, canWithdraw = c.caps.isAvailable("driver_withdrawals"),
         ),
         DriverEarningsActions(onPeriod = { period = it }, onRetry = { c.gvm.loadEarnings(keys[period]) }, onCommission = { c.nav.navigate(DR.COMM) }, onWithdraw = { c.nav.navigate(DR.WITHDRAW) }, onTransactions = { c.nav.goTab(DR.TRIPS) })
     )
@@ -641,9 +665,12 @@ private fun PayMethodRoute(c: Ctx) {
     val comm by c.gvm.commission.collectAsState(); val sets by c.gvm.settlements.collectAsState()
     LaunchedEffect(Unit) { c.gvm.loadCommission(); c.gvm.loadSettlements() }
     val target = payTarget(sets.value)
-    val methods = comm.value?.paymentMethods.orEmpty().map { MethodOption(it.method, it.enabled) }
+    val methods = comm.value?.paymentMethods.orEmpty().filter { it.enabled }.map { MethodOption(it.method, true) } // unavailable methods are not listed
     val sel = c.st.payMethod ?: methods.firstOrNull { it.enabled }?.key
     val amount = target?.let { CommissionLogic.payable(it) } ?: comm.value?.outstandingDzd ?: 0.0
+    // Only one way to pay? Do not make the driver "choose" it: straight to the instructions.
+    val enabledMethods = methods.filter { it.enabled }
+    LaunchedEffect(enabledMethods.size, target?.id) { if (enabledMethods.size == 1 && target != null) { c.st.payMethod = enabledMethods[0].key; c.st.proof = null; c.gvm.clearSubmit(); c.nav.navigate(DR.PAYI) { popUpTo(DR.PAYM) { inclusive = true } } } }
     CommissionMethodContent(
         PayMethodUi(amount, methods, sel, (comm.loading || sets.loading) && comm.value == null, if (comm.value == null) comm.error?.let { errText(it) } else null, noTarget = target == null && !sets.loading),
         onSelect = { c.st.payMethod = it }, onNext = { c.st.proof = null; c.gvm.clearSubmit(); c.nav.navigate(DR.PAYI) }, onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadCommission(); c.gvm.loadSettlements() },
@@ -708,6 +735,8 @@ private fun SettlementRoute(c: Ctx) {
 private fun ProfileRoute(c: Ctx) {
     val driver by c.driverVm.driver.collectAsState(); val approval by c.driverVm.approvalStatus.collectAsState(); val docs by c.gvm.docs.collectAsState(); val comm by c.gvm.commission.collectAsState()
     val unread by c.gvm.unread.collectAsState()
+    val gBusy by c.driverVm.genderBusy.collectAsState(); val gErr by c.driverVm.genderError.collectAsState()
+    var gSaved by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { c.driverVm.refresh(); c.gvm.loadDocs(); c.gvm.loadCommission() }
     val verified = approval == DriverApprovalStatus.APPROVED
     val docsOk = docs.value?.let { l -> l.isNotEmpty() && l.all { it.status == "approved" } } ?: false
@@ -720,8 +749,11 @@ private fun ProfileRoute(c: Ctx) {
             if (docs.value == null) null else stringResource(if (docsOk) R.string.gd_tile_docs_ok else R.string.gd_tile_docs_todo), docsOk,
             comm.value?.outstandingDzd?.takeIf { it > 0.005 }?.let { BubuFormat.money(it, java.util.Locale.getDefault().language) },
             "English, Français, العربية", offline = !c.online, unread = unread,
+            gender = if (c.caps.isAvailable("women_driver_option") && driver != null) (driver?.gender ?: "") else null, genderVerified = driver?.womenDriverEligible == true || driver?.genderVerified == true,
+            genderBusy = gBusy, genderError = gErr != null, genderSaved = gSaved,
         ),
-        DriverProfileActions(
+        DriverProfileActions(onEmergencyContacts = { c.nav.navigate(Routes.EMERGENCY_CONTACTS) },
+            onMesh = if (c.caps.isAvailable("mesh_sync")) ({ c.nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.DRIVER_HUB) }) else null, onGender = { gSaved = true; c.driverVm.setGender(it) },
             onVehicle = { c.nav.navigate(DR.VEHICLE) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onCommission = { c.nav.navigate(DR.COMM) }, onLanguage = { c.nav.navigate(DR.SUPPORT) },
             onNotifications = { c.outer.navigate(Routes.NOTIFICATIONS) }, onSecurity = { c.nav.navigate(DR.SECURITY) }, onSettings = { c.outer.navigate(Routes.SETTINGS) }, onSignOut = { c.nav.navigate(DR.SECURITY) },
         )
@@ -748,6 +780,8 @@ private fun VehicleRoute(c: Ctx) {
 @Composable
 private fun VehicleEditRoute(c: Ctx) {
     val driver by c.driverVm.driver.collectAsState(); val scope = rememberCoroutineScope()
+    val errOffline = stringResource(R.string.gd_err_offline); val errNetwork = stringResource(R.string.gd_err_network); val errSave = stringResource(R.string.dv_vehicle_save_failed)
+    fun vehicleErr(e: DriverApiError) = when (e) { DriverApiError.Offline -> errOffline; DriverApiError.Network -> errNetwork; else -> errSave }
     val v = driver?.vehicle
     var make by remember(v) { mutableStateOf(v?.make ?: "") }; var model by remember(v) { mutableStateOf(v?.model ?: "") }; var year by remember(v) { mutableStateOf(v?.year?.toString() ?: "") }
     var color by remember(v) { mutableStateOf(v?.color ?: "") }; var plate by remember(v) { mutableStateOf(v?.plateNumber ?: "") }
@@ -763,7 +797,7 @@ private fun VehicleEditRoute(c: Ctx) {
                     scope.launch {
                         val r = c.work.updateVehicle(VehicleInput(v.type, make, model, year.toIntOrNull(), color.ifBlank { null }, plate))
                         busy = false
-                        when (r) { is DResult.Ok -> { c.driverVm.refresh(); c.nav.popBackStack() }; is DResult.Err -> err = errText2(r.error) }
+                        when (r) { is DResult.Ok -> { c.driverVm.refresh(); c.nav.popBackStack() }; is DResult.Err -> err = if (r.error is DriverApiError.Http && (r.error as DriverApiError.Http).status == 400 && !(r.error as DriverApiError.Http).message.isNullOrBlank()) (r.error as DriverApiError.Http).message else vehicleErr(r.error) }
                     }
                 }
             },
@@ -771,7 +805,6 @@ private fun VehicleEditRoute(c: Ctx) {
     )
 }
 
-private fun errText2(e: DriverApiError): String = when (e) { is DriverApiError.Http -> e.message ?: "HTTP ${e.status}"; DriverApiError.Offline -> "Offline"; else -> "Network" }
 
 @Composable
 private fun SupportRoute(c: Ctx) {
@@ -779,7 +812,7 @@ private fun SupportRoute(c: Ctx) {
     DriverSupportContent(
         DriverSupportUi(lang.code, !c.online),
         onLanguage = { code -> Language.values().firstOrNull { it.code == code }?.let { c.settingsVm.setLanguage(it) } },
-        onTopic = { c.outer.navigate(Routes.SUPPORT) }, onChat = { c.outer.navigate(Routes.SUPPORT) }, onTickets = { c.outer.navigate(Routes.SUPPORT) }, onBack = { c.nav.popBackStack() },
+        onChat = { c.outer.navigate(Routes.SUPPORT) }, onTickets = { c.outer.navigate(Routes.SUPPORT) }, onBack = { c.nav.popBackStack() },
     )
 }
 

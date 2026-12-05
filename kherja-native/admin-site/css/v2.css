@@ -1,0 +1,64 @@
+/* BUBU Admin v2 (Aqua Splash): SOS incident center (a62), offline mesh monitor (a61), pricing v2 regions, and the glue for bubu-motion.css.
+   Colours / radii / type come from ../bubu-tokens.css only. */
+
+/* ---- glue for the generated bubu-motion.css ----
+   The motion file animates <body> with `both` fill, which would leave transform:scale(1) on body and turn it into the containing block of every
+   position:fixed element (mobile drawer, dialogs, toasts). Page entrances are done by js/motion.js (anime.js) instead. */
+body { animation: none; }
+a, button, [role="button"] { overflow: visible; }
+.nav a:hover, .tab:hover, .lang button:hover, .crumbs a:hover, .tbl a:hover, .menu a:hover, .menu button:hover, .search-results a:hover, .sb-logout:hover, .pager button:hover, .icon-btn:hover, .tbl .clickable:hover { transform: none; }
+.dialog, .scrim, .toast { animation: none; }
+.input:focus, .select:focus, .textarea:focus { transform: none; }
+
+/* ---- sidebar: SOS uses the burgundy (brown) accent, like a62 ---- */
+.nav a[data-nav="safety"][aria-current="page"] { background: var(--bubu-burgundy); }
+.nav a .nb[data-badge="safety"] { background: var(--bubu-error); }
+.kpi .kpi-value.danger { color: var(--bubu-error); }
+
+/* ---- SOS incident center ---- */
+.sos-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+.sos-detail { position: sticky; top: 96px; max-height: calc(100vh - 120px); overflow-y: auto; }
+.sos-count { font: var(--bubu-t-labelMd); font-family: var(--font); padding: 6px 14px; border-radius: var(--bubu-r-pill); background: var(--bubu-surface-container); color: var(--bubu-on-light-blue); }
+.sos-count.hot { background: var(--bubu-error-container); color: var(--bubu-on-danger-soft); }
+.inc-list { display: flex; flex-direction: column; gap: 12px; }
+.inc { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: var(--bubu-r-card); background: var(--bubu-surface-low); border: 1px solid rgba(188,201,206,0.4); }
+.inc.open { border: 2px solid rgba(186,26,26,0.4); background: rgba(255,218,214,0.25); }
+.inc.sel { box-shadow: 0 0 0 3px rgba(0,180,216,0.35); }
+.inc-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.inc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.inc-top .id { font: var(--bubu-t-monoMd); }
+.inc.open .inc-top .id { color: var(--bubu-error); }
+.inc-l1 { font: var(--bubu-t-body); font-family: var(--font); color: var(--bubu-text-primary); }
+.inc-l2 { font: var(--bubu-t-bodySm); font-family: var(--font); color: var(--bubu-text-secondary); }
+.pill-src { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--bubu-r-pill); background: var(--bubu-surface-container); color: var(--bubu-on-light-blue); font: var(--bubu-t-status); font-family: var(--font); }
+.pill-src .ic { width: 14px; height: 14px; }
+.inc.open .pill-src { background: var(--bubu-error); color: #fff; }
+.beacon-wrap { position: relative; width: 10px; height: 10px; flex: none; }
+.beacon-wrap i { position: absolute; inset: 0; border-radius: 50%; background: var(--bubu-error); }
+.beacon-wrap .beacon { opacity: 0; }
+.loc-box { padding: 14px 16px; border-radius: var(--bubu-r-md); background: var(--bubu-surface-low); border: 1px solid rgba(188,201,206,0.5); display: flex; flex-direction: column; gap: 4px; }
+.loc-k { font: var(--bubu-t-labelMd); font-family: var(--font); color: var(--bubu-text-secondary); }
+.loc-v { font: 600 18px/24px var(--bubu-font-display); font-family: var(--bubu-font-display); }
+.loc-s { font: var(--bubu-t-bodySm); font-family: var(--font); color: var(--bubu-text-secondary); }
+.sos-block { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sos-block h3 { font: var(--bubu-t-label); font-family: var(--font); }
+.plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.plain-list.tl li { font: var(--bubu-t-bodySm); font-family: var(--font); }
+.small { font: var(--bubu-t-bodySm); font-family: var(--font); }
+.sos-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.sos-actions .btn { flex: 1 1 140px; justify-content: center; }
+.note-box { padding: 10px 14px; border-radius: var(--bubu-r-md); background: var(--bubu-warning-soft); color: var(--bubu-on-warning-soft); font: var(--bubu-t-body); font-family: var(--font); }
+@media (max-width: 1100px) { .sos-grid { grid-template-columns: minmax(0, 1fr); } .sos-detail { position: static; max-height: none; } }
+@media (max-width: 560px) { .inc { flex-direction: column; align-items: stretch; } }
+
+/* ---- offline mesh monitor ---- */
+.mesh-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.fact { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--bubu-r-md); background: var(--bubu-surface-low); }
+.fact.wide { grid-column: 1 / -1; }
+.fact .fv { font: var(--bubu-t-price); font-family: var(--bubu-font-display); }
+.fact .fl { font: var(--bubu-t-bodySm); font-family: var(--font); }
+
+/* ---- pricing v2: regional overrides ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .chip { font: var(--bubu-t-bodySm); font-family: var(--font); }
+.card .form-grid + .banner, .card .form-grid ~ .banner { margin-top: 16px; }

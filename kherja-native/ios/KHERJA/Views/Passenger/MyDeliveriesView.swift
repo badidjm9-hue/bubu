@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 
 // P51 My deliveries · P52 Delivery details · P53 My parcels · P54 Parcel details.
@@ -262,32 +263,44 @@ struct ParcelDetailsView: View {
     }
 }
 
-/// Delivery PIN card — PIN only (never a QR / barcode).
+/// Delivery PIN card (p45 'Aqua Splash'): PIN-only handover badge, one aqua box per digit (6 for new orders,
+/// 4 for legacy ones — the PIN string decides), hint, and Copy delivery PIN. Never a QR / barcode.
 struct PINCard: View {
     let pin: String
     let hint: String
+    @State private var copied = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 8) {
-            BubuIcon("parcel_pin", size: 32)
-            Text(L("goods.pin_label")).bubuText(.caption)
-            HStack(spacing: 8) {
-                ForEach(Array(pin.enumerated()), id: \.offset) { _, digit in
-                    Text(String(digit))
-                        .bubuText(.title, color: BubuColor.burgundy)
-                        .frame(width: 44, height: 56)
-                        .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                            .fill(Color.white.opacity(0.85)))
-                        .overlay(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                            .strokeBorder(BubuColor.burgundy.opacity(0.25), lineWidth: 1))
+        GlassCard(strong: true) {
+            VStack(spacing: 14) {
+                StatusBadge(L("pin.handover_badge"), status: .info)
+                Text(String(format: L("pin.share_n_digits"), pin.count)).bubuText(.label, color: BubuColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: pin.count > 4 ? 8 : 14) {
+                    ForEach(Array(pin.enumerated()), id: \.offset) { index, digit in
+                        Text(String(digit))
+                            .bubuText(.display, color: BubuColor.navy)
+                            .frame(maxWidth: pin.count > 4 ? 48 : 56)
+                            .frame(height: 64)
+                            .background(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
+                                .fill(BubuColor.lightBlue))
+                            .overlay(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
+                                .strokeBorder(BubuColor.blue.opacity(0.35), lineWidth: 1))
+                            .bubuEnter(index)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(L("goods.pin_label")) \(pin.map(String.init).joined(separator: " "))")
+                Text(hint).bubuText(.bodySm, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                BubuButton(copied ? L("pin.copied") : L("pin.copy"), style: .primary, leadingIcon: copied ? "check" : "content_copy",
+                           height: 48) {
+                    UIPasteboard.general.string = pin
+                    BubuHaptics.success()
+                    withAnimation(reduceMotion ? nil : BubuMotionKit.state) { copied = true }
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(L("goods.pin_label")) \(pin)")
-            Text(hint).bubuText(.caption).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).fill(BubuColor.lightBurgundy))
     }
 }

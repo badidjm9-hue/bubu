@@ -37,11 +37,20 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>BUBU needs your location to find nearby drivers and track your ride.</string>
+	<string>BUBU needs your location to find nearby drivers, track your ride, attach your position to an SOS and to offline mesh requests.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>BUBU needs your location to track your ride while it is in progress.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BUBU needs photo access so drivers can upload their documents.</string>
+	<!-- Contracts v2 (mesh + SOS). Bluetooth: offline BLE mesh relay (foreground-first; background modes below only
+	     keep the radio alive with iOS's throttling — see design/status/ios_v2.md). -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>BUBU uses Bluetooth to pass signed ride and SOS requests between nearby BUBU phones when there is no internet. Only anonymous IDs are shared, and only if you turn on the mesh.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Cairo_400Regular.ttf</string>

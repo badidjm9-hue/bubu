@@ -49,21 +49,38 @@ import java.util.Calendar
 // the server tells us; the Stitch sample "From 90 DZD/km" is never hard-coded.
 // ---------------------------------------------------------------------------------------------------------------------
 @Composable
-fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: NavController) {
+fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: NavController, passengerVm: PassengerViewModel, savedVm: SavedPlacesViewModel?) {
     val c = rememberContainer()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val memory = remember { RideMemory(ctx) }
     var unread by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { runCatching { unread = c.api.listNotifications().unreadCount } }
+    LaunchedEffect(Unit) { savedVm?.refresh(); passengerVm.restoreActiveRide() }
+    val ride by passengerVm.currentRide.collectAsState()
+    val fresh by (savedVm?.places ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<dz.kherja.app.data.model.SavedAddress>()) }).collectAsState()
+    LaunchedEffect(fresh) { if (fresh.isNotEmpty()) memory.cacheSavedPlaces(fresh) }
+    val saved = SavedPlacesCache.effective(fresh, remember { memory.savedPlaces() })
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val greeting = stringResource(when { hour < 12 -> R.string.gs_home_greeting_morning; hour < 18 -> R.string.gs_home_greeting_afternoon; else -> R.string.gs_home_greeting_evening })
-    var showBusiness by remember { mutableStateOf(false) }
+    // One-tap destinations: Home, Work, then the last places actually requested (max 3 in total, no duplicates).
+    val quick = remember(saved) { QuickPlaces.build(orderedSaved(saved), memory.recents()) }
+    val openRide = ride?.takeIf { it.status.isActive }
+    val quickLabels = quick.map { QuickPlaceUi(it.id, it.title, it.icon) }
+    val features = PassengerFeatures(c.capabilities.capabilities.collectAsState().value)
+    fun newRequest() { startRideRequest(passengerVm, memory) }
     BubuTheme {
         PassengerHomeContent(
-            PassengerHomeState(greeting, appState.currentUser?.fullName.orEmpty(), unread),
+            PassengerHomeState(greeting, appState.currentUser?.fullName.orEmpty(), unread, quickPlaces = quickLabels, activeRide = openRide?.let {
+                ActiveRideUi(it.dropoff.displayName, searching = it.status in PassengerViewModel.OPEN_STATUSES)
+            }, showAssistant = features.assistant),
             PassengerHomeActions(
                 onBell = { nav.navigate(Routes.NOTIFICATIONS) }, onAvatar = { nav.navigate(Routes.PROFILE) },
-                onSearch = { nav.navigate(Routes.RIDE_PICKUP) }, onFilter = { nav.navigate(Routes.ALL_SERVICES) }, onAi = { nav.navigate(Routes.BUBU_CHAT) },
-                onBookRide = { nav.navigate(Routes.BOOK_RIDE) }, onRides = { nav.navigate(Routes.BOOK_RIDE) }, onDelivery = { nav.navigate(Routes.DELIVERY_HOME) },
-                onParcels = { nav.navigate(Routes.PARCEL) }, onBusiness = { nav.navigate(Routes.BUSINESS) }, onSeeAllServices = { nav.navigate(Routes.ALL_SERVICES) },
+                onWhereTo = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) },
+                onQuickPlace = { id -> quick.firstOrNull { it.id == id }?.let { q -> newRequest(); passengerVm.setDestination(q.place); nav.navigate(Routes.RIDE_FARE) } },
+                onOpenRide = { openRide?.let { nav.navigate(resumeRouteFor(it)) } },
+                onAi = { nav.navigate(Routes.BUBU_CHAT) },
+                onRides = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) }, onDelivery = { nav.navigate(Routes.DELIVERY_HOME) },
+                onParcels = { nav.navigate(Routes.PARCEL) }, onSeeAllServices = { nav.navigate(Routes.ALL_SERVICES) },
             )
         )
     }
@@ -71,13 +88,14 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
 
 @Composable
 fun AllServicesScreenGlass(nav: NavController) {
-    var sheet by remember { mutableStateOf(false) }
+    val features = PassengerFeatures(rememberContainer().capabilities.capabilities.collectAsState().value)
     BubuTheme {
         AllServicesContent(
             AllServicesActions(
                 onBack = { nav.popBackStack() }, onRides = { nav.navigate(Routes.BOOK_RIDE) }, onFood = { nav.navigate(Routes.FOOD_RESTAURANTS) }, onGoods = { nav.navigate(Routes.GOODS_DELIVERY) },
-                onParcels = { nav.navigate(Routes.PARCEL) }, onOfflineSms = { nav.navigate(Routes.OFFLINE_REQUEST) }, onBusiness = { sheet = true }, onSupport = { nav.navigate(Routes.SUPPORT) },
-            ), sheet, { sheet = false }
+                onParcels = { nav.navigate(Routes.PARCEL) }, onOfflineSms = { nav.navigate(Routes.OFFLINE_REQUEST) }, onSupport = { nav.navigate(Routes.SUPPORT) },
+                onMesh = if (features.mesh) ({ nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) }) else null,
+            ), showFood = features.food, showSms = features.smsFallback
         )
     }
 }
@@ -182,40 +200,43 @@ fun PassengerGlassFlow(
         BubuNavItem(Routes.ACTIVITY, stringResource(R.string.glass_nav_deliveries), "local_shipping"),
         BubuNavItem(Routes.PROFILE, stringResource(R.string.glass_nav_profile), "person"),
     )
-    val none: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { EnterTransition.None }
-    val noneX: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = { ExitTransition.None }
+    // Reference `pageIn` / surface-exit for every inner page (ui/glass/motion); Reduce Motion → none.
+    val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val none: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { motion.pageEnter() }
+    val noneX: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = { motion.pageExit() }
     val goTab: (String) -> Unit = { r -> nav.navigate(r) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false }; launchSingleTop = true } }
     Box(Modifier.fillMaxSize()) {
         NavHost(nav, startDestination = Routes.PASSENGER_HOME, modifier = Modifier.fillMaxSize(), enterTransition = none, exitTransition = noneX, popEnterTransition = none, popExitTransition = noneX) {
             // tabs
-            composable(Routes.PASSENGER_HOME) { PassengerHomeScreenGlass(appState, nav, navController) }
+            composable(Routes.PASSENGER_HOME) { PassengerHomeScreenGlass(appState, nav, navController, passengerVm, savedPlacesVm) }
             composable(Routes.MY_RIDES) { MyTripsScreenGlass(passengerVm, nav) }
             composable(Routes.ACTIVITY) { MyDeliveriesScreenGlass(foodVm, goodsVm, parcelVm, nav) }
             composable(Routes.PROFILE) { ProfileScreenGlass(appState, nav, navController) }
             composable(Routes.ALL_SERVICES) { AllServicesScreenGlass(nav) }
-            composable(Routes.BUSINESS) { BusinessHubScreenGlass(nav) }
-            // ride booking P15-P20
-            composable(Routes.BOOK_RIDE) { RideServiceScreenGlass(passengerVm, nav) }
-            composable(Routes.RIDE_PICKUP) { LocationPickerScreenGlass(LocationKind.PICKUP, passengerVm, savedPlacesVm, nav) }
-            composable(Routes.RIDE_DESTINATION) { LocationPickerScreenGlass(LocationKind.DESTINATION, passengerVm, savedPlacesVm, nav) }
-            composable(Routes.RIDE_ROUTE) { RoutePreviewScreenGlass(passengerVm, nav) }
-            composable(Routes.RIDE_VEHICLE) { VehicleSelectionScreenGlass(passengerVm, nav) }
-            composable(Routes.RIDE_FARE) { FareProposalScreenGlass(passengerVm, nav) }
+            // ride request: Where to? -> Confirm (-> Finding a driver below). BOOK_RIDE is kept only as a redirect for old entry points.
+            composable(Routes.BOOK_RIDE) { RideEntryRedirect(passengerVm, nav) }
+            composable(Routes.RIDE_DESTINATION) { WhereToScreenGlass(LocationKind.DESTINATION, passengerVm, savedPlacesVm, nav) }
+            composable(Routes.RIDE_PICKUP) { WhereToScreenGlass(LocationKind.PICKUP, passengerVm, savedPlacesVm, nav) }
+            composable("ride_map_pick/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) { MapPinPickerScreenGlass(if (it.arguments?.getString("kind") == LocationKind.PICKUP.name) LocationKind.PICKUP else LocationKind.DESTINATION, passengerVm, nav) }
+            composable(Routes.RIDE_FARE) { RideConfirmScreenGlass(passengerVm, nav, appState.currentUser?.gender) }
             // negotiation, trip, rating, receipt, cancel P21-P31
             composable(Routes.FINDING_DRIVER) { RideSearchScreenGlass(passengerVm, negotiationVm, driverOffersVm, nav) }
             composable(Routes.COUNTER_OFFER, listOf(navArgument("offerId") { type = NavType.StringType })) { CounterOfferScreenGlass(it.arguments?.getString("offerId").orEmpty(), passengerVm, negotiationVm, nav) }
             composable(Routes.ACTIVE_TRIP) { ActiveTripScreenGlass(passengerVm, nav) }
+            // SOS + emergency contacts (CONTRACTS_V2 §2), reachable from trip / delivery / profile screens.
+            composable(Routes.SOS, arguments = listOf(
+                androidx.navigation.navArgument("rideId") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+                androidx.navigation.navArgument("tripId") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+            )) { e -> dz.kherja.app.ui.screens.safety.SosRoute(container, e.arguments?.getString("rideId")?.ifBlank { null }, e.arguments?.getString("tripId")?.ifBlank { null }, nav) }
+            composable(Routes.EMERGENCY_CONTACTS) { dz.kherja.app.ui.screens.safety.EmergencyContactsRoute(container, nav) }
+            // BUBU Mesh (m01–m06, mesh agent): offline BLE relay; confirmed requests open the normal trip details.
+            dz.kherja.app.ui.screens.mesh.MeshEntry.register(this, nav, onSos = { nav.navigate(Routes.sos()) }, onOpenLiveRequest = { id -> nav.navigate("trip_details/$id") })
             composable(Routes.RIDE_RATING) { RideRatingScreenGlass(passengerVm, nav) }
             composable(Routes.RIDE_RECEIPT) { RideReceiptScreenGlass(passengerVm, nav) }
             composable(Routes.RIDE_CANCEL) { CancelRideScreenGlass(passengerVm, nav) }
             composable(Routes.TRIP_DETAILS, listOf(navArgument("rideId") { type = NavType.StringType })) { TripDetailsScreenGlass(it.arguments?.getString("rideId").orEmpty(), passengerVm, nav) }
             // parcels P40-P48, P53-P54
-            composable(Routes.PARCEL) { ParcelHomeScreenGlass(parcelVm, nav) }
-            composable(Routes.PARCEL_PACKAGE) { ParcelPackageScreenGlass(parcelVm, nav) }
-            composable(Routes.PARCEL_SENDER) { ParcelSenderScreenGlass(parcelVm, appState, nav) }
-            composable(Routes.PARCEL_RECIPIENT) { ParcelRecipientScreenGlass(parcelVm, nav) }
-            composable(Routes.PARCEL_PRICE) { ParcelPriceScreenGlass(parcelVm, nav) }
-            composable(Routes.PARCEL_CONFIRM) { ParcelConfirmScreenGlass(parcelVm, nav) }
+            composable(Routes.PARCEL) { ParcelRequestScreenGlass(parcelVm, appState, savedPlacesVm, nav) }
             composable(Routes.PARCEL_TRACKING) { ParcelTrackingScreenGlass(parcelVm, nav) }
             composable(Routes.PARCEL_PIN) { ParcelPinScreenGlass(parcelVm, nav) }
             composable(Routes.PARCEL_DONE) { ParcelDoneScreenGlass(parcelVm, nav) }
@@ -225,12 +246,8 @@ fun PassengerGlassFlow(
             composable(Routes.DELIVERY_HOME) { DeliveryHomeScreenGlass(savedPlacesVm, nav) }
             composable(Routes.FOOD_RESTAURANTS) { RestaurantsScreenGlass(foodVm, nav) }
             composable(Routes.FOOD_MENU, listOf(navArgument("restaurantId") { type = NavType.StringType })) { MenuScreenGlass(foodVm, it.arguments?.getString("restaurantId").orEmpty(), nav) }
-            composable(Routes.FOOD_CART) { CartScreenGlass(foodVm, nav) }
-            composable(Routes.DELIVERY_ADDRESS) { DeliveryAddressScreenGlass(foodVm, savedPlacesVm, nav) }
+            composable(Routes.FOOD_CART) { FoodReviewScreenGlass(foodVm, savedPlacesVm, nav) }
             composable(Routes.GOODS_DELIVERY) { GoodsRequestScreenGlass(goodsVm, savedPlacesVm, nav) }
-            composable("delivery_fare_goods") { DeliveryFareScreenGlass(DeliveryKind.GOODS, foodVm, nav) }
-            composable(Routes.DELIVERY_FARE) { DeliveryFareScreenGlass(DeliveryKind.FOOD, foodVm, nav) }
-            composable("delivery_confirm/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) { DeliveryConfirmScreenGlass(kindOf(it.arguments?.getString("kind")), foodVm, goodsVm, nav) }
             composable(Routes.DELIVERY_TRACKING, listOf(navArgument("kind") { type = NavType.StringType }, navArgument("id") { type = NavType.StringType })) {
                 DeliveryTrackingScreenGlass(kindOf(it.arguments?.getString("kind")), it.arguments?.getString("id").orEmpty(), foodVm, goodsVm, nav)
             }

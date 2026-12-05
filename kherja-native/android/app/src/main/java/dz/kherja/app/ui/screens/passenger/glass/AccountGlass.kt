@@ -50,20 +50,22 @@ fun MyTripsContent(state: MyTripsUiState, actions: MyTripsActions, bottomInset: 
     ) {
         OfflineStrip(state.offline)
         BubuSegmentedTabs(listOf(stringResource(R.string.gs_filter_active), stringResource(R.string.gs_filter_done), stringResource(R.string.gs_filter_cancelled)), state.filter, actions.onFilter)
-        when {
-            state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-            state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_trips_empty), body = stringResource(R.string.gs_trips_empty_body), actionText = stringResource(R.string.home_book_ride), onAction = actions.onBook, illustration = "route_dots")
-            else -> state.items.forEach { t ->
-                GlassCard(Modifier.fillMaxWidth(), onClick = { actions.onOpen(t.id) }, contentPadding = 16.dp) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        StatusBadge(t.statusText, t.status)
-                        Text(money(t.fareDzd) + " • " + stringResource(R.string.gs_cash), style = BubuType.label)
-                    }
-                    Text(t.title, style = BubuType.section, modifier = Modifier.padding(top = 10.dp), maxLines = 2)
-                    Text(t.subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 2.dp), maxLines = 2)
-                }
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+              state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_trips_empty), body = stringResource(R.string.gs_trips_empty_body), actionText = stringResource(R.string.home_book_ride), onAction = actions.onBook, illustration = "route_dots")
+              else -> state.items.forEach { t ->
+                  GlassCard(Modifier.fillMaxWidth(), onClick = { actions.onOpen(t.id) }, contentPadding = 16.dp) {
+                      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                          StatusBadge(t.statusText, t.status)
+                          Text(money(t.fareDzd) + " • " + stringResource(R.string.gs_cash), style = BubuType.label)
+                      }
+                      Text(t.title, style = BubuType.section, modifier = Modifier.padding(top = 10.dp), maxLines = 2)
+                      Text(t.subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 2.dp), maxLines = 2)
+                  }
+              }
+          }
         }
         Spacer(Modifier.height(bottomInset))
     }
@@ -80,24 +82,26 @@ data class TripDetailsActions(val onBack: () -> Unit = {}, val onBookAgain: () -
 fun TripDetailsContent(state: TripDetailsUiState, actions: TripDetailsActions) {
     BubuPage(stringResource(R.string.gs_trip_details), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = { if (!state.loading && !state.notFound) BubuButton(stringResource(R.string.gs_book_again), actions.onBookAgain, trailingIcon = "chevron_right") }) {
-        when {
-            state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
-            state.notFound -> EmptyState(stringResource(R.string.gs_trip_not_found), body = stringResource(R.string.gs_trip_not_found_body), illustration = "empty_box")
-            else -> {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(state.date ?: stringResource(R.string.gp_dash), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
-                    BubuDivider(Modifier.padding(vertical = 8.dp))
-                    BubuRouteCard(state.pickup, state.dropoff)
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BubuInfoRow(stringResource(R.string.gp_vehicle), state.vehicle)
-                    if (state.driverName != null) BubuInfoRow(stringResource(R.string.gp_driver), state.driverName)
-                    BubuInfoRow(stringResource(R.string.gp_payment), stringResource(if (state.paymentCash) R.string.gp_pay_cash else R.string.gp_status_pending))
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_total), money(state.fareDzd), emphasize = true)
-                }
-                BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
+              state.notFound -> EmptyState(stringResource(R.string.gs_trip_not_found), body = stringResource(R.string.gs_trip_not_found_body), illustration = "empty_box")
+              else -> {
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      Row(verticalAlignment = Alignment.CenterVertically) { Text(state.date ?: stringResource(R.string.gp_dash), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
+                      BubuDivider(Modifier.padding(vertical = 8.dp))
+                      BubuRouteCard(state.pickup, state.dropoff)
+                  }
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      BubuInfoRow(stringResource(R.string.gp_vehicle), state.vehicle)
+                      if (state.driverName != null) BubuInfoRow(stringResource(R.string.gp_driver), state.driverName)
+                      BubuInfoRow(stringResource(R.string.gp_payment), stringResource(if (state.paymentCash) R.string.gp_pay_cash else R.string.gp_status_pending))
+                      BubuDivider(Modifier.padding(vertical = 6.dp))
+                      BubuInfoRow(stringResource(R.string.gp_total), money(state.fareDzd), emphasize = true)
+                  }
+                  BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
+              }
+          }
         }
     }
 }
@@ -124,11 +128,13 @@ fun WalletContent(state: WalletUiState, actions: WalletActions) {
         }
         GlassListRow(stringResource(R.string.gs_payment_methods), subtitle = stringResource(R.string.gs_payment_methods_sub), icon = "payment", onClick = actions.onMethods, showChevron = true)
         SectionHeader(stringResource(R.string.gs_recent_payments))
-        when {
-            state.loading -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
-            state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_payments_empty), body = stringResource(R.string.gs_payments_empty_body), illustration = "money_cash")
-            else -> state.items.forEach { p -> GlassListRow(p.title, subtitle = p.dateText, icon = "receipt", onClick = { actions.onOpen(p.id) }, trailing = { AmountPill(p.amountText, p.positive) }) }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
+              state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_payments_empty), body = stringResource(R.string.gs_payments_empty_body), illustration = "money_cash")
+              else -> state.items.forEach { p -> GlassListRow(p.title, subtitle = p.dateText, icon = "receipt", onClick = { actions.onOpen(p.id) }, trailing = { AmountPill(p.amountText, p.positive) }) }
+          }
         }
     }
 }
@@ -143,37 +149,38 @@ data class PaymentDetailsActions(val onBack: () -> Unit = {}, val onRetry: () ->
 @Composable
 fun PaymentDetailsContent(state: PaymentDetailsUiState, actions: PaymentDetailsActions) {
     BubuPage(stringResource(R.string.gs_payment_details), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back)) {
-        when {
-            state.loading -> SkeletonCard(lines = 4)
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        GlassIconTile("receipt", size = 56.dp)
-                        Text(state.amountText, style = BubuType.price)
-                        Text(state.title, style = BubuType.bodySm)
-                    }
-                    BubuDivider(Modifier.padding(vertical = 10.dp))
-                    BubuInfoRow(stringResource(R.string.gp_date), state.dateText)
-                    if (state.description != null) BubuInfoRow(stringResource(R.string.gs_description), state.description)
-                    if (state.method != null) BubuInfoRow(stringResource(R.string.gp_payment), state.method)
-                    if (state.statusText != null) BubuInfoRow(stringResource(R.string.gp_status), state.statusText)
-                    if (state.reference != null) BubuInfoRow(stringResource(R.string.gs_reference), state.reference)
-                }
-                BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> SkeletonCard(lines = 4)
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              else -> {
+                  GlassCard(Modifier.fillMaxWidth(), strong = true) {
+                      Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                          GlassIconTile("receipt", size = 56.dp)
+                          Text(state.amountText, style = BubuType.price)
+                          Text(state.title, style = BubuType.bodySm)
+                      }
+                      BubuDivider(Modifier.padding(vertical = 10.dp))
+                      BubuInfoRow(stringResource(R.string.gp_date), state.dateText)
+                      if (state.description != null) BubuInfoRow(stringResource(R.string.gs_description), state.description)
+                      if (state.method != null) BubuInfoRow(stringResource(R.string.gp_payment), state.method)
+                      if (state.statusText != null) BubuInfoRow(stringResource(R.string.gp_status), state.statusText)
+                      if (state.reference != null) BubuInfoRow(stringResource(R.string.gs_reference), state.reference)
+                  }
+                  BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
+              }
+          }
         }
     }
 }
 
-// payment methods (cash active; digital honest "not available")
+// payment methods: cash only (no digital payment entry exists in the app, so none is listed)
 data class PaymentMethodsActions(val onBack: () -> Unit = {})
 
 @Composable
 fun PaymentMethodsContent(actions: PaymentMethodsActions) {
     BubuPage(stringResource(R.string.gs_payment_methods), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back)) {
         GlassListRow(stringResource(R.string.gp_pay_cash), subtitle = stringResource(R.string.gs_cash_method_body), icon = "cash", trailing = { StatusBadge(stringResource(R.string.gs_active), BubuStatus.Success) })
-        GlassListRow(stringResource(R.string.gs_digital_method), subtitle = stringResource(R.string.gs_digital_method_body), icon = "payment", trailing = { StatusBadge(stringResource(R.string.gs_not_available), BubuStatus.Neutral) })
         Text(stringResource(R.string.payment_no_charge), style = BubuType.caption)
     }
 }
@@ -188,12 +195,14 @@ fun NotificationsContent(state: NotificationsUiState, actions: NotificationsActi
     BubuPage(stringResource(R.string.gs_notifications_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = { if (state.items.any { !it.read }) BubuButton(stringResource(R.string.gs_mark_all_read), actions.onReadAll, style = BubuButtonStyle.Glass, height = 48.dp) }) {
         OfflineStrip(state.offline)
-        when {
-            state.loading && state.items.isEmpty() -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
-            state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_notifications_empty), body = stringResource(R.string.gs_notifications_empty_body), actionText = stringResource(R.string.gp_refresh), onAction = actions.onRefresh, illustration = "empty_box")
-            else -> state.items.forEach { n ->
-                GlassListRow(n.title, subtitle = n.body, icon = n.icon, onClick = { if (!n.read) actions.onRead(n.id) }, trailing = { if (!n.read) BubuBadge(1) })
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading && state.items.isEmpty() -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
+              state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_notifications_empty), body = stringResource(R.string.gs_notifications_empty_body), actionText = stringResource(R.string.gp_refresh), onAction = actions.onRefresh, illustration = "empty_box")
+              else -> state.items.forEach { n ->
+                  GlassListRow(n.title, subtitle = n.body, icon = n.icon, onClick = { if (!n.read) actions.onRead(n.id) }, trailing = { if (!n.read) BubuBadge(1) })
+              }
+          }
         }
     }
 }
@@ -203,6 +212,8 @@ data class ProfileUiState(val name: String, val phone: String, val rating: Doubl
 data class ProfileActions(
     val onEdit: () -> Unit = {}, val onTrips: () -> Unit = {}, val onDeliveries: () -> Unit = {}, val onParcels: () -> Unit = {}, val onPayments: () -> Unit = {}, val onSaved: () -> Unit = {},
     val onSettings: () -> Unit = {}, val onSupport: () -> Unit = {}, val onBell: () -> Unit = {}, val onSignOut: () -> Unit = {},
+    val onEmergencyContacts: (() -> Unit)? = null,
+    val onMesh: (() -> Unit)? = null,
 )
 
 @Composable
@@ -224,6 +235,8 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
                 MenuRow("inventory_2", stringResource(R.string.gp_my_parcels), actions.onParcels)
                 MenuRow("favorite", stringResource(R.string.gp_saved_places), actions.onSaved)
                 MenuRow("payments", stringResource(R.string.gs_payment_methods), actions.onPayments)
+                actions.onEmergencyContacts?.let { MenuRow("contacts", stringResource(R.string.v2_ec_title), it) }
+                actions.onMesh?.let { MenuRow("bluetooth_searching", stringResource(R.string.mesh_hub_title), it) }
                 MenuRow("settings", stringResource(R.string.gs_settings_title), actions.onSettings)
                 MenuRow("help", stringResource(R.string.gs_help_support), actions.onSupport)
             }
@@ -244,8 +257,8 @@ private fun MenuRow(icon: String, title: String, onClick: () -> Unit) {
 }
 
 // ============================================================================ P59 — edit profile
-data class EditProfileUiState(val name: String, val email: String, val phone: String, val nameError: Boolean = false, val emailError: Boolean = false, val saving: Boolean = false, val saved: Boolean = false, val failed: Boolean = false)
-data class EditProfileActions(val onBack: () -> Unit = {}, val onName: (String) -> Unit = {}, val onEmail: (String) -> Unit = {}, val onSave: () -> Unit = {})
+data class EditProfileUiState(val name: String, val email: String, val phone: String, val nameError: Boolean = false, val emailError: Boolean = false, val saving: Boolean = false, val saved: Boolean = false, val failed: Boolean = false, val gender: String? = null, val showGender: Boolean = false)
+data class EditProfileActions(val onBack: () -> Unit = {}, val onName: (String) -> Unit = {}, val onEmail: (String) -> Unit = {}, val onSave: () -> Unit = {}, val onGender: (String) -> Unit = {})
 
 @Composable
 fun EditProfileContent(state: EditProfileUiState, actions: EditProfileActions) {
@@ -256,6 +269,7 @@ fun EditProfileContent(state: EditProfileUiState, actions: EditProfileActions) {
         BubuTextField(state.email, actions.onEmail, label = stringResource(R.string.gs_email_optional), placeholder = "name@example.com", leadingIcon = "info", error = if (state.emailError) stringResource(R.string.gs_email_invalid) else null)
         BubuTextField(state.phone, {}, label = stringResource(R.string.gs_phone), leadingIcon = "phone", enabled = false)
         Text(stringResource(R.string.gs_phone_locked), style = BubuType.caption)
+        if (state.showGender) GenderPicker(state.gender, actions.onGender)
         if (state.saved) BubuNoticeBanner(stringResource(R.string.gs_profile_saved), BubuStatus.Success, icon = "success_circle")
         if (state.failed) BubuInlineError(stringResource(R.string.error_generic))
     }
@@ -294,18 +308,20 @@ fun SavedPlacesContent(state: SavedPlacesUiState, actions: SavedPlacesActions) {
             }
         }
         if (state.messageKey != null) BubuInlineError(stringResource(R.string.error_generic))
-        when {
-            state.loading && state.items.isEmpty() -> { SkeletonCard(); SkeletonCard() }
-            state.error && state.items.isEmpty() -> ErrorState(stringResource(R.string.gp_saved_error), body = stringResource(R.string.gp_saved_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            state.items.isEmpty() && !state.formOpen -> EmptyState(stringResource(R.string.gs_saved_empty_title), body = stringResource(R.string.gs_saved_empty_body), illustration = "map_pin")
-            else -> state.items.forEach { p ->
-                GlassListRow(p.title, subtitle = p.address, icon = if (p.label == "home") "home" else if (p.label == "work") "business" else "favorites", trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassIconButton("edit", { actions.onEdit(p) }, size = 40.dp, contentDescription = stringResource(R.string.gs_edit_place))
-                        GlassIconButton("trash", { actions.onDelete(p) }, size = 40.dp, contentDescription = stringResource(R.string.gs_delete))
-                    }
-                })
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading && state.items.isEmpty() -> { SkeletonCard(); SkeletonCard() }
+              state.error && state.items.isEmpty() -> ErrorState(stringResource(R.string.gp_saved_error), body = stringResource(R.string.gp_saved_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              state.items.isEmpty() && !state.formOpen -> EmptyState(stringResource(R.string.gs_saved_empty_title), body = stringResource(R.string.gs_saved_empty_body), illustration = "map_pin")
+              else -> state.items.forEach { p ->
+                  GlassListRow(p.title, subtitle = p.address, icon = if (p.label == "home") "home" else if (p.label == "work") "business" else "favorites", trailing = {
+                      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                          GlassIconButton("edit", { actions.onEdit(p) }, size = 40.dp, contentDescription = stringResource(R.string.gs_edit_place))
+                          GlassIconButton("trash", { actions.onDelete(p) }, size = 40.dp, contentDescription = stringResource(R.string.gs_delete))
+                      }
+                  })
+              }
+          }
         }
     }
 }
@@ -327,11 +343,13 @@ fun SupportContent(state: SupportUiState, actions: SupportActions) {
         }
         GlassListRow(stringResource(R.string.gs_ask_bubu), subtitle = stringResource(R.string.gs_ask_bubu_sub), icon = "chat", onClick = actions.onBubu, showChevron = true)
         SectionHeader(stringResource(R.string.gs_my_tickets))
-        when {
-            state.loading -> { SkeletonCard(); SkeletonCard() }
-            state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            state.tickets.isEmpty() -> EmptyState(stringResource(R.string.gs_tickets_empty), body = stringResource(R.string.gs_tickets_empty_body), illustration = "empty_box")
-            else -> state.tickets.forEach { t -> GlassListRow(t.subject, subtitle = t.categoryText, icon = "support", onClick = { actions.onOpen(t.id) }, trailing = { StatusBadge(t.statusText, t.status) }) }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(); SkeletonCard() }
+              state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              state.tickets.isEmpty() -> EmptyState(stringResource(R.string.gs_tickets_empty), body = stringResource(R.string.gs_tickets_empty_body), illustration = "empty_box")
+              else -> state.tickets.forEach { t -> GlassListRow(t.subject, subtitle = t.categoryText, icon = "support", onClick = { actions.onOpen(t.id) }, trailing = { StatusBadge(t.statusText, t.status) }) }
+          }
         }
     }
 }
@@ -370,23 +388,25 @@ fun TicketDetailContent(state: TicketDetailUiState, actions: TicketDetailActions
                 BubuButton(stringResource(R.string.gs_send), actions.onSend, loading = state.sending, enabled = state.reply.isNotBlank())
             }
         }) {
-        when {
-            state.loading -> { SkeletonCard(); SkeletonCard() }
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.gp_status), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
-                state.messages.forEach { m ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
-                        GlassCard(Modifier.fillMaxWidth(0.84f), strong = m.fromUser, contentPadding = 12.dp) {
-                            Text(stringResource(if (m.fromUser) R.string.gs_you else R.string.gs_bubu_team), style = BubuType.caption.copy(color = if (m.fromUser) BubuColor.Blue else BubuColor.Burgundy))
-                            Text(m.text, style = BubuType.body); Text(m.dateText, style = BubuType.caption)
-                        }
-                    }
-                }
-                if (state.failed) BubuInlineError(stringResource(R.string.error_generic))
-                if (!state.closed) BubuButton(stringResource(R.string.gs_close_ticket), actions.onClose, style = BubuButtonStyle.Destructive, height = 46.dp)
-                else Text(stringResource(R.string.gs_ticket_closed), style = BubuType.caption, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(); SkeletonCard() }
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              else -> {
+                  Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.gp_status), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
+                  state.messages.forEach { m ->
+                      Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
+                          GlassCard(Modifier.fillMaxWidth(0.84f), strong = m.fromUser, contentPadding = 12.dp) {
+                              Text(stringResource(if (m.fromUser) R.string.gs_you else R.string.gs_bubu_team), style = BubuType.caption.copy(color = if (m.fromUser) BubuColor.Blue else BubuColor.Burgundy))
+                              Text(m.text, style = BubuType.body); Text(m.dateText, style = BubuType.caption)
+                          }
+                      }
+                  }
+                  if (state.failed) BubuInlineError(stringResource(R.string.error_generic))
+                  if (!state.closed) BubuButton(stringResource(R.string.gs_close_ticket), actions.onClose, style = BubuButtonStyle.Destructive, height = 46.dp)
+                  else Text(stringResource(R.string.gs_ticket_closed), style = BubuType.caption, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+              }
+          }
         }
     }
 }
@@ -517,14 +537,16 @@ data class LegalActions(val onBack: () -> Unit = {}, val onRetry: () -> Unit = {
 fun LegalContent(state: LegalUiState, actions: LegalActions) {
     BubuPage(stringResource(if (state.privacy) R.string.legal_privacy_title else R.string.legal_terms_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back)) {
         OfflineStrip(state.offline)
-        when {
-            state.loading && state.body == null -> { SkeletonCard(lines = 4); SkeletonCard(lines = 4) }
-            state.error || state.body == null -> ErrorState(stringResource(R.string.gs_legal_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                if (state.cached) BubuNoticeBanner(stringResource(R.string.legal_cached), BubuStatus.Info, icon = "info")
-                if (state.updated != null) Text(stringResource(R.string.legal_updated, state.updated), style = BubuType.caption)
-                GlassCard(Modifier.fillMaxWidth()) { Text(state.body, style = BubuType.body) }
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading && state.body == null -> { SkeletonCard(lines = 4); SkeletonCard(lines = 4) }
+              state.error || state.body == null -> ErrorState(stringResource(R.string.gs_legal_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              else -> {
+                  if (state.cached) BubuNoticeBanner(stringResource(R.string.legal_cached), BubuStatus.Info, icon = "info")
+                  if (state.updated != null) Text(stringResource(R.string.legal_updated, state.updated), style = BubuType.caption)
+                  GlassCard(Modifier.fillMaxWidth()) { Text(state.body, style = BubuType.body) }
+              }
+          }
         }
     }
 }

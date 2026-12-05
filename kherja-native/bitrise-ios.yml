@@ -11,5 +11,5 @@ workflows:
       - xcode-build-for-simulator@1:
           inputs:
             - project_path: $BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj
-            - scheme: KHERJA
+            - scheme: BUBU
       - deploy-to-bitrise-io@2: {}

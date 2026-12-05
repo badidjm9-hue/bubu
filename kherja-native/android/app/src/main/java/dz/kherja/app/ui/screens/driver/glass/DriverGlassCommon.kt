@@ -1,11 +1,15 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.motion.drawTrimmedPath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -23,7 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,6 +51,17 @@ import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DriverApiError
 import dz.kherja.app.ui.glass.*
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 // Shared building blocks of the Stitch driver screens (design/stitch_reference/html/d*.html).
 
@@ -113,6 +136,7 @@ fun DriverMapBackdrop(
     liveMap: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val live = liveMap != null && !LocalInspectionMode.current
+    val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(start to end)
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFF1F5FF), Color(0xFFF4F6FC))))) {
         if (live) { liveMap!!(Modifier.fillMaxSize()); return@Box }
         Canvas(Modifier.fillMaxSize()) {
@@ -127,7 +151,7 @@ fun DriverMapBackdrop(
                     moveTo(a.x, a.y)
                     cubicTo(a.x + (b.x - a.x) * 0.25f, a.y + (b.y - a.y) * 0.45f, a.x + (b.x - a.x) * 0.55f, a.y + (b.y - a.y) * 0.6f, b.x, b.y)
                 }
-                drawPath(path, routeColor, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
+                drawTrimmedPath(path, draw, routeColor, 5.dp.toPx())
                 fun dot(c: Offset, col: Color, r: Float) { drawCircle(Color.White, r + 3.dp.toPx(), c); drawCircle(col, r, c) }
                 dot(a, startColor, 8.dp.toPx()); dot(b, endColor, 9.dp.toPx())
             }
@@ -136,26 +160,121 @@ fun DriverMapBackdrop(
 }
 
 /**
- * Map frame + rounded white request sheet (Stitch d22/d30/d33/d38/d43/d46): 380 dp map, the sheet overlaps it by 32 dp,
- * floating controls pinned to the top of the map.
+ * Map frame + rounded white sheet (Stitch d22/d30/d33/d38/d43/d46). Driver-use rules:
+ *  - the map is decoration (schematic, no live data) so it never takes more than ~36 % of the screen (26 % at large font);
+ *  - [sheet] scrolls, [actions] is PINNED under it, so the primary button is always on screen at any font scale;
+ *  - the sheet overlaps the map by 32 dp, floating controls stay pinned to the top of the map.
  */
 @Composable
 fun DriverMapSheetScreen(
     modifier: Modifier = Modifier, mapHeight: Dp = 380.dp,
     map: @Composable (Modifier) -> Unit, topBar: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Box(modifier.fillMaxSize().background(BubuColor.SurfaceLow)) {
-        map(Modifier.fillMaxWidth().height(mapHeight))
+    BoxWithConstraints(modifier.fillMaxSize().background(BubuColor.SurfaceLow)) {
+        val large = LocalDensity.current.fontScale > 1.15f
+        val h = minOf(mapHeight, maxHeight * (if (large) 0.24f else 0.34f))
+        map(Modifier.fillMaxWidth().height(h))
         val shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet)
+        // The sheet springs up once when the screen opens (previews / Reduce Motion show the final frame).
+        val still = LocalInspectionMode.current || dz.kherja.app.ui.glass.motion.bubuMotion().reduced
+        var shown by remember { mutableStateOf(still) }
+        LaunchedEffect(Unit) { shown = true }
+        BubuSheetSlideUp(shown, Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().padding(top = mapHeight - 32.dp)
+            Modifier.fillMaxSize().padding(top = h - 32.dp)
                 .bubuShadow(y = (-16).dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.14f)
-                .clip(shape).background(Color.White.copy(alpha = 0.97f)).border(1.dp, Color.White, shape)
-                .navigationBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.SpaceBetween, content = sheet
-        )
+                .clip(shape).background(Color.White.copy(alpha = 0.97f)).border(1.dp, Color.White, shape).navigationBarsPadding()
+        ) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(top = 24.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp), content = sheet
+            )
+            if (actions != null) Column(
+                Modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp), content = actions
+            )
+        }
+        }
         Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 20.dp), content = topBar)
+    }
+}
+
+/** Minimum touch target for every tappable control of the driver app (in-car use, gloves, big thumbs). */
+val DriverTouchMin = 48.dp
+/** Height of the ONE primary action of a screen. */
+val DriverPrimaryHeight = 56.dp
+
+/**
+ * Primary / secondary pill of the driver app: >= 56 dp (>= 48 dp when [compact]), grows with the font scale and wraps to two lines
+ * instead of truncating ("Arrived at pickup" must never read "Arrived at pic…"). Same look as [BubuButton].
+ */
+@Composable
+fun DriverButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: BubuButtonStyle = BubuButtonStyle.Primary,
+    enabled: Boolean = true, loading: Boolean = false, leadingIcon: String? = null, trailingIcon: String? = null, compact: Boolean = false,
+) {
+    val shape = RoundedCornerShape(BubuRadius.Pill)
+    val (bg, fg, border) = when (style) {
+        BubuButtonStyle.Primary -> Triple(BubuColor.Blue, Color.White, null)
+        BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, Color.White, null)
+        // Visible edge on the pale glass background (Outline #6D797E on white = 4.7:1; OutlineVariant was ~1.6:1 and the button vanished).
+        BubuButtonStyle.Glass -> Triple(Color.White, BubuColor.Navy, BubuColor.Outline)
+        BubuButtonStyle.Destructive -> Triple(BubuColor.LightBurgundy, BubuColor.OnLightBurgundy, BubuColor.Burgundy.copy(alpha = 0.6f))
+        BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.Blue, BubuColor.Blue)
+    }
+    val glow = style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy
+    Box(
+        modifier.fillMaxWidth().heightIn(min = if (compact) DriverTouchMin else DriverPrimaryHeight)
+            .then(if (glow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = bg, alpha = 0.30f) else Modifier)
+            .clip(shape).background(bg).let { if (border != null) it.border(1.5.dp, border, shape) else it }
+            .alpha(if (enabled) 1f else 0.6f)
+            .pressScale(onClick = { if (enabled && !loading) onClick() }, enabled = enabled, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
+            .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = text; if (!enabled) disabled() }
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (loading) BubuSpinner(color = fg)
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (leadingIcon != null) BubuIcon(leadingIcon, size = 22.dp, tint = fg)
+            Text(text, style = BubuType.button.copy(color = fg), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+            if (trailingIcon != null) BubuIcon(trailingIcon, size = 20.dp, tint = fg, mirror = true)
+        }
+    }
+}
+
+/** Text-only secondary action with a 48 dp hit area. */
+@Composable
+fun DriverTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.Blue) {
+    Box(modifier.heightIn(min = DriverTouchMin).widthIn(min = DriverTouchMin).pressScale(onClick).semantics { role = Role.Button }, contentAlignment = Alignment.Center) {
+        Text(text, style = BubuType.label.copy(color = color), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+    }
+}
+
+/** 118 -> "1:58". Latin digits like the rest of the Algerian UI. */
+fun clockText(seconds: Int): String { val s = seconds.coerceAtLeast(0); return "%d:%02d".format(java.util.Locale.US, s / 60, s % 60) }
+
+/** Colour of a countdown: calm, then warning under a minute, then danger under 20 s (never colour alone: the number is always shown). */
+fun countdownTone(seconds: Int): Color = when { seconds <= 20 -> BubuColor.Danger; seconds <= 60 -> BubuColor.Warning; else -> BubuColor.Blue }
+
+/**
+ * "Time left 1:52" + a thin bar that only ever shrinks. [totalSeconds] is the real server window (120 s), so the bar is truthful.
+ * Reduce Motion: the bar still updates once per second, it just does not glide.
+ */
+@Composable
+fun DriverCountdown(secondsLeft: Int, totalSeconds: Int, modifier: Modifier = Modifier, accent: Color? = null) {
+    val tone = accent ?: countdownTone(secondsLeft)
+    val frac = (secondsLeft.coerceAtLeast(0).toFloat() / totalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val animated by androidx.compose.animation.core.animateFloatAsState(frac, dz.kherja.app.ui.glass.motion.bubuMotion().state(), label = "dvCountdown")
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.dv_time_left), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f), maxLines = 1)
+            Text(clockText(secondsLeft), style = BubuType.heading.copy(color = tone), maxLines = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(tone.copy(alpha = 0.15f))) {
+            Box(Modifier.fillMaxWidth(animated).height(6.dp).clip(CircleShape).background(tone))
+        }
     }
 }
 
@@ -165,9 +284,9 @@ fun MapTopControls(
     leading: (@Composable () -> Unit)?, center: (@Composable () -> Unit)?, trailing: (@Composable () -> Unit)?, modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.size(44.dp)) { leading?.invoke() }
+        Box(Modifier.size(DriverTouchMin)) { leading?.invoke() }
         center?.invoke()
-        Box(Modifier.size(44.dp)) { trailing?.invoke() }
+        Box(Modifier.size(DriverTouchMin)) { trailing?.invoke() }
     }
 }
 
@@ -231,23 +350,23 @@ fun PartyFareCard(
     }
 }
 
-/** Decline (light burgundy) + primary action row (Stitch footer grid-cols-2 gap-3). */
+/** Accept is the ONE big action (>= 56 dp, full width); Decline sits beside the optional secondary action, >= 48 dp. */
 @Composable
 fun DeclineAcceptRow(
     declineText: String, onDecline: () -> Unit, acceptText: String, onAccept: () -> Unit, modifier: Modifier = Modifier,
     burgundy: Boolean = false, enabled: Boolean = true, loading: Boolean = false,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        BubuButton(declineText, onDecline, Modifier.weight(1f), style = BubuButtonStyle.Destructive, height = 48.dp, enabled = !loading)
-        BubuButton(acceptText, onAccept, Modifier.weight(1f), style = if (burgundy) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary, height = 48.dp, enabled = enabled, loading = loading)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DriverButton(acceptText, onAccept, style = if (burgundy) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary, enabled = enabled, loading = loading)
+        DriverButton(declineText, onDecline, style = BubuButtonStyle.Destructive, enabled = !loading, compact = true)
     }
 }
 
 /** Plain top bar of the form-style Stitch frames: 44 px round back button, centred title, optional trailing chip. */
 @Composable
 fun DriverTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, backDescription: String? = null, centered: Boolean = true) {
-    Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 16.dp, bottom = 8.dp).height(44.dp)) {
-        if (onBack != null) Box(Modifier.align(Alignment.CenterStart)) { GlassIconButton("arrow_back", onBack, mirror = true, contentDescription = backDescription) }
+    Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 16.dp, bottom = 8.dp).height(DriverTouchMin)) {
+        if (onBack != null) Box(Modifier.align(Alignment.CenterStart)) { GlassIconButton("arrow_back", onBack, size = DriverTouchMin, mirror = true, contentDescription = backDescription) }
         if (centered) Text(title, style = BubuType.section, modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp), maxLines = 1, textAlign = TextAlign.Center)
         else Text(title, style = BubuType.heading, modifier = Modifier.align(Alignment.CenterStart).padding(start = if (onBack != null) 56.dp else 0.dp), maxLines = 1)
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
@@ -272,6 +391,49 @@ fun DriverFormPage(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp), content = footer
             )
+        }
+    }
+}
+
+/**
+ * Registration / onboarding frame with the shared curved aqua header (the splash's own shape, logo where the splash left it) and a staggered
+ * cascade: pass each block through [BubuEnterItem] with an increasing index (60 ms apart, footer button last).
+ */
+@Composable
+fun DriverCurvedPage(
+    title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, subtitle: String? = null,
+    footer: (@Composable ColumnScope.() -> Unit)? = null, notice: (@Composable () -> Unit)? = null, backDescription: String? = null, footerIndex: Int = 6,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    BubuBackground(modifier) {
+        AquaCurveHeader()
+        Box(
+            Modifier.align(Alignment.TopCenter).offset(y = top + AquaHeader.LogoCenterDp.dp - 75.dp).size(150.dp).graphicsLayer { scaleX = AquaHeader.LogoScale; scaleY = AquaHeader.LogoScale },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(Color.White.copy(alpha = 0.94f)))
+            dz.kherja.app.ui.screens.safety.AppMark(driver = true, size = 120.dp)
+        }
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp).height(DriverTouchMin), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) GlassIconButton("arrow_back", onBack, size = DriverTouchMin, mirror = true, contentDescription = backDescription)
+            Spacer(Modifier.weight(1f))
+            trailing?.invoke()
+        }
+        Column(Modifier.fillMaxSize().padding(top = top + AquaHeader.HeightDp.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                BubuEnterItem(0) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = BubuType.title, textAlign = TextAlign.Center)
+                        if (subtitle != null) Text(subtitle, style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+                    }
+                }
+                if (notice != null) notice()
+                content()
+            }
+            if (footer != null) BubuEnterItem(footerIndex) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = footer)
+            }
         }
     }
 }
@@ -305,5 +467,28 @@ fun DriverStatusHero(icon: String, title: String, modifier: Modifier = Modifier,
         Box(Modifier.size(64.dp).bubuShadow(y = 6.dp, blur = 18.dp, shape = CircleShape).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 32.dp, tint = fg, filled = true) }
         Text(title, style = BubuType.heading, textAlign = TextAlign.Center)
         if (body != null) Text(body, style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Crisp, resolution-independent hero for vehicles (Compose-drawn glyphs on the aqua gradient) — replaces the blurry cropped 3D photos.
+ * [moto] null = both (welcome screen). It is an illustration, not the driver's real vehicle photo (the API has none).
+ */
+@Composable
+fun DriverVehicleArt(modifier: Modifier = Modifier, moto: Boolean? = null, height: Dp = 140.dp, description: String? = null) {
+    val shape = RoundedCornerShape(BubuRadius.Card)
+    Box(
+        modifier.fillMaxWidth().height(height).clip(shape).background(Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue)))
+            .semantics { if (description != null) contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Color.White.copy(alpha = 0.08f), radius = size.height * 0.9f, center = Offset(size.width * 0.15f, size.height * 1.1f))
+            drawCircle(Color.White.copy(alpha = 0.06f), radius = size.height * 0.7f, center = Offset(size.width * 0.9f, -size.height * 0.1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (moto != true) BubuIcon("directions_car", size = height * 0.42f, tint = Color.White, filled = true)
+            if (moto != false) BubuIcon("two_wheeler", size = height * 0.42f, tint = Color.White, filled = true)
+        }
     }
 }

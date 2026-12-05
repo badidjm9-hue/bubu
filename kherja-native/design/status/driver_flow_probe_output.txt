@@ -1,0 +1,37 @@
+A1 new account role=rider
+A2 GET /drivers/me before register -> 404 (app: new driver sees welcome/role)
+A3 POST /drivers/register -> 201 approval=pending_documents
+A4 SECOND register (what a returning driver triggers via welcome->continue->submit) -> 409 "Driver profile already exists"
+A5 go online before approval -> 403 code=FORBIDDEN
+A6 approval-status -> 200 {"status":"pending_documents","missing_documents":["driving_licence","vehicle_registration","insurance","national_id","profile_photo"],"rejection_reason":null,"reviewed_at":null}
+A7 admin approve -> 200
+A8 returning login: GET /drivers/me -> 200 approval=approved (a client MUST skip registration here)
+A9 go online (approved) -> 200 is_online=true
+B1 driver queue -> 200 items=1 expires_in_s=120 (app ring window was 18 s)
+B2 request ride fields: {"rider_name":"BUBU User","rider_phone":true,"payment":"cash","dist":3.78,"dur":10,"d_to_pickup":1.42}
+B3 driver ACCEPT as-is (1 call) -> 201 thread=driver_accepted expires_in_s=120
+B4 ride after driver accept -> offered (invariant: only the passenger can confirm)
+B5 GET /driver-offers/mine -> 200 threads=1
+B6 passenger confirms -> 200
+B7 driver GET /trips/active -> 200 trip.status=matched
+B8.1 trip -> driver_en_route = 200
+B8.2 trip -> arrived = 200
+B8.3 trip -> in_progress = 200
+B8.4 trip -> completed = 200
+B9 commission after 700 DZD cash ride: {"rate":0.15,"accrued":105,"blocked":false,"methods":["flexy:false","baridimob:false","chargily:false"]}
+B10 earnings week -> 200 gross=0 net=0 trips=1
+B11 history -> 200 rows=1
+C1 driver counters 900 -> 201 thread=pending
+C2 driver counter 5 DZD (out of bounds) -> 400 "fare_dzd must be between 229 and 1374 DZD (server estimate 458 DZD)"
+C3 driver counters again out of turn -> 409 "CONFLICT"
+D1 parcel pin len=6 pin_length=undefined
+D2 driver accept parcel (1 call) -> 200 status=matched
+D3 driver GET parcel exposes pin? []
+D4.1 parcel event pickup_confirmed -> 400
+D4.2 parcel event in_transit -> 201
+D4.3 parcel event out_for_delivery -> 201
+D5 wrong-length PIN -> 400
+D6 wrong PIN -> 401
+D7 correct PIN -> 200 delivered
+E1 SOS as driver -> 201 channels=["push_contacts:not_configured","sms_contacts:not_configured","admin_queue:queued"]
+E2 withdrawal request -> 400 "amount_dzd exceeds available balance (0 DZD)"

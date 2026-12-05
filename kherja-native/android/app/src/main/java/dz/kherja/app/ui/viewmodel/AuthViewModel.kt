@@ -67,6 +67,10 @@ class AuthViewModel(
     private val _fullName = MutableStateFlow("")
     val fullName: StateFlow<String> = _fullName.asStateFlow()
     fun setFullName(value: String) { _fullName.value = value }
+    private val _gender = MutableStateFlow<String?>(null)
+    /** Optional self-declared gender, asked at registration / profile setup (rider app only). */
+    val gender: StateFlow<String?> = _gender.asStateFlow()
+    fun setGender(value: String) { _gender.value = value; auth.gender = value }
 
     /** Optional email from the signup form (board Row 1: Email (optional)). */
     private val _email = MutableStateFlow("")

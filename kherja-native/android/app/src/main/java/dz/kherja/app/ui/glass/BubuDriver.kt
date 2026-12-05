@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 fun BubuDriverWordmark(driverWord: String, modifier: Modifier = Modifier) {
     val base = BubuType.title.toSpanStyle()
     val text: AnnotatedString = buildAnnotatedString {
-        withStyle(base.copy(color = Color(0xFF6FA8FF))) { append("B") }
+        withStyle(base.copy(color = Color(0xFF00B4D8))) { append("B") }
         withStyle(base.copy(color = Color.White)) { append("UBU ") }
         withStyle(base.copy(color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp)) { append(driverWord) }
     }
@@ -68,18 +68,16 @@ fun BubuGoOnlineButton(label: String, goingOnline: Boolean, onClick: () -> Unit,
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Box(
         modifier.fillMaxWidth().height(68.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = Color.Black, alpha = 0.18f)
-            .clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF1F4FD))))
+            .clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEFF4F7))))
             .border(1.dp, GlassBorderBrush, shape).alpha(if (enabled) 1f else 0.55f)
             .pressScale({ if (enabled && !loading) onClick() }, enabled = enabled).semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
+        // Online/offline transition: the dot cross-fades colour (state token) and the label fades through.
+        val dot = androidx.compose.animation.animateColorAsState(if (goingOnline) BubuColor.Success else BubuColor.Burgundy, dz.kherja.app.ui.glass.motion.bubuMotion().state(), label = "goDot").value
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (loading) BubuSpinner() else Box(
-                Modifier.size(26.dp).clip(CircleShape).background(
-                    if (goingOnline) Brush.verticalGradient(listOf(Color(0xFF4BE08F), Color(0xFF12A150))) else Brush.verticalGradient(listOf(BubuColor.BurgundySoft, BubuColor.Burgundy))
-                )
-            )
-            Text(label, style = BubuType.heading.copy(color = BubuColor.Navy), maxLines = 1)
+            if (loading) BubuSpinner() else Box(Modifier.size(26.dp).clip(CircleShape).background(dot))
+            dz.kherja.app.ui.glass.motion.BubuStateContent(label, label = "goLabel") { t -> Text(t, style = BubuType.heading.copy(color = BubuColor.Navy), maxLines = 1) }
         }
     }
 }

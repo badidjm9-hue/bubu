@@ -63,6 +63,9 @@ struct BubuButton: View {
     var trailingIcon: String?
     var height: CGFloat
     let action: () -> Void
+    /// Double-tap guard: a second tap inside BubuActionGate.minTapInterval is ignored.
+    @State private var lastTap = Date.distantPast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ title: String, style: BubuButtonStyle = .primary, enabled: Bool = true, loading: Bool = false,
          leadingIcon: String? = nil, trailingIcon: String? = nil, height: CGFloat = BubuSize.buttonHeight,
@@ -114,11 +117,16 @@ struct BubuButton: View {
 
     var body: some View {
         Button(action: {
-            if enabled && !loading { action() }
+            let now = Date()
+            guard enabled && !loading, now.timeIntervalSince(lastTap) >= BubuActionGate.minTapInterval else { return }
+            lastTap = now
+            BubuHaptics.tap()
+            action()
         }) {
             HStack(spacing: 8) {
                 if loading {
                     BubuSpinner(color: foreground)
+                        .transition(.opacity)
                 } else {
                     if let leadingIcon = leadingIcon {
                         BubuIcon(leadingIcon, size: 20, tint: foreground)
@@ -138,6 +146,7 @@ struct BubuButton: View {
             .clipShape(Capsule())
             .shadow(color: glow.opacity(hasShadow ? 0.30 : 0), radius: 12, x: 0, y: 10)
             .contentShape(Capsule())
+            .animation(reduceMotion ? nil : BubuMotionKit.state, value: loading)
         }
         .buttonStyle(BubuPressStyle())
         .disabled(!enabled || loading)

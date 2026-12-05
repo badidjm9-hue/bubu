@@ -25,9 +25,9 @@ const confirmOk = (p) => p.locator('.dialog .form-actions .btn').last();
     await q.fill('input[name=phone]', ph); await q.click('[data-testid=send-otp]'); await q.waitForSelector('.otp-row input'); for (let i = 0; i < 4; i++) await q.locator('.otp-row input').nth(i).fill('9'); await q.click('[data-testid=verify-otp]');
     await q.waitForSelector('.otp-row.err', { timeout: 5000 }); await q.context().close();
   });
-  await step('sidebar: all 12 items visible for super admin; each opens without error or console errors', async () => {
+  await step('sidebar: all 14 items visible for super admin (12 + offline mesh + SOS incidents); each opens without error or console errors', async () => {
     await p.goto(BASE + '/admin/'); await p.waitForSelector('.sidebar .nav a'); const names = await p.$$eval('.sidebar .nav a', (a) => a.map((x) => x.dataset.nav));
-    eq(names.join(','), 'overview,users,drivers,rides,deliveries,parcels,finance,commissions,pricing,staff,analytics,settings', 'nav order');
+    eq(names.join(','), 'overview,users,drivers,rides,deliveries,parcels,mesh,safety,finance,commissions,pricing,staff,analytics,settings', 'nav order');
     for (const n of names) { await p.click('.sidebar .nav a[data-nav=' + n + ']'); await p.waitForTimeout(900); eq(await p.locator('.nav a[aria-current=page]').getAttribute('data-nav'), n, 'active ' + n); ok(await p.locator('#tb-title h1').count() === 1, 'title ' + n); ok(await p.locator('[data-state=error]').count() === 0, 'error state on ' + n); ok(await p.locator('[data-state=forbidden]').count() === 0, 'forbidden state on ' + n); }
     ok(p.errors.length === 0, 'console errors: ' + p.errors.slice(0, 2).join(' | '));
   });

@@ -50,17 +50,6 @@ class DriverViewModel(
     /** "approval_blocked" when go-online is refused for lack of approval, else null. */
     val onlineError: StateFlow<String?> = _onlineError.asStateFlow()
 
-    private val _driverRatings = MutableStateFlow<List<Rating>>(emptyList())
-    /** Ratings received by this driver (shown on the profile screen). */
-    val driverRatings: StateFlow<List<Rating>> = _driverRatings.asStateFlow()
-
-    fun loadDriverRatings() {
-        viewModelScope.launch {
-            val id = _driver.value?.id ?: _driver.value?.userId ?: return@launch
-            _driverRatings.value = repository.listRatings(targetType = "driver", targetId = id)
-        }
-    }
-
     private val _activeRide = MutableStateFlow<RideRequest?>(null)
     val activeRide: StateFlow<RideRequest?> = _activeRide.asStateFlow()
 
@@ -187,7 +176,9 @@ class DriverViewModel(
                     return@launch
                 }
             }
-            val ok = repository.setOnline(next)
+            // Real position only: last known fix, else one fresh request; null when GPS is off (the server keeps the previous one).
+            val fix = if (next) (locationService?.lastLocation?.value ?: try { locationService?.requestCurrentLocation() } catch (_: Exception) { null }) else null
+            val ok = repository.setOnline(next, fix?.latitude, fix?.longitude)
             if (ok) {
                 _isOnline.value = next
                 _onlineError.value = null
@@ -216,6 +207,37 @@ class DriverViewModel(
         }
     }
 
+    private val _connectionLost = MutableStateFlow(false)
+    /** True while the driver is marked online but the phone has no connection: no requests can arrive and nothing the driver does reaches the server. */
+    val connectionLost: StateFlow<Boolean> = _connectionLost.asStateFlow()
+
+    /** Feed the network state in (DriverGlassFlow). Reconnect: send the newest buffered position, then re-read the server's truth (online flag, requests). */
+    private val loss = ConnectionLossTracker()
+    fun onConnectivity(online: Boolean) {
+        val back = loss.onChange(online, _isOnline.value)
+        _connectionLost.value = loss.lost
+        if (back) viewModelScope.launch { repository.flushLocation(); refresh() }
+    }
+
+    private val _genderBusy = MutableStateFlow(false)
+    val genderBusy: StateFlow<Boolean> = _genderBusy.asStateFlow()
+    private val _genderError = MutableStateFlow<dz.kherja.app.data.model.DriverApiError?>(null)
+    val genderError: StateFlow<dz.kherja.app.data.model.DriverApiError?> = _genderError.asStateFlow()
+
+    /** Self-declared gender (PATCH /drivers/me). Server answer is the truth: changing it resets staff verification, so women-only requests stop until staff re-verify. */
+    fun setGender(gender: String) {
+        val w = work ?: return
+        viewModelScope.launch {
+            _genderBusy.value = true; _genderError.value = null
+            when (val r = w.setGender(gender)) {
+                is dz.kherja.app.data.repository.DResult.Ok -> _driver.value = r.value
+                is dz.kherja.app.data.repository.DResult.Err -> _genderError.value = r.error
+            }
+            _genderBusy.value = false
+        }
+    }
+    fun clearGenderError() { _genderError.value = null }
+
     fun stopLocationTracking() {
         locationService?.stopLocationUpdates()
     }
@@ -235,24 +257,15 @@ class DriverViewModel(
             }
             repository.getProfile()?.let {
                 _driver.value = it
-                if (!_onlineBusy.value) _isOnline.value = it.isOnline
+                if (!_onlineBusy.value) {
+                    val wasOnline = _isOnline.value
+                    _isOnline.value = it.isOnline
+                    // Online on the server after a restart: the position feed must run again (it is only started by the toggle).
+                    if (it.isOnline && !wasOnline) startLocationTracking()
+                }
                 if (it.rejectionReason != null) _rejectionReason.value = it.rejectionReason
             }
             work?.commission()?.okOrNull?.let { _commissionOverdue.value = if (it.blocked) it.overdueDzd else null }
-        }
-    }
-
-    fun accept(request: DriverRequest) {
-        viewModelScope.launch {
-            val trip = repository.accept(request)
-            // Only set the active ride when the server actually confirmed
-            // the accept (trip != null). A failed/offline accept returns
-            // null — setting _activeRide then left a stale ride behind
-            // while _activeTrip stayed null.
-            if (trip != null) {
-                _activeRide.value = request.ride
-                _activeTrip.value = trip
-            }
         }
     }
 
@@ -317,78 +330,59 @@ class DriverViewModel(
         }
     }
 
-    fun decline(request: DriverRequest) {
-        viewModelScope.launch { repository.decline(request) }
-    }
+    private val _registerError = MutableStateFlow<dz.kherja.app.data.model.DriverApiError?>(null)
+    /** Why registration did not go through (offline / network / server message); null while fine. Lets the form show a real reason instead of waiting for a timeout. */
+    val registerError: StateFlow<dz.kherja.app.data.model.DriverApiError?> = _registerError.asStateFlow()
+    fun clearRegisterError() { _registerError.value = null }
 
-    /** Driver counter-offer on a passenger's proposed price (POST /rides/{id}/counter-offer). */
-    fun counterOffer(rideId: String, counterFare: Double, onDone: (Boolean) -> Unit = {}) {
-        viewModelScope.launch {
-            val offer = repository.counterOffer(rideId, counterFare)
-            onDone(offer != null)
-        }
-    }
-
-    /** Driver accepts the passenger's proposed price as-is (ride becomes `accepted`). */
-    fun acceptPassengerOffer(rideId: String, offerId: String, onDone: (Boolean) -> Unit = {}) {
-        viewModelScope.launch {
-            val ride = repository.acceptPassengerOffer(rideId, offerId)
-            if (ride != null) _activeRide.value = ride
-            onDone(ride != null)
-        }
-    }
-
+    /**
+     * POST /drivers/register with the chosen role (a COURIER choice used to be dropped: the role was never sent).
+     * 409 "already exists" means this account is registered already -> carry on to the documents, never an error.
+     */
     fun register(vehicle: VehicleInput) {
         _registrationVehicleType.value = vehicle.type
+        _registerError.value = null
         viewModelScope.launch {
+            val role = if (_driverRole.value == DriverRole.COURIER) "courier" else "driver"
+            val w = work
+            if (w != null) {
+                when (val r = w.register(vehicle, role)) {
+                    is dz.kherja.app.data.repository.DResult.Ok -> { _driver.value = r.value; _approvalStatus.value = r.value.approvalStatus; _registrationDone.value = true }
+                    is dz.kherja.app.data.repository.DResult.Err -> {
+                        val e = r.error
+                        if (e is dz.kherja.app.data.model.DriverApiError.Http && e.status == 409) { refreshApproval(); _registrationDone.value = true }
+                        else _registerError.value = e
+                    }
+                }
+                return@launch
+            }
             val profile = repository.registerDriver(vehicle)
             if (profile != null) {
                 _driver.value = profile
                 _approvalStatus.value = profile.approvalStatus
                 _registrationDone.value = true
+            } else _registerError.value = dz.kherja.app.data.model.DriverApiError.Network
+        }
+    }
+
+    /** Result of "does this account already have a driver profile?" (GET /drivers/me): REGISTERED, NEW (404) or UNKNOWN (offline / server trouble). */
+    enum class AccountCheck { REGISTERED, NEW, UNKNOWN }
+
+    /** Used right after sign-in so a returning driver is never sent back through registration. Also loads the profile + approval into the dashboard state. */
+    fun checkAccount(onResult: (AccountCheck) -> Unit) {
+        viewModelScope.launch {
+            val w = work
+            if (w == null) { onResult(AccountCheck.UNKNOWN); return@launch }
+            when (val r = w.profile()) {
+                is dz.kherja.app.data.repository.DResult.Ok -> { _driver.value = r.value; _approvalStatus.value = r.value.approvalStatus; _isOnline.value = r.value.isOnline; onResult(AccountCheck.REGISTERED) }
+                is dz.kherja.app.data.repository.DResult.Err ->
+                    onResult(if (r.error is dz.kherja.app.data.model.DriverApiError.Http && (r.error as dz.kherja.app.data.model.DriverApiError.Http).status == 404) AccountCheck.NEW else AccountCheck.UNKNOWN)
             }
         }
     }
 
-    fun advanceTrip(status: TripStatus) {
-        viewModelScope.launch {
-            val trip = _activeTrip.value ?: return@launch
-            // Server rejection (null) must NOT clear the trip: previously
-            // the COMPLETED branch cleared the local trip even when the
-            // server refused the transition, so the trip vanished while
-            // still active server-side.
-            val updated = repository.advanceTrip(trip, status)
-                ?: run { _tripError.value = "trip_advance_failed"; return@launch }
-            _tripError.value = null
-            _activeTrip.value = updated
-            if (status == TripStatus.COMPLETED) {
-                _activeRide.value = null
-                _activeTrip.value = null
-            }
-        }
-    }
-
-    fun completeTrip() {
-        viewModelScope.launch {
-            // Walk the server's step order (matched → driver_en_route →
-            // arrived → in_progress → completed), one POST /trips/{id}/status
-            // per step — like iOS completeTrip() (Phase 4 R7). A single
-            // COMPLETED transition from an early state 409s, so the trip is
-            // only cleared after the server confirms every step; the first
-            // rejected step leaves the trip at its last confirmed status.
-            var trip = _activeTrip.value ?: return@launch
-            while (true) {
-                val next = nextTripStatus(trip) ?: break
-                val updated = repository.advanceTrip(trip, next)
-                    ?: run { _tripError.value = "trip_advance_failed"; return@launch }
-                trip = updated
-                _activeTrip.value = updated
-            }
-            _tripError.value = null
-            _activeRide.value = null
-            _activeTrip.value = null
-        }
-    }
+    /** Called when the driver tries to go online while the phone has no connection: never pretend, say so. */
+    fun reportOnlineNeedsNetwork() { _onlineError.value = "offline" }
 
     /** Next trip status after the current one (mirrors iOS nextTripStatus). */
     private fun nextTripStatus(trip: Trip): TripStatus? = when (trip.status) {
@@ -414,7 +408,15 @@ class DriverViewModel(
         repository.uploadDocument(type, uri) != null
 
     suspend fun listDocuments() = repository.listDocuments()
+}
 
-    suspend fun requestWithdrawal(amountDzd: Double, method: String, accountReference: String?) =
-        repository.requestWithdrawal(amountDzd, method, accountReference)
+/** Pure state of "online driver lost the connection" (JVM-tested in DriverWomenOfflineTest). */
+class ConnectionLossTracker {
+    var lost = false; private set
+    /** [markedOnline] = the driver is online for the server/app. Returns true exactly when the connection comes back after a loss (time to flush + re-read the server). */
+    fun onChange(online: Boolean, markedOnline: Boolean): Boolean {
+        if (!online) { if (markedOnline) lost = true; return false }
+        if (!lost) return false
+        lost = false; return true
+    }
 }

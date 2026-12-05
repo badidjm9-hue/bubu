@@ -108,7 +108,7 @@ object OfferMapping {
         return OfferItem(
             id = t.id, priceDzd = t.currentFareDzd, isCounter = t.events.size > 1 || t.lastActor == "passenger",
             driverName = t.driver?.fullName, rating = t.driver?.averageRating, vehicle = t.driver?.vehicleLabel,
-            lastActor = actor, status = ui, expiresInSeconds = if (ui == "pending") left else null, busy = busy,
+            lastActor = actor, status = ui, expiresInSeconds = if (ui == "pending") left else null, busy = busy, etaMinutes = t.etaMinutes ?: t.etaMin,
         )
     }
 }

@@ -96,13 +96,18 @@ struct AuthStepDots: View {
     }
 }
 
+/// Role is decided by the app (BUBU vs BUBU Driver), never toggled in auth: this shows which app it is.
 private struct AuthRoleSwitch: View {
     @ObservedObject var viewModel: AuthViewModel
 
     var body: some View {
-        BubuSegmentedTabs(tabs: [L("profile.role.rider"), L("profile.role.driver")],
-                          selected: Binding(get: { viewModel.selectedRole == .driver ? 1 : 0 },
-                                            set: { viewModel.selectedRole = $0 == 1 ? .driver : .rider }))
+        HStack(spacing: 8) {
+            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.blue)
+            Text(AppFlavor.current == .driver ? L("app.flavor.driver") : L("app.flavor.passenger"))
+                .bubuText(.label, color: BubuColor.navy)
+            Spacer()
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

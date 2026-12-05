@@ -19,7 +19,8 @@ struct KHERJAApp: App {
                 // RTL: Arabic layout direction is applied here, not just locale.
                 .environment(\.layoutDirection, settings.layoutDirection)
                 .onOpenURL { url in appState.handleDeepLink(url) }
-                .modelContainer(for: [StoredRide.self, StoredParcel.self, StoredSyncRecord.self, StoredNotification.self])
+                .modelContainer(for: [StoredRide.self, StoredParcel.self, StoredSyncRecord.self, StoredNotification.self,
+                                     StoredMeshEnvelope.self])
         }
     }
 }
@@ -27,7 +28,8 @@ struct KHERJAApp: App {
 /// Global navigation / session state. Kept deliberately small;
 /// feature state lives in the feature ViewModels.
 final class AppState: ObservableObject {
-    enum Flow { case auth, passenger, driver }
+    /// `.wrongApp`: the signed-in account belongs to the other app (two targets, contract §5).
+    enum Flow { case auth, passenger, driver, wrongApp }
     @Published var flow: Flow = .auth
     @Published var isAuthenticated = false
     @Published var currentUser: User?
@@ -62,7 +64,13 @@ final class AppState: ObservableObject {
         currentUser = user
         role = user.role
         isAuthenticated = true
-        flow = user.role == .driver ? .driver : .passenger
+        // Each target serves ONE role; the other role sees the wrong-app screen (never the other role's UI).
+        if AppFlavor.current.accepts(serverRole: user.role.rawValue) {
+            flow = AppFlavor.current == .driver ? .driver : .passenger
+        } else {
+            flow = .wrongApp
+            return
+        }
         if let deferred = deferredDeepLink {
             deferredDeepLink = nil
             pendingDeepLink = deferred
@@ -112,13 +120,23 @@ struct RootView: View {
                 case .auth:
                     AuthFlowView()
                 case .passenger:
+                    #if APP_DRIVER
+                    WrongAppView()
+                    #else
                     PassengerTabView()
+                    #endif
                 case .driver:
+                    #if APP_DRIVER
                     DriverTabView()
+                    #else
+                    WrongAppView()
+                    #endif
+                case .wrongApp:
+                    WrongAppView()
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if appState.showBUBU && settings.bubuEnabled {
+                if appState.showBUBU && settings.bubuEnabled && appState.flow != .wrongApp {
                     BUBUCompanionView()
                         .padding()
                         .padding(.bottom, appState.flow == .auth ? 0 : 88)
@@ -135,6 +153,9 @@ struct RootView: View {
             // auto-sync if online (I2).
             await OfflineSyncService.shared.bind(context: context)
             PushNotifications.shared.configure()
+            // Contracts v2: offline signed PIN confirmations + mesh outbox sync on launch / reconnect.
+            DeliveryConfirmationService.shared.start()
+            MeshCoordinator.shared.bind(context: context)
         }
     }
 }

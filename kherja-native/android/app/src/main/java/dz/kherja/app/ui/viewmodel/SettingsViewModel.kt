@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.api.SettingsStore
 import dz.kherja.app.data.model.Language
+import dz.kherja.app.i18n.AppLocale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +22,7 @@ class SettingsViewModel(
     private val context: Context,
     private val store: SettingsStore
 ) : ViewModel() {
-    private val _language = MutableStateFlow(Language.ARABIC)
+    private val _language = MutableStateFlow(AppLocale.current())
     val language: StateFlow<Language> = _language.asStateFlow()
 
     private val _bubuEnabled = MutableStateFlow(true)
@@ -57,7 +58,6 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch {
-            _language.value = store.loadLanguage()
             _bubuEnabled.value = store.loadBubuEnabled()
             _bubuAnimationsDisabled.value = !store.loadBubuAnimationsEnabled()
             _notificationsEnabled.value = store.loadNotificationsEnabled()
@@ -67,9 +67,15 @@ class SettingsViewModel(
         }
     }
 
+    /**
+     * Choose the app language. Applies it app-wide IMMEDIATELY (AppLocale → AppCompatDelegate.setApplicationLocales:
+     * the activity is re-created with the new strings / fonts / layout direction) and persists it (AppCompat's own store
+     * for the UI, DataStore for the API language header).
+     */
     fun setLanguage(language: Language) {
         _language.value = language
         viewModelScope.launch { store.saveLanguage(language) }
+        AppLocale.apply(language)
     }
 
     fun setBubuEnabled(enabled: Boolean) {

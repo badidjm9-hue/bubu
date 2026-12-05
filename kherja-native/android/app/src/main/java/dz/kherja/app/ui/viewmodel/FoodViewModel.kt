@@ -276,10 +276,13 @@ class FoodViewModel(private val api: ApiService? = null) : ViewModel() {
     val note: StateFlow<String> = _note.asStateFlow()
     fun setNote(v: String) { _note.value = v }
 
+    private var quoteJob: kotlinx.coroutines.Job? = null
+
     fun loadQuote() {
         val api = api ?: run { _quoteState.value = "error"; return }
         val rid = _selectedRestaurantId.value ?: return
-        viewModelScope.launch {
+        quoteJob?.cancel()
+        quoteJob = viewModelScope.launch {
             _quoteState.value = "loading"
             try {
                 _quote.value = api.estimateFoodOrder(dz.kherja.app.data.model.FoodEstimateRequest(rid, _deliveryAddress.value.ifBlank { null }))

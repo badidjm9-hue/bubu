@@ -82,7 +82,7 @@ function planMap(points, o = {}) {
   const dLa = Math.max(maxLa - minLa, 0.01), dLn = Math.max(maxLn - minLn, 0.01); minLa -= dLa * 0.15; maxLa += dLa * 0.15; minLn -= dLn * 0.15; maxLn += dLn * 0.15;
   const X = (ln) => pad + ((ln - minLn) / (maxLn - minLn)) * (W - 2 * pad), Y = (la) => H - pad - ((la - minLa) / (maxLa - minLa)) * (H - 2 * pad);
   const s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H }); box.append(s);
-  for (let i = 1; i < 8; i++) { s.append(svg('line', { x1: (W / 8) * i, x2: (W / 8) * i, y1: 0, y2: H, stroke: 'rgba(30,58,138,0.07)' }), svg('line', { y1: (H / 5) * i, y2: (H / 5) * i, x1: 0, x2: W, stroke: 'rgba(30,58,138,0.07)' })); }
+  for (let i = 1; i < 8; i++) { s.append(svg('line', { x1: (W / 8) * i, x2: (W / 8) * i, y1: 0, y2: H, stroke: 'rgba(0,103,125,0.07)' }), svg('line', { y1: (H / 5) * i, y2: (H / 5) * i, x1: 0, x2: W, stroke: 'rgba(0,103,125,0.07)' })); }
   (o.lines || []).forEach((l) => { if (l.a && l.b) s.append(svg('line', { x1: X(l.a.lng), y1: Y(l.a.lat), x2: X(l.b.lng), y2: Y(l.b.lat), stroke: l.color || 'var(--bubu-burgundy)', 'stroke-width': 3, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round' })); });
   pts.forEach((p) => {
     const c = p.kind === 'driver' ? 'var(--bubu-blue)' : p.kind === 'dropoff' ? 'var(--bubu-burgundy)' : 'var(--bubu-success)';

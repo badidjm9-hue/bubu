@@ -1,7 +1,7 @@
 /* Shared helpers for admin screenshot + e2e scripts (Playwright). */
 const { chromium } = require('playwright');
 const BASE = process.env.ADMIN_BASE || 'http://localhost:8095';
-const fs = require('fs'); const CACHE = '/tmp/admin-agent-sessions.json';
+const fs = require('fs'); const CACHE = process.env.ADMIN_SESSION_CACHE || '/tmp/admin-agent-sessions.json'; // set ADMIN_SESSION_CACHE to keep sessions of your own server separate
 async function apiLogin(phone) {
   // OTP is rate-limited (5/h/phone): reuse + refresh a cached dev session instead of logging in every run.
   let c = {}; try { c = JSON.parse(fs.readFileSync(CACHE, 'utf8')); } catch (e) {}

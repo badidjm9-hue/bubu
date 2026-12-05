@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ system splash icon + pre-12 window-background mark (passenger app): the Aqua Splash logo
+     (aqua glass squircle + white wave-B). 288 dp canvas; the squircle (~120 dp) sits inside the
+     192 dp circle the system masks the icon to, so nothing is clipped. Same paths as the launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:pathData="M30,18 H78 A12,12 0 0 1 90,30 V78 A12,12 0 0 1 78,90 H30 A12,12 0 0 1 18,78 V30 A12,12 0 0 1 30,18 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="84" android:startY="20" android:endX="30" android:endY="90">
+                    <item android:offset="0" android:color="#FF12E4F7" />
+                    <item android:offset="0.45" android:color="#FF00A9C2" />
+                    <item android:offset="1" android:color="#FF006A7D" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M62.11,72.70 L58.11,72.57 L54.97,71.73 L53.52,71.00 L51.28,69.25 L50.31,67.79 L49.83,66.22 L50.07,63.80 L50.91,62.23 L52.55,60.72 L54.48,59.63 L54.79,59.69 L53.58,61.74 L53.46,63.44 L54.06,64.89 L54.85,65.68 L56.78,66.52 L59.93,66.65 L61.99,66.04 L63.32,65.19 L64.35,64.04 L64.83,63.08 L65.19,60.53 L64.95,59.20 L64.35,57.87 L63.86,57.15 L62.11,55.63 L59.93,54.67 L57.03,54.18 L53.39,54.18 L50.61,54.54 L48.07,55.15 L44.92,56.36 L42.14,57.81 L39.48,59.75 L39.24,59.87 L39.06,59.69 L39.06,35.61 L39.36,35.18 L59.08,35.18 L61.38,35.43 L63.44,35.91 L66.10,37.00 L67.31,37.85 L69.31,40.08 L70.03,41.66 L70.40,43.23 L70.52,45.53 L70.28,46.98 L68.94,49.76 L66.40,52.06 L69.13,53.70 L70.52,55.09 L71.85,57.03 L72.82,60.53 L72.82,63.08 L72.57,64.41 L71.36,67.43 L69.01,70.03 L67.79,70.88 L65.74,71.85 L62.11,72.70 Z M47.16,51.10 L51.94,49.83 L53.76,49.58 L58.84,49.46 L60.29,49.10 L61.26,48.62 L62.53,47.10 L62.77,46.26 L62.77,44.32 L62.53,43.59 L61.50,42.32 L60.53,41.72 L59.32,41.35 L46.98,41.23 L46.80,46.38 L46.92,51.10 L47.16,51.10 Z M47.47,72.70 L35.12,72.70 L35.06,72.39 L35.43,70.58 L36.27,68.16 L38.21,64.89 L41.29,61.68 L43.11,60.35 L46.86,58.42 L50.61,57.33 L53.03,56.96 L57.27,56.96 L58.72,57.21 L58.48,57.45 L56.66,57.57 L54.61,58.05 L52.31,58.90 L49.40,60.59 L46.92,63.08 L45.59,65.86 L45.35,68.04 L45.83,70.09 L46.80,71.79 L47.53,72.51 L47.47,72.70 Z" />
+
+    </group>
+</vector>

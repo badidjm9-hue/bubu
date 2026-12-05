@@ -1,3 +1,4 @@
+// DEPRECATED (backend v3): predates the commission/negotiation/v3 tables (it validates against postgres.sql only). Use scripts/sqlite-to-postgres.js.
 // BUBU — SQLite -> PostgreSQL migration runner (Phase 7, workstream H).
 // Node.js 24, ZERO npm dependencies (node:sqlite + built-ins only).
 //

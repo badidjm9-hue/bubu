@@ -160,6 +160,12 @@ object Routes {
     // Onboarding / auth (outer NavHost)
     const val ONBOARDING_FLOW = "onboarding_flow"
     const val BUSINESS = "business"
+
+    // ---- v1.1: split apps, SOS (CONTRACTS_V2 §2, §5) — outer NavHost, both apps
+    const val WRONG_APP = "wrong_app"
+    const val SOS = "sos?rideId={rideId}&tripId={tripId}"
+    const val EMERGENCY_CONTACTS = "emergency_contacts"
+    fun sos(rideId: String? = null, tripId: String? = null): String = "sos?rideId=${rideId.orEmpty()}&tripId=${tripId.orEmpty()}"
 }
 
 /**

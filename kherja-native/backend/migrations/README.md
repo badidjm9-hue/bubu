@@ -1,3 +1,8 @@
+> **Backend v3 (2026-12-05): superseded for new work.** `postgres.sql` is now only the *base layer*: on every boot `db.js` reconciles Postgres with the schema
+> that db.js itself builds (`pgReconcile`, tested by `server/test-pg-schema.js`), so new tables/columns need no edit here. Use
+> `scripts/sqlite-to-postgres.js` (through the server's own driver) to move data; `scripts/migrate-sqlite-to-pg.js` (psql COPY) predates the commission,
+> negotiation and v3 tables and must not be used for them. Supabase steps: `design/status/supabase_setup.md`.
+
 # BUBU — SQLite → PostgreSQL migration (Phase 7, workstream H)
 
 > **Phase 8 update (2026-11-29, workstream P1): the Postgres driver now

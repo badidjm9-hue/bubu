@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wd_title">تفضيل سائقة</string>
+    <string name="wd_note">لن تظهر هذه الطلبية إلا للسائقات الموثّقات. قد يستغرق إيجاد سائقة وقتًا أطول.</string>
+    <string name="wd_on_hint">ستصلك العروض من سائقات فقط.</string>
+    <string name="wd_not_allowed">لم يقبل الخادم هذا الخيار لحسابك. تحقّقي من الجنس في تعديل الملف الشخصي ثم أعيدي المحاولة.</string>
+    <string name="wd_badge">تفضيل سائقة</string>
+    <string name="wd_badge_offers">عروض من سائقات فقط</string>
+    <string name="gender_title">الجنس (اختياري)</string>
+    <string name="gender_female">امرأة</string>
+    <string name="gender_male">رجل</string>
+    <string name="gender_skip">أفضّل عدم الذكر</string>
+    <string name="gender_privacy">تظهر هذه المعلومة لك وحدك. تُستخدم فقط لتوفير خيار السائقة ولا يظهر للسائقين.</string>
+    <string name="pax_assist_title">اسأل BUBU</string>
+    <string name="pax_assist_caption">إجابات سريعة حول الرحلات والطرود والدفع</string>
+    <string name="ob_ride_needs_network">لا يوجد اتصال. لم يُرسل شيء: لا يمكن إرسال طلب الرحلة إلا عند عودة الشبكة.</string>
+    <string name="ob_waiting_network">في انتظار الشبكة</string>
+    <string name="ob_not_sent">لم يُرسل</string>
+</resources>

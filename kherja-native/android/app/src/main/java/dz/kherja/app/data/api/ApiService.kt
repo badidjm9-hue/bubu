@@ -25,6 +25,10 @@ import retrofit2.http.Query
  */
 interface ApiService {
 
+    /** Deployment capabilities (tester mode, unavailable features). May 404 on older backends — see [Capabilities]. */
+    @GET("config/capabilities")
+    suspend fun capabilities(): kotlinx.serialization.json.JsonObject
+
     // ---------------------------------------------------------------- Auth
     @POST("auth/phone/send-otp")
     suspend fun sendOtp(@Body body: SendOtpRequest): SendOtpResponse
@@ -106,6 +110,10 @@ interface ApiService {
     @GET("trips/active")
     suspend fun getActiveTrip(): ActiveTripResponse
 
+    /** The driver's current job across rides / parcels / goods / food (job = null when idle). 404 on servers that predate it. */
+    @GET("drivers/jobs/active")
+    suspend fun getDriverActiveJob(): dz.kherja.app.data.model.DriverActiveJobResponse
+
     @POST("trips/{tripId}/status")
     suspend fun updateTripStatus(
         @Path("tripId") tripId: String,
@@ -138,6 +146,10 @@ interface ApiService {
 
     @POST("drivers/online")
     suspend fun goOnline(@Body body: LocationUpdateRequest? = null): DriverProfile
+
+    /** Go online when no GPS fix is available: an empty object, never an invented position. */
+    @POST("drivers/online")
+    suspend fun goOnlineWithoutPosition(@Body body: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap())): DriverProfile
 
     @POST("drivers/offline")
     suspend fun goOffline(): DriverProfile
@@ -641,4 +653,40 @@ interface ApiService {
         @Path("id") id: String, @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: kotlinx.serialization.json.JsonObject
     ): DriverOfferThread
+
+    // ---------------------------------------------------------------- CONTRACTS_V2 §1 — delivery PIN
+    @GET("parcels/{id}/pin")
+    suspend fun getParcelPin(@Path("id") id: String): DeliveryPinResponse
+
+    @GET("goods-deliveries/{id}/pin")
+    suspend fun getGoodsPin(@Path("id") id: String): DeliveryPinResponse
+
+    @GET("food-orders/{id}/pin")
+    suspend fun getFoodPin(@Path("id") id: String): DeliveryPinResponse
+
+    @POST("devices/keys")
+    suspend fun registerDeviceKey(@Body body: DeviceKeyRequest): kotlinx.serialization.json.JsonElement
+
+    /** Result per event: verified | rejected_pin | rejected_signature | duplicate | expired | locked (parsed leniently). */
+    @POST("sync/delivery-confirmations")
+    suspend fun syncDeliveryConfirmations(@Body body: SyncDeliveryConfirmationsRequest): kotlinx.serialization.json.JsonElement
+
+    // ---------------------------------------------------------------- CONTRACTS_V2 §2 — SOS
+    @GET("users/me/emergency-contacts")
+    suspend fun listEmergencyContacts(): kotlinx.serialization.json.JsonElement
+
+    @POST("users/me/emergency-contacts")
+    suspend fun addEmergencyContact(@Body body: CreateEmergencyContactRequest): EmergencyContact
+
+    @DELETE("users/me/emergency-contacts/{id}")
+    suspend fun deleteEmergencyContact(@Path("id") id: String): Response<Unit>
+
+    @POST("sos")
+    suspend fun createSos(@Body body: SosRequest): SosAlert
+
+    @GET("sos/{id}")
+    suspend fun getSos(@Path("id") id: String): SosAlert
+
+    @POST("sos/{id}/cancel")
+    suspend fun cancelSos(@Path("id") id: String): SosAlert
 }

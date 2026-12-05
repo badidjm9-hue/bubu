@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Language chooser (first run): the three prompts and the native language names are intentionally shown in ALL
+         languages at once, whatever the current locale — so they are not translatable. -->
+    <string name="lang_prompt_ar" translatable="false">اختر لغتك</string>
+    <string name="lang_prompt_fr" translatable="false">Choisissez votre langue</string>
+    <string name="lang_prompt_en" translatable="false">Choose your language</string>
+    <string name="lang_native_ar" translatable="false">العربية</string>
+    <string name="lang_native_fr" translatable="false">Français</string>
+    <string name="lang_native_en" translatable="false">English</string>
+    <string name="lang_code_ar" translatable="false">AR</string>
+    <string name="lang_code_fr" translatable="false">FR</string>
+    <string name="lang_code_en" translatable="false">EN</string>
+
+    <string name="lang_chooser_hint">You can change the language any time in Settings.</string>
+    <string name="lang_chooser_selected">Selected</string>
+    <string name="lang_chooser_a11y_group">App language</string>
+
+    <string name="common_eta">ETA</string>
+    <string name="splash_tagline_services">Rides · Delivery · Parcels</string>
+    <string name="consent_title">Your privacy</string>
+    <string name="consent_summary">BUBU uses your phone number, your location during a trip and your delivery details only to run rides and deliveries. We do not sell your data. You can read the full policy, and delete your account, at any time in Settings.</string>
+    <string name="consent_checkbox">I have read and accept the Privacy Policy and Terms.</string>
+    <string name="consent_read">Read the full policy</string>
+    <string name="privacy_bundled_body">BUBU Privacy Policy (summary, offline copy)\n\nWhat we collect: your phone number and name, your location while you use a ride, delivery or SOS feature, and the details of your requests.\n\nWhy: to match you with drivers, price and track trips, keep you safe and support you.\n\nSharing: only with the driver or customer of your trip, and with authorities when the law requires it. We do not sell your data.\n\nYour rights: you can ask for a copy of your data or delete your account in Settings > Privacy &amp; security.\n\nThe full, current policy is loaded from our servers when you are online.</string>
+    <string name="tester_account">Tester account</string>
+</resources>

@@ -170,15 +170,20 @@ final class DriverViewModel: ObservableObject {
         return true
     }
 
+    /// Goods PIN confirmation through DeliveryConfirmationService: online direct call, offline signed event
+    /// (PENDING_SYNC, never shown as delivered until the server verifies it).
     func confirmGoodsDelivery(pin: String) async -> Bool {
         guard let goods = activeGoods else { return false }
-        if (try? await APIClient.shared.confirmGoodsDelivery(id: goods.id, pin: pin)) != nil {
-            lastCompletedFare = goods.fareDZD
-            lastCompletedRoute = "\(goods.pickupAddress) → \(goods.dropoffAddress)"
-            activeGoods = nil
-            return true
+        let outcome = await DeliveryConfirmationService.shared.confirm(orderType: .goods, orderId: goods.id, pin: pin) {
+            _ = try await APIClient.shared.confirmGoodsDelivery(id: goods.id, pin: pin)
         }
-        return false
+        lastPinOutcome = outcome
+        lastPinConfirmQueued = outcome == .pendingSync
+        guard outcome == .confirmed else { return false }
+        lastCompletedFare = goods.fareDZD
+        lastCompletedRoute = "\(goods.pickupAddress) → \(goods.dropoffAddress)"
+        activeGoods = nil
+        return true
     }
 
     func finishParcel(_ parcel: Parcel) {
@@ -372,10 +377,16 @@ final class DriverViewModel: ObservableObject {
     /// `lastPinConfirmQueued` mirrors ParcelViewModel: offline the
     /// confirmation is queued (not failed); online a rejection is a failure.
     @Published var lastPinConfirmQueued = false
+    /// Last PIN outcome (confirmed / pendingSync / failed(message)) for honest UI copy.
+    @Published var lastPinOutcome: DeliveryConfirmationService.Outcome?
 
     func confirmParcelDelivery(parcelId: UUID, pin: String) async -> Bool {
-        lastPinConfirmQueued = !NetworkMonitor.shared.isOnline
-        return await repository.confirmParcelDelivery(parcelId: parcelId, pin: pin)
+        let outcome = await DeliveryConfirmationService.shared.confirm(orderType: .parcel, orderId: parcelId, pin: pin) {
+            _ = try await APIClient.shared.confirmParcelDelivery(id: parcelId, pin: pin, idempotencyKey: UUID().uuidString)
+        }
+        lastPinOutcome = outcome
+        lastPinConfirmQueued = outcome == .pendingSync
+        return outcome == .confirmed
     }
 
     /// Confirms cash received for a ride (driver side, after handover).

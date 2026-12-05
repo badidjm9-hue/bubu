@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BUBU launcher background (both apps): the Aqua Splash glass squircle of
+     design-reference/images/bubu_logo_aqua.jpg — bright aqua top-right to deep teal bottom. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="88" android:startY="12" android:endX="28" android:endY="104">
+                <item android:offset="0" android:color="#FF12E4F7" />
+                <item android:offset="0.45" android:color="#FF00A9C2" />
+                <item android:offset="1" android:color="#FF006A7D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- soft glass highlight on the upper half -->
+    <path android:fillColor="#1FFFFFFF" android:pathData="M0,0 H108 V50 C80,44 30,44 0,52 Z" />
+</vector>

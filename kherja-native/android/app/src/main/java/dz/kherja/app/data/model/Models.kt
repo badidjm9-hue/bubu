@@ -1,5 +1,7 @@
 package dz.kherja.app.data.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -129,9 +131,19 @@ data class User(
     @SerialName("average_rating") val averageRating: Double = 5.0,
     @SerialName("ratings_count") val ratingsCount: Int = 0,
     @SerialName("notifications_enabled") val notificationsEnabled: Boolean = true,
+    /** Self-declared, optional: "female" | "male" | "unspecified"; null while the backend does not send it. */
+    val gender: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null
-)
+) {
+    /** The "Prefer a woman driver" option exists only for passengers who declared themselves female. */
+    val isFemale: Boolean get() = gender == UserGender.FEMALE
+}
+
+/** Wire values of `users.gender` (self-declared, optional). */
+object UserGender {
+    const val FEMALE = "female"; const val MALE = "male"; const val UNSPECIFIED = "unspecified"
+}
 
 @Serializable
 data class AuthTokens(
@@ -213,6 +225,11 @@ data class DriverProfile(
     @SerialName("total_trips") val totalTrips: Int = 0,
     val city: String? = "Algiers",
     val wilaya: String? = "Alger",
+    /** Self-declared, sensitive, present only on the driver's OWN profile: "female" | "male" | "unspecified" (null = not set / older server). */
+    val gender: String? = null,
+    /** Staff verified the woman-driver option from documents (GET /drivers/me). Without it, women-only requests are NOT shown even when gender = female. */
+    @SerialName("gender_verified") val genderVerified: Boolean = false,
+    @SerialName("women_driver_eligible") val womenDriverEligible: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null
 )
@@ -276,6 +293,8 @@ data class RideRequest(
     @SerialName("scheduled_for") val scheduledFor: String? = null,
     @SerialName("cancel_reason") val cancelReason: String? = null,
     @SerialName("sync_state") val syncState: SyncState = SyncState.CONFIRMED_ONLINE,
+    /** True when the passenger asked for a woman driver (server echo; null while the backend does not send it). */
+    @SerialName("prefer_female_driver") val preferFemaleDriver: Boolean? = null,
     val trip: Trip? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null
@@ -283,6 +302,10 @@ data class RideRequest(
     /** Local idempotency key for this ride creation. Never persisted to the server as a field. */
     @kotlinx.serialization.Transient
     var idempotencyKey: String = UUID.randomUUID().toString()
+
+    /** Server error code of a refused creation (SYNC_FAILED only), e.g. WOMEN_DRIVER_NOT_ALLOWED. Local, never serialized. */
+    @kotlinx.serialization.Transient
+    var errorCode: String? = null
 }
 
 @Serializable
@@ -329,8 +352,13 @@ data class DriverRequest(
     val goods: GoodsDelivery? = null,
     @SerialName("offered_at") val offeredAt: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
-    @SerialName("distance_to_pickup_km") val distanceToPickupKm: Double? = null
-)
+    @SerialName("distance_to_pickup_km") val distanceToPickupKm: Double? = null,
+    /** Server estimate of the driver's minutes to the pickup (rides). Null on older servers. */
+    @SerialName("eta_minutes") val etaMinutes: Int? = null
+) {
+    /** The passenger asked for a woman driver (the server only shows such requests to verified women drivers). Defensive: missing = false. */
+    val womenOnly: Boolean get() = ride?.preferFemaleDriver == true || parcel?.preferFemaleDriver == true || goods?.preferFemaleDriver == true
+}
 
 @Serializable
 data class EarningsSummary(
@@ -341,7 +369,13 @@ data class EarningsSummary(
     @SerialName("trips_count") val tripsCount: Int = 0,
     @SerialName("online_hours") val onlineHours: Double = 0.0,
     val currency: String = "DZD",
-    val trips: List<EarningTrip> = emptyList()
+    val trips: List<EarningTrip> = emptyList(),
+    // Backend adds cash jobs on top of the in-app ledger (openapi EarningsSummary). All null on older servers.
+    @SerialName("cash_gross_dzd") val cashGrossDzd: Double? = null,
+    @SerialName("cash_commission_dzd") val cashCommissionDzd: Double? = null,
+    @SerialName("total_gross_dzd") val totalGrossDzd: Double? = null,
+    @SerialName("total_commission_dzd") val totalCommissionDzd: Double? = null,
+    @SerialName("total_net_dzd") val totalNetDzd: Double? = null,
 )
 
 @Serializable
@@ -433,7 +467,7 @@ data class Parcel(
     val size: ParcelSize = ParcelSize.MEDIUM,
     @SerialName("weight_kg") val weightKg: Double = 0.5,
     val description: String? = null,
-    @SerialName("price_dzd") val priceDzd: Double = 450.0,
+    @SerialName("price_dzd") val priceDzd: Double = 0.0, // server value only (no invented default)
     val status: ParcelStatus = ParcelStatus.CREATED,
     @SerialName("current_stage") val currentStage: ParcelStage = ParcelStage.CREATED,
     /**
@@ -448,10 +482,18 @@ data class Parcel(
     @SerialName("sync_state") val syncState: SyncState = SyncState.CONFIRMED_ONLINE,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
-    @SerialName("delivered_at") val deliveredAt: String? = null
+    @SerialName("delivered_at") val deliveredAt: String? = null,
+    /** CONTRACTS_V2 §1: 4 for legacy rows, 6 for new ones. Null on old servers (treat as 4). */
+    @SerialName("pin_length") val pinLength: Int? = null,
+    /** Women-driver request (server echo; missing = false). */
+    @SerialName("prefer_female_driver") val preferFemaleDriver: Boolean? = null,
 ) {
     @kotlinx.serialization.Transient
     var idempotencyKey: String = UUID.randomUUID().toString()
+
+    /** Server error code of a refused creation (SYNC_FAILED only). Local, never serialized. */
+    @kotlinx.serialization.Transient
+    var errorCode: String? = null
 
     val isDelivered: Boolean get() = currentStage == ParcelStage.DELIVERED
 }
@@ -680,7 +722,8 @@ data class VerifyOtpRequest(
     @SerialName("full_name") val fullName: String? = null,
     /** Optional email (signup form, board Row 1). Omitted (null) when blank. */
     val email: String? = null,
-    val language: Language? = null
+    val language: Language? = null,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val gender: String? = null
 )
 
 @Serializable
@@ -718,7 +761,9 @@ data class UpdateProfileRequest(
     val email: String? = null,
     val language: Language? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
-    @SerialName("notifications_enabled") val notificationsEnabled: Boolean? = null
+    @SerialName("notifications_enabled") val notificationsEnabled: Boolean? = null,
+    /** Optional self-declared gender; omitted from the JSON while null (an older backend never sees it). */
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val gender: String? = null
 )
 
 @Serializable
@@ -749,7 +794,10 @@ data class CreateRideRequest(
     @SerialName("payment_method") val paymentMethod: PaymentMethod,
     @SerialName("proposed_fare") val proposedFare: Double? = null,
     @SerialName("scheduled_for") val scheduledFor: String? = null,
-    @SerialName("note_for_driver") val noteForDriver: String? = null
+    @SerialName("note_for_driver") val noteForDriver: String? = null,
+    /** Sent only when true (server accepts it only for female profiles); omitted otherwise so older servers never see it. */
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("prefer_female_driver") val preferFemaleDriver: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("client_event_id") val clientEventId: String? = null
 )
 
 @Serializable
@@ -769,13 +817,18 @@ data class UpdateTripStatusRequest(
 data class RegisterDriverRequest(
     val vehicle: VehicleInput,
     val city: String? = "Algiers",
-    val wilaya: String? = "Alger"
+    val wilaya: String? = "Alger",
+    /** "driver" (rides + deliveries) or "courier" (deliveries only). The server defaults to driver; never send null. */
+    val role: String = "driver"
 )
 
 @Serializable
 data class UpdateDriverRequest(
-    val vehicle: VehicleInput? = null,
-    val city: String? = null
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val vehicle: VehicleInput? = null,
+    // null must be OMITTED: the server answers 400 "city must be a string" to {"city":null}.
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val city: String? = null,
+    /** Self-declared gender ("female" | "male" | "unspecified"); omitted from the JSON while null. */
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val gender: String? = null,
 )
 
 @Serializable
@@ -822,7 +875,9 @@ data class CreateParcelRequest(
     val size: ParcelSize,
     @SerialName("weight_kg") val weightKg: Double? = null,
     val description: String? = null,
-    @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH
+    @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("prefer_female_driver") val preferFemaleDriver: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("client_event_id") val clientEventId: String? = null
 )
 
 @Serializable
@@ -1004,7 +1059,10 @@ data class GoodsDelivery(
     @SerialName("delivery_pin") val deliveryPin: String? = null, // Present ONLY at creation.
     @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH,
     @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("updated_at") val updatedAt: String? = null,
+    /** CONTRACTS_V2 §1: 4 for legacy rows, 6 for new ones. Null on old servers (treat as 4). */
+    @SerialName("pin_length") val pinLength: Int? = null,
+    @SerialName("prefer_female_driver") val preferFemaleDriver: Boolean? = null,
 ) {
     val priceDzd: Double get() = fareDzd ?: fare ?: 0.0
 }
@@ -1022,10 +1080,14 @@ data class CreateGoodsDeliveryRequest(
     val category: GoodsCategory,
     @SerialName("pickup_address") val pickupAddress: String,
     @SerialName("dropoff_address") val dropoffAddress: String,
+    /** Optional structured places (with coordinates); the server prefers them over the plain address strings. */
+    val pickup: PlaceInput? = null,
+    val dropoff: PlaceInput? = null,
     val description: String? = null,
     @SerialName("weight_kg") val weightKg: Double? = null,
     val fare: Double? = null,
-    @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH
+    @SerialName("payment_method") val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("client_event_id") val clientEventId: String? = null
 )
 
 // ---------------------------------------------------------------------------
@@ -1108,7 +1170,9 @@ data class FoodOrder(
     /** The 4-digit delivery PIN — present ONLY in the POST /food-orders response. */
     @SerialName("delivery_pin") val deliveryPin: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("updated_at") val updatedAt: String? = null,
+    /** CONTRACTS_V2 §1: 4 for legacy rows, 6 for new ones. Null on old servers (treat as 4). */
+    @SerialName("pin_length") val pinLength: Int? = null,
 )
 
 @Serializable
@@ -1177,13 +1241,13 @@ data class OfflineRequest(
          * is a placeholder — see backend/server/README.md). Until a real
          * number is supplied, the in-app SMS composer opens with no
          * prefilled recipient so the user can enter the number they were
-         * given; the number must never be invented. Set this constant (and
-         * document it in android/README.md) as soon as the gateway exists.
+         * given; the number must never be invented. It now comes from the Gradle
+         * property `bubu.smsGateway` (BuildConfig.SMS_GATEWAY_NUMBER); empty = every SMS entry is hidden.
          */
         // NOTE: plain `val`, not `const val` — a const must be a non-null
         // String (or primitive); the gateway number is unknown (null) until
         // the backend team supplies a real one.
-        val GATEWAY_NUMBER: String? = null
+        val GATEWAY_NUMBER: String? = dz.kherja.app.BuildConfig.SMS_GATEWAY_NUMBER.trim().takeIf { it.isNotEmpty() }
 
         fun smsText(pickup: String, dropoff: String, fareDzd: Double?): String =
             "KHERJA $pickup > $dropoff" + if (fareDzd != null) " ${fareDzd.toInt()} DA" else ""

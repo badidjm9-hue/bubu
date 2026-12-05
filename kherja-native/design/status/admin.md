@@ -7,7 +7,7 @@ Tools: `design/tools/seed_demo_data.js`, `admin_shots.js`, `admin_e2e.js`, `admi
 - Skin was rebuilt to the Stitch admin frames: flat navy `#101A3C` 240px sidebar with the 12 items (Material Symbols), glass top bar with title+subtitle on the left and search + EN/FR/AR pill on the right, white 24px cards, solid blue pills, Instrument Sans / Plus Jakarta Sans / Red Hat Mono (Cairo for Arabic), self-hosted, no CDN. Layer: `css/stitch.css` over `components.css`/`layout.css`.
 - Screenshots were VIEWED next to the Stitch PNG for: A01/a01, A04/a04, A12/a12, A15/a15, A18/a18, A33/a33, A39/a39, A44-pricing/a44, A51/a51, A06/a54 (and Overview in AR + 390). The remaining screens were viewed against their "closest" frame only by structure; no per-pixel diff tool was run (Stitch PNGs contain broken avatar images and sample data, so pixel diff would be meaningless).
 - Not pixel-identical, on purpose or by data: Stitch shows sample data (12,540 rides, 342 drivers); ours shows only real API data. Ours adds tabs/filters/pagers/states the Stitch frames do not draw.
-- A61 (offline mesh monitor) and A62 (SOS) are DEFERRED (no backend). Not built.
+- A61 (offline mesh monitor) and A62 (SOS) are now BUILT against the v2 backend (see section "Aqua Splash + v2" below).
 - iOS/Android untouched; backend change limited to serving `/admin` (admin-site) and `/admin-legacy` (legacy file).
 
 ## Test evidence
@@ -81,7 +81,8 @@ Columns: Designed (Stitch id; "closest" = extrapolated) | Implemented | Real bac
 | A58 Security | closest a60 | partial | logout/sessions | A58_security_en_1440 | not compared | no | no 2FA/password (OTP auth) |
 | A59 Audit logs | a59 | yes | /admin/audit | A59_audit_en_1440 | NOT individually compared this session | list loads | |
 | A60 Help | closest a60 | yes | static help + support_phone | A60_help_en_1440 | not compared | no | |
-| A61, A62 | a61/a62 | DEFERRED | none | - | - | - | no backend |
+| A61 Offline mesh monitor | a61 | yes | GET /admin/mesh/stats, /admin/mesh/events (mesh.view) | design/evidence/admin_v2/mesh_*_{1440,390} | Viewed vs a61 (EN 1440, FR 390, AR via SOS): KPI row, table card, pill colours match; see v2 section for the honest differences | yes (v2 e2e) | no pending-sync queue |
+| A62 SOS incident center | a62 | yes | GET /admin/sos, /admin/sos/:id, POST acknowledge/resolve (safety.view/manage) | design/evidence/admin_v2/safety_*_{1440,390} | Viewed vs a62 (EN, AR): queue + detail split, red open cards, burgundy nav item | yes (v2 e2e) | no Escalate, no retention policy |
 
 Legacy parity (all in admin-site): staff and permissions, audit, finance + payment confirm, driver/document review, rides/parcels/goods/food + offline requests tab, config/pricing, support tickets (Users -> tickets), push cleanup (Settings), commissions. Legacy file untouched at /admin-legacy.
 
@@ -89,7 +90,44 @@ Legacy parity (all in admin-site): staff and permissions, audit, finance + payme
 - Completed and screenshot-viewed vs Stitch/closest: A01, A02, A04, A06, A12, A15, A18, A22, A33, A39, A42, A46.
 - Implemented with screenshots captured, not individually compared this session: A03(skeleton, no PNG), A05, A07, A08, A09, A10, A11, A13, A14, A16, A17, A19, A20, A21, A23, A24, A25, A26, A27, A28, A29, A30, A31, A32, A34, A35, A36, A37, A38, A40, A41, A43, A44, A45, A47, A48, A49, A50, A51, A52, A53, A54, A55, A56, A57, A58, A59, A60.
 - Missing: none of A01-A60; deviations listed in Limitations (A39 master-detail, A33 channel bars, A06 Stitch-only KPIs, A21 real map).
-- Blocked/deferred: A61, A62 (no backend).
+- Blocked/deferred: none of A01-A62. Not built because the backend has nothing for them: SOS Escalate, GPS retention label, mesh pending-sync queue, Stitch KPI deltas.
 - E2E tested (UI + API): A01, A02, A15, A22, A39, A41-A42/A44/A46 (price change), A48, A49, A56, A47, A32/A27 (403/hidden), A34/A35/A37/A38 (lifecycle), A53/A59 (list).
 - Permission enforcement tested (hidden UI + real 403): finance, commissions (view/manage/review), pricing.edit, config, staff, audit, rides/parcels/goods cancel, drivers approve, stats.
-- Motion: not done (later step).
+- Motion: done in the v2 pass (anime.js, see below).
+
+## Aqua Splash + v2 (this pass)
+Server: own scratch server (PORT 39985, scratch KHERJA_DB, DEMO_OTP=true), stopped afterwards. Evidence: `design/evidence/admin_v2/` (48 PNGs: safety, mesh, pricing_regions, pricing_fees, pricing_delivery, overview, login, staff_roles x EN/AR/FR x 1440 and 390 full page, deviceScaleFactor 1), `design/evidence/admin/v2_e2e_report.txt`, `V2_*.png`.
+Tools: `design/tools/seed_v2_data.js` (real SOS alerts, real ECDSA-signed mesh envelopes, regional prices, through the public API), `design/tools/admin_v2_e2e.js`, `ADMIN_SESSION_CACHE` env in `admin_lib.js`.
+
+### Re-skin
+- Tokens (`bubu-tokens.css`) were already Aqua Splash; the leftover hard-coded blue/burgundy/navy rgba values in css/*.css and the chart grid in ui.js/overview.js were replaced by the aqua equivalents (teal #00677D, navy #001F27, brown #914D00, light-blue #DBF5FF). Solid teal buttons (no gradient), `.badge.bad` = error-container like a61.
+- Logo: `design-reference/images/bubu_logo_aqua.jpg` cropped to the tile (rounded, 96 px) -> sidebar mark, login brand, favicon (`assets/bubu-logo-aqua-96.png`).
+- `bubu-motion.css` (generated, untouched) is now linked. Two glue overrides in `css/v2.css`: `body{animation:none}` (its `both` fill would leave `transform:scale(1)` on body and break every position:fixed element) and `a,button{overflow:visible}`.
+
+### Motion (anime.js 4.2.2, MIT)
+- Vendored at `admin-site/vendor/anime.esm.min.js` (unmodified npm bundle + licence). NOT loaded from a CDN: the admin CSP is `script-src 'self'` (server.js, read-only), a CDN script would be blocked.
+- `js/motion.js` is the only user: card/KPI stagger entrance, integer KPI count-up, chart line draw + area fade + bar grow, table-row fade, dialog/drawer/toast surface-in, SOS open-incident beacon. Only opacity/transform/stroke-dashoffset; inline styles cleared on completion. All of it is a no-op under `prefers-reduced-motion: reduce` (checked live). The old CSS `rise`/`fade` dialog animations are disabled so there is no double animation.
+
+### New sections (all gated by permission; backend 403 is the authority)
+- SOS Incidents (`#/safety`, nav badge = open count): queue with status tabs, detail with GPS (copy), person + call, emergency contacts, channel results verbatim (SMS shows "not configured" while the provider is `log`, never "sent"), timeline from the alert, audit trail (needs audit.view, client-filtered from GET /admin/audit?target_type=sos_alert, last 100), Acknowledge / Resolve with optional note (hidden-disabled without safety.manage, explanation shown), 20 s poll while open.
+- Offline Mesh (`#/mesh`): KPIs and relay facts from /admin/mesh/stats, envelope log with result / type / exact request-id filters, honest empty/error/forbidden states. Read-only.
+- Pricing v2 (`#/pricing`): minimum fares (ride + motorcycle tabs), new Fees & policy tab (service fee, delivery PIN TTL and max attempts with the backend's integer ranges), goods-category table (category -> rate used), Regions tab (GET/PUT/DELETE /admin/pricing/regions, add/edit/remove with confirm diff vs national price, blank = back to national), history renders `region:<wilaya>:<field>` and non-DZD units. Everything disabled/hidden without pricing.edit.
+- Permissions UI: `safety.view`, `safety.manage`, `mesh.view` in the matrix (18 areas now), dependency safety.manage -> safety.view, new "Safety officer" preset (+ role capabilities table). i18n: 177 new keys in EN/FR/AR.
+
+### Verified (fresh scratch DB, seed_demo_data + seed_v2_data)
+- `admin_e2e.js` (existing, nav expectation updated to 14 items): ALL PASS (19 steps).
+- `admin_commission_lifecycle.js`: ALL PASS.
+- `admin_v2_e2e.js`: ALL PASS (23 steps): nav + badge, queue == API, GPS/contacts/channels honesty, no-GPS incident, acknowledge -> resolve through the UI (API status, note, audit entry, second resolve 409), status tabs == API totals, safety.view-only (buttons absent, POST 403, mesh 403), safety.manage staff acknowledges, mesh KPIs/table/filters == API, empty state, mesh.view-only and no-mesh staff, injected 500 and 403 shown honestly with retry, min-fare edit with diff + history + restore, PIN policy validation (no request sent), categories table, region add/edit/clear/remove through the UI with history and a real estimate that uses the regional price, config.view-only staff (inputs/add/save disabled, PATCH/PUT/DELETE 403), staff matrix has the new permissions, motion (markers present, nothing left hidden; reduced-motion: no anime marker, no running animation), no console errors on every new tab, no horizontal scroll at 390/768/1024, AR(RTL)/FR have no raw keys.
+- Screenshots viewed next to the reference PNGs: a01 (login EN), a04 (overview EN), a61 (mesh EN, FR 390), a62 (SOS EN, AR RTL), pricing regions AR, pricing delivery EN. Fixed after viewing: "null" text in the SOS queue, parcel illustration in the empty detail pane, floating badge above the mesh KPIs, banner touching hints, bidi in region chips.
+- NOT re-run this pass: backend suites (backend is read-only/finished), iOS/Android.
+
+### Honest differences from the references
+- Login is phone + OTP (owner decision), not email + password + 2FA (a01).
+- a04 chart: ours keeps axes/labels and real data; the reference is a hero line without axes. KPI deltas (+12%) are not shown (no history API).
+- a61: no "Pending Sync Queue" (it lives on phones), no Ed25519 labels (backend verifies ECDSA P-256 and stores no payload); a62: no Escalate, no "30-day retention", subtitle says only actions are audit-logged because opening an incident is not logged by the backend. Reference avatars/sample rows are not reproduced (initials, real rows).
+- Screens with no reference: Fees & policy, Regions, goods-category table, region dialog, SOS acknowledge/resolve dialogs, mesh filters (extrapolated from a44/a39/a61 tokens). The Staff roles tab got a Safety officer card (no reference).
+
+### Not done
+- A viewed-side-by-side comparison for A08-A11, A13, A14, A16, A17, A19-A21, A23-A32, A34-A38, A40, A43, A45, A47-A50, A52-A58, A60 is still outstanding (unchanged from before; only their colours were re-tokenised).
+- SOS: no live push/sound alert, no map (no tiles), no assignment to a staff member (backend has none). Mesh: no live refresh. Pricing: no per-wilaya list picker beyond the service_cities suggestions.
+- 390 px screenshots exist for all new pages but only the mesh FR page was viewed at 390.

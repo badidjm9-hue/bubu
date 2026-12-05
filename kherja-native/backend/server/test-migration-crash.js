@@ -62,14 +62,21 @@ check('clean migration completes', !clean.crashed && clean.writes > 0, JSON.stri
 const total = clean.writes;
 const max = Math.min(total, Number(process.argv[3] || total));
 console.log(`clean migration performs ${total} write statements; injecting a fault at each of the first ${max}`);
-let partialBeforeRecovery = 0;
+let partialBeforeRecovery = 0, refusedToStart = 0, cleanlyCompleted = 0;
 for (let n = 1; n <= max; n++) {
   const f = tmp('n' + n); fs.copyFileSync(src, f);
   const r = runChild(f, n);
   const mid = state(f);
   check(`fault@${n}: database not corrupted after the crash (integrity_check)`, mid.integrity === 'ok', mid.integrity);
   check(`fault@${n}: no old row lost or altered right after the crash`, hashOld(mid.data, oldStable) === hashOld(OLD, oldStable));
-  if (JSON.stringify(mid.schema) !== JSON.stringify(REF.schema)) partialBeforeRecovery++;
+  const midComplete = JSON.stringify(mid.schema) === JSON.stringify(REF.schema);
+  if (!midComplete) partialBeforeRecovery++;
+  if (r.crashed) refusedToStart++; else cleanlyCompleted++;
+  // Fail-fast contract (2026-12-03): an injected fault must make openDb() throw (the server refuses to
+  // start; the failing step was rolled back) — or, if openDb() returned, the schema must be COMPLETE.
+  // A process that keeps running on a partial schema is a failure.
+  check(`fault@${n}: refused to start (crashed=true) or schema complete — never running on a partial schema`, r.crashed || midComplete,
+    JSON.stringify(r));
   const again = runChild(f, 0);                                         // normal restart = recovery
   const fin = state(f);
   check(`fault@${n}: restart after the crash succeeds`, !again.crashed);
@@ -81,5 +88,6 @@ for (let n = 1; n <= max; n++) {
 }
 for (const x of [ref, ref + '-wal', ref + '-shm']) fs.rmSync(x, { force: true });
 console.log(`fault points that left an incomplete schema until the next start (then repaired): ${partialBeforeRecovery}/${max}`);
+console.log(`fault points where startup refused to run (step rolled back, openDb threw): ${refusedToStart}/${max}; where startup completed with a full schema: ${cleanlyCompleted}/${max}`);
 console.log(`\nMIGRATION CRASH TEST: ${pass} passed, ${fail} failed` + (fail ? '' : ' — ALL PASS'));
 process.exit(fail ? 1 : 0);

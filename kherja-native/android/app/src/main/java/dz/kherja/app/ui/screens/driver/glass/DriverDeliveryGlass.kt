@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
+import dz.kherja.app.data.repository.PinOutcome
 import dz.kherja.app.ui.glass.*
 
 // ============================================================================ D41–D43 / D48 — active delivery (food · goods · parcel)
@@ -44,69 +45,91 @@ data class DriverDeliveryUi(
     val canCall: Boolean = false,
 )
 
-data class DriverDeliveryActions(val onPrimary: () -> Unit = {}, val onCall: () -> Unit = {}, val onNavigate: () -> Unit = {}, val onBack: () -> Unit = {})
+data class DriverDeliveryActions(val onPrimary: () -> Unit = {}, val onCall: () -> Unit = {}, val onNavigate: () -> Unit = {}, val onBack: () -> Unit = {}, val onSos: (() -> Unit)? = null)
 
 @Composable
 fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap: (@Composable (Modifier) -> Unit)? = null) {
     val parcel = s.kind == RequestKind.PARCEL
     val accent = if (parcel) BubuColor.Blue else BubuColor.Burgundy
     DriverMapSheetScreen(
-        mapHeight = 400.dp,
+        mapHeight = 340.dp,
         map = { m -> DriverMapBackdrop(m, routeColor = accent, startColor = BubuColor.Burgundy, endColor = BubuColor.Blue, liveMap = liveMap) },
         topBar = {
             MapTopControls(
-                leading = null,
+                leading = a.onSos?.let { sos -> { dz.kherja.app.ui.screens.safety.SosChip(sos) } },
                 center = {
                     MapPill(
                         stringResource(if (s.atPickup) R.string.gd_pill_pickup else R.string.gd_pill_dropoff), accent,
                         icon = if (parcel) "inventory_2" else "two_wheeler", modifier = Modifier
                     )
                 },
-                trailing = { if (s.canCall) GlassIconButton("call", a.onCall, contentDescription = stringResource(R.string.gd_call)) else GlassIconButton("navigation", a.onNavigate, contentDescription = stringResource(R.string.gd_navigate)) },
+                trailing = { if (s.canCall) GlassIconButton("call", a.onCall, size = DriverTouchMin, contentDescription = stringResource(R.string.gd_call)) else GlassIconButton("navigation", a.onNavigate, size = DriverTouchMin, contentDescription = stringResource(R.string.gd_navigate)) },
             )
         },
         sheet = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Text(stringResource(if (s.atPickup) R.string.gd_pickup_at else R.string.gd_delivering_to), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))
-                    if (s.cashDzd != null) DriverChip(stringResource(R.string.gd_fare_cash, money(s.cashDzd)), bg = if (parcel) BubuColor.LightBlue else BubuColor.LightBurgundy, fg = if (parcel) BubuColor.OnLightBlue else BubuColor.OnLightBurgundy)
-                }
-                Text(if (s.atPickup) s.pickup else s.dropoff, style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val shape = RoundedCornerShape(BubuRadius.Card)
-                Row(
-                    Modifier.fillMaxWidth().clip(shape).background(BubuColor.SurfaceLow).border(1.dp, BubuColor.OutlineVariant.copy(alpha = 0.4f), shape).padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(s.itemTitle, style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull(s.itemLine, s.ref?.let { "#$it" }).joinToString(" • "), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), maxLines = 2)
-                    }
-                    StatusBadge(s.statusText, if (s.statusDone) BubuStatus.Success else BubuStatus.Info)
-                }
-                DriverOfflineStrip(s.offline)
-                if (s.errorText != null) BubuInlineError(s.errorText)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text(stringResource(if (s.atPickup) R.string.gd_pickup_at else R.string.gd_delivering_to), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))
+                if (s.cashDzd != null) DriverChip(stringResource(R.string.gd_fare_cash, money(s.cashDzd)), bg = if (parcel) BubuColor.LightBlue else BubuColor.LightBurgundy, fg = if (parcel) BubuColor.OnLightBlue else BubuColor.OnLightBurgundy)
             }
-            BubuButton(s.primaryText, a.onPrimary, style = if (parcel) BubuButtonStyle.Primary else BubuButtonStyle.Burgundy, loading = s.busy, enabled = !s.offline)
+            Text(if (s.atPickup) s.pickup else s.dropoff, style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            val shape = RoundedCornerShape(BubuRadius.Card)
+            Row(
+                Modifier.fillMaxWidth().clip(shape).background(BubuColor.SurfaceLow).border(1.dp, BubuColor.OutlineVariant.copy(alpha = 0.4f), shape).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.itemTitle, style = BubuType.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(s.itemLine, s.ref?.let { "#$it" }).joinToString(" • "), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), maxLines = 2)
+                }
+                StatusBadge(s.statusText, if (s.statusDone) BubuStatus.Success else BubuStatus.Info)
+            }
+            DriverOfflineStrip(s.offline)
+            if (s.errorText != null) BubuInlineError(s.errorText)
+        },
+        actions = {
+            DriverButton(stringResource(if (s.atPickup) R.string.dv_navigate_pickup else R.string.dv_navigate_dropoff), a.onNavigate, style = BubuButtonStyle.Glass, leadingIcon = "navigation", compact = true)
+            DriverButton(s.primaryText, a.onPrimary, style = if (parcel) BubuButtonStyle.Primary else BubuButtonStyle.Burgundy, loading = s.busy, enabled = !s.offline)
         }
     )
 }
 
 // ============================================================================ D49 — PIN-only handover (never a QR)
-enum class PinProblem { NONE, WRONG, LOCKED, GENERIC }
+enum class PinProblem { NONE, WRONG, LOCKED, GENERIC, EXPIRED, ALREADY_DELIVERED, FORMAT }
 
+/**
+ * D49. [pinLength] comes from the order (`pin_length`: 6 new, 4 legacy). [offlineState] = state of a signed offline
+ * confirmation for this order (PENDING_SYNC until the server answers; then VERIFIED / WRONG / … per event).
+ */
 data class DriverPinUi(
     val kind: RequestKind = RequestKind.PARCEL, val ref: String? = null, val recipient: String? = null, val area: String? = null,
     val pin: String = "", val problem: PinProblem = PinProblem.NONE, val problemText: String? = null, val busy: Boolean = false, val offline: Boolean = false,
+    val pinLength: Int = 4, val offlineState: dz.kherja.app.data.repository.PinOutcome? = null,
+    /** The order did not say how long its PIN is: show [pinLength] boxes but accept 4 (legacy) or 6 digits. */
+    val pinFlexible: Boolean = false,
 )
 
-data class DriverPinActions(val onPin: (String) -> Unit = {}, val onVerify: () -> Unit = {}, val onBack: () -> Unit = {}, val onSupport: () -> Unit = {})
+data class DriverPinActions(
+    val onPin: (String) -> Unit = {}, val onVerify: () -> Unit = {}, val onBack: () -> Unit = {}, val onSupport: () -> Unit = {},
+    val onConfirmOffline: () -> Unit = {}, val onHome: () -> Unit = {},
+    /** After a rejected offline confirmation: type the PIN again (online confirmation needs no device signature). */
+    val onTryAgain: () -> Unit = {},
+)
 
 @Composable
 fun DriverPinContent(s: DriverPinUi, a: DriverPinActions) {
-    val locked = s.problem == PinProblem.LOCKED
+    val blocked = s.problem == PinProblem.LOCKED || s.problem == PinProblem.EXPIRED || s.problem == PinProblem.ALREADY_DELIVERED
+    val complete = if (s.pinFlexible) dz.kherja.app.data.repository.PinLogic.isCompleteFlexible(s.pin) else dz.kherja.app.data.repository.PinLogic.isComplete(s.pin, s.pinLength)
+    val stored = s.offlineState != null
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
     DriverFormPage(
-        title = stringResource(R.string.gd_verify_pin_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(R.string.gd_verify_pin), a.onVerify, leadingIcon = "verified", enabled = s.pin.length == 4 && !locked && !s.offline, loading = s.busy, height = 52.dp) },
+        title = stringResource(R.string.gd_verify_pin_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline && !stored) },
+        footer = {
+            when {
+                stored -> DriverButton(stringResource(R.string.gd_back_home), a.onHome, style = BubuButtonStyle.Glass)
+                s.offline -> DriverButton(stringResource(R.string.v2_pin_confirm_offline), a.onConfirmOffline, leadingIcon = "cloud_off", enabled = complete && !blocked, loading = s.busy)
+                else -> DriverButton(stringResource(R.string.gd_verify_pin), a.onVerify, leadingIcon = "verified", enabled = complete && !blocked, loading = s.busy)
+            }
+        },
     ) {
         Spacer(Modifier.height(24.dp))
         WhiteCard(padding = 16.dp) {
@@ -122,28 +145,57 @@ fun DriverPinContent(s: DriverPinUi, a: DriverPinActions) {
                 }
             }
         }
-        WhiteCard(padding = 20.dp) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.gd_ask_pin), style = BubuType.label, textAlign = TextAlign.Center)
-                BubuCodeBoxes(s.pin, a.onPin, error = s.problem == PinProblem.WRONG || locked, enabled = !locked && !s.busy)
-                when (s.problem) {
-                    PinProblem.WRONG -> BubuInlineError(s.problemText ?: stringResource(R.string.gd_pin_wrong))
-                    PinProblem.LOCKED -> {
-                        BubuInlineError(stringResource(R.string.gd_pin_locked))
-                        BubuTextButton(stringResource(R.string.gd_contact_support), a.onSupport)
+        androidx.compose.animation.AnimatedContent(s.offlineState, transitionSpec = m.stateTransform(), label = "pinOffline") { off ->
+            if (off != null) OfflinePinStatus(off, a.onSupport, a.onTryAgain)
+            else WhiteCard(padding = 20.dp) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(R.string.v2_pin_ask, s.pinLength), style = BubuType.label, textAlign = TextAlign.Center)
+                    BubuCodeBoxes(s.pin, a.onPin, length = s.pinLength, error = s.problem == PinProblem.WRONG || blocked, enabled = !blocked && !s.busy)
+                    when (s.problem) {
+                        PinProblem.WRONG -> BubuInlineError(s.problemText ?: stringResource(R.string.v2_pin_wrong_plain))
+                        PinProblem.LOCKED -> { BubuInlineError(stringResource(R.string.v2_pin_locked)); DriverTextButton(stringResource(R.string.gd_contact_support), a.onSupport) }
+                        PinProblem.EXPIRED -> { BubuInlineError(stringResource(R.string.v2_pin_expired)); DriverTextButton(stringResource(R.string.gd_contact_support), a.onSupport) }
+                        PinProblem.ALREADY_DELIVERED -> BubuInlineError(stringResource(R.string.v2_pin_already))
+                        PinProblem.FORMAT -> BubuInlineError(stringResource(R.string.v2_pin_format, s.pinLength))
+                        PinProblem.GENERIC -> BubuInlineError(s.problemText ?: stringResource(R.string.gd_err_generic))
+                        PinProblem.NONE -> Text(
+                            stringResource(if (s.offline) R.string.v2_pin_offline_hint else R.string.gd_pin_backend_note),
+                            style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center
+                        )
                     }
-                    PinProblem.GENERIC -> BubuInlineError(s.problemText ?: stringResource(R.string.gd_err_generic))
-                    PinProblem.NONE -> Text(stringResource(R.string.gd_pin_backend_note), style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+                    if (s.pinLength == 4 && !s.pinFlexible) DriverChip(stringResource(R.string.v2_pin_digits_legacy))
                 }
             }
         }
     }
 }
 
+/** Offline confirmation status — PENDING_SYNC is "Confirmed offline — waiting for sync", NEVER "Delivered". */
+@Composable
+private fun OfflinePinStatus(state: dz.kherja.app.data.repository.PinOutcome, onSupport: () -> Unit, onTryAgain: () -> Unit) {
+    val (icon, title, body, tone) = when (state) {
+        PinOutcome.VERIFIED -> PinQuad("check_circle", stringResource(R.string.v2_pin_sync_verified), null, BubuTone.Success)
+        PinOutcome.WRONG -> PinQuad("error", stringResource(R.string.v2_pin_sync_rejected_pin), null, BubuTone.Danger)
+        PinOutcome.REJECTED_SIGNATURE -> PinQuad("gpp_maybe", stringResource(R.string.v2_pin_sync_rejected_sig), null, BubuTone.Danger)
+        PinOutcome.DUPLICATE -> PinQuad("done_all", stringResource(R.string.v2_pin_sync_duplicate), null, BubuTone.Info)
+        PinOutcome.EXPIRED -> PinQuad("timer", stringResource(R.string.v2_pin_sync_expired), null, BubuTone.Danger)
+        PinOutcome.LOCKED -> PinQuad("lock", stringResource(R.string.v2_pin_sync_locked), null, BubuTone.Danger)
+        PinOutcome.INVALID -> PinQuad("error", stringResource(R.string.v2_pin_sync_invalid), null, BubuTone.Danger)
+        else -> PinQuad("cloud_off", stringResource(R.string.v2_pin_offline_title), stringResource(R.string.v2_pin_offline_body), BubuTone.Warning)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DriverStatusHero(icon, title, body = body, tone = tone)
+        if (state.canRetryOnline) DriverButton(stringResource(R.string.v2_pin_try_again), onTryAgain, compact = true)
+        if (state.isRejectedAfterSync) DriverTextButton(stringResource(R.string.gd_contact_support), onSupport, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+private data class PinQuad(val a: String, val b: String, val c: String?, val d: BubuTone)
+
 // ============================================================================ D44 / D50 — delivery completed
 @Composable
 fun DriverDeliveryDoneContent(kind: RequestKind, ref: String?, amountDzd: Double?, cashCollected: Boolean, onHome: () -> Unit) {
-    DriverFormPage(title = "", onBack = null, footer = { BubuButton(stringResource(R.string.gd_back_home), onHome, height = 52.dp) }) {
+    DriverFormPage(title = "", onBack = null, footer = { DriverButton(stringResource(R.string.gd_back_home), onHome) }) {
         Spacer(Modifier.height(48.dp))
         DriverStatusHero(
             "check_circle", stringResource(if (kind == RequestKind.PARCEL) R.string.gd_parcel_done else R.string.gd_delivery_done),

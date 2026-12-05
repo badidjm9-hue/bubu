@@ -10,9 +10,9 @@ final class AuthViewModel: ObservableObject {
     /// when blank. NOTE: the server does not store `email` yet — it is
     /// ignored server-side until the backend adds it.
     @Published var email = ""
-    /// Role chosen at sign-up (rider by default; driver shows the vehicle
-    /// registration step after OTP verification).
-    @Published var selectedRole: UserRole = .rider
+    /// Role is fixed by the app flavor (two targets): BUBU = rider, BUBU Driver = driver.
+    /// The driver app shows the vehicle registration step after OTP verification.
+    @Published var selectedRole: UserRole = AppFlavor.current == .driver ? .driver : .rider
     /// Driver sub-role chosen on the "Become a driver" screen (DriverRoleChoiceView):
     /// ride driver vs courier. Local only — the server role stays `driver`.
     @Published var selectedDriverRole: DriverRole = .rideDriver

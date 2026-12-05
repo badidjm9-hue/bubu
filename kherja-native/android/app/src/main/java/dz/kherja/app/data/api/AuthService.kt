@@ -59,6 +59,8 @@ class AuthService(
     /** Optional email from the signup form — sent as `email`, omitted when blank. */
     var email: String = ""
     var role: UserRole = UserRole.RIDER
+    /** Optional self-declared gender (female | male | unspecified); null = not asked / not answered, never sent. */
+    var gender: String? = null
 
     /** The user's selected app language, sent with OTP verification/profile. */
     var language: Language = Language.ARABIC
@@ -112,7 +114,7 @@ class AuthService(
                             phone = normalizedPhone(), otp = otpCode,
                             role = role, fullName = fullName.ifBlank { null },
                             email = email.ifBlank { null },
-                            language = language
+                            language = language, gender = gender
                         )
                     )
                 } else throw e
@@ -153,7 +155,7 @@ class AuthService(
         return try {
             val updated = api.updateMyProfile(
                 UpdateProfileRequest(
-                    fullName = fullName, email = email.ifBlank { null }, language = language
+                    fullName = fullName, email = email.ifBlank { null }, language = language, gender = gender
                 )
             )
             _state.value = State.Authenticated(updated)

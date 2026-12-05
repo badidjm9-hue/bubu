@@ -550,7 +550,7 @@ async function startServer() {
     setPinHash('parcels', upParcelId, oldSaltedSha256(upPin)); // simulate a pre-Phase-7 row
     check('pin: downgraded parcel hash is old format', pinNeedsRehash(getPinHash('parcels', upParcelId)) === true);
     await req('POST', '/parcels/' + upParcelId + '/assign', { driver_id: ahmedProfileId }, admin);
-    const upWrong = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: '0000' }, ahmed);
+    const upWrong = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: upPin === '000000' ? '111111' : '000000' }, ahmed); // 6-digit PIN (contracts v2)
     check('pin: old-format parcel, wrong PIN -> 401 and NOT upgraded', upWrong.status === 401 && pinNeedsRehash(getPinHash('parcels', upParcelId)) === true, 'HTTP ' + upWrong.status);
     const upConfirm = await req('POST', '/parcels/' + upParcelId + '/confirm-delivery', { pin: upPin }, ahmed);
     const upHashAfter = getPinHash('parcels', upParcelId);
@@ -687,7 +687,7 @@ async function startServer() {
       const seedProc = spawn('node', ['server.js'], {
         cwd: SERVER_DIR,
         env: { ...process.env, PORT: '8099', KHERJA_DB: seedDb, ...(seedUrl ? { DATABASE_URL: seedUrl } : {}),
-          TOKEN_SECRET: 'prod-seed-test-secret-long-enough-1234', NODE_ENV: 'production' },
+          TOKEN_SECRET: 'prod-seed-test-secret-long-enough-1234', NODE_ENV: 'production', PIN_ENC_KEY: 'pin-enc-key-for-prod-seed-test-0123456789' },
         stdio: ['ignore', fs.openSync(seedLog, 'w'), fs.openSync(seedLog, 'w')],
       });
       try {

@@ -56,23 +56,31 @@ struct BubuNavItem: Identifiable {
     var id: String { key }
 }
 
-/// Stitch floating tab bar: full pill, white @ 95 %, white border, px16 py10, shadow `0 16 40 navy .16`,
-/// 22 pt glyph + label-sm. Selected = BUBU blue + FILLED symbol; others = on-surface-variant. No highlight pill.
+/// Floating tab bar ('Aqua Splash'): full pill, white @ 95 %, white border, 22 pt glyph + label-sm.
+/// Selected = BUBU blue + FILLED symbol + an aqua indicator that slides between tabs (matchedGeometryEffect).
+/// Layout: a full-width container centres the pill; horizontal padding = page margin (never edge-glued, never
+/// shifted by the companion overlay). Reduce Motion: the indicator jumps, no slide.
 struct BubuBottomBar: View {
     let items: [BubuNavItem]
     let selectedKey: String
     let onSelect: (String) -> Void
+    @Namespace private var indicator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let selected = item.key == selectedKey
                 let tint = selected ? BubuColor.blue : BubuColor.textSecondary
-                Button(action: { onSelect(item.key) }) {
+                Button(action: {
+                    guard item.key != selectedKey else { return }
+                    BubuHaptics.tap()
+                    onSelect(item.key)
+                }) {
                     VStack(spacing: 2) {
                         ZStack(alignment: .topTrailing) {
                             BubuIcon(item.icon, size: 22, tint: tint, filled: selected)
-                                .scaleEffect(selected ? 1.06 : 1)
+                                .scaleEffect(selected && !reduceMotion ? 1.06 : 1)
                             if item.badge > 0 {
                                 BubuBadge(count: item.badge).offset(x: 10, y: -6)
                             }
@@ -81,11 +89,18 @@ struct BubuBottomBar: View {
                             .bubuText(.labelSm, color: tint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
+                        ZStack {
+                            Capsule().fill(Color.clear).frame(width: 18, height: 3)
+                            if selected {
+                                Capsule().fill(BubuColor.aqua).frame(width: 18, height: 3)
+                                    .matchedGeometryEffect(id: "tab-indicator", in: indicator)
+                            }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(BubuPressStyle(pressedScale: 0.96))
+                .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(item.label)
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
@@ -95,9 +110,11 @@ struct BubuBottomBar: View {
         .background(Capsule().fill(Color.white.opacity(0.95)))
         .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
         .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 20, x: 0, y: 16)
-        .padding(.horizontal, 16)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.horizontal, BubuSpace.screen)
         .padding(.vertical, 12)
-        .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.15) : nil, value: selectedKey)
+        .animation(reduceMotion ? nil : BubuMotionKit.surfaceIn, value: selectedKey)
     }
 }
 
@@ -113,6 +130,7 @@ struct BubuTabShell: View {
     let pages: [BubuTabPage]
     @Binding var selected: String
     @StateObject private var chrome = BubuChrome()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -130,7 +148,8 @@ struct BubuTabShell: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.2) : nil, value: chrome.barHidden)
+        .animation(reduceMotion ? nil : (chrome.barHidden ? BubuMotionKit.surfaceOut : BubuMotionKit.surfaceIn),
+                   value: chrome.barHidden)
     }
 }
 
@@ -203,6 +222,7 @@ struct BubuScreen<Content: View>: View {
                                onBack: showsBack ? { dismiss() } : nil,
                                trailingIcon: trailingIcon, trailingLabel: trailingLabel,
                                trailingBadge: trailingBadge, onTrailing: onTrailing)
+                    .bubuHeaderIn()
                 }
                 if scrolls {
                     ScrollView {
@@ -211,6 +231,7 @@ struct BubuScreen<Content: View>: View {
                             .padding(.top, 8)
                             .padding(.bottom, 24)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .bubuPageIn()
                     }
                     .scrollDismissesKeyboard(.interactively)
                 } else {
@@ -235,6 +256,7 @@ extension View {
                 .padding(.bottom, 12)
                 .frame(maxWidth: .infinity)
                 .background(BubuColor.backgroundBottom.opacity(0.94).ignoresSafeArea(edges: .bottom))
+                .bubuFooterIn()
         }
     }
 }
@@ -274,13 +296,17 @@ struct BubuGreetingHeader: View {
 struct BubuSegmentedTabs: View {
     let tabs: [String]
     @Binding var selected: Int
+    @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, label in
                 let isSelected = index == selected
                 Button(action: {
-                    BubuMotion.animate(BubuMotion.spring) { selected = index }
+                    guard index != selected else { return }
+                    BubuHaptics.tap()
+                    if reduceMotion { selected = index } else { withAnimation(BubuMotionKit.surfaceIn) { selected = index } }
                 }) {
                     Text(label)
                         .bubuText(.label, color: isSelected ? .white : BubuColor.navy)
@@ -288,7 +314,12 @@ struct BubuSegmentedTabs: View {
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
-                        .background(Capsule().fill(isSelected ? BubuColor.blue : Color.clear))
+                        .background {
+                            if isSelected {
+                                Capsule().fill(BubuColor.blue)
+                                    .matchedGeometryEffect(id: "segment-pill", in: pill)
+                            }
+                        }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(BubuPressStyle())

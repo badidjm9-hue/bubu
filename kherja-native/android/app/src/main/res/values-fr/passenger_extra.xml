@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wd_title">Préférer une conductrice</string>
+    <string name="wd_note">Seules des conductrices vérifiées verront cette demande. Cela peut prendre plus de temps.</string>
+    <string name="wd_on_hint">Les offres viendront uniquement de conductrices.</string>
+    <string name="wd_not_allowed">Le serveur n\'a pas accepté cette option pour votre profil. Vérifiez votre genre dans Modifier le profil, puis réessayez.</string>
+    <string name="wd_badge">Conductrice souhaitée</string>
+    <string name="wd_badge_offers">Offres de conductrices uniquement</string>
+    <string name="gender_title">Genre (facultatif)</string>
+    <string name="gender_female">Femme</string>
+    <string name="gender_male">Homme</string>
+    <string name="gender_skip">Je préfère ne pas dire</string>
+    <string name="gender_privacy">Visible par vous seul. Utilisé uniquement pour proposer l\'option conductrice, jamais montré aux conducteurs.</string>
+    <string name="pax_assist_title">Demander à BUBU</string>
+    <string name="pax_assist_caption">Réponses rapides sur les courses, colis et paiements</string>
+    <string name="ob_ride_needs_network">Pas de connexion. Rien n\'a été envoyé : votre demande de course ne peut partir qu\'au retour du réseau.</string>
+    <string name="ob_waiting_network">En attente du réseau</string>
+    <string name="ob_not_sent">Non envoyée</string>
+</resources>

@@ -98,7 +98,7 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   check('exactly one accepted thread; every other open thread closed_other_selected', winners.length === 1 && closed.length >= 2, 'accepted=' + winners.length + ' closed=' + closed.length);
   const rFinal = await req('GET', '/rides/' + ride.id, null, rider);
   check('ride confirmed with the winner and his agreed fare', rFinal.json.status === 'accepted' && rFinal.json.driver_id === winners[0].driver_id && rFinal.json.fare_dzd === winners[0].current_fare_dzd, rFinal.json.status + ' ' + rFinal.json.fare_dzd);
-  const raw = new DatabaseSync(DB_PATH); raw.exec('PRAGMA busy_timeout = 5000');
+  const raw = (/^(postgres|pg)$/i.test(process.env.DB_DRIVER || '') ? require('./pg-testutil').openTestDb(DB_PATH) : new DatabaseSync(DB_PATH)); raw.exec('PRAGMA busy_timeout = 5000');
   check('exactly one trip created', raw.prepare('SELECT COUNT(*) c FROM trips WHERE ride_id = ?').get(ride.id).c === 1);
   const lateOffer = await req('POST', '/rides/' + ride.id + '/driver-offers', { fare_dzd: 600 }, D[4].token);
   check('a late offer on a confirmed ride is refused (409)', lateOffer.status === 409);

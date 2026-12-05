@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_chooser_hint">Vous pouvez changer la langue à tout moment dans les Réglages.</string>
+    <string name="lang_chooser_selected">Sélectionnée</string>
+    <string name="lang_chooser_a11y_group">Langue de l\'application</string>
+
+    <string name="common_eta">Arrivée</string>
+    <string name="splash_tagline_services">Courses · Livraison · Colis</string>
+    <string name="consent_title">Votre vie privée</string>
+    <string name="consent_summary">BUBU utilise votre numéro de téléphone, votre position pendant une course et les détails de vos livraisons uniquement pour assurer les courses et les livraisons. Nous ne vendons pas vos données. Vous pouvez lire la politique complète et supprimer votre compte à tout moment dans les Réglages.</string>
+    <string name="consent_checkbox">J\'ai lu et j\'accepte la Politique de confidentialité et les Conditions.</string>
+    <string name="consent_read">Lire la politique complète</string>
+    <string name="privacy_bundled_body">Politique de confidentialité BUBU (résumé, copie hors ligne)\n\nCe que nous collectons : votre numéro de téléphone et votre nom, votre position lorsque vous utilisez une course, une livraison ou le SOS, et les détails de vos demandes.\n\nPourquoi : vous mettre en relation avec des chauffeurs, calculer et suivre les trajets, assurer votre sécurité et vous aider.\n\nPartage : uniquement avec le chauffeur ou le client de votre trajet, et avec les autorités lorsque la loi l\'exige. Nous ne vendons pas vos données.\n\nVos droits : vous pouvez demander une copie de vos données ou supprimer votre compte dans Réglages > Confidentialité et sécurité.\n\nLa politique complète et à jour est chargée depuis nos serveurs lorsque vous êtes en ligne.</string>
+    <string name="tester_account">Compte testeur</string>
+</resources>

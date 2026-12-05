@@ -12,7 +12,7 @@ export function renderLogin(root, { onSuccess, initial }) {
   const wm = () => h('div', { class: 'wordmark', style: { justifyContent: 'center' } }, h('span', null, h('span', { class: 'b' }, 'B'), h('span', { class: 'u' }, 'U'), h('span', { class: 'b' }, 'B'), h('span', { class: 'u' }, 'U')), h('span', { class: 'adm' }, 'Admin'));
   const feat = (ic, tx) => h('li', null, h('span', { class: 'ft' }, icon(ic, 'sm')), h('span', null, tx));
   root.append(h('div', { class: 'lg-page' },
-    h('header', { class: 'lg-top' }, h('div', { class: 'lg-brand' }, h('div', { class: 'mark' }, 'B'), h('span', null, 'BUBU Admin')), langs),
+    h('header', { class: 'lg-top' }, h('div', { class: 'lg-brand' }, h('img', { class: 'mark', src: 'assets/bubu-logo-aqua-96.png', alt: '', width: 36, height: 36 }), h('span', null, 'BUBU Admin')), langs),
     h('main', { class: 'lg-card', id: 'main' },
       h('section', { class: 'lg-left' }, h('span', { class: 'lg-badge' }, icon('verified_user', 'sm'), t('login.badge')), h('h2', null, t('login.hero_title')), h('p', null, t('login.hero_text')),
         h('ul', null, feat('drivers', t('login.feat1')), feat('payments', t('login.feat2')), feat('staff', t('login.feat3')))),

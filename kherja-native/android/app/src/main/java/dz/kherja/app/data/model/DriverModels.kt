@@ -225,3 +225,7 @@ object DriverApiErrors {
         else DriverApiError.Http(status, code, msg)
     }
 }
+
+/** GET /drivers/jobs/active. `job.kind` = ride | parcel | goods | food plus the matching object; `others` = kinds of further open jobs. */
+@Serializable
+data class DriverActiveJobResponse(val job: kotlinx.serialization.json.JsonObject? = null, val others: List<String> = emptyList())

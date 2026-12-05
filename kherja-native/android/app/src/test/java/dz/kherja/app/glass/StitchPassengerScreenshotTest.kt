@@ -19,20 +19,9 @@ class StitchPassengerScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.Light.NoActionBar")
 
-    private fun snap(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { content() } }
+    private fun snap(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { content() } } }
     private fun withBar(selected: String, content: @androidx.compose.runtime.Composable () -> Unit): @androidx.compose.runtime.Composable () -> Unit = {
         Box(Modifier) { content(); BubuBottomBar(S.nav, selected, {}, Modifier.align(Alignment.BottomCenter)) }
-    }
-
-    @Test
-    fun onboarding() {
-        snap("s_p01_splash") { SplashContent() }
-        snap("s_p02_welcome") { WelcomeAnimationContent(0.6f) }
-        snap("s_p03_intro") { IntroContent(IntroActions()) }
-        snap("s_p04_onboarding_rides") { OnboardingContent(OnboardingUiState(0), OnboardingActions()) }
-        snap("s_p05_onboarding_delivery") { OnboardingContent(OnboardingUiState(1), OnboardingActions()) }
-        snap("s_p06_onboarding_parcels") { OnboardingContent(OnboardingUiState(2), OnboardingActions()) }
-        snap("s_p07_language") { OnbLanguageContent(OnbLangState(listOf(OnbLangOption("en", "EN", "English", "Left-to-right (LTR)"), OnbLangOption("fr", "FR", "Français", "Gauche à droite (LTR)"), OnbLangOption("ar", "AR", "العربية", "من اليمين إلى اليسار (RTL)")), "en"), OnbLangActions()) }
     }
 
     @Test
@@ -46,15 +35,12 @@ class StitchPassengerScreenshotTest {
         snap("s_p11_profile_setup") { ProfileSetupContent(ProfileSetupUiState("Amine Boudiaf"), ProfileSetupActions()) }
         snap("s_p12_permissions") { PermissionsContent(PermissionsUiState(locationGranted = true), PermissionsActions()) }
         snap("s_p14_all_services") { AllServicesContent(AllServicesActions()) }
-        snap("s_p14_business_sheet") { AllServicesContent(AllServicesActions(), showBusinessSheet = true) }
-        snap("s_p52_business") { BusinessHubContent {} }
     }
 
     @Test
     fun delivery() {
         snap("s_p32_delivery_home") { DeliveryHomeContent(DeliveryHomeUiState(deliverTo = "Hay Hydra"), DeliveryHomeActions()) }
         snap("s_p32_delivery_home_rate") { DeliveryHomeContent(DeliveryHomeUiState(offline = true, foodPerKm = 90, deliverTo = "Hay Hydra"), DeliveryHomeActions()) }
-        snap("s_p40_parcel_home") { ParcelHomeContent(ParcelHomeUiState(activeCount = 1), ParcelHomeActions()) }
         snap("s_p49_my_trips") {
             withBar("trips") { MyTripsContent(MyTripsUiState(items = listOf(
                 TripListItem("1", "Hay Hydra → Grande Poste", "Driver: Yassine Benali · Toyota Corolla", "In progress", BubuStatus.Info, 950.0, "directions_car"),
@@ -83,9 +69,6 @@ class StitchPassengerScreenshotTest {
     @Test
     fun rides() {
         val route = RouteSummary("Hay Hydra, Algiers", "Grande Poste, Alger Centre", 5.4, 11)
-        snap("s_p20_fare_proposal") { FareProposalContent(FareProposalUiState(route, VehicleType.CAR, 850.0, 850.0, etaMinutes = 9), FareProposalActions()) }
-        snap("s_p20_fare_proposal_loading") { FareProposalContent(FareProposalUiState(route, VehicleType.CAR, null, 0.0, loadingEstimate = true), FareProposalActions()) }
-        snap("s_p20_fare_proposal_error") { FareProposalContent(FareProposalUiState(route, VehicleType.MOTORCYCLE, null, 0.0, error = true, offline = true), FareProposalActions()) }
         fun t(p: TripPhase, eta: Int? = 3, progress: Float = 0.4f, extra: (ActiveTripUiState) -> ActiveTripUiState = { it }) = extra(ActiveTripUiState(p, S.driver, "Hay Hydra, Algiers", "Grande Poste, Alger Centre", eta, 950.0, progress))
         snap("s_p28_completed_cash_due") { ActiveTripContent(t(TripPhase.COMPLETED, null, 1f) { it.copy(distanceKm = 5.4, durationMin = 12) }, ActiveTripActions()) }
         snap("s_p28_completed_paid") { ActiveTripContent(t(TripPhase.COMPLETED, null, 1f) { it.copy(paymentConfirmed = true, distanceKm = 5.4, durationMin = 12) }, ActiveTripActions()) }

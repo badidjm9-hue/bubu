@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window background of EVERY BUBU activity window (also the pre-Android-12 launch screen): the exact aqua sky gradient the
+     Compose splash paints, with the logo mark centred — so there is no flash of another colour between process start,
+     the system splash and the first Compose frame. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/bubu_sky_top"
+                android:centerColor="@color/bubu_sky_mid"
+                android:endColor="@color/bubu_background" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/splash_mark" android:gravity="center" />
+</layer-list>

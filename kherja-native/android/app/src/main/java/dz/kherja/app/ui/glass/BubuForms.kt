@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.glass
 
+import dz.kherja.app.ui.glass.motion.drawTrimmedPath
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +48,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -115,7 +120,8 @@ object BubuValidation {
     }
     fun name(input: String): Boolean = input.trim().length >= 2
     fun otp(input: String): Boolean = input.length == 4 && input.all { it.isDigit() }
-    fun pin(input: String): Boolean = otp(input)
+    /** Delivery PIN: 6 digits (CONTRACTS_V2 §1) or legacy 4. Use PinLogic.isComplete when the order's length is known. */
+    fun pin(input: String): Boolean = (input.length == 4 || input.length == 6) && input.all { it.isDigit() }
     fun email(input: String): Boolean = input.isBlank() || Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(input.trim())
 }
 
@@ -181,12 +187,12 @@ fun BubuChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifie
     Row(
         modifier.bubuShadow(y = 3.dp, blur = 10.dp, shape = RoundedCornerShape(BubuRadius.Pill))
             .clip(RoundedCornerShape(BubuRadius.Pill)).background(bg)
-            .border(1.dp, GlassBorderBrush, RoundedCornerShape(BubuRadius.Pill))
-            .pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp).semantics { contentDescription = text },
+            .border(1.dp, if (selected) BubuColor.Blue else BubuColor.Outline.copy(alpha = 0.5f), RoundedCornerShape(BubuRadius.Pill))
+            .heightIn(min = 48.dp).pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp).semantics { contentDescription = text; this.selected = selected },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (icon != null) BubuIcon(icon, size = 18.dp, tint = if (selected) Color.White else null)
-        Text(text, style = BubuType.label.copy(color = fg), maxLines = 1)
+        Text(text, style = BubuType.label.copy(color = fg), maxLines = 2)
     }
 }
 
@@ -199,7 +205,7 @@ fun GlassOptionCard(
     Box(
         modifier.fillMaxWidth().bubuShadow(shape = shape).clip(shape)
             .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.62f))))
-            .border(if (selected) 2.dp else 1.dp, if (selected) SolidColor(BubuColor.Blue) else GlassBorderBrush, shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) SolidColor(BubuColor.Blue) else SolidColor(BubuColor.Outline.copy(alpha = 0.35f)), shape)
             .pressScale(onClick, enabled = enabled)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,14 +226,18 @@ fun BubuRadio(selected: Boolean) {
 @Composable
 fun BubuSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val track by animateColorAsState(if (checked) BubuColor.Blue else BubuColor.TextTertiary.copy(alpha = 0.45f), label = "swTrack")
+    // 52 x 48 dp touch target around the 52 x 32 track; real switch semantics (TalkBack: "switch, on/off").
     Box(
-        modifier.size(width = 52.dp, height = 32.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(track)
-            .pressScale({ if (enabled) onChange(!checked) }, enabled = enabled, pressed = 0.95f).padding(3.dp)
+        modifier.size(width = 52.dp, height = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onChange(it) }),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(26.dp)
-                .bubuShadow(y = 2.dp, blur = 6.dp, shape = CircleShape).clip(CircleShape).background(Color.White)
-        )
+        Box(Modifier.size(width = 52.dp, height = 32.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(track).padding(3.dp)) {
+            Box(
+                Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(26.dp)
+                    .bubuShadow(y = 2.dp, blur = 6.dp, shape = CircleShape).clip(CircleShape).background(Color.White)
+            )
+        }
     }
 }
 
@@ -298,7 +308,7 @@ fun BubuStarRating(stars: Int, onChange: ((Int) -> Unit)?, modifier: Modifier = 
     }
 }
 
-/** Four-digit boxes (OTP and delivery/parcel PIN input). One hidden text field drives the boxes. */
+/** Code boxes (OTP 4, delivery PIN 4 legacy / 6 new). One hidden text field drives the boxes; 6 boxes are narrower so they fit 360 dp. */
 @Composable
 fun BubuCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, length: Int = 4, error: Boolean = false, enabled: Boolean = true) {
     BasicTextField(
@@ -307,13 +317,14 @@ fun BubuCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier 
         cursorBrush = SolidColor(Color.Transparent), textStyle = BubuType.title.copy(color = Color.Transparent),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { _ ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+            val wide = length <= 4
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 8.dp, Alignment.CenterHorizontally)) {
                 for (i in 0 until length) {
                     val c = value.getOrNull(i)
                     val shape = RoundedCornerShape(BubuRadius.Input)
                     val focus = i == value.length
                     Box(
-                        Modifier.size(width = 62.dp, height = 68.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = shape).clip(shape)
+                        Modifier.size(width = if (wide) 62.dp else 46.dp, height = if (wide) 68.dp else 60.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = shape).clip(shape)
                             .background(if (c != null) BubuColor.LightBlue.copy(alpha = 0.3f) else Color.White)
                             .border(if (error) 2.dp else if (focus) 2.dp else 1.dp, if (error) BubuColor.Burgundy else if (focus || c != null) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.6f), shape),
                         contentAlignment = Alignment.Center
@@ -370,17 +381,19 @@ fun BubuMapView(
     liveMap: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val live = liveMap != null && !LocalInspectionMode.current && hasMapsKey()
+    // Route draws in once (path trim, reference surface-in easing); Reduce Motion → full route at once.
+    val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(showRoute)
     Box(modifier.clip(RoundedCornerShape(0.dp))) {
         if (live) liveMap!!(Modifier.fillMaxSize()) else {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width; val h = size.height
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFEFF2FA), Color(0xFFE6EBF7))))
+                drawRect(Brush.verticalGradient(listOf(Color(0xFFE6F8FD), Color(0xFFDBF5FF))))
                 // water (top-right bay) and park (left)
-                drawOval(Color(0xFFBFD6FF).copy(alpha = 0.55f), Offset(w * 0.62f, -h * 0.12f), Size(w * 0.7f, h * 0.30f))
+                drawOval(Color(0xFF8ADFF2).copy(alpha = 0.55f), Offset(w * 0.62f, -h * 0.12f), Size(w * 0.7f, h * 0.30f))
                 drawRoundRect(Color(0xFFCDEBD6).copy(alpha = 0.75f), Offset(w * 0.02f, h * 0.30f), Size(w * 0.16f, h * 0.20f), CornerRadius(24f, 24f))
                 // city blocks + street grid
                 val road = Color.White
-                val blk = Color(0xFFE1E6F3)
+                val blk = Color(0xFFCDEEF7)
                 for (r in 0..6) for (c in 0..4) {
                     val bx = w * (0.04f + c * 0.22f); val by = h * (0.02f + r * 0.15f)
                     drawRoundRect(blk, Offset(bx, by), Size(w * 0.18f, h * 0.115f), CornerRadius(14f, 14f))
@@ -392,7 +405,7 @@ fun BubuMapView(
                         moveTo(w * 0.30f, h * 0.20f); lineTo(w * 0.30f, h * 0.42f); lineTo(w * 0.52f, h * 0.42f)
                         lineTo(w * 0.52f, h * 0.27f); lineTo(w * 0.74f, h * 0.27f); lineTo(w * 0.74f, h * 0.58f)
                     }
-                    drawPath(p, BubuColor.Burgundy, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawTrimmedPath(p, draw, BubuColor.Burgundy, 5.dp.toPx())
                     if (progress != null) {
                         val q = Path().apply { moveTo(w * 0.30f, h * 0.20f); lineTo(w * 0.30f, h * 0.42f); lineTo(w * 0.30f + (w * 0.22f) * ((progress * 3f - 1f).coerceIn(0f, 1f)), h * 0.42f) }
                         drawPath(q, BubuColor.Blue, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -505,7 +518,7 @@ fun BubuDriverCard(
 /** Large soft-3D hero area (illustration over a pale blue gradient) used by onboarding, tracking and success screens. */
 @Composable
 fun BubuHeroArt(illustration: String, modifier: Modifier = Modifier, height: Dp = 220.dp) {
-    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(BubuRadius.Sheet)).background(BubuGradient.heroCard().let { Brush.verticalGradient(listOf(Color(0xFFDDE8FF), Color(0xFFF1F5FF))) })) {
+    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(BubuRadius.Sheet)).background(BubuGradient.heroCard().let { Brush.verticalGradient(listOf(Color(0xFFDBF5FF), Color(0xFFF5FAFD))) })) {
         BubuIllustration(illustration, Modifier.fillMaxSize().padding(8.dp))
     }
 }

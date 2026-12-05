@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,158 +35,6 @@ import kotlinx.coroutines.launch
 // Wiring layer for the glass ride screens: collects the EXISTING ViewModels' state and calls the stateless Content.
 // =====================================================================================================================
 
-private fun SavedAddress.toPlace() = Place(addressText, latitude, longitude, name?.takeIf { it.isNotBlank() } ?: label)
-
-@Composable
-private fun routeSummary(vm: PassengerViewModel, km: Double? = null, min: Int? = null): RouteSummary {
-    val p by vm.pickup.collectAsState(); val d by vm.destination.collectAsState()
-    return RouteSummary(p.displayName, d.displayName, km, min)
-}
-
-/** The estimate the server returned for the currently selected vehicle (null while offline — offline numbers are never shown). */
-@Composable
-private fun rememberEstimate(vm: PassengerViewModel): Triple<dz.kherja.app.data.model.FareEstimate?, Boolean, Boolean> {
-    val estimates by vm.estimates.collectAsState(); val phase by vm.phase.collectAsState(); val veh by vm.vehicleType.collectAsState()
-    val online by rememberOnline()
-    val loading = phase == PassengerViewModel.BookingPhase.ESTIMATING
-    val est = if (online) estimates.firstOrNull { it.vehicleType == veh } else null
-    return Triple(est, loading, !online)
-}
-
-// ---- P15
-@Composable
-fun RideServiceScreenGlass(vm: PassengerViewModel, nav: NavController) {
-    val online by rememberOnline()
-    BubuTheme {
-        RideServiceContent(
-            RideServiceUiState(offline = !online),
-            RideServiceActions(
-                onBack = { nav.popBackStack() },
-                onCar = { vm.setVehicleType(VehicleType.CAR); nav.navigate(Routes.RIDE_PICKUP) },
-                onMoto = { vm.setVehicleType(VehicleType.MOTORCYCLE); nav.navigate(Routes.RIDE_PICKUP) },
-                onOfflineSms = { nav.navigate(Routes.OFFLINE_REQUEST) },
-            )
-        )
-    }
-}
-
-// ---- P16 / P17
-@Composable
-fun LocationPickerScreenGlass(kind: LocationKind, vm: PassengerViewModel, savedVm: SavedPlacesViewModel?, nav: NavController) {
-    val current by (if (kind == LocationKind.PICKUP) vm.pickup else vm.destination).collectAsState()
-    var query by remember { mutableStateOf(current.displayName) }
-    var showError by remember { mutableStateOf(false) }
-    val online by rememberOnline()
-    val saved by (savedVm?.places ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<SavedAddress>()) }).collectAsState()
-    val loading by (savedVm?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
-    val failed by (savedVm?.loadFailed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
-    LaunchedEffect(Unit) { savedVm?.refresh() }
-    val byId = remember(saved) { saved.associateBy { it.id ?: it.addressText } }
-    val popular = remember { Place.savedPlaces.map { PlaceItem("pop_" + it.displayName, it.displayName, it.addressText) } }
-    val popularById = remember { Place.savedPlaces.associateBy { "pop_" + it.displayName } }
-    fun choose(place: Place) {
-        if (kind == LocationKind.PICKUP) { vm.setPickup(place); nav.navigate(Routes.RIDE_DESTINATION) }
-        else { vm.setDestination(place); vm.estimateFare(); nav.navigate(Routes.RIDE_ROUTE) }
-    }
-    BubuTheme {
-        LocationPickerContent(
-            LocationPickerUiState(
-                kind = kind, query = query, saved = saved.map { PlaceItem(it.id ?: it.addressText, it.name?.takeIf { n -> n.isNotBlank() } ?: it.label.replaceFirstChar { c -> c.uppercase() }, it.addressText, if (it.label == "home") "home" else if (it.label == "work") "business" else "favorites") },
-                popular = popular, loadingSaved = loading, savedError = failed, validationError = showError, offline = !online
-            ),
-            LocationPickerActions(
-                onBack = { nav.popBackStack() },
-                onQuery = { query = it; showError = false },
-                onPick = { item -> (byId[item.id]?.toPlace() ?: popularById[item.id])?.let(::choose) },
-                onConfirmTyped = {
-                    if (query.isBlank()) showError = true
-                    else choose(Place(addressText = query.trim(), latitude = current.latitude.takeIf { query.trim() == current.addressText || query.trim() == current.displayName }, longitude = current.longitude.takeIf { query.trim() == current.addressText || query.trim() == current.displayName }))
-                },
-                onRetrySaved = { savedVm?.refresh() },
-                onManageSaved = { nav.navigate(Routes.SAVED_PLACES) },
-            )
-        )
-    }
-}
-
-// ---- P18
-@Composable
-fun RoutePreviewScreenGlass(vm: PassengerViewModel, nav: NavController) {
-    val (est, loading, offline) = rememberEstimate(vm)
-    LaunchedEffect(Unit) { vm.estimateFare() }
-    BubuTheme {
-        RoutePreviewContent(
-            RoutePreviewUiState(routeSummary(vm, est?.distanceKm, est?.durationMinutes ?: est?.etaMinutes), loading = loading && est == null, offline = offline),
-            RoutePreviewActions(onBack = { nav.popBackStack() }, onContinue = { nav.navigate(Routes.RIDE_VEHICLE) },
-                onEditPickup = { nav.navigate(Routes.RIDE_PICKUP) }, onEditDropoff = { nav.navigate(Routes.RIDE_DESTINATION) }),
-            liveMap = liveMapFor(vm)
-        )
-    }
-}
-
-@Composable
-private fun liveMapFor(vm: PassengerViewModel): (@Composable (androidx.compose.ui.Modifier) -> Unit) {
-    val p by vm.pickup.collectAsState(); val d by vm.destination.collectAsState()
-    return { m -> dz.kherja.app.ui.shared.KherjaMap(modifier = m, pickup = p, dropoff = d) }
-}
-
-// ---- P19
-@Composable
-fun VehicleSelectionScreenGlass(vm: PassengerViewModel, nav: NavController) {
-    val estimates by vm.estimates.collectAsState(); val phase by vm.phase.collectAsState(); val veh by vm.vehicleType.collectAsState()
-    val online by rememberOnline()
-    LaunchedEffect(Unit) { vm.estimateFare() }
-    val loading = phase == PassengerViewModel.BookingPhase.ESTIMATING
-    val options = if (!online) emptyList() else listOf(VehicleType.CAR, VehicleType.MOTORCYCLE).mapNotNull { t ->
-        estimates.firstOrNull { it.vehicleType == t }?.let { VehicleOption(t, it.fareDzd, it.etaMinutes) }
-    }
-    val first = estimates.firstOrNull()
-    BubuTheme {
-        VehicleSelectionContent(
-            VehicleSelectionUiState(routeSummary(vm, first?.distanceKm, first?.durationMinutes), options, veh, loading = loading && options.isEmpty(),
-                error = !loading && options.isEmpty(), offline = !online),
-            VehicleSelectionActions(onBack = { nav.popBackStack() }, onSelect = { vm.setVehicleType(it) }, onContinue = { nav.navigate(Routes.RIDE_FARE) }, onRetry = { vm.estimateFare() })
-        )
-    }
-}
-
-// ---- P20
-@Composable
-fun FareProposalScreenGlass(vm: PassengerViewModel, nav: NavController) {
-    val (est, loading, offline) = rememberEstimate(vm)
-    val veh by vm.vehicleType.collectAsState()
-    var proposed by remember { mutableStateOf<Double?>(null) }
-    var submitting by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val estimate = est?.fareDzd
-    // The stepper starts at the SERVER estimate (never an app-computed number).
-    LaunchedEffect(estimate) { if (estimate != null && proposed == null) proposed = FareStepper.clamp(estimate, estimate).toDouble() }
-    val ride by vm.currentRide.collectAsState()
-    BubuTheme {
-        FareProposalContent(
-            FareProposalUiState(routeSummary(vm, est?.distanceKm, est?.durationMinutes ?: est?.etaMinutes), veh, estimate, proposed ?: estimate ?: 0.0, loadingEstimate = loading && estimate == null, submitting = submitting, error = failed,
-                etaMinutes = est?.etaMinutes, offline = offline),
-            FareProposalActions(
-                onBack = { nav.popBackStack() },
-                onMinus = { estimate?.let { e -> proposed = FareStepper.step(proposed ?: e, false, e).toDouble() } },
-                onPlus = { estimate?.let { e -> proposed = FareStepper.step(proposed ?: e, true, e).toDouble() } },
-                onEditRoute = { nav.navigate(Routes.RIDE_PICKUP) },
-                onVehicle = { v -> if (v != veh) { vm.setVehicleType(v); proposed = null; vm.estimateFare() } },
-                onRequest = {
-                    val p = proposed ?: return@FareProposalActions
-                    submitting = true; failed = false
-                    vm.bookRide(PaymentMethod.CASH, p) {
-                        submitting = false
-                        if (vm.currentRide.value?.syncState == SyncState.SYNC_FAILED) failed = true
-                        nav.navigate(Routes.FINDING_DRIVER)
-                    }
-                }
-            ),
-            liveMap = liveMapFor(vm)
-        )
-    }
-}
-
 // ---- P21 / P22 : searching + offers (multi-driver threads + the legacy single-offer flow); auto-continues once agreed
 @Composable
 fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationViewModel, driverOffersVm: DriverOffersViewModel, nav: NavController) {
@@ -206,6 +55,8 @@ fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationView
     val now by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000L) } }
     LaunchedEffect(r?.id) { if (r != null && r.syncState != SyncState.PENDING_SYNC && r.syncState != SyncState.SYNC_FAILED) negotiationVm.pollOffers(r.id) }
     LaunchedEffect(r?.id) { if (r != null && r.syncState != SyncState.PENDING_SYNC && r.syncState != SyncState.SYNC_FAILED) driverOffersVm.poll(r.id) }
+    // A request created without network sits in the outbox: once it reaches the server, swap in the real ride (never before).
+    LaunchedEffect(r?.id, r?.syncState, online) { while (r?.syncState == SyncState.PENDING_SYNC && online) { vm.resolvePendingRide(); kotlinx.coroutines.delay(4_000L) } }
     // Also refresh the ride itself so a driver's acceptance (status change) is noticed.
     LaunchedEffect(r?.id) { while (r != null) { vm.refreshActiveTrip(); kotlinx.coroutines.delay(6_000L) } }
     LaunchedEffect(agreed, agreedThread, threadRideStatus, r?.status) {
@@ -232,15 +83,19 @@ fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationView
         items.isNotEmpty() && (anyOpen || threadItems.isNotEmpty()) -> SearchPhase.OFFERS
         else -> SearchPhase.SEARCHING
     }
+    // Back never re-opens the confirm screen (that could send a second request): it leaves to Home, where an
+    // "open request" banner brings the passenger straight back. Cancelling stays one tap away (footer button).
+    fun goHome() { nav.navigate(Routes.PASSENGER_HOME) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } }
+    BackHandler { goHome() }
     val summary = RouteSummary(r?.pickup?.displayName.orEmpty(), r?.dropoff?.displayName.orEmpty())
     val proposed = r?.proposedFare ?: r?.fareDzd ?: 0.0
     val counterItem = items.firstOrNull { it.id == counterId }
     val key = when { threadMsg == "bounds" -> "bounds"; threadMsg == "stale" -> null; threadMsg != null -> "failed"; message == "failed" -> "failed"; else -> null }
     BubuTheme {
         RideSearchContent(
-            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, proposed, items, !online, key, counterFor = counterItem, counterDzd = counterDzd),
+            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, proposed, items, !online, key, counterFor = counterItem, counterDzd = counterDzd, womenPreferred = r?.preferFemaleDriver == true),
             RideSearchActions(
-                onBack = { nav.popBackStack() },
+                onBack = { goHome() },
                 onCancel = { nav.navigate(Routes.RIDE_CANCEL) },
                 onOpenOffer = { if (threadItems.isEmpty()) nav.navigate("counter_offer/${it.id}") },
                 onAccept = { o ->
@@ -260,7 +115,7 @@ fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationView
                 onCounterPlus = { counterDzd = FareStepper.step(counterDzd, true, proposed).toDouble() },
                 onCounterSend = { r?.let { rr -> threads.firstOrNull { it.id == counterId }?.let { driverOffersVm.counter(rr.id, it, counterDzd) } }; counterId = null },
                 onCounterDismiss = { counterId = null },
-                onRetry = { r?.let { vm.bookRide(paymentMethod = it.paymentMethod, proposedFare = it.proposedFare) } ?: nav.popBackStack() },
+                onRetry = { r?.let { vm.bookRide(paymentMethod = it.paymentMethod, proposedFare = it.proposedFare, preferFemaleDriver = it.preferFemaleDriver == true && !WomenDriver.isNotAllowed(it.errorCode)) } ?: nav.popBackStack() },
             )
         )
     }
@@ -333,6 +188,7 @@ fun ActiveTripScreenGlass(vm: PassengerViewModel, nav: NavController) {
                 onConfirmCash = { paying = true; payFailed = false; vm.confirmCashPayment { ok -> paying = false; payFailed = !ok } },
                 onRate = { nav.navigate(Routes.RIDE_RATING) },
                 onReceipt = { nav.navigate(Routes.RIDE_RECEIPT) },
+                onSos = { nav.navigate(Routes.sos(rideId = r.id)) },
                 onHome = { vm.finishRide(); nav.navigate(Routes.PASSENGER_HOME) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } },
             )
         )

@@ -27,21 +27,20 @@ import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DriverApprovalStatus
 import dz.kherja.app.ui.glass.*
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
+import androidx.compose.foundation.layout.ColumnScope
 
 // ============================================================================ D02 — welcome / role
 enum class DriverRoleUi { RIDE_DELIVERY, COURIER }
 
 @Composable
 fun DriverWelcomeContent(role: DriverRoleUi, onRole: (DriverRoleUi) -> Unit, onContinue: () -> Unit, onBack: (() -> Unit)?) {
-    DriverFormPage(
-        title = "", onBack = onBack, backDescription = stringResource(R.string.gd_back),
-        footer = { BubuButton(stringResource(R.string.gd_continue), onContinue, trailingIcon = "arrow_forward", height = 52.dp) }
+    DriverCurvedPage(
+        title = stringResource(R.string.gd_welcome_title), subtitle = stringResource(R.string.gd_welcome_body), onBack = onBack, backDescription = stringResource(R.string.gd_back), footerIndex = 3,
+        footer = { DriverButton(stringResource(R.string.gd_continue), onContinue, trailingIcon = "arrow_forward") }
     ) {
-        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(BubuRadius.Card))) { BubuIllustration("photo_driver_banner_car", Modifier.fillMaxWidth().height(150.dp), androidx.compose.ui.layout.ContentScale.Crop) }
-        Text(stringResource(R.string.gd_welcome_title), style = BubuType.title)
-        Text(stringResource(R.string.gd_welcome_body), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
-        RoleCard(stringResource(R.string.gd_role_ride), stringResource(R.string.gd_role_ride_sub), "directions_car", role == DriverRoleUi.RIDE_DELIVERY) { onRole(DriverRoleUi.RIDE_DELIVERY) }
-        RoleCard(stringResource(R.string.gd_role_courier), stringResource(R.string.gd_role_courier_sub), "two_wheeler", role == DriverRoleUi.COURIER) { onRole(DriverRoleUi.COURIER) }
+        BubuEnterItem(1) { RoleCard(stringResource(R.string.gd_role_ride), stringResource(R.string.gd_role_ride_sub), "directions_car", role == DriverRoleUi.RIDE_DELIVERY) { onRole(DriverRoleUi.RIDE_DELIVERY) } }
+        BubuEnterItem(2) { RoleCard(stringResource(R.string.gd_role_courier), stringResource(R.string.gd_role_courier_sub), "two_wheeler", role == DriverRoleUi.COURIER) { onRole(DriverRoleUi.COURIER) } }
     }
 }
 
@@ -74,15 +73,14 @@ data class DriverVehicleFormActions(
 @Composable
 fun DriverVehicleFormContent(s: DriverVehicleFormUi, a: DriverVehicleFormActions) {
     val req = stringResource(R.string.gd_required)
-    DriverFormPage(
-        title = stringResource(if (s.edit) R.string.gd_update_vehicle else if (s.moto) R.string.gd_moto_info else R.string.gd_vehicle_info), onBack = a.onBack, backDescription = stringResource(R.string.gd_back),
-        trailing = { s.stepText?.let { DriverChip(it) } }, notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(if (s.edit) R.string.gd_save else R.string.gd_save_continue), a.onSubmit, trailingIcon = if (s.edit) null else "arrow_forward", loading = s.submitting, enabled = !s.offline, height = 52.dp) }
-    ) {
-        if (!s.lockType) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val title = stringResource(if (s.edit) R.string.gd_update_vehicle else if (s.moto) R.string.gd_moto_info else R.string.gd_vehicle_info)
+    val footer: @Composable ColumnScope.() -> Unit = { DriverButton(stringResource(if (s.edit) R.string.gd_save else R.string.gd_save_continue), a.onSubmit, trailingIcon = if (s.edit) null else "arrow_forward", loading = s.submitting, enabled = !s.offline) }
+    val body: @Composable ColumnScope.() -> Unit = {
+        if (!s.lockType) BubuEnterItem(1) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BubuChoiceChip(stringResource(R.string.gd_vehicle_car), !s.moto, { a.onMoto(false) }, icon = "directions_car")
             BubuChoiceChip(stringResource(R.string.gd_vehicle_moto), s.moto, { a.onMoto(true) }, icon = "two_wheeler")
-        }
+        } }
+        BubuEnterItem(2) {
         WhiteCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!s.edit) BubuTextField(s.licence, a.onLicence, label = stringResource(if (s.moto) R.string.gd_licence_moto else R.string.gd_licence), error = if (s.showErrors && s.licence.isBlank()) req else null)
@@ -96,7 +94,10 @@ fun DriverVehicleFormContent(s: DriverVehicleFormUi, a: DriverVehicleFormActions
                 if (s.errorText != null) BubuInlineError(s.errorText)
             }
         }
+        }
     }
+    if (s.edit) DriverFormPage(title, a.onBack, trailing = { s.stepText?.let { DriverChip(it) } }, notice = { DriverOfflineStrip(s.offline) }, footer = footer, backDescription = stringResource(R.string.gd_back), content = body)
+    else DriverCurvedPage(title, a.onBack, trailing = { s.stepText?.let { DriverChip(it) } }, notice = { DriverOfflineStrip(s.offline) }, footer = footer, backDescription = stringResource(R.string.gd_back), footerIndex = 3, content = body)
 }
 
 // ============================================================================ D06–D09 / D12 / D13 — one document upload (Stitch d07/d08/d09)
@@ -113,14 +114,16 @@ data class DriverDocUploadActions(val onCamera: () -> Unit = {}, val onGallery: 
 fun DriverDocUploadContent(s: DriverDocUploadUi, a: DriverDocUploadActions) {
     DriverFormPage(
         title = "", onBack = a.onBack, backDescription = stringResource(R.string.gd_back), trailing = { s.stepText?.let { DriverChip(it) } }, notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(R.string.gd_save_continue), a.onContinue, trailingIcon = "arrow_forward", enabled = s.slot == DocSlot.UPLOADED || s.slot == DocSlot.APPROVED, height = 52.dp) }
+        footer = { DriverButton(stringResource(R.string.gd_save_continue), a.onContinue, trailingIcon = "arrow_forward", enabled = s.slot == DocSlot.UPLOADED || s.slot == DocSlot.APPROVED) }
     ) {
-        Text(stringResource(s.titleRes), style = BubuType.title, modifier = Modifier.padding(top = 8.dp))
-        Text(stringResource(s.bodyRes), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
+        BubuEnterItem(0) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(s.titleRes), style = BubuType.title, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(s.bodyRes), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
+        } }
         val done = s.slot == DocSlot.UPLOADED || s.slot == DocSlot.APPROVED
         val shape = RoundedCornerShape(BubuRadius.Card)
         val stroke = when { s.slot == DocSlot.REJECTED || s.slot == DocSlot.ERROR -> BubuColor.Burgundy; done -> BubuColor.Success; else -> BubuColor.Blue.copy(alpha = 0.4f) }
-        Column(
+        BubuEnterItem(1) { Column(
             Modifier.fillMaxWidth().height(190.dp).clip(shape).background(Color.White.copy(alpha = 0.8f)).dashedBorder(stroke, shape),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
@@ -132,13 +135,13 @@ fun DriverDocUploadContent(s: DriverDocUploadUi, a: DriverDocUploadActions) {
                 style = BubuType.section.copy(fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp)), modifier = Modifier.padding(top = 12.dp)
             )
             Text(stringResource(s.hintRes), style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
+        } }
         if (!s.reason.isNullOrBlank() && s.slot == DocSlot.REJECTED) BubuInlineError(s.reason)
         if (s.errorText != null) BubuInlineError(s.errorText)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BubuButton(stringResource(R.string.gd_take_photo), a.onCamera, Modifier.weight(1f), style = BubuButtonStyle.Glass, leadingIcon = "photo_camera", height = 48.dp, enabled = s.slot != DocSlot.UPLOADING && !s.offline)
-            BubuButton(stringResource(R.string.gd_choose_file), a.onGallery, Modifier.weight(1f), style = BubuButtonStyle.Glass, leadingIcon = "upload_file", height = 48.dp, enabled = s.slot != DocSlot.UPLOADING && !s.offline)
-        }
+        BubuEnterItem(2) { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DriverButton(stringResource(R.string.gd_take_photo), a.onCamera, Modifier.weight(1f), style = BubuButtonStyle.Glass, leadingIcon = "photo_camera", compact = true, enabled = s.slot != DocSlot.UPLOADING && !s.offline)
+            DriverButton(stringResource(R.string.gd_choose_file), a.onGallery, Modifier.weight(1f), style = BubuButtonStyle.Glass, leadingIcon = "upload_file", compact = true, enabled = s.slot != DocSlot.UPLOADING && !s.offline)
+        } }
     }
 }
 
@@ -169,28 +172,30 @@ fun DriverVerificationContent(s: DriverVerificationUi, a: DriverVerificationActi
     val rejected = s.approval == DriverApprovalStatus.REJECTED || s.approval == DriverApprovalStatus.SUSPENDED
     val reviewing = s.approval == DriverApprovalStatus.UNDER_REVIEW || (s.approval == DriverApprovalStatus.PENDING_DOCUMENTS && s.submitted)
     DriverFormPage(
-        title = "", onBack = null, notice = { DriverOfflineStrip(s.offline) },
+        title = "", onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
         footer = {
             when {
-                approved -> BubuButton(stringResource(R.string.gd_start_driving), a.onHome, height = 52.dp)
-                reviewing -> { BubuButton(stringResource(R.string.gd_refresh_status), a.onRefresh, loading = s.busy, height = 52.dp); BubuButton(stringResource(R.string.gd_contact_support), a.onSupport, style = BubuButtonStyle.Glass, height = 48.dp) }
-                else -> { BubuButton(stringResource(R.string.gd_submit_review), a.onSubmit, enabled = s.allRequiredUploaded && !s.offline, loading = s.busy, height = 52.dp); BubuButton(stringResource(R.string.gd_contact_support), a.onSupport, style = BubuButtonStyle.Glass, height = 48.dp) }
+                approved -> DriverButton(stringResource(R.string.gd_start_driving), a.onHome)
+                reviewing -> { DriverButton(stringResource(R.string.gd_refresh_status), a.onRefresh, loading = s.busy); DriverButton(stringResource(R.string.gd_contact_support), a.onSupport, style = BubuButtonStyle.Glass, compact = true) }
+                else -> { DriverButton(stringResource(R.string.gd_submit_review), a.onSubmit, enabled = s.allRequiredUploaded && !s.offline, loading = s.busy); DriverButton(stringResource(R.string.gd_contact_support), a.onSupport, style = BubuButtonStyle.Glass, compact = true) }
             }
         }
     ) {
         Spacer(Modifier.height(24.dp))
-        DriverStatusHero(
+        BubuEnterItem(0) { DriverStatusHero(
             when { approved -> "verified"; rejected -> "error"; reviewing -> "hourglass_top"; else -> "description" },
             stringResource(when { approved -> R.string.gd_ver_approved; rejected -> R.string.gd_ver_rejected; reviewing -> R.string.gd_ver_review; else -> R.string.gd_ver_docs }),
             body = if (rejected && !s.rejectionReason.isNullOrBlank()) s.rejectionReason else stringResource(when { approved -> R.string.gd_ver_approved_body; rejected -> R.string.gd_ver_rejected_body; reviewing -> R.string.gd_ver_review_body; else -> R.string.gd_ver_docs_body }),
             tone = when { approved -> BubuTone.Success; rejected -> BubuTone.Danger; reviewing -> BubuTone.Warning; else -> BubuTone.Info }
-        )
+        ) }
+        // Skeleton -> rows: the container stays composed, so the rows de-blur in when the list arrives.
+        Column(Modifier.bubuDeblur(s.loading && s.rows.isEmpty())) {
         if (s.loading && s.rows.isEmpty()) SkeletonCard(lines = 3)
         else if (s.error != null && s.rows.isEmpty()) ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRefresh)
-        else WhiteCard(padding = 0.dp) {
+        else BubuEnterItem(1) { WhiteCard(padding = 0.dp) {
             s.rows.forEachIndexed { i, r ->
                 Row(
-                    Modifier.fillMaxWidth().let { if (!approved && !reviewing) it.pressScale({ a.onOpenDoc(r.key) }, pressed = 0.99f) else it }.padding(horizontal = 16.dp, vertical = 16.dp),
+                    Modifier.fillMaxWidth().let { if (!approved && !reviewing) it.pressScale({ a.onOpenDoc(r.key) }) else it }.padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -204,6 +209,7 @@ fun DriverVerificationContent(s: DriverVerificationUi, a: DriverVerificationActi
                 }
                 if (i < s.rows.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColor.OutlineVariant.copy(alpha = 0.35f)))
             }
+        } }
         }
     }
 }

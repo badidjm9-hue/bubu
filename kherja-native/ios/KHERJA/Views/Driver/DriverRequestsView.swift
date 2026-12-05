@@ -151,6 +151,7 @@ struct DriverRequestsView: View {
                                    },
                                    onDecline: { Task { await vm.decline(entry.ride) } },
                                    onCounter: { route = .counter(entry.ride.id) })
+                        .transition(BubuMotionKit.listItem)
                 }
             }
             if !vm.queue.filter({ $0.kind != "ride" }).isEmpty || !vm.repository.parcelRequests.isEmpty {
@@ -158,6 +159,7 @@ struct DriverRequestsView: View {
                                  actionTitle: L("driver.dash.deliveries"), action: { route = .deliveries })
             }
         }
+        .bubuListAnimation(value: rides.map(\.id))
         .refreshable { await vm.refresh() }
         .task { await vm.refresh() }
         .navigationDestination(item: $route) { destination in
@@ -649,11 +651,13 @@ struct DriverDeliveriesView: View {
                 DriverQueueDeliveryCard(item: item, blocked: vm.commissionBlocked) {
                     Task { if await vm.acceptDelivery(item) { route = .activeDelivery } }
                 }
+                .transition(BubuMotionKit.listItem)
             }
             ForEach(vm.repository.parcelRequests) { parcel in
                 DriverParcelRow(parcel: parcel)
             }
         }
+        .bubuListAnimation(value: deliveryQueue.map(\.id))
         .refreshable {
             await vm.refresh()
             await foodVM.loadCourierQueue()
@@ -738,18 +742,14 @@ struct CourierFoodOrderRow: View {
                     }
                 } else if order.status == "picked_up" {
                     Text(L("driver.food.ask_pin")).bubuText(.label)
-                    BubuPinEntry(pin: $pin, error: nil)
-                    BubuButton(L("parcel.pin.confirm"), style: .burgundy, enabled: pin.count == 4, loading: working,
-                               leadingIcon: "verified", height: 48) {
-                        Task {
-                            working = true
-                            if await foodVM.confirmFoodDelivery(order: order, pin: pin) {
-                                message = L("food.courier.confirmed")
-                            } else {
-                                message = foodVM.courierMessage ?? L("food.courier.failed")
-                            }
-                            working = false
-                        }
+                    let pinLength = DeliveryPinPolicy.length(serverPinLength: order.pinLength)
+                    BubuPinEntry(pin: $pin, length: pinLength, error: nil)
+                    BubuAsyncButton(L("parcel.pin.confirm"), style: .burgundy,
+                                    enabled: DeliveryPinPolicy.isComplete(pin, length: pinLength),
+                                    leadingIcon: "verified", height: 48) {
+                        let ok = await foodVM.confirmFoodDelivery(order: order, pin: pin)
+                        message = ok ? L("food.courier.confirmed") : (foodVM.courierMessage ?? L("food.courier.failed"))
+                        return ok
                     }
                 } else {
                     StatusBadge(order.status, status: .info)
@@ -794,7 +794,7 @@ struct DriverActiveDeliveryView: View {
                         Task { working = true; _ = await vm.advanceActiveParcel(); working = false }
                     }
                 }
-                pinCard { await confirmParcel(parcel) }
+                pinCard(length: DeliveryPinPolicy.length(serverPinLength: parcel.pinLength)) { await confirmParcel(parcel) }
             } else if let goods = vm.activeGoods {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 10) {
@@ -814,39 +814,60 @@ struct DriverActiveDeliveryView: View {
                         Task { working = true; _ = await vm.advanceActiveGoods(); working = false }
                     }
                 }
-                pinCard { await confirmGoods() }
+                pinCard(length: DeliveryPinPolicy.length(serverPinLength: goods.pinLength)) { await confirmGoods() }
             } else {
                 EmptyState(title: L("driver.trip.none"))
             }
         }
     }
 
-    private func pinCard(_ confirm: @escaping () async -> Void) -> some View {
+    private func pinCard(length: Int, _ confirm: @escaping () async -> Bool) -> some View {
         GlassCard {
             VStack(spacing: 12) {
                 Text(L("driver.delivery.ask_pin")).bubuText(.label).multilineTextAlignment(.center)
-                BubuPinEntry(pin: $pin, error: pinError)
+                BubuPinEntry(pin: $pin, length: length, error: pinError)
                 Text(L("driver.delivery.pin_note")).bubuText(.bodySm, color: BubuColor.textSecondary)
                     .multilineTextAlignment(.center)
-                BubuButton(L("driver.delivery.verify"), enabled: pin.count == 4, loading: working, leadingIcon: "verified") {
-                    Task { working = true; await confirm(); working = false }
+                if vm.lastPinConfirmQueued {
+                    StatusBadge(L("pin.offline.pending"), status: .warning)
+                        .bubuPopIn()
+                }
+                BubuAsyncButton(L("driver.delivery.verify"), enabled: DeliveryPinPolicy.isComplete(pin, length: length),
+                                leadingIcon: "verified") {
+                    await confirm()
                 }
             }
             .frame(maxWidth: .infinity)
         }
     }
 
-    private func confirmParcel(_ parcel: Parcel) async {
-        if await vm.confirmParcelDelivery(parcelId: parcel.id, pin: pin) {
-            vm.finishParcel(parcel)
-            done = true
-        } else {
-            pinError = vm.lastPinConfirmQueued ? L("parcel.pin.queued") : L("parcel.pin.failed")
+    private func outcomeMessage() -> String {
+        switch vm.lastPinOutcome {
+        case .pendingSync?: return L("pin.offline.pending")
+        case .failed(let message)?: return message
+        default: return L("parcel.pin.failed")
         }
     }
 
-    private func confirmGoods() async {
-        if await vm.confirmGoodsDelivery(pin: pin) { done = true } else { pinError = L("parcel.pin.failed") }
+    private func confirmParcel(_ parcel: Parcel) async -> Bool {
+        if await vm.confirmParcelDelivery(parcelId: parcel.id, pin: pin) {
+            vm.finishParcel(parcel)
+            pinError = nil
+            done = true
+            return true
+        }
+        pinError = outcomeMessage()
+        return false
+    }
+
+    private func confirmGoods() async -> Bool {
+        if await vm.confirmGoodsDelivery(pin: pin) {
+            pinError = nil
+            done = true
+            return true
+        }
+        pinError = outcomeMessage()
+        return false
     }
 }
 
@@ -872,13 +893,19 @@ struct DriverParcelRow: View {
                 BubuButton(L("parcel.stage.advance"), style: .glass, enabled: parcel.stage != .delivered, height: 44) {
                     Task { if await vm.advanceParcelStage(parcel) != nil { message = L("parcel.stage.advanced") } }
                 }
-                BubuPinEntry(pin: $pin)
-                BubuButton(L("parcel.pin.confirm"), enabled: pin.count == 4, leadingIcon: "verified", height: 48) {
-                    Task {
-                        let ok = await vm.confirmParcelDelivery(parcelId: parcel.id, pin: pin)
-                        message = ok ? L("parcel.pin.confirmed")
-                            : (vm.lastPinConfirmQueued ? L("parcel.pin.queued") : L("parcel.pin.failed"))
+                let pinLength = DeliveryPinPolicy.length(serverPinLength: parcel.pinLength)
+                BubuPinEntry(pin: $pin, length: pinLength)
+                BubuAsyncButton(L("parcel.pin.confirm"), enabled: DeliveryPinPolicy.isComplete(pin, length: pinLength),
+                                leadingIcon: "verified", height: 48) {
+                    let ok = await vm.confirmParcelDelivery(parcelId: parcel.id, pin: pin)
+                    if ok {
+                        message = L("parcel.pin.confirmed")
+                    } else if case .failed(let m)? = vm.lastPinOutcome {
+                        message = m
+                    } else {
+                        message = vm.lastPinConfirmQueued ? L("pin.offline.pending") : L("parcel.pin.failed")
                     }
+                    return ok
                 }
                 if let message = message { Text(message).bubuText(.bodySm, color: BubuColor.textSecondary) }
             }

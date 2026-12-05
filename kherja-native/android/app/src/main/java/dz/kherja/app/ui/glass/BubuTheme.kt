@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 
 /**
- * BUBU glass theme. Fonts: Plus Jakarta Sans (Latin: EN/FR) and Cairo (Arabic), chosen from the
+ * BUBU glass theme. Fonts: Plus Jakarta Sans (Latin: EN/FR) and IBM Plex Sans Arabic (Arabic), chosen from the
  * active locale. All values come from design/tokens.json via BubuTokens.kt (generated).
  *
  * The reference design is a LIGHT, glass-on-soft-blue look; dark mode is intentionally not offered
@@ -40,12 +40,13 @@ val BubuMonoFamily = FontFamily(
     Font(R.font.red_hat_mono_medium, FontWeight.W500),
     Font(R.font.red_hat_mono_semibold, FontWeight.W600),
 )
+/** Arabic: IBM Plex Sans Arabic (OFL, @fontsource 5.3.0, Arabic+Latin subsets merged into one TTF per weight; picked over Cairo / Readex Pro / Noto Kufi — see design/status/arabic_font_comparison.png). */
 val BubuArabicFamily = FontFamily(
-    Font(R.font.cairo_regular, FontWeight.W400),
-    Font(R.font.cairo_medium, FontWeight.W500),
-    Font(R.font.cairo_semibold, FontWeight.W600),
-    Font(R.font.cairo_bold, FontWeight.W700),
-    Font(R.font.cairo_extrabold, FontWeight.W800),
+    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.W400),
+    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.W500),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.W600),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.W700),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.W800),
 )
 
 val LocalBubuIsArabic = compositionLocalOf { false }
@@ -56,13 +57,13 @@ private fun spec(s: BubuTextSpec, color: androidx.compose.ui.graphics.Color = Bu
     val ar = LocalBubuIsArabic.current
     return TextStyle(
         // Stitch: Instrument Sans (display/headline), Plus Jakarta Sans (body/label), Red Hat Mono (ids/PIN/amounts).
-        // Arabic always uses Cairo; PIN/ID mono keeps its Latin digits.
+        // Arabic always uses IBM Plex Sans Arabic; PIN/ID mono keeps its Latin digits.
         fontFamily = when { ar && s.family != "mono" -> BubuArabicFamily; s.family == "display" -> BubuDisplayFamily; s.family == "mono" -> BubuMonoFamily; else -> BubuLatinFamily },
         letterSpacing = s.letterSpacing.sp,
         fontWeight = FontWeight(s.weight),
         fontSize = s.size.sp,
-        // Cairo's tall ascent/descent needs a little more line height for clean Arabic shaping.
-        lineHeight = (if (ar) s.lineHeight * 1.18f else s.lineHeight.toFloat()).sp,
+        // Arabic needs extra line height so tashkeel (diacritics) are never clipped.
+        lineHeight = (if (ar) s.lineHeight * 1.15f else s.lineHeight.toFloat()).sp,
         color = color,
     )
 }

@@ -72,6 +72,8 @@ function postForm(url, params, headers) {
     signal: AbortSignal.timeout(10000),
   });
 }
+// Log redaction (security v3 N5): phone numbers are masked in every log line (+213 55 *** 789).
+function maskPhone(p) { const t = String(p || ''); return t.length > 8 ? t.slice(0, 6) + '***' + t.slice(-3) : '***'; }
 function basicAuth(user, pass) {
   return 'Basic ' + Buffer.from(String(user) + ':' + String(pass)).toString('base64');
 }
@@ -81,10 +83,10 @@ function attemptDelivery(promise, phone, kind) {
   promise.then(async (res) => {
     let detail = '';
     try { detail = (await res.text() || '').slice(0, 300); } catch (_) { /* body unreadable */ }
-    if (res.ok) console.log('[sms] delivered via ' + kind + ' to ' + phone + ' (HTTP ' + res.status + ')');
-    else console.error('[sms] FAILED via ' + kind + ' to ' + phone + ' (HTTP ' + res.status + '): ' + detail);
+    if (res.ok) console.log('[sms] delivered via ' + kind + ' to ' + maskPhone(phone) + ' (HTTP ' + res.status + ')');
+    else console.error('[sms] FAILED via ' + kind + ' to ' + maskPhone(phone) + ' (HTTP ' + res.status + '): ' + detail);
   }).catch((e) => {
-    console.error('[sms] FAILED via ' + kind + ' to ' + phone + ': ' + (e && e.message ? e.message : e));
+    console.error('[sms] FAILED via ' + kind + ' to ' + maskPhone(phone) + ': ' + (e && e.message ? e.message : e));
   });
 }
 
@@ -100,9 +102,9 @@ function sendSms(phone, text, opts) {
   const c = smsConfig();
   if (c.provider === 'log') {
     if (options.sensitive) {
-      console.log('[sms-log] SMS to ' + phone + ' (' + String(text).length + ' chars, content redacted — sensitive message, not logged)');
+      console.log('[sms-log] SMS to ' + maskPhone(phone) + ' (' + String(text).length + ' chars, content redacted — sensitive message, not logged)');
     } else {
-      console.log('[sms-log] SMS to ' + phone + ': ' + text);
+      console.log('[sms-log] SMS to ' + maskPhone(phone) + ': ' + text);
     }
     return { ok: true, provider: 'log', status: 'logged' };
   }
@@ -133,4 +135,4 @@ function sendSms(phone, text, opts) {
   return { ok: true, provider: 'http', status: 'queued' };
 }
 
-module.exports = { sendSms, getSmsConfig, smsConfig };
+module.exports = { sendSms, getSmsConfig, smsConfig, maskPhone };

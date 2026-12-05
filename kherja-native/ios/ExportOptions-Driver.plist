@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  BUBU Driver — ExportOptions for the `BUBU Driver` target (bundle id dz.bubu.driver).
+  Passenger target `BUBU` (dz.bubu.passenger) uses ExportOptions.plist.
+  Automatic signing, like the project. PLACEHOLDER: teamID is EMPTY on purpose — fill in YOUR Apple Developer
+  Team ID on the Mac (or choose the team in the Organizer). Never commit a real Team ID.
+    xcodebuild -exportArchive -archivePath BUBUDriver.xcarchive -exportPath ./export-driver \
+      -exportOptionsPlist ExportOptions-Driver.plist
+  The App ID dz.bubu.driver must exist in Certificates, Identifiers & Profiles with Push enabled.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>teamID</key>
+	<string></string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>compileBitcode</key>
+	<false/>
+</dict>
+</plist>

@@ -47,103 +47,61 @@ fun parcelListItems(parcels: List<Parcel>): List<ParcelListItem> = parcels.map {
     ParcelListItem(it.id, it.recipientName, it.dropoff.displayName, parcelStatusText(it.status), parcelBadge(it.status), it.priceDzd)
 }
 
-// ---- P40
+// ---- P40–P45 — ONE request screen (was: home, package, sender, recipient, price, confirm)
 @Composable
-fun ParcelHomeScreenGlass(vm: ParcelViewModel, nav: NavController) {
-    val parcels by vm.serverParcels.collectAsState(); val online by rememberOnline()
-    LaunchedEffect(Unit) { vm.refreshParcels() }
-    BubuTheme {
-        ParcelHomeContent(
-            ParcelHomeUiState(parcels.count { it.status !in setOf(ParcelStatus.DELIVERED, ParcelStatus.CANCELLED, ParcelStatus.FAILED) }, !online),
-            ParcelHomeActions(onBack = { nav.popBackStack() }, onSend = { vm.resetForm(); nav.navigate(Routes.PARCEL_PACKAGE) }, onMyParcels = { nav.navigate(Routes.ACTIVITY) })
-        )
+fun ParcelRequestScreenGlass(vm: ParcelViewModel, appState: AppState, savedVm: dz.kherja.app.ui.viewmodel.SavedPlacesViewModel?, nav: NavController) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val online by rememberOnline()
+    val parcels by vm.serverParcels.collectAsState()
+    val booking by vm.booking.collectAsState(); val failed by vm.bookFailed.collectAsState()
+    val size by vm.size.collectAsState(); val st by vm.estimateState.collectAsState(); val price by vm.estimatedPriceDzd.collectAsState()
+    val name by vm.recipientName.collectAsState(); val phone by vm.recipientPhone.collectAsState(); val desc by vm.description.collectAsState()
+    val saved by (savedVm?.places ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<dz.kherja.app.data.model.SavedAddress>()) }).collectAsState()
+    val pickup = rememberPlaceField(null, online); val dropoff = rememberPlaceField(null, online)
+    var pickupErr by remember { mutableStateOf(false) }; var dropErr by remember { mutableStateOf(false) }
+    var nameErr by remember { mutableStateOf(false) }; var phoneErr by remember { mutableStateOf(false) }
+    val gender = appState.currentUser?.gender
+    val memory = remember { RideMemory(ctx) }
+    var rememberedWomen by remember { mutableStateOf(memory.preferWomen()) }
+    val womenRejected by vm.womenNotAllowed.collectAsState()
+    val features = PassengerFeatures(rememberContainer().capabilities.capabilities.collectAsState().value)
+    val preferWomen = WomenDriver.effective(gender, rememberedWomen, features.womenDriver)
+    LaunchedEffect(womenRejected) { if (womenRejected) { rememberedWomen = false; memory.setPreferWomen(false) } }
+    LaunchedEffect(Unit) { vm.resetForm(); vm.clearWomenNotAllowed(); vm.refreshParcels(); savedVm?.refresh() }
+    // The pickup defaults to where the phone is (GPS); the passenger can overwrite it any time.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun locate() { val app = ctx.applicationContext; scope.launch { gpsFix(app)?.let { f -> pickup.set(f); gpsAddress(app, f)?.let { pickup.set(it) } } } }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { g -> if (g.values.any { it }) locate() }
+    fun hasPerm() = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    fun askLocate() { if (hasPerm()) locate() else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    LaunchedEffect(Unit) { if (pickup.text.isBlank()) askLocate() }
+    // Every change of route or size asks the server for the price (debounced; older answers are cancelled in the ViewModel).
+    val p = pickup.resolved(); val d = dropoff.resolved()
+    LaunchedEffect(p?.addressText, p?.latitude, d?.addressText, d?.latitude, size, online) {
+        if (p != null && d != null && online) { kotlinx.coroutines.delay(500); vm.setPickup(p); vm.setDestination(d); vm.refreshEstimate() }
     }
-}
-
-// ---- P41
-@Composable
-fun ParcelPackageScreenGlass(vm: ParcelViewModel, nav: NavController) {
-    val pickup by vm.pickup.collectAsState(); val dest by vm.destination.collectAsState()
-    val size by vm.size.collectAsState(); val weight by vm.weightKg.collectAsState(); val desc by vm.description.collectAsState()
-    var p by remember { mutableStateOf(pickup.displayName) }; var d by remember { mutableStateOf(dest.displayName) }
-    var pe by remember { mutableStateOf(false) }; var de by remember { mutableStateOf(false) }
-    fun same(place: Place, t: String) = t.trim() == place.displayName || t.trim() == place.addressText
+    val chips = remember(saved) { orderedSaved(saved).map { a -> PlaceItem(a.id ?: a.addressText, a.name?.takeIf { it.isNotBlank() } ?: a.label.replaceFirstChar { c -> c.uppercase() }, a.addressText, if (a.label == "home") "home" else if (a.label == "work") "work" else "favorite") to Place(a.addressText, a.latitude, a.longitude, a.name?.takeIf { it.isNotBlank() } ?: a.label) } }
     BubuTheme {
-        ParcelPackageContent(
-            ParcelPackageUiState(p, d, size, weight.toDouble(), desc, pe, de),
-            ParcelPackageActions(
-                onBack = { nav.popBackStack() }, onPickup = { p = it; pe = false }, onDropoff = { d = it; de = false }, onSize = { vm.setSize(it) },
-                onWeightMinus = { vm.setWeightKg((Math.round((weight - 0.5f) * 10) / 10f)) }, onWeightPlus = { vm.setWeightKg((Math.round((weight + 0.5f) * 10) / 10f)) },
-                onDescription = { vm.setDescription(it) },
-                onNext = {
-                    pe = p.isBlank(); de = d.isBlank()
-                    if (!pe && !de) {
-                        if (!same(pickup, p)) vm.setPickup(Place(addressText = p.trim())); if (!same(dest, d)) vm.setDestination(Place(addressText = d.trim()))
-                        nav.navigate(Routes.PARCEL_SENDER)
-                    }
-                }
+        ParcelRequestContent(
+            ParcelRequestUiState(
+                pickup, dropoff, chips, name, phone, size, desc, appState.currentUser?.fullName.orEmpty(), appState.currentUser?.phone.orEmpty(),
+                estimateLoading = st == "loading", estimateError = st == "error" && p != null && d != null, priceDzd = if (st == "ok" && p != null && d != null) price else null,
+                pickupError = pickupErr, dropoffError = dropErr, nameError = nameErr, phoneError = phoneErr, booking = booking, bookFailed = failed, offline = !online,
+                womenOption = WomenDriver.visible(gender, features.womenDriver), preferWomen = preferWomen, womenNotAllowed = womenRejected,
+                activeCount = parcels.count { it.status !in setOf(ParcelStatus.DELIVERED, ParcelStatus.CANCELLED, ParcelStatus.FAILED) },
+            ),
+            ParcelRequestActions(
+                onBack = { nav.popBackStack() }, onMyLocation = { askLocate() },
+                onSavedPick = { dropoff.set(it) }, onName = { vm.setRecipientName(it); nameErr = false }, onPhone = { vm.setRecipientPhone(it); phoneErr = false },
+                onSize = vm::setSize, onDescription = vm::setDescription, onRetryEstimate = { vm.refreshEstimate() },
+                onMyParcels = { nav.navigate("my_parcels") },
+                onPreferWomen = { rememberedWomen = it; memory.setPreferWomen(it); vm.clearWomenNotAllowed() },
+                onSend = {
+                    pickupErr = p == null; dropErr = d == null; nameErr = !BubuValidation.name(name); phoneErr = !BubuValidation.phone(phone)
+                    if (!pickupErr && !dropErr && !nameErr && !phoneErr && p != null && d != null) { vm.setPickup(p); vm.setDestination(d); vm.book(preferWomen) { nav.navigate(Routes.PARCEL_PIN) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } } }
+                },
             )
-        )
-    }
-}
-
-// ---- P42
-@Composable
-fun ParcelSenderScreenGlass(vm: ParcelViewModel, appState: AppState, nav: NavController) {
-    val pickup by vm.pickup.collectAsState()
-    BubuTheme {
-        ParcelSenderContent(
-            ParcelSenderUiState(appState.currentUser?.fullName.orEmpty(), appState.currentUser?.phone.orEmpty(), pickup.displayName),
-            ParcelSenderActions(onBack = { nav.popBackStack() }, onNext = { nav.navigate(Routes.PARCEL_RECIPIENT) }, onEditPickup = { nav.popBackStack() })
-        )
-    }
-}
-
-// ---- P43
-@Composable
-fun ParcelRecipientScreenGlass(vm: ParcelViewModel, nav: NavController) {
-    val name by vm.recipientName.collectAsState(); val phone by vm.recipientPhone.collectAsState()
-    var ne by remember { mutableStateOf(false) }; var pe by remember { mutableStateOf(false) }
-    BubuTheme {
-        ParcelRecipientContent(
-            ParcelRecipientUiState(name, phone, ne, pe),
-            ParcelRecipientActions(
-                onBack = { nav.popBackStack() }, onName = { vm.setRecipientName(it); ne = false }, onPhone = { vm.setRecipientPhone(it); pe = false },
-                onNext = {
-                    ne = !BubuValidation.name(name); pe = !BubuValidation.phone(phone)
-                    if (!ne && !pe) { vm.refreshEstimate(); nav.navigate(Routes.PARCEL_PRICE) }
-                }
-            )
-        )
-    }
-}
-
-// ---- P44
-@Composable
-fun ParcelPriceScreenGlass(vm: ParcelViewModel, nav: NavController) {
-    val st by vm.estimateState.collectAsState(); val price by vm.estimatedPriceDzd.collectAsState()
-    val pickup by vm.pickup.collectAsState(); val dest by vm.destination.collectAsState()
-    val size by vm.size.collectAsState(); val weight by vm.weightKg.collectAsState(); val online by rememberOnline()
-    LaunchedEffect(Unit) { if (st == "idle") vm.refreshEstimate() }
-    BubuTheme {
-        ParcelPriceContent(
-            ParcelPriceUiState(pickup.displayName, dest.displayName, size, weight.toDouble(), loading = st == "loading" || st == "idle", error = st == "error", priceDzd = if (st == "ok") price else null, offline = !online),
-            ParcelPriceActions(onBack = { nav.popBackStack() }, onNext = { nav.navigate(Routes.PARCEL_CONFIRM) }, onRetry = { vm.refreshEstimate() })
-        )
-    }
-}
-
-// ---- P45
-@Composable
-fun ParcelConfirmScreenGlass(vm: ParcelViewModel, nav: NavController) {
-    val pickup by vm.pickup.collectAsState(); val dest by vm.destination.collectAsState()
-    val name by vm.recipientName.collectAsState(); val phone by vm.recipientPhone.collectAsState()
-    val size by vm.size.collectAsState(); val weight by vm.weightKg.collectAsState(); val price by vm.estimatedPriceDzd.collectAsState()
-    val booking by vm.booking.collectAsState(); val failed by vm.bookFailed.collectAsState(); val online by rememberOnline()
-    BubuTheme {
-        ParcelConfirmContent(
-            ParcelConfirmUiState(pickup.displayName, dest.displayName, name, phone, size, weight.toDouble(), price, booking, failed, !online),
-            ParcelConfirmActions(onBack = { nav.popBackStack() }, onEdit = { nav.popBackStack(Routes.PARCEL_PACKAGE, false) }, onConfirm = { vm.book { nav.navigate(Routes.PARCEL_PIN) } })
         )
     }
 }
@@ -176,10 +134,29 @@ fun ParcelPinScreenGlass(vm: ParcelViewModel, nav: NavController) {
     val parcel by vm.bookedParcel.collectAsState(); val scope = rememberCoroutineScope()
     var entered by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var result by remember { mutableStateOf(PinResult.NONE) }
     val delivered = parcel?.isDelivered == true || result == PinResult.CONFIRMED
+    // The creation response carries the PIN once; afterwards the owner re-fetches it (GET /parcels/:id/pin).
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val container = (ctx.applicationContext as dz.kherja.app.KherjaApp).container
+    var fetchedPin by remember { mutableStateOf<String?>(null) }; var pinLoading by remember { mutableStateOf(false) }; var pinTry by remember { mutableStateOf(0) }
+    val pin = parcel?.deliveryPin ?: fetchedPin
+    LaunchedEffect(parcel?.id, pinTry) {
+        val id = parcel?.id ?: return@LaunchedEffect
+        if (parcel?.deliveryPin == null && !delivered) { pinLoading = true; fetchedPin = container.pinRepository.fetchPin(dz.kherja.app.data.repository.PinOrderType.PARCEL, id); pinLoading = false }
+    }
+    val copied = stringResource(R.string.v2_pin_copied)
+    val shareText = pin?.let { stringResource(R.string.v2_pin_share_text, it) }
     BubuTheme {
         ParcelPinContent(
-            ParcelPinUiState(parcel?.deliveryPin, entered, busy, result, delivered),
+            ParcelPinUiState(
+                pin, entered, busy, result, delivered,
+                title = parcel?.id?.let { stringResource(R.string.gd_parcel_ref, it.takeLast(6).uppercase()) },
+                subtitle = parcel?.let { listOfNotNull(it.dropoff.displayName.takeIf { d -> d.isNotBlank() }, dz.kherja.app.ui.glass.money(it.priceDzd)).joinToString(" • ") },
+                pinLoading = pinLoading, pinLength = dz.kherja.app.data.repository.PinLogic.lengthFor(parcel?.pinLength, pin),
+            ),
             ParcelPinActions(
+                onCopy = { pin?.let { dz.kherja.app.ui.screens.safety.copyText(ctx, "PIN", it, copied) } },
+                onShare = { shareText?.let { dz.kherja.app.ui.screens.safety.shareText(ctx, it) } },
+                onRetryPin = { pinTry++ },
                 onBack = { nav.popBackStack() }, onEntered = { entered = it; result = PinResult.NONE }, onTrack = { nav.navigate(Routes.PARCEL_TRACKING) { popUpTo(Routes.PARCEL_PIN) { inclusive = true } } },
                 onConfirm = { scope.launch { busy = true; val ok = vm.confirmDelivery(entered); busy = false; result = if (ok) PinResult.CONFIRMED else if (vm.pinConfirmQueued) PinResult.QUEUED else PinResult.WRONG; if (ok) { vm.refreshTracking(); nav.navigate(Routes.PARCEL_DONE) } } },
                 onDone = { nav.navigate(Routes.PARCEL_DONE) }

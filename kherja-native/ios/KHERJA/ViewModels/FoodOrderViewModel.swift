@@ -190,17 +190,20 @@ final class FoodOrderViewModel: ObservableObject {
     /// courier-only, PIN-only — no scan). Returns true on success; the
     /// confirmed order leaves the queue.
     func confirmFoodDelivery(order: FoodOrder, pin: String) async -> Bool {
-        guard NetworkMonitor.shared.isOnline else {
-            courierMessage = L("error.offline")
-            return false
-        }
-        do {
+        // Online: direct call. Offline: signed event queued (contract v2 §1), shown as waiting for sync.
+        let outcome = await DeliveryConfirmationService.shared.confirm(orderType: .food, orderId: order.id, pin: pin) {
             _ = try await APIClient.shared.confirmFoodOrderDelivery(id: order.id, pin: pin)
+        }
+        switch outcome {
+        case .confirmed:
             courierQueue.removeAll { $0.id == order.id }
             courierMessage = L("food.courier.confirmed")
             return true
-        } catch {
-            courierMessage = L("food.courier.failed")
+        case .pendingSync:
+            courierMessage = L("pin.offline.pending")
+            return false
+        case .failed(let message):
+            courierMessage = message
             return false
         }
     }

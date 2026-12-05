@@ -59,10 +59,10 @@ final class ParcelRepository: ObservableObject {
     }
 
     func confirmDelivery(parcelId: UUID, pin: String) async -> Bool {
-        if NetworkMonitor.shared.isOnline {
-            return (try? await api.confirmParcelDelivery(id: parcelId, pin: pin, idempotencyKey: UUID().uuidString)) != nil
+        // Contract v2 §1: offline = signed event (PENDING_SYNC), never claimed as delivered.
+        let outcome = await DeliveryConfirmationService.shared.confirm(orderType: .parcel, orderId: parcelId, pin: pin) {
+            _ = try await self.api.confirmParcelDelivery(id: parcelId, pin: pin, idempotencyKey: UUID().uuidString)
         }
-        _ = sync.enqueue(operation: .confirmParcelDelivery, payload: ["parcelId": parcelId.uuidString, "pin": pin])
-        return false // NOT confirmed — queued only; UI must say "Pending Synchronization"
+        return outcome == .confirmed
     }
 }

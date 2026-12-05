@@ -47,12 +47,16 @@ struct OfferRow: View {
 struct DriverThreadCard: View {
     let thread: DriverOfferThread
     var busy: Bool = false
+    /// Offer → trip: the fare of the card being accepted flies into the "Price agreed" card (FindingDriverContent).
+    var fareNamespace: Namespace.ID? = nil
+    var isAccepting: Bool = false
     let onAccept: () -> Void
     let onCounter: (Int) -> Void
     let onReject: () -> Void
 
     @State private var showCounter = false
     @State private var counterFare = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var statusBadge: (String, BubuStatus) {
         switch thread.status {
@@ -67,51 +71,75 @@ struct DriverThreadCard: View {
         }
     }
 
+    /// p22: a "matched" card (driver agreed to the passenger's price) gets the success outline.
+    private var matched: Bool { thread.status == "driver_accepted" }
+
+    @ViewBuilder private var fareText: some View {
+        let text = Text(formatDZD(thread.currentFareDZD)).bubuText(.price, color: BubuColor.textPrimary)
+            .bubuPriceTransition(thread.currentFareDZD)
+        if let ns = fareNamespace, isAccepting {
+            text.matchedGeometryEffect(id: "agreed-fare", in: ns)
+        } else {
+            text
+        }
+    }
+
     var body: some View {
         GlassCard(strong: true) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
                     BubuAvatar(name: thread.driver?.fullName ?? "?", size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(thread.driver?.fullName ?? L("negotiation.driver")).bubuText(.label).lineLimit(1)
                         HStack(spacing: 4) {
-                            BubuIcon("star", size: 14, tint: BubuColor.star, filled: true)
+                            Text(thread.driver?.fullName ?? L("negotiation.driver")).bubuText(.label).lineLimit(1)
+                            BubuIcon("verified", size: 16, tint: BubuColor.blue, filled: true)
+                        }
+                        HStack(spacing: 4) {
                             Text(String(format: "%.1f", thread.driver?.averageRating ?? 0)).bubuText(.bodySm)
+                            BubuIcon("star", size: 12, tint: BubuColor.star, filled: true)
                             if let trips = thread.driver?.totalTrips, trips > 0 {
-                                Text("\u{2022} \(trips)").bubuText(.bodySm, color: BubuColor.textSecondary)
+                                Text("(\(trips))").bubuText(.bodySm, color: BubuColor.textSecondary)
+                            }
+                            if let vehicle = thread.driver?.vehicle {
+                                Text("\u{2022} \(vehicle.displayName)").bubuText(.bodySm, color: BubuColor.textSecondary)
+                                    .lineLimit(1)
                             }
                         }
-                        if let vehicle = thread.driver?.vehicle {
-                            Text("\(vehicle.displayName) \u{2022} \(vehicle.plateNumber)").bubuText(.caption).lineLimit(1)
+                        if let plate = thread.driver?.vehicle?.plateNumber {
+                            Text(plate).bubuText(.caption, color: BubuColor.blue).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 6)
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(formatDZD(thread.currentFareDZD)).bubuText(.price, color: BubuColor.blue)
+                    VStack(alignment: .trailing, spacing: 6) {
                         StatusBadge(statusBadge.0, status: statusBadge.1)
+                        fareText
                     }
                 }
                 if thread.isActive {
-                    if thread.passengerCanAccept {
-                        BubuButton(String(format: L("negotiation.accept_price"), formatDZD(thread.currentFareDZD)),
-                                   loading: busy, height: 48, action: onAccept)
-                    }
                     if showCounter {
                         BubuAmountStepper(value: $counterFare, step: 50, minValue: 0)
+                            .transition(BubuMotionKit.sheet)
                         BubuButton(String(format: L("negotiation.send_counter"), formatDZD(counterFare)), enabled: counterFare > 0,
                                    loading: busy, height: 48) {
                             onCounter(counterFare)
-                            showCounter = false
+                            withAnimation(reduceMotion ? nil : BubuMotionKit.surfaceOut) { showCounter = false }
                         }
                     }
-                    HStack(spacing: 10) {
-                        if thread.passengerCanCounter && !showCounter {
-                            BubuButton(L("negotiation.counter"), style: .ghost, height: 44) {
+                    // p22 action row: Decline · Counter · Accept. Accept is the PASSENGER's final confirmation and only
+                    // exists when the driver made the last move (server rule); otherwise the slot says "Waiting".
+                    HStack(spacing: 8) {
+                        BubuButton(L("negotiation.decline"), style: .destructive, height: 44, action: onReject)
+                        if thread.passengerCanCounter {
+                            BubuButton(L("negotiation.counter"), style: .glass, height: 44) {
                                 counterFare = thread.currentFareDZD
-                                showCounter = true
+                                withAnimation(reduceMotion ? nil : BubuMotionKit.sheetUp) { showCounter.toggle() }
                             }
                         }
-                        BubuButton(L("negotiation.decline"), style: .destructive, height: 44, action: onReject)
+                        if thread.passengerCanAccept {
+                            BubuButton(L("negotiation.accept"), loading: busy, height: 44, action: onAccept)
+                        } else {
+                            BubuButton(L("negotiation.thread.waiting_short"), style: .glass, enabled: false, height: 44) {}
+                        }
                     }
                     if thread.lastActor == "passenger" {
                         Text(L("negotiation.thread.waiting_driver_hint")).bubuText(.caption)
@@ -119,28 +147,49 @@ struct DriverThreadCard: View {
                 }
             }
         }
+        .overlay(
+            RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+                .strokeBorder(matched ? BubuColor.success.opacity(0.55) : Color.clear, lineWidth: 2)
+        )
+        .animation(reduceMotion ? nil : BubuMotionKit.state, value: thread.status)
     }
 }
 
-/// Stateless multi-driver block: one card per driver.
+/// Stateless multi-driver block (p22): route summary + one card per driver; cards enter/leave with the list motion.
 struct DriverThreadsContent: View {
     let threads: [DriverOfferThread]
     var workingId: String? = nil
     var message: String? = nil
+    var route: String? = nil
+    var fareNamespace: Namespace.ID? = nil
     let onAccept: (DriverOfferThread) -> Void
     let onCounter: (DriverOfferThread, Int) -> Void
     let onReject: (DriverOfferThread) -> Void
 
     var body: some View {
+        let active = threads.filter { $0.isActive }
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(String(format: L("negotiation.drivers_count"), threads.filter { $0.isActive }.count))
+            SectionHeader(String(format: L("negotiation.drivers_count"), active.count))
+            GlassCard {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let route = route { Text(route).bubuText(.label).lineLimit(1) }
+                        Text(L("negotiation.accept_closes_others")).bubuText(.bodySm, color: BubuColor.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
             if let message = message { BubuNoticeBanner(text: message, status: .warning, icon: "info") }
-            ForEach(threads.filter { $0.isActive }) { thread in
-                DriverThreadCard(thread: thread, busy: workingId == thread.id,
+            ForEach(Array(active.enumerated()), id: \.element.id) { index, thread in
+                DriverThreadCard(thread: thread, busy: workingId == thread.id, fareNamespace: fareNamespace,
+                                 isAccepting: workingId == thread.id,
                                  onAccept: { onAccept(thread) }, onCounter: { onCounter(thread, $0) },
                                  onReject: { onReject(thread) })
+                    .transition(BubuMotionKit.listItem)
+                    .bubuEnter(index)
             }
         }
+        .bubuListAnimation(value: active.map(\.id))
     }
 }
 
@@ -262,6 +311,7 @@ struct DriverFoundContent: View {
     let driver: Driver?
     let agreedFare: Int?
     let route: String
+    var fareNamespace: Namespace.ID? = nil
     let onViewTrip: () -> Void
 
     var body: some View {
@@ -271,14 +321,24 @@ struct DriverFoundContent: View {
                 GlassCard(strong: true) {
                     VStack(spacing: 4) {
                         Text(L("negotiation.agreed_fare")).bubuText(.caption)
-                        Text(formatDZD(agreedFare)).bubuText(.price, color: BubuColor.blue)
+                        agreedFareText(agreedFare)
                         Text(L("payment.cash_hint")).bubuText(.caption).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
-            if let driver = driver { DriverCard(driver: driver) }
-            BubuButton(L("ride.view_trip"), trailingIcon: "chevron_right", action: onViewTrip)
+            if let driver = driver { DriverCard(driver: driver).bubuEnter(1) }
+            BubuButton(L("ride.view_trip"), trailingIcon: "chevron_right", action: onViewTrip).bubuEnter(2)
+        }
+        .onAppear { BubuHaptics.success() }
+    }
+
+    @ViewBuilder private func agreedFareText(_ fare: Int) -> some View {
+        let text = Text(formatDZD(fare)).bubuText(.price, color: BubuColor.blue)
+        if let ns = fareNamespace {
+            text.matchedGeometryEffect(id: "agreed-fare", in: ns)
+        } else {
+            text
         }
     }
 }

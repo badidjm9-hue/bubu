@@ -2,6 +2,12 @@
 
 package dz.kherja.app.ui.screens.passenger.glass
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,167 +35,98 @@ import dz.kherja.app.data.model.ParcelStage
 import dz.kherja.app.ui.glass.*
 import dz.kherja.app.ui.glass.Text
 
-// ============================================================================ P40 — parcel home (Stitch p40_parcel_home)
-data class ParcelHomeUiState(val activeCount: Int = 0, val offline: Boolean = false)
-data class ParcelHomeActions(val onBack: () -> Unit = {}, val onSend: () -> Unit = {}, val onMyParcels: () -> Unit = {})
-
-@Composable
-fun ParcelHomeContent(state: ParcelHomeUiState, actions: ParcelHomeActions) {
-    StitchPage(
-        gap = 16.dp,
-        header = { StitchHeader(actions.onBack, stringResource(R.string.gp_back), title = stringResource(R.string.gp_parcels_title)) },
-        footer = { BubuTextButton(if (state.activeCount > 0) stringResource(R.string.gs_view_active_parcels_n, state.activeCount) else stringResource(R.string.gs_view_active_parcels), actions.onMyParcels, modifier = Modifier.fillMaxWidth()) },
-    ) {
-        OfflineStrip(state.offline)
-        GlassCard(Modifier.fillMaxWidth(), contentPadding = 20.dp) {
-            BubuIllustration("photo_parcel_panel", Modifier.fillMaxWidth().height(192.dp).clip(RoundedCornerShape(BubuRadius.Lg)), ContentScale.Crop)
-            Spacer(Modifier.height(16.dp))
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.gs_parcels_hero_title), style = BubuType.heading, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.gs_parcels_hero_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
-            }
-            Spacer(Modifier.height(16.dp))
-            BubuButton(stringResource(R.string.gp_send_parcel), actions.onSend, trailingIcon = "arrow_forward")
-        }
-        GlassCard(Modifier.fillMaxWidth(), contentPadding = 16.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StitchIconBox("pin", size = 44.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.gs_pin_handover_title), style = BubuType.section.copy(fontSize = 17.sp))
-                    Text(stringResource(R.string.gs_pin_handover_body), style = BubuType.body.copy(color = BubuColor.TextSecondary))
-                }
-            }
-        }
-    }
-}
-
-// ============================================================================ P41 — package + route
-data class ParcelPackageUiState(
-    val pickup: String = "", val dropoff: String = "", val size: ParcelSize = ParcelSize.MEDIUM, val weightKg: Double = 0.5,
-    val description: String = "", val pickupError: Boolean = false, val dropoffError: Boolean = false,
-)
-data class ParcelPackageActions(
-    val onBack: () -> Unit = {}, val onPickup: (String) -> Unit = {}, val onDropoff: (String) -> Unit = {}, val onSize: (ParcelSize) -> Unit = {},
-    val onWeightMinus: () -> Unit = {}, val onWeightPlus: () -> Unit = {}, val onDescription: (String) -> Unit = {}, val onNext: () -> Unit = {},
-)
-
+// ============================================================================ P40–P45 collapsed into ONE request screen
 @Composable
 fun parcelSizeLabel(s: ParcelSize) = stringResource(when (s) { ParcelSize.SMALL -> R.string.gp_size_small; ParcelSize.MEDIUM -> R.string.gp_size_medium; ParcelSize.LARGE -> R.string.gp_size_large })
 
 @Composable
-fun ParcelPackageContent(state: ParcelPackageUiState, actions: ParcelPackageActions) {
+private fun parcelSizeHint(s: ParcelSize) = stringResource(when (s) { ParcelSize.SMALL -> R.string.rq_size_small_hint; ParcelSize.MEDIUM -> R.string.rq_size_medium_hint; ParcelSize.LARGE -> R.string.rq_size_large_hint })
+
+/**
+ * "Send a parcel" — everything on ONE screen (it used to be home + package + sender + recipient + price + confirm = 6 screens):
+ * From (GPS by default) · To · size · who receives it · the server's price · ONE button.
+ * The sender is the signed-in passenger (shown, never asked again).
+ */
+data class ParcelRequestUiState(
+    val pickup: PlaceFieldController, val dropoff: PlaceFieldController,
+    val saved: List<Pair<PlaceItem, dz.kherja.app.data.model.Place>> = emptyList(),
+    val recipientName: String = "", val recipientPhone: String = "", val size: ParcelSize = ParcelSize.MEDIUM, val description: String = "",
+    val senderName: String = "", val senderPhone: String = "",
+    val estimateLoading: Boolean = false, val estimateError: Boolean = false, val priceDzd: Double? = null,
+    val pickupError: Boolean = false, val dropoffError: Boolean = false, val nameError: Boolean = false, val phoneError: Boolean = false,
+    val booking: Boolean = false, val bookFailed: Boolean = false, val offline: Boolean = false, val activeCount: Int = 0,
+    val womenOption: Boolean = false, val preferWomen: Boolean = false, val womenNotAllowed: Boolean = false,
+)
+data class ParcelRequestActions(
+    val onBack: () -> Unit = {}, val onMyLocation: () -> Unit = {}, val onSavedPick: (dz.kherja.app.data.model.Place) -> Unit = {},
+    val onName: (String) -> Unit = {}, val onPhone: (String) -> Unit = {}, val onSize: (ParcelSize) -> Unit = {}, val onDescription: (String) -> Unit = {},
+    val onRetryEstimate: () -> Unit = {}, val onSend: () -> Unit = {}, val onMyParcels: () -> Unit = {}, val onPreferWomen: (Boolean) -> Unit = {},
+)
+
+@Composable
+fun ParcelRequestContent(state: ParcelRequestUiState, actions: ParcelRequestActions) {
+    val canSend = !state.booking && !state.offline
     BubuPage(
-        stringResource(R.string.gp_send_parcel), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gp_step_n_of, 1, 4),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }
+        stringResource(R.string.gp_send_parcel), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
+        footer = {
+            if (state.bookFailed) BubuInlineError(stringResource(R.string.gp_parcel_book_failed))
+            PriceLine(state, actions.onRetryEstimate)
+            BubuButton(stringResource(R.string.rq_parcel_send), actions.onSend, enabled = canSend && state.priceDzd != null && !state.estimateLoading, loading = state.booking, height = 56.dp, trailingIcon = "chevron_right")
+        }
     ) {
-        BubuTextField(state.pickup, actions.onPickup, label = stringResource(R.string.gp_pickup_title), placeholder = stringResource(R.string.gp_pickup_hint), leadingIcon = "pickup_location", error = if (state.pickupError) stringResource(R.string.gp_location_required) else null)
-        BubuTextField(state.dropoff, actions.onDropoff, label = stringResource(R.string.gp_dropoff_title), placeholder = stringResource(R.string.gp_destination_hint), leadingIcon = "destination", error = if (state.dropoffError) stringResource(R.string.gp_location_required) else null)
+        OfflineStrip(state.offline)
+        PlaceField(state.pickup, stringResource(R.string.rq_from), stringResource(R.string.gp_pickup_hint), "location_on", error = if (state.pickupError) stringResource(R.string.gp_location_required) else null,
+            onMyLocation = actions.onMyLocation, myLocationDescription = stringResource(R.string.rq_use_my_location))
+        PlaceField(state.dropoff, stringResource(R.string.rq_to), stringResource(R.string.rq_where_hint), "navigation", error = if (state.dropoffError) stringResource(R.string.gp_location_required) else null)
+        if (state.dropoff.text.isEmpty()) SavedPlaceChips(state.saved, actions.onSavedPick)
         SectionHeader(stringResource(R.string.gp_parcel_size))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ParcelSize.values().forEach { BubuChoiceChip(parcelSizeLabel(it), it == state.size, { actions.onSize(it) }) } }
-        SectionHeader(stringResource(R.string.gp_parcel_weight))
-        BubuStepper(stringResource(R.string.gp_kg_value, state.weightKg.toString()), actions.onWeightMinus, actions.onWeightPlus, canMinus = state.weightKg > 0.1, canPlus = state.weightKg < 30.0)
-        BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.gp_parcel_content), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "parcel")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ParcelSize.values().forEach { sz -> SizeChoice(sz, sz == state.size, { actions.onSize(sz) }, Modifier.weight(1f)) }
+        }
+        BubuTextField(state.recipientName, actions.onName, label = stringResource(R.string.gp_recipient_name), placeholder = stringResource(R.string.gp_full_name_hint), leadingIcon = "person", minHeight = 56.dp,
+            error = if (state.nameError) stringResource(R.string.gp_name_invalid) else null)
+        BubuTextField(state.recipientPhone, actions.onPhone, label = stringResource(R.string.gp_recipient_phone), placeholder = "05 55 00 00 00", leadingIcon = "call", minHeight = 56.dp,
+            error = if (state.phoneError) stringResource(R.string.gp_phone_invalid) else null, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone))
+        BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.rq_parcel_content_optional), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "inventory_2", minHeight = 56.dp)
+        if (state.senderName.isNotBlank()) Text(stringResource(R.string.rq_parcel_sender, state.senderName, state.senderPhone), style = BubuType.bodySm)
+        if (state.womenOption) WomenDriverCard(state.preferWomen, actions.onPreferWomen, state.womenNotAllowed)
+        BubuNoticeBanner(stringResource(R.string.rq_parcel_pin_note), BubuStatus.Info, icon = "pin")
+        BubuTextButton(if (state.activeCount > 0) stringResource(R.string.gs_view_active_parcels_n, state.activeCount) else stringResource(R.string.gs_view_active_parcels), actions.onMyParcels, Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp))
     }
 }
 
-// ============================================================================ P42 — sender
-data class ParcelSenderUiState(val name: String, val phone: String, val pickup: String)
-data class ParcelSenderActions(val onBack: () -> Unit = {}, val onNext: () -> Unit = {}, val onEditPickup: () -> Unit = {})
-
 @Composable
-fun ParcelSenderContent(state: ParcelSenderUiState, actions: ParcelSenderActions) {
-    BubuPage(
-        stringResource(R.string.gp_sender_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gp_step_n_of, 2, 4),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }
+private fun SizeChoice(sz: ParcelSize, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(BubuRadius.Md)
+    val label = parcelSizeLabel(sz)
+    Column(
+        modifier.defaultMinSize(minHeight = 72.dp).clip(shape).background(if (selected) BubuColor.LightBlue else Color.White)
+            .border(if (selected) 2.dp else 1.dp, if (selected) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.6f), shape)
+            .pressScale(onClick).semantics(mergeDescendants = true) { contentDescription = label }.padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        GlassCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BubuAvatar(state.name, size = 56.dp)
-                Column { Text(state.name, style = BubuType.section); Text(state.phone, style = BubuType.bodySm) }
+        Text(label, style = BubuType.label, maxLines = 1)
+        Text(parcelSizeHint(sz), style = BubuType.caption, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** The server's price for this parcel (estimate) — loading skeleton, retry on error, nothing invented. */
+@Composable
+private fun PriceLine(state: ParcelRequestUiState, onRetry: () -> Unit) {
+    when {
+        state.estimateLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_parcel_price_loading), style = BubuType.bodySm) }
+        state.estimateError -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.rq_parcel_price_error), style = BubuType.bodySm.copy(color = BubuColor.Burgundy), modifier = Modifier.weight(1f))
+            BubuTextButton(stringResource(R.string.gp_retry), onRetry, Modifier.defaultMinSize(minHeight = 48.dp))
+        }
+        state.priceDzd != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.rq_parcel_price), style = BubuType.label)
+                Text(stringResource(R.string.rq_pay_cash), style = BubuType.caption)
             }
+            Text(money(state.priceDzd), style = BubuType.price.copy(color = BubuColor.Navy))
         }
-        GlassCard(Modifier.fillMaxWidth()) { BubuInfoRow(stringResource(R.string.gp_pickup_title), state.pickup) }
-        BubuTextButton(stringResource(R.string.gp_change_pickup), actions.onEditPickup)
-        BubuNoticeBanner(stringResource(R.string.gp_sender_note), BubuStatus.Info, icon = "info")
-    }
-}
-
-// ============================================================================ P43 — recipient
-data class ParcelRecipientUiState(val name: String = "", val phone: String = "", val nameError: Boolean = false, val phoneError: Boolean = false)
-data class ParcelRecipientActions(val onBack: () -> Unit = {}, val onName: (String) -> Unit = {}, val onPhone: (String) -> Unit = {}, val onNext: () -> Unit = {})
-
-@Composable
-fun ParcelRecipientContent(state: ParcelRecipientUiState, actions: ParcelRecipientActions) {
-    BubuPage(
-        stringResource(R.string.gp_recipient_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gp_step_n_of, 3, 4),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }
-    ) {
-        BubuTextField(state.name, actions.onName, label = stringResource(R.string.gp_recipient_name), placeholder = stringResource(R.string.gp_full_name_hint), leadingIcon = "profile", error = if (state.nameError) stringResource(R.string.gp_name_invalid) else null)
-        BubuTextField(state.phone, actions.onPhone, label = stringResource(R.string.gp_recipient_phone), placeholder = "05 55 00 00 00", leadingIcon = "phone", error = if (state.phoneError) stringResource(R.string.gp_phone_invalid) else null,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone))
-        BubuNoticeBanner(stringResource(R.string.gp_recipient_note), BubuStatus.Info, icon = "pin_code")
-    }
-}
-
-// ============================================================================ P44 — price (server estimate only)
-data class ParcelPriceUiState(
-    val pickup: String, val dropoff: String, val size: ParcelSize, val weightKg: Double,
-    val loading: Boolean = false, val error: Boolean = false, val priceDzd: Double? = null, val offline: Boolean = false,
-)
-data class ParcelPriceActions(val onBack: () -> Unit = {}, val onNext: () -> Unit = {}, val onRetry: () -> Unit = {})
-
-@Composable
-fun ParcelPriceContent(state: ParcelPriceUiState, actions: ParcelPriceActions) {
-    BubuPage(
-        stringResource(R.string.gp_price_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gp_step_n_of, 4, 4),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, enabled = state.priceDzd != null && !state.loading, trailingIcon = "chevron_right") }
-    ) {
-        OfflineStrip(state.offline)
-        when {
-            state.loading -> { SkeletonCard(lines = 3) }
-            state.error || state.priceDzd == null -> ErrorState(stringResource(R.string.gp_parcel_price_error), body = stringResource(R.string.gp_parcel_price_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                BubuBalanceCard(stringResource(R.string.gp_parcel_price_label), money(state.priceDzd))
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BubuRouteCard(state.pickup, state.dropoff)
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_parcel_size), parcelSizeLabel(state.size))
-                    BubuInfoRow(stringResource(R.string.gp_parcel_weight), stringResource(R.string.gp_kg_value, state.weightKg.toString()))
-                    BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
-                }
-                Text(stringResource(R.string.gp_parcel_price_note), style = BubuType.caption)
-            }
-        }
-    }
-}
-
-// ============================================================================ P45 — confirmation
-data class ParcelConfirmUiState(
-    val pickup: String, val dropoff: String, val recipient: String, val recipientPhone: String, val size: ParcelSize, val weightKg: Double,
-    val priceDzd: Double, val submitting: Boolean = false, val error: Boolean = false, val offline: Boolean = false,
-)
-data class ParcelConfirmActions(val onBack: () -> Unit = {}, val onConfirm: () -> Unit = {}, val onEdit: () -> Unit = {})
-
-@Composable
-fun ParcelConfirmContent(state: ParcelConfirmUiState, actions: ParcelConfirmActions) {
-    BubuPage(
-        stringResource(R.string.gp_confirm_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-        footer = { BubuButton(stringResource(R.string.gp_confirm_parcel), actions.onConfirm, loading = state.submitting, trailingIcon = "chevron_right") }
-    ) {
-        OfflineStrip(state.offline)
-        GlassCard(Modifier.fillMaxWidth()) {
-            BubuRouteCard(state.pickup, state.dropoff)
-            BubuDivider(Modifier.padding(vertical = 6.dp))
-            BubuInfoRow(stringResource(R.string.gp_recipient_name), state.recipient)
-            BubuInfoRow(stringResource(R.string.gp_recipient_phone), state.recipientPhone)
-            BubuInfoRow(stringResource(R.string.gp_parcel_size), parcelSizeLabel(state.size))
-            BubuInfoRow(stringResource(R.string.gp_parcel_weight), stringResource(R.string.gp_kg_value, state.weightKg.toString()))
-            BubuDivider(Modifier.padding(vertical = 6.dp))
-            BubuInfoRow(stringResource(R.string.gp_total), money(state.priceDzd), emphasize = true)
-        }
-        BubuNoticeBanner(stringResource(R.string.gp_pin_notice), BubuStatus.Info, icon = "pin_code")
-        BubuTextButton(stringResource(R.string.gp_edit_details), actions.onEdit, modifier = Modifier.fillMaxWidth())
-        if (state.error) BubuInlineError(stringResource(R.string.gp_parcel_book_failed))
+        else -> Text(stringResource(R.string.rq_parcel_price_hint), style = BubuType.bodySm)
     }
 }
 
@@ -209,28 +146,30 @@ fun ParcelTrackingContent(state: ParcelTrackingUiState, actions: ParcelTrackingA
     ) {
         OfflineStrip(state.offline)
         if (state.pendingSync) BubuNoticeBanner(stringResource(R.string.gp_parcel_pending_sync), BubuStatus.Warning, icon = "offline")
-        when {
-            state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
-            state.cancelled -> dz.kherja.app.ui.glass.EmptyState(stringResource(R.string.gp_parcel_cancelled), body = stringResource(R.string.gp_parcel_cancelled_body), illustration = "empty_box")
-            else -> {
-                BubuIllustration("photo_courier_panel", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
-                GlassCard(Modifier.fillMaxWidth()) {
-                    val order = ParcelStage.specDisplayOrder
-                    val cur = order.indexOf(state.stage)
-                    BubuTimeline(order.mapIndexed { i, st ->
-                        TimelineStep(stringResource(dz.kherja.app.ui.shared.parcelStageLabelRes(st)), state.stageTimes[st], done = i <= cur, current = i == cur)
-                    })
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BubuRouteCard(state.pickup, state.dropoff)
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_recipient_name), state.recipient)
-                    BubuInfoRow(stringResource(R.string.gp_total), money(state.priceDzd), emphasize = true)
-                }
-                BubuButton(stringResource(R.string.gp_refresh), actions.onRefresh, style = BubuButtonStyle.Glass, height = 48.dp)
-                if (state.canCancel) BubuButton(stringResource(R.string.gp_cancel_parcel), actions.onCancel, style = BubuButtonStyle.Destructive, height = 48.dp, loading = state.cancelling)
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
+              state.cancelled -> dz.kherja.app.ui.glass.EmptyState(stringResource(R.string.gp_parcel_cancelled), body = stringResource(R.string.gp_parcel_cancelled_body), illustration = "empty_box")
+              else -> {
+                  BubuIllustration("photo_courier_panel", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      val order = ParcelStage.specDisplayOrder
+                      val cur = order.indexOf(state.stage)
+                      BubuTimeline(order.mapIndexed { i, st ->
+                          TimelineStep(stringResource(dz.kherja.app.ui.shared.parcelStageLabelRes(st)), state.stageTimes[st], done = i <= cur, current = i == cur)
+                      })
+                  }
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      BubuRouteCard(state.pickup, state.dropoff)
+                      BubuDivider(Modifier.padding(vertical = 6.dp))
+                      BubuInfoRow(stringResource(R.string.gp_recipient_name), state.recipient)
+                      BubuInfoRow(stringResource(R.string.gp_total), money(state.priceDzd), emphasize = true)
+                  }
+                  BubuButton(stringResource(R.string.gp_refresh), actions.onRefresh, style = BubuButtonStyle.Glass, height = 48.dp)
+                  if (state.canCancel) BubuButton(stringResource(R.string.gp_cancel_parcel), actions.onCancel, style = BubuButtonStyle.Destructive, height = 48.dp, loading = state.cancelling)
+              }
+          }
         }
     }
 }
@@ -238,37 +177,30 @@ fun ParcelTrackingContent(state: ParcelTrackingUiState, actions: ParcelTrackingA
 // ============================================================================ P47 — PIN (PIN only; never a QR)
 enum class PinResult { NONE, CONFIRMED, QUEUED, WRONG }
 
-data class ParcelPinUiState(val pin: String?, val entered: String = "", val submitting: Boolean = false, val result: PinResult = PinResult.NONE, val delivered: Boolean = false)
-data class ParcelPinActions(val onBack: () -> Unit = {}, val onEntered: (String) -> Unit = {}, val onConfirm: () -> Unit = {}, val onDone: () -> Unit = {}, val onTrack: () -> Unit = {})
+data class ParcelPinUiState(
+    val pin: String?, val entered: String = "", val submitting: Boolean = false, val result: PinResult = PinResult.NONE, val delivered: Boolean = false,
+    /** p45 header: "Parcel #REF" + "area • price"; [pinLoading] while GET /parcels/:id/pin runs. */
+    val title: String? = null, val subtitle: String? = null, val pinLoading: Boolean = false, val pinLength: Int = 4,
+)
+data class ParcelPinActions(
+    val onBack: () -> Unit = {}, val onEntered: (String) -> Unit = {}, val onConfirm: () -> Unit = {}, val onDone: () -> Unit = {}, val onTrack: () -> Unit = {},
+    val onCopy: () -> Unit = {}, val onShare: () -> Unit = {}, val onRetryPin: () -> Unit = {},
+)
 
 @Composable
 fun ParcelPinContent(state: ParcelPinUiState, actions: ParcelPinActions) {
-    BubuPage(stringResource(R.string.gp_pin_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back)) {
-        GlassCard(Modifier.fillMaxWidth(), strong = true) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassIconTile("pin_code", size = 56.dp)
-                Text(stringResource(R.string.gp_pin_your), style = BubuType.section)
-                if (state.pin != null) BubuPinDisplay(state.pin)
-                else Text(stringResource(R.string.gp_pin_unavailable), style = BubuType.bodySm, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.gp_pin_explain), style = BubuType.bodySm, textAlign = TextAlign.Center)
-            }
-        }
-        if (!state.delivered) {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.gp_pin_enter), style = BubuType.label)
-                Spacer(Modifier.height(10.dp))
-                BubuCodeBoxes(state.entered, actions.onEntered, error = state.result == PinResult.WRONG)
-                Spacer(Modifier.height(12.dp))
-                BubuButton(stringResource(R.string.gp_pin_confirm), actions.onConfirm, enabled = BubuValidation.pin(state.entered), loading = state.submitting)
-                when (state.result) {
-                    PinResult.WRONG -> BubuInlineError(stringResource(R.string.gp_pin_wrong), Modifier.padding(top = 8.dp))
-                    PinResult.QUEUED -> BubuNoticeBanner(stringResource(R.string.gp_pin_queued), BubuStatus.Warning, Modifier.padding(top = 8.dp), icon = "offline")
-                    PinResult.CONFIRMED -> BubuNoticeBanner(stringResource(R.string.gp_pin_confirmed), BubuStatus.Success, Modifier.padding(top = 8.dp), icon = "success_circle")
-                    PinResult.NONE -> {}
-                }
-            }
-            BubuButton(stringResource(R.string.gp_track_parcel), actions.onTrack, style = BubuButtonStyle.Glass, leadingIcon = "tracking")
-        } else BubuButton(stringResource(R.string.gp_done), actions.onDone)
+    // design-reference p45: centred title + pin badge, parcel header card, PIN card, "Copy Delivery PIN".
+    // The old sender-side "confirm with the PIN" card is NOT shown: the server only lets the assigned courier
+    // confirm (POST …/confirm-delivery returns 403 for the sender), so that form could never succeed.
+    StitchPage(
+        header = { StitchHeader(actions.onBack, stringResource(R.string.gp_back), title = stringResource(R.string.v2_pin_title), endIcon = "pin", onEnd = {}, endDescription = stringResource(R.string.v2_pin_title)) },
+        footer = { if (state.delivered) BubuButton(stringResource(R.string.gp_done), actions.onDone) else BubuButton(stringResource(R.string.gp_track_parcel), actions.onTrack, style = BubuButtonStyle.Glass, leadingIcon = "tracking", height = 48.dp) },
+    ) {
+        dz.kherja.app.ui.screens.safety.DeliveryPinCard(
+            dz.kherja.app.ui.screens.safety.DeliveryPinCardState(if (state.delivered) null else state.pin, state.pinLoading, state.title, state.subtitle),
+            onCopy = actions.onCopy, onShare = actions.onShare, onRetry = actions.onRetryPin,
+        )
+        if (state.delivered) BubuNoticeBanner(stringResource(R.string.gp_pin_confirmed), BubuStatus.Success, icon = "success_circle")
     }
 }
 
@@ -298,15 +230,17 @@ data class ParcelListActions(val onOpen: (String) -> Unit = {}, val onRetry: () 
 @Composable
 fun ParcelListBody(state: ParcelListUiState, actions: ParcelListActions) {
     OfflineStrip(state.offline)
-    when {
-        state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-        state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-        state.items.isEmpty() -> EmptyState(stringResource(R.string.gp_parcels_empty), body = stringResource(R.string.gp_parcels_empty_body), actionText = stringResource(R.string.gp_send_parcel), onAction = actions.onSend, illustration = "parcels_stack")
-        else -> state.items.forEach { p ->
-            GlassListRow(p.title, subtitle = p.subtitle, icon = "parcel", onClick = { actions.onOpen(p.id) }, trailing = {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { StatusBadge(p.statusText, p.status); Text(money(p.priceDzd), style = BubuType.priceSm) }
-            })
-        }
+    Reveal(state.loading) {
+      when {
+          state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+          state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+          state.items.isEmpty() -> EmptyState(stringResource(R.string.gp_parcels_empty), body = stringResource(R.string.gp_parcels_empty_body), actionText = stringResource(R.string.gp_send_parcel), onAction = actions.onSend, illustration = "parcels_stack")
+          else -> state.items.forEach { p ->
+              GlassListRow(p.title, subtitle = p.subtitle, icon = "parcel", onClick = { actions.onOpen(p.id) }, trailing = {
+                  Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { StatusBadge(p.statusText, p.status); Text(money(p.priceDzd), style = BubuType.priceSm) }
+              })
+          }
+      }
     }
 }
 
@@ -321,29 +255,31 @@ data class ParcelDetailsActions(val onBack: () -> Unit = {}, val onTrack: () -> 
 fun ParcelDetailsContent(state: ParcelDetailsUiState, actions: ParcelDetailsActions) {
     BubuPage(stringResource(R.string.gp_parcel_details), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = { if (!state.loading && !state.error) BubuButton(stringResource(R.string.gp_track_parcel), actions.onTrack, leadingIcon = "tracking") }) {
-        when {
-            state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.gp_status), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
-                    BubuDivider(Modifier.padding(vertical = 8.dp))
-                    BubuRouteCard(state.pickup, state.dropoff)
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BubuInfoRow(stringResource(R.string.gp_recipient_name), state.recipient)
-                    BubuInfoRow(stringResource(R.string.gp_recipient_phone), state.recipientPhone)
-                    BubuInfoRow(stringResource(R.string.gp_parcel_size), parcelSizeLabel(state.size))
-                    BubuInfoRow(stringResource(R.string.gp_parcel_weight), stringResource(R.string.gp_kg_value, state.weightKg.toString()))
-                    if (!state.description.isNullOrBlank()) BubuInfoRow(stringResource(R.string.gp_parcel_content), state.description)
-                    if (state.created != null) BubuInfoRow(stringResource(R.string.gp_date), state.created)
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_total), money(state.priceDzd), emphasize = true)
-                    BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
-                }
-                if (state.canCancel) BubuButton(stringResource(R.string.gp_cancel_parcel), actions.onCancel, style = BubuButtonStyle.Destructive, height = 48.dp, loading = state.cancelling)
-                BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              else -> {
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      Row(verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.gp_status), style = BubuType.label, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
+                      BubuDivider(Modifier.padding(vertical = 8.dp))
+                      BubuRouteCard(state.pickup, state.dropoff)
+                  }
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      BubuInfoRow(stringResource(R.string.gp_recipient_name), state.recipient)
+                      BubuInfoRow(stringResource(R.string.gp_recipient_phone), state.recipientPhone)
+                      BubuInfoRow(stringResource(R.string.gp_parcel_size), parcelSizeLabel(state.size))
+                      BubuInfoRow(stringResource(R.string.gp_parcel_weight), stringResource(R.string.gp_kg_value, state.weightKg.toString()))
+                      if (!state.description.isNullOrBlank()) BubuInfoRow(stringResource(R.string.gp_parcel_content), state.description)
+                      if (state.created != null) BubuInfoRow(stringResource(R.string.gp_date), state.created)
+                      BubuDivider(Modifier.padding(vertical = 6.dp))
+                      BubuInfoRow(stringResource(R.string.gp_total), money(state.priceDzd), emphasize = true)
+                      BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
+                  }
+                  if (state.canCancel) BubuButton(stringResource(R.string.gp_cancel_parcel), actions.onCancel, style = BubuButtonStyle.Destructive, height = 48.dp, loading = state.cancelling)
+                  BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
+              }
+          }
         }
     }
 }

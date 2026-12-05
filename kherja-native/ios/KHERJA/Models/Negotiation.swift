@@ -60,8 +60,11 @@ struct GoodsDelivery: Identifiable, Codable, Equatable {
     var deliveryPIN: String?
     var paymentMethod: Payment.Method
     var createdAt: Date
+    /// Contract v2 §1 `pin_length` (6 new / 4 legacy); nil → 6.
+    var pinLength: Int? = nil
 
     enum CodingKeys: String, CodingKey {
+        case pinLength = "pin_length"
         case id, category, description, status
         case senderId = "sender_id"
         case driverId = "driver_id"
@@ -96,6 +99,7 @@ extension GoodsDelivery {
         deliveryPIN = try c.decodeIfPresent(String.self, forKey: .deliveryPIN)
         paymentMethod = try c.decodeIfPresent(Payment.Method.self, forKey: .paymentMethod) ?? .cash
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        pinLength = try? c.decodeIfPresent(Int.self, forKey: .pinLength)
     }
 
     private enum FareFallbackKeys: String, CodingKey { case fare }

@@ -6,7 +6,6 @@
     <string name="activity_rides">الرحلات</string>
     <!-- ios: activity.title -->
     <string name="activity_title">النشاط</string>
-    <string name="app_name">BUBU</string>
     <!-- ios: auth.otp.prompt -->
     <string name="auth_otp_prompt">أدخل الرمز المرسل إلى %1$s.</string>
     <string name="auth_create_title">أنشئ حسابك</string>

@@ -46,10 +46,15 @@ for (const [t, b] of Object.entries(before)) {
   const h = (rows, cols) => crypto.createHash('sha256').update(JSON.stringify(rows.map((r) => cols.map((c) => r[c])))).digest('hex');
   check(`table ${t}: old column values identical`, h(b.rows, b.cols) === h(a.rows, b.cols));
 }
-for (const t of ['commission_accruals', 'commission_settlements', 'commission_payments', 'driver_offers', 'offer_events', 'pricing_history'])
+for (const t of ['commission_accruals', 'commission_settlements', 'commission_payments', 'driver_offers', 'offer_events', 'pricing_history',
+  'delivery_pin_events', 'device_keys', 'offline_delivery_confirmations', 'emergency_contacts', 'sos_alerts', 'mesh_events', 'mesh_requests', 'pricing_regions'])
   check(`new table ${t} created`, !!after[t]);
 const pc = after.platform_config && after.platform_config.rows[0];
 check('pricing: food 90 / parcel 60 DZD/km present', pc && pc.food_delivery_per_km_dzd === 90 && pc.parcel_per_km_dzd === 60, pc && `food=${pc.food_delivery_per_km_dzd} parcel=${pc.parcel_per_km_dzd}`);
+// Contracts v2: additive columns exist; legacy delivery-PIN rows keep pin_length 4 (they must keep verifying).
+for (const [t, c] of [['parcels', 'pin_length'], ['goods_deliveries', 'category_ext'], ['food_orders', 'pin_expires_at'], ['users', 'mesh_relay_enabled'], ['platform_config', 'min_fare_car_dzd']])
+  check(`new column ${t}.${c} added`, after[t] && after[t].cols.includes(c));
+check('legacy parcel rows keep pin_length = 4', after.parcels.rows.every((r) => r.pin_length === 4), after.parcels.rows.map((r) => r.pin_length).join(','));
 const before2 = snapshot(copy);
 const db2 = require('./db.js').openDb(); try { db2.close && db2.close(); } catch (_) { /* ignore */ }
 const again = snapshot(copy);

@@ -256,3 +256,10 @@ release APK on a real device or emulator first — do not upload blind):
   appropriate), rebuild the AAB, upload to the same track.
 - If the Maps key, Firebase project, or backend host ever changes,
   update steps 4/5/7 and rebuild — never hot-patch a shipped AAB.
+
+## v1.1.0-beta1 — two apps (2026-12-04)
+* Flavors: `passenger` → `dz.bubu.passenger` "BUBU", `driver` → `dz.bubu.driver` "BUBU Driver". Same code, same API layer and the SAME `kherja.api.base.url(.release)` property (FlavorConfigTest asserts it in both flavors). Header `X-Bubu-App: passenger|driver`.
+* versionCode 2 / versionName 1.1.0-beta1 (both).
+* Build: `./gradlew bundlePassengerRelease bundleDriverRelease assemblePassengerRelease assembleDriverRelease -Pkherja.api.base.url.release=https://… -PbubuKeystoreProps=/abs/path/keystore.properties [-Pbubu.allowMissingFirebase=true]`.
+  `keystore.properties` (never committed; `.gitignore` covers it): `storeFile`, `storePassword`, `keyAlias`, `keyPassword`; optional per-app overrides `passenger.keyAlias=…`, `driver.storeFile=…`. Without `-PbubuKeystoreProps` the release is unsigned. The release-URL fail-fast is unchanged. `-Pbubu.allowMissingFirebase=true` builds without google-services.json (push disabled) — beta/QA only.
+* **Existing users:** the old app id `dz.kherja.app` cannot hand its local data to the new ids (Android app sandbox). Users of the old build must install BUBU / BUBU Driver and **sign in again**; everything server-side (account, trips, parcels, earnings, commission) is unaffected. Local-only data that is lost: the Room cache and any offline queue not yet synced — sync before switching. Room itself migrates 1→2→3 without data loss inside one app id (RoomMigrationTest).

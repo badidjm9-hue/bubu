@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ar</string>
+	<key>CFBundleDisplayName</key>
+	<string>BUBU Driver</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>BUBU Driver</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<!-- Was previously injected by the INFOPLIST_KEY_ build setting; moved
+	     here now that GENERATE_INFOPLIST_FILE is NO (see project.pbxproj). -->
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>BUBU Driver needs your location to receive nearby requests, navigate trips, attach your position to an SOS and to offline mesh requests.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>BUBU Driver needs your location to share your position with the passenger while a trip is in progress.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BUBU Driver needs photo access so you can upload your documents and commission payment proof.</string>
+	<!-- Contracts v2 (mesh + SOS). Bluetooth: offline BLE mesh relay (foreground-first; background modes below only
+	     keep the radio alive with iOS's throttling — see design/status/ios_v2.md). -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>BUBU Driver uses Bluetooth to pass signed ride and SOS requests between nearby BUBU phones when there is no internet. Only anonymous IDs are shared, and only if you turn on the mesh.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Cairo_400Regular.ttf</string>
+		<string>Cairo_500Medium.ttf</string>
+		<string>Cairo_600SemiBold.ttf</string>
+		<string>Cairo_700Bold.ttf</string>
+		<string>Cairo_800ExtraBold.ttf</string>
+		<string>PlusJakartaSans_400Regular.ttf</string>
+		<string>PlusJakartaSans_500Medium.ttf</string>
+		<string>PlusJakartaSans_600SemiBold.ttf</string>
+		<string>PlusJakartaSans_700Bold.ttf</string>
+		<string>PlusJakartaSans_800ExtraBold.ttf</string>
+		<string>InstrumentSans_400Regular.ttf</string>
+		<string>InstrumentSans_500Medium.ttf</string>
+		<string>InstrumentSans_600SemiBold.ttf</string>
+		<string>InstrumentSans_700Bold.ttf</string>
+		<string>RedHatMono_500Medium.ttf</string>
+		<string>RedHatMono_600SemiBold.ttf</string>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+		<string>fr</string>
+	</array>
+	<!-- Deep links (Phase 5): kherja://ride/{id}, kherja://parcel/{id},
+	     kherja://bubu. No production domain is claimed here — App Links /
+	     Universal Links (https://… + apple-app-site-association) are a
+	     later step needing the real domain (see README.md). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dz.bubu.driver</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bubudriver</string>
+			</array>
+		</dict>
+	</array>
+	<!-- API base URL (read by APIClient.baseURL). DEBUG / simulator value:
+	     the local backend. PRODUCTION value, to be set when the backend is
+	     deployed: https://api.kherja.dz/api/v1 — that host is NOT live yet;
+	     do not treat this file as pointing at production until the value
+	     below is changed and the backend is deployed. -->
+	<key>KHERJA_API_BASE_URL</key>
+	<string>http://localhost:8080/api/v1</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Local backend only: allow cleartext HTTP to localhost so the
+		     app can talk to the dev server at http://localhost:8080.
+		     Production (https://api.kherja.dz) needs no exception. -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

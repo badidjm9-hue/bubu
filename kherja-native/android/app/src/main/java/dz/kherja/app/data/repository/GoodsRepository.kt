@@ -45,18 +45,24 @@ class GoodsRepository(
         description: String?,
         weightKg: Double?,
         fare: Double?,
-        paymentMethod: PaymentMethod = PaymentMethod.CASH
+        paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        pickup: dz.kherja.app.data.model.Place? = null,
+        dropoff: dz.kherja.app.data.model.Place? = null
     ): GoodsDelivery? {
+        val idempotencyKey = UUID.randomUUID().toString()
+        // With coordinates the server prices the REAL distance; without them it falls back to a default one.
         val request = CreateGoodsDeliveryRequest(
             category = category,
             pickupAddress = pickupAddress,
             dropoffAddress = dropoffAddress,
+            pickup = pickup?.takeIf { it.latitude != null }?.let { dz.kherja.app.data.model.PlaceInput(it.addressText, it.latitude, it.longitude, it.placeName) },
+            dropoff = dropoff?.takeIf { it.latitude != null }?.let { dz.kherja.app.data.model.PlaceInput(it.addressText, it.latitude, it.longitude, it.placeName) },
             description = description,
             weightKg = weightKg,
             fare = fare,
-            paymentMethod = paymentMethod
+            paymentMethod = paymentMethod,
+            clientEventId = idempotencyKey
         )
-        val idempotencyKey = UUID.randomUUID().toString()
         // ONE idempotency key: enqueued first, reused for the live call,
         // deleted from the queue on live success.
         sync.enqueue(
@@ -78,6 +84,11 @@ class GoodsRepository(
             _lastError.value = null
             _deliveries.value = listOf(created) + _deliveries.value
             created
+        } catch (e: retrofit2.HttpException) {
+            // 4xx: the server will refuse the replay too — never keep it in the outbox.
+            if (e.code() in 400..499) sync.removeQueued(idempotencyKey)
+            _lastError.value = e.message
+            null
         } catch (e: Exception) {
             _lastError.value = e.message
             null

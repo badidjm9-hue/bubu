@@ -105,4 +105,59 @@ function pickLang(req) {
   return 'ar';
 }
 
-module.exports = { LEGAL, pickLang };
+
+// ---- Privacy policy sources live in backend/legal/privacy.<lang>.md (DRAFT: needs legal review before launch).
+// They replace the older inline text above at startup; a missing/unreadable file keeps the old text (never crashes the server).
+const fs = require('node:fs');
+const nodePath = require('node:path');
+const LEGAL_DIR = nodePath.join(__dirname, '..', 'legal');
+let PRIVACY_VERSION = 'unversioned';
+const PRIVACY_SECTIONS = {};
+function parsePolicy(md) {
+  const lines = md.split(/\r?\n/);
+  const out = { title: '', version: '', updated: '', draft_notice: '', sections: [] };
+  let cur = null;
+  for (const ln of lines) {
+    if (ln.startsWith('# ')) out.title = ln.slice(2).trim();
+    else if (/^version:/.test(ln)) out.version = ln.slice(8).trim();
+    else if (/^updated:/.test(ln)) out.updated = ln.slice(8).trim();
+    else if (ln.startsWith('> ')) out.draft_notice += (out.draft_notice ? ' ' : '') + ln.slice(2).trim();
+    else if (ln.startsWith('## ')) { cur = { h: ln.slice(3).trim(), lines: [] }; out.sections.push(cur); }
+    else if (cur && ln.trim()) cur.lines.push(ln.trim());
+  }
+  return out;
+}
+for (const lang of ['ar', 'fr', 'en']) {
+  try {
+    const d = parsePolicy(fs.readFileSync(nodePath.join(LEGAL_DIR, 'privacy.' + lang + '.md'), 'utf8'));
+    if (!d.sections.length || !d.version) throw new Error('empty policy');
+    PRIVACY_VERSION = d.version;
+    PRIVACY_SECTIONS[lang] = d;
+    LEGAL.privacy[lang] = { title: d.title, updated_at: d.updated, version: d.version, status: 'DRAFT: needs legal review before launch',
+      body: d.draft_notice + '\n\n' + d.sections.map((x) => x.h + '\n' + x.lines.map((l) => l.replace(/^- /, '• ')).join('\n')).join('\n\n') };
+  } catch (e) { console.error('[legal] privacy.' + lang + '.md not loaded (' + e.message + ') — using the built-in text'); }
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Self-contained HTML page (no scripts, no external assets) for GET /privacy.
+function privacyHtml(lang) {
+  const d = PRIVACY_SECTIONS[lang] || PRIVACY_SECTIONS.en;
+  if (!d) return null;
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const secs = d.sections.map((x) => {
+    let html = '', list = false;
+    for (const l of x.lines) {
+      if (l.startsWith('- ')) { if (!list) { html += '<ul>'; list = true; } html += '<li>' + esc(l.slice(2)) + '</li>'; }
+      else { if (list) { html += '</ul>'; list = false; } html += '<p>' + esc(l) + '</p>'; }
+    }
+    if (list) html += '</ul>';
+    return '<h2>' + esc(x.h) + '</h2>' + html;
+  }).join('');
+  return '<!doctype html><html lang="' + lang + '" dir="' + dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>' + esc(d.title) + '</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#14213d}'
+    + 'h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:1.6rem}.draft{background:#fff3cd;border:1px solid #e0b100;padding:10px 12px;border-radius:8px}'
+    + 'nav a{margin-inline-end:12px}</style></head><body><nav><a href="?lang=ar">العربية</a><a href="?lang=fr">Français</a><a href="?lang=en">English</a></nav>'
+    + '<h1>' + esc(d.title) + '</h1><p><small>' + esc(d.version) + ' · ' + esc(d.updated) + '</small></p><p class="draft">' + esc(d.draft_notice) + '</p>' + secs + '</body></html>';
+}
+
+module.exports = { LEGAL, pickLang, privacyHtml, get PRIVACY_VERSION() { return PRIVACY_VERSION; } };
+

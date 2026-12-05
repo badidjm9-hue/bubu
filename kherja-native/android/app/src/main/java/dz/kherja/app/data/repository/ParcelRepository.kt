@@ -2,6 +2,7 @@ package dz.kherja.app.data.repository
 
 import dz.kherja.app.data.api.ApiClient
 import dz.kherja.app.data.api.ApiService
+import dz.kherja.app.data.api.apiErrorCode
 import dz.kherja.app.data.api.NetworkMonitor
 import dz.kherja.app.data.local.KherjaDatabase
 import dz.kherja.app.data.local.StoredParcel
@@ -75,7 +76,8 @@ class ParcelRepository(
         size: ParcelSize,
         weightKg: Double,
         description: String?,
-        priceDzd: Double
+        priceDzd: Double,
+        preferFemaleDriver: Boolean = false
     ): Parcel {
         val idempotencyKey = UUID.randomUUID().toString()
         val request = CreateParcelRequest(
@@ -86,7 +88,9 @@ class ParcelRepository(
             size = size,
             weightKg = weightKg,
             description = description,
-            paymentMethod = PaymentMethod.CASH
+            paymentMethod = PaymentMethod.CASH,
+            preferFemaleDriver = preferFemaleDriver.takeIf { it },
+            clientEventId = idempotencyKey
         )
         val local = Parcel(
             pickup = pickup, dropoff = destination,
@@ -113,6 +117,12 @@ class ParcelRepository(
                 val withPin = confirmed.copy(syncState = SyncState.CONFIRMED_ONLINE)
                 storeParcel(withPin)
                 return withPin
+            } catch (e: retrofit2.HttpException) {
+                // 4xx: the server will refuse the replay too (e.g. 403 women-driver option) — drop it, report failure, never retry forever.
+                if (e.code() in 400..499) {
+                    sync.removeQueued(idempotencyKey)
+                    return local.copy(syncState = SyncState.SYNC_FAILED).apply { errorCode = e.apiErrorCode() }
+                }
             } catch (e: Exception) {
                 // Server error: the queued entry stays and the sync service
                 // will retry it with the SAME key.

@@ -168,16 +168,25 @@ extension View {
 
 /// Press feedback: scale .98 in 45 ms (ease-out), spring back. Disabled under Reduce Motion.
 struct BubuPressStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.98
+    /// Reference press scale (BubuMotionSpec.pressScale = 0.96) unless a caller asks for another value.
+    var pressedScale: CGFloat = BubuMotionSpec.pressScale
 
     func makeBody(configuration: Configuration) -> some View {
+        BubuPressBody(configuration: configuration, pressedScale: pressedScale)
+    }
+}
+
+/// Separate view so the press reads @Environment(\.accessibilityReduceMotion) (ButtonStyle itself cannot).
+private struct BubuPressBody: View {
+    let configuration: ButtonStyleConfiguration
+    let pressedScale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .animation(BubuMotion.animationsEnabled
-                       ? (configuration.isPressed ? .easeOut(duration: 0.045)
-                          : .spring(response: 0.3, dampingFraction: BubuMotionTokens.springDamping))
-                       : nil,
-                       value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? pressedScale : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.85 : 1)
+            .animation(reduceMotion ? nil : BubuMotionKit.press, value: configuration.isPressed)
     }
 }
 

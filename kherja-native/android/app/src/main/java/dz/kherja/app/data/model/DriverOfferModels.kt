@@ -46,6 +46,10 @@ data class PassengerOfferThread(
     val version: Int = 0,
     @SerialName("expires_at") val expiresAt: String? = null,
     val events: List<OfferEvent> = emptyList(),
+    /** Driver -> pickup estimate from the server (v3); null = unknown, never invented. `eta_min` is the alias. */
+    @SerialName("eta_minutes") val etaMinutes: Int? = null,
+    @SerialName("eta_min") val etaMin: Int? = null,
+    @SerialName("distance_to_pickup_km") val distanceToPickupKm: Double? = null,
 )
 
 @Serializable

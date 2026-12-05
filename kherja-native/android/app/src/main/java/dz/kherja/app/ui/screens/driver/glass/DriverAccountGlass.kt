@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
 import dz.kherja.app.R
 import dz.kherja.app.ui.glass.*
 
@@ -34,11 +35,16 @@ data class DriverProfileUi(
     val name: String = "", val phone: String = "", val rating: Double? = null, val trips: Int = 0, val verified: Boolean = false,
     val approvalText: String? = null, val vehicleLine: String? = null, val docsLine: String? = null, val docsOk: Boolean = false,
     val commissionLine: String? = null, val languageLine: String = "", val loading: Boolean = false, val offline: Boolean = false, val unread: Int = 0,
+    /** Women-driver option (capability `women_driver_option`): null hides the whole card. Else the self-declared value: female | male | unspecified | "" (not set). */
+    val gender: String? = null, val genderVerified: Boolean = false, val genderBusy: Boolean = false, val genderError: Boolean = false, val genderSaved: Boolean = false,
 )
 
 data class DriverProfileActions(
     val onVehicle: () -> Unit = {}, val onDocuments: () -> Unit = {}, val onCommission: () -> Unit = {}, val onLanguage: () -> Unit = {},
     val onNotifications: () -> Unit = {}, val onSecurity: () -> Unit = {}, val onSettings: () -> Unit = {}, val onSignOut: () -> Unit = {},
+    val onEmergencyContacts: (() -> Unit)? = null,
+    val onMesh: (() -> Unit)? = null,
+    val onGender: (String) -> Unit = {},
 )
 
 @Composable
@@ -55,6 +61,7 @@ fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInse
                 if (meta.isNotBlank()) Text(meta, style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 1)
                 if (s.approvalText != null) StatusBadge(s.approvalText, if (s.verified) BubuStatus.Success else BubuStatus.Warning)
             }
+            if (s.gender != null) GenderCard(s, a.onGender)
             WhiteCard(padding = 0.dp) {
                 ProfileRow("directions_car", stringResource(R.string.gd_vehicle_details), s.vehicleLine ?: stringResource(R.string.gd_no_vehicle), BubuColor.TextSecondary, a.onVehicle)
                 Div()
@@ -68,9 +75,34 @@ fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInse
                 Div()
                 ProfileRow("shield", stringResource(R.string.gd_account_security), null, BubuColor.TextSecondary, a.onSecurity)
                 Div()
+                a.onEmergencyContacts?.let { ProfileRow("contacts", stringResource(R.string.v2_ec_title), null, BubuColor.TextSecondary, it); Div() }
+                a.onMesh?.let { ProfileRow("bluetooth_searching", stringResource(R.string.mesh_hub_title), null, BubuColor.TextSecondary, it); Div() }
                 ProfileRow("settings", stringResource(R.string.gd_settings), null, BubuColor.TextSecondary, a.onSettings)
                 Div()
                 ProfileRow("logout", stringResource(R.string.gd_sign_out), null, BubuColor.TextSecondary, a.onSignOut, danger = true)
+            }
+        }
+    }
+}
+
+/** Self-declared gender (optional, private). Women-driver requests need female + staff verification; the card says which of the two is missing. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GenderCard(s: DriverProfileUi, onGender: (String) -> Unit) {
+    WhiteCard(padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.dv_gender_title), style = BubuType.label)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("female" to R.string.dv_gender_female, "male" to R.string.dv_gender_male, "unspecified" to R.string.dv_gender_unspecified).forEach { (v, label) ->
+                    BubuChoiceChip(stringResource(label), s.gender == v, { if (!s.genderBusy && s.gender != v && !s.offline) onGender(v) })
+                }
+            }
+            Text(stringResource(R.string.dv_gender_privacy), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
+            when {
+                s.genderError -> BubuInlineError(stringResource(R.string.dv_gender_failed))
+                s.gender == "female" && s.genderVerified -> StatusBadge(stringResource(R.string.dv_gender_active), BubuStatus.Success)
+                s.gender == "female" -> Text(stringResource(R.string.dv_gender_pending), style = BubuType.bodySm.copy(color = BubuColor.Warning))
+                s.genderSaved -> Text(stringResource(R.string.dv_gender_saved_reset), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
             }
         }
     }
@@ -81,11 +113,11 @@ private fun Div() = Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColo
 
 @Composable
 private fun ProfileRow(icon: String, title: String, sub: String?, subColor: Color, onClick: () -> Unit, danger: Boolean = false, badge: Int = 0) {
-    Row(Modifier.fillMaxWidth().pressScale(onClick, pressed = 0.99f).padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().pressScale(onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         BubuIcon(icon, size = 24.dp, tint = if (danger) BubuColor.Burgundy else BubuColor.Blue)
         Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.section.copy(color = if (danger) BubuColor.Burgundy else BubuColor.Navy), maxLines = 1)
-            if (sub != null) Text(sub, style = BubuType.body.copy(color = subColor), maxLines = 1)
+            Text(title, style = BubuType.section.copy(color = if (danger) BubuColor.Burgundy else BubuColor.Navy), maxLines = 2)
+            if (sub != null) Text(sub, style = BubuType.body.copy(color = subColor), maxLines = 2)
         }
         if (badge > 0) BubuBadge(badge)
         BubuIcon("chevron_right", size = 22.dp, tint = BubuColor.TextSecondary, mirror = true)
@@ -104,14 +136,12 @@ data class DriverVehicleUi(
 fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> Unit, onRetry: () -> Unit) {
     DriverFormPage(
         title = stringResource(R.string.gd_vehicle_details), onBack = onBack, centered = false, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(R.string.gd_update_vehicle), onEdit, height = 52.dp, enabled = !s.offline) }
+        footer = { DriverButton(stringResource(R.string.gd_update_vehicle), onEdit, enabled = !s.offline) }
     ) {
         if (s.loading) { SkeletonCard(lines = 3); return@DriverFormPage }
         if (s.error != null) { ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = onRetry); return@DriverFormPage }
         WhiteCard(padding = 16.dp) {
-            Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(BubuRadius.Lg))) {
-                BubuIllustration(if (s.moto) "photo_courier_panel" else "photo_car_road", Modifier.fillMaxSize(), ContentScale.Crop)
-            }
+            DriverVehicleArt(moto = s.moto, height = 120.dp, description = stringResource(R.string.dv_vehicle_art))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(s.title, style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 2); Text(s.subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 1) }
                 if (s.plate.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(horizontal = 16.dp, vertical = 10.dp)) { Text(s.plate, style = BubuType.mono.copy(fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 1) }
@@ -132,15 +162,6 @@ fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> U
                 }
             }
         }
-        WhiteCard(padding = 16.dp) {
-            Text(stringResource(R.string.gd_service_modes), style = BubuType.label)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!s.moto) DriverChip(stringResource(R.string.gd_mode_car_rides))
-                DriverChip(stringResource(R.string.gd_mode_pin_parcels))
-                if (s.moto) DriverChip(stringResource(R.string.gd_mode_moto_food), bg = BubuColor.LightBurgundy, fg = BubuColor.OnLightBurgundy)
-            }
-        }
     }
 }
 
@@ -148,12 +169,12 @@ fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> U
 data class DriverSupportUi(val language: String = "en", val offline: Boolean = false)
 
 @Composable
-fun DriverSupportContent(s: DriverSupportUi, onLanguage: (String) -> Unit, onTopic: (Int) -> Unit, onChat: () -> Unit, onTickets: () -> Unit, onBack: () -> Unit) {
+fun DriverSupportContent(s: DriverSupportUi, onLanguage: (String) -> Unit, onChat: () -> Unit, onTickets: () -> Unit, onBack: () -> Unit) {
     DriverFormPage(
         title = stringResource(R.string.gd_language_support), onBack = onBack, centered = false, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
         footer = {
-            BubuButton(stringResource(R.string.gd_chat_support), onChat, height = 52.dp)
-            BubuButton(stringResource(R.string.gd_my_tickets), onTickets, style = BubuButtonStyle.Destructive.let { BubuButtonStyle.Glass }, height = 48.dp)
+            DriverButton(stringResource(R.string.gd_chat_support), onChat)
+            DriverButton(stringResource(R.string.gd_my_tickets), onTickets, style = BubuButtonStyle.Destructive.let { BubuButtonStyle.Glass }, compact = true)
         }
     ) {
         Spacer(Modifier.height(16.dp))
@@ -164,15 +185,6 @@ fun DriverSupportContent(s: DriverSupportUi, onLanguage: (String) -> Unit, onTop
                 BubuChoiceChip("English", s.language == "en", { onLanguage("en") })
                 BubuChoiceChip("Français", s.language == "fr", { onLanguage("fr") })
                 BubuChoiceChip("العربية", s.language == "ar", { onLanguage("ar") })
-            }
-        }
-        WhiteCard(padding = 0.dp) {
-            listOf(R.string.gd_topic_commission, R.string.gd_topic_pin, R.string.gd_topic_docs).forEachIndexed { i, r ->
-                Row(Modifier.fillMaxWidth().pressScale({ onTopic(i) }, pressed = 0.99f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(r), style = BubuType.label, modifier = Modifier.weight(1f))
-                    BubuIcon("chevron_right", size = 22.dp, tint = BubuColor.TextSecondary, mirror = true)
-                }
-                if (i < 2) Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColor.OutlineVariant.copy(alpha = 0.35f)))
             }
         }
     }

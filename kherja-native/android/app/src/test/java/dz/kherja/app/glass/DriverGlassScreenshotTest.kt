@@ -19,7 +19,7 @@ import org.junit.Test
 class DriverGlassScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.Light.NoActionBar")
-    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { content() } }
+    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
     private fun tab(name: String, key: String, content: @Composable () -> Unit) = snap(name) {
         Box(Modifier) { content(); BubuBottomBar(driverNavItems(), key, {}, Modifier.align(Alignment.BottomCenter)) }
     }
@@ -37,9 +37,6 @@ class DriverGlassScreenshotTest {
         tab("d18_dashboard_stats_error", "home") { DriverDashboardContent(s.copy(todayDzd = null, statsError = true, offline = true), DriverDashboardActions()) }
         tab("d18_dashboard_active_trip", "home") { DriverDashboardContent(s.copy(online = true, activeJob = 1), DriverDashboardActions()) }
         tab("d18_dashboard_busy", "home") { DriverDashboardContent(s.copy(busy = true), DriverDashboardActions()) }
-        snap("d21_map_online") { DriverMapContent(DriverMapState(online = true, openRequests = 3), DriverMapActions()) }
-        snap("d20_map_offline") { DriverMapContent(DriverMapState(online = false), DriverMapActions()) }
-        snap("d20_map_blocked") { DriverMapContent(DriverMapState(online = false, commissionBlockedDzd = 2100.0), DriverMapActions()) }
     }
 
     @Test
@@ -198,7 +195,7 @@ class DriverGlassScreenshotTest {
         snap("d68_vehicle_moto") { DriverVehicleContent(DriverSamples.vehicle.copy(moto = true, title = "Yamaha NMAX", subtitle = "2021 • Black"), {}, {}, {}) }
         snap("d68_vehicle_loading") { DriverVehicleContent(DriverVehicleUi(loading = true), {}, {}, {}) }
         snap("d65_vehicle_edit") { DriverVehicleFormContent(DriverVehicleFormUi(false, "", "Renault", "Symbol", "2022", "White", "00412-116-16", edit = true, lockType = true), DriverVehicleFormActions()) }
-        snap("d73_language_support") { DriverSupportContent(DriverSupportUi("en"), {}, {}, {}, {}, {}) }
+        snap("d73_language_support") { DriverSupportContent(DriverSupportUi("en"), {}, {}, {}, {}) }
         snap("d75_account_security") { DriverSecurityContent(DriverSecurityUi("+213 551 90 44 12"), {}, {}, {}, {}, {}, {}) }
         snap("d75_sign_out_confirm") { DriverSecurityContent(DriverSecurityUi("+213 551 90 44 12", confirmSignOut = true), {}, {}, {}, {}, {}, {}) }
     }
@@ -211,7 +208,7 @@ class DriverGlassArabicScreenshotTest {
         deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = com.android.resources.LayoutDirection.RTL),
         theme = "android:Theme.Material.Light.NoActionBar", supportsRtl = true,
     )
-    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { content() } }
+    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
     private fun tab(name: String, key: String, content: @Composable () -> Unit) = snap(name) {
         Box(Modifier) { content(); BubuBottomBar(driverNavItems(), key, {}, Modifier.align(Alignment.BottomCenter)) }
     }
@@ -252,7 +249,7 @@ object DriverSamples {
         passengerFareDzd = 620.0, from = "Hay Hydra", to = "Belouizdad", myFareDzd = 750.0, minDzd = 310.0, maxDzd = 1860.0, quick = listOf(600.0, 700.0, 750.0),
         history = listOf(NegotiationEntry("17:50", "Passenger proposed 620 DZD"), NegotiationEntry("17:51", "You proposed 750 DZD"), NegotiationEntry("17:52", "Passenger countered 700 DZD", true)),
     )
-    val trip = DriverTripUi(TripStage.TO_PICKUP, "Alex Morgan", "Hay Hydra, Rue Bouadou", "Belouizdad, Algiers", 620.0, 3, 1.1, canCall = true, canMessage = true)
+    val trip = DriverTripUi(TripStage.TO_PICKUP, "Alex Morgan", "Hay Hydra, Rue Bouadou", "Belouizdad, Algiers", 620.0, 3, 1.1, canCall = true)
     val completed = DriverCompletedUi("Hay Hydra", "Belouizdad", "BU-4821", 620.0, 4.8, 11, commissionRate = 0.12, passengerName = "Alex Morgan")
     val delivery = DriverDeliveryUi(
         RequestKind.FOOD, "DL-1904", true, "Casbah Burger Hub, Kouba", "Bab Ezzouar, Algiers", "Casbah Burger Hub", "2x Double Smash Meal", null, "Preparing", false, "Order is ready", canCall = true,

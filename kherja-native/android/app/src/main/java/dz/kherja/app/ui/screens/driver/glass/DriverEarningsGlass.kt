@@ -50,6 +50,10 @@ data class DriverEarningsUi(
     val error: String? = null,
     val offline: Boolean = false,
     val hasData: Boolean = true,
+    /** Commission was estimated from the driver's rate because the server's ledger only holds in-app payments (see EarningsLogic). */
+    val commissionEstimated: Boolean = false,
+    /** Backend capability `driver_withdrawals`; false hides the entry (never a dead button). */
+    val canWithdraw: Boolean = true,
 )
 
 data class DriverEarningsActions(
@@ -68,10 +72,15 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
             }
             item { BubuSegmentedTabs(listOf(stringResource(R.string.gd_daily), stringResource(R.string.gd_weekly), stringResource(R.string.gd_monthly)), s.period, a.onPeriod) }
             item { DriverOfflineStrip(s.offline) }
-            if (s.loading && !s.hasData) { item { SkeletonCard(lines = 3) }; item { SkeletonCard(lines = 3) } }
-            else if (s.error != null && !s.hasData) item { ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry) }
-            else {
-                item { EarningsHero(s) }
+            // One stable item holds skeleton / error / hero, so the hero de-blurs in when the server answers.
+            item {
+                Box(Modifier.bubuDeblur(s.loading && !s.hasData)) {
+                    if (s.loading && !s.hasData) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+                    else if (s.error != null && !s.hasData) ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry)
+                    else EarningsHero(s)
+                }
+            }
+            if (!(s.loading && !s.hasData) && !(s.error != null && !s.hasData)) {
                 if (s.trips == 0) item { EmptyState(stringResource(R.string.gd_earnings_empty), body = stringResource(R.string.gd_earnings_empty_body)) }
                 else {
                     item {
@@ -82,16 +91,17 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
                                 LabeledAmountRow(stringResource(R.string.gd_gross_cash_collected), money(s.grossDzd))
                                 Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColor.OutlineVariant.copy(alpha = 0.5f)))
                                 LabeledAmountRow(stringResource(R.string.gd_commission_due_label), money(s.commissionDzd), valueColor = BubuColor.Burgundy, labelColor = BubuColor.Burgundy, bold = true)
+                                if (s.commissionEstimated && s.commissionRatePercent != null) Text(stringResource(R.string.dv_earnings_estimated, s.commissionRatePercent), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
                             }
                         }
                     }
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BubuButton(stringResource(R.string.gd_wallet_withdraw), a.onWithdraw, leadingIcon = "account_balance_wallet", height = 48.dp)
+                        if (s.canWithdraw) DriverButton(stringResource(R.string.gd_wallet_withdraw), a.onWithdraw, leadingIcon = "account_balance_wallet", compact = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BubuButton(stringResource(R.string.gd_transactions), a.onTransactions, Modifier.weight(1f), style = BubuButtonStyle.Glass, height = 44.dp)
-                            BubuButton(stringResource(R.string.gd_commission_balance), a.onCommission, Modifier.weight(1f), style = BubuButtonStyle.Glass, height = 44.dp)
+                            DriverButton(stringResource(R.string.gd_transactions), a.onTransactions, Modifier.weight(1f), style = BubuButtonStyle.Glass, compact = true)
+                            DriverButton(stringResource(R.string.gd_commission_balance), a.onCommission, Modifier.weight(1f), style = BubuButtonStyle.Glass, compact = true)
                         }
                     }
                 }
@@ -106,7 +116,9 @@ private fun EarningsHero(s: DriverEarningsUi) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Column(Modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.25f).clip(shape).background(DriverHeroBrush).padding(24.dp)) {
         Text(stringResource(R.string.gd_earnings_for, s.rangeLabel ?: stringResource(when (s.period) { 0 -> R.string.gd_period_today; 2 -> R.string.gd_period_month; else -> R.string.gd_period_week })), style = BubuType.body.copy(color = Color.White.copy(alpha = 0.9f)))
-        Text(money(s.grossDzd), style = BubuType.title.copy(color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 1)
+        // Earnings counter counts to the server value (Reduce Motion → jumps).
+        val lang = bubuLang()
+        dz.kherja.app.ui.glass.motion.AnimatedCounter(s.grossDzd, { v -> BubuFormat.money(v, lang) }, BubuType.title.copy(color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)))
         Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.25f)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroStat(stringResource(R.string.gd_trips), s.trips.toString(), Modifier.weight(1f))
@@ -143,7 +155,7 @@ data class DriverWithdrawActions(
 fun DriverWithdrawContent(s: DriverWithdrawUi, a: DriverWithdrawActions) {
     DriverFormPage(
         title = stringResource(R.string.gd_wallet_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        footer = { BubuButton(stringResource(R.string.gd_request_withdrawal), a.onSubmit, loading = s.submitting, enabled = s.amountText.isNotBlank() && !s.offline, height = 52.dp) },
+        footer = { DriverButton(stringResource(R.string.gd_request_withdrawal), a.onSubmit, loading = s.submitting, enabled = s.amountText.isNotBlank() && !s.offline) },
     ) {
         if (s.success) BubuNoticeBanner(stringResource(R.string.gd_withdraw_ok), BubuStatus.Success, icon = "check_circle", actionText = stringResource(R.string.gd_done), onAction = a.onDone)
         WhiteCard {
@@ -202,12 +214,14 @@ fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInse
         notice = { DriverOfflineStrip(s.offline) },
     ) {
         BubuSegmentedTabs(listOf(stringResource(R.string.gd_hist_all), stringResource(R.string.gd_hist_rides), stringResource(R.string.gd_hist_deliveries), stringResource(R.string.gd_hist_parcels)), s.filter, a.onFilter)
-        when {
+        Box(Modifier.fillMaxSize().bubuDeblur(s.loading && s.rows.isEmpty())) { when {
             s.loading && s.rows.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(4) { SkeletonCard() } }
             s.error != null && s.rows.isEmpty() -> ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry)
             s.rows.isEmpty() -> EmptyState(stringResource(R.string.gd_hist_empty), body = stringResource(R.string.gd_hist_empty_body))
             else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = bottomInset)) {
                 items(s.rows, key = { it.kind + it.id }) { r ->
+                    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+                    Box(Modifier.animateItem(fadeInSpec = m.fadeInSpec(), placementSpec = m.placementSpec(), fadeOutSpec = m.fadeOutSpec())) {
                     GlassListRow(
                         r.title, subtitle = r.subtitle, icon = when (r.kind) { "ride" -> "directions_car"; "parcel" -> "inventory_2"; "food" -> "restaurant"; else -> "local_shipping" },
                         onClick = { a.onOpen(r) },
@@ -218,9 +232,10 @@ fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInse
                             }
                         }
                     )
+                    }
                 }
             }
-        }
+        } }
     }
 }
 

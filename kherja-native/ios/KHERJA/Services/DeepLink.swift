@@ -19,7 +19,8 @@ enum DeepLink: Equatable {
     case bubu
 
     static func parse(url: URL) -> DeepLink? {
-        guard url.scheme == "kherja", let host = url.host else { return nil }
+        // Passenger app: kherja:// (unchanged); driver app: bubudriver:// (two apps must not share one scheme).
+        guard url.scheme == "kherja" || url.scheme == "bubudriver", let host = url.host else { return nil }
         switch host {
         case "ride":
             guard let idString = url.pathComponents.dropFirst().first,

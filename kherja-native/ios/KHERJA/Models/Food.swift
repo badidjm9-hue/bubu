@@ -232,8 +232,11 @@ struct FoodOrder: Identifiable, Equatable, Decodable {
     /// who reads it to the courier. Never stored or re-fetched.
     var deliveryPIN: String?
     var createdAt: Date
+    /// Contract v2 §1 `pin_length` (6 new / 4 legacy); nil → 6.
+    var pinLength: Int? = nil
 
     enum CodingKeys: String, CodingKey {
+        case pinLength = "pin_length"
         case id, restaurant, status, items, note
         case restaurantId = "restaurant_id"
         case driverId = "driver_id"
@@ -267,5 +270,6 @@ extension FoodOrder {
         paymentMethod = try c.decodeIfPresent(String.self, forKey: .paymentMethod) ?? "cash"
         deliveryPIN = try c.decodeIfPresent(String.self, forKey: .deliveryPIN)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        pinLength = try? c.decodeIfPresent(Int.self, forKey: .pinLength)
     }
 }

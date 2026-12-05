@@ -27,53 +27,6 @@ import dz.kherja.app.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.delay
 
 /** Pre-login stages: P01 splash → (first launch) P02 welcome → P03 intro → P04-P06 pages → P07 language → done. */
-private const val ST_SPLASH = 0
-private const val ST_WELCOME = 1
-private const val ST_INTRO = 2
-private const val ST_PAGES = 3
-private const val ST_LANGUAGE = 4
-
-/**
- * The glass pre-login flow. [firstLaunch] = onboarding not seen yet. Returns through [onFinished]
- * (the caller persists "onboarding seen"). Returning users only see the splash.
- */
-@Composable
-fun GlassIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, onFinished: () -> Unit) {
-    var stage by rememberSaveable { mutableIntStateOf(ST_SPLASH) }
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    val language by settingsVm.language.collectAsState()
-    LaunchedEffect(stage) {
-        when (stage) {
-            ST_SPLASH -> { delay(1400); if (firstLaunch) stage = ST_WELCOME else onFinished() }
-            ST_WELCOME -> { delay(1800); stage = ST_INTRO }
-        }
-    }
-    BubuTheme {
-        when (stage) {
-            ST_SPLASH -> SplashContent()
-            ST_WELCOME -> WelcomeAnimationContent()
-            ST_INTRO -> IntroContent(IntroActions(onGetStarted = { stage = ST_PAGES }, onSignIn = { stage = ST_LANGUAGE }))
-            ST_PAGES -> OnboardingContent(
-                OnboardingUiState(page),
-                OnboardingActions(onNext = { if (page >= ONBOARDING_PAGES - 1) stage = ST_LANGUAGE else page++ }, onSkip = { stage = ST_LANGUAGE }, onPage = { page = it })
-            )
-            else -> {
-                val ltr = stringResource(R.string.gs_lang_ltr); val rtl = stringResource(R.string.gs_lang_rtl)
-                OnbLanguageContent(
-                    OnbLangState(
-                        listOf(OnbLangOption("en", "EN", "English", ltr), OnbLangOption("fr", "FR", "Français", ltr), OnbLangOption("ar", "AR", "العربية", rtl)),
-                        language.code
-                    ),
-                    OnbLangActions(
-                        onSelect = { code -> Language.values().firstOrNull { it.code == code }?.let(settingsVm::setLanguage) },
-                        onContinue = onFinished
-                    )
-                )
-            }
-        }
-    }
-}
-
 /** Auth step router (P08 login · P09 registration · P10 OTP · P11 profile · P12 permissions) on the EXISTING AuthViewModel. */
 @Composable
 fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavController) {
@@ -82,7 +35,13 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
     var pendingUser by remember { mutableStateOf<dz.kherja.app.data.model.User?>(null) }
     val signInAndGo: (dz.kherja.app.data.model.User) -> Unit = { user ->
         appState.signIn(user)
-        navController.navigate(if (user.role == UserRole.DRIVER) Routes.DRIVER_ROLE else Routes.PASSENGER_HOME) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
+        // Split apps (CONTRACTS_V2 §5): an account of the other role gets the polite "use the other app" screen.
+        val target = when {
+            !dz.kherja.app.AppFlavor.accepts(user.role) -> Routes.WRONG_APP
+            user.role == UserRole.DRIVER -> Routes.DRIVER_ROLE
+            else -> Routes.PASSENGER_HOME
+        }
+        navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
     }
     val otpSignedIn: (dz.kherja.app.data.model.User) -> Unit = { user ->
         if (authVm.authMode == AuthViewModel.AuthMode.REGISTER) { pendingUser = user; authVm.goToLocationStep() } else signInAndGo(user)
@@ -90,30 +49,37 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
     val phone by authVm.phone.collectAsState()
     val name by authVm.fullName.collectAsState()
     val email by authVm.email.collectAsState()
+    val gender by authVm.gender.collectAsState()
     val error by authVm.errorMessage.collectAsState()
     val loading by authVm.isLoading.collectAsState()
     val otp by authVm.otpCode.collectAsState()
-    var role by remember { mutableStateOf(UserRole.RIDER) }
+    // The app decides the role: BUBU registers riders, BUBU Driver registers drivers (no role picker any more).
+    val role = if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) UserRole.DRIVER else UserRole.RIDER
+    LaunchedEffect(role) { authVm.setRole(role) }
     var showErr by remember { mutableStateOf(false) }
     val otpInvalid = stringResource(R.string.auth_otp_invalid); val otpExpired = stringResource(R.string.auth_otp_expired)
     fun errText(e: String?) = when (e) { null -> null; "auth.otp.invalid" -> otpInvalid; "auth.otp.expired" -> otpExpired; else -> e }
+    val caps by rememberContainer().capabilities.capabilities.collectAsState()
+    // documented fictional testers (backend/server/tester.js): +213555010001 rider, +213555010002 driver
+    val testerLocal = if (caps.testerMode) (if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) "555010002" else "555010001") else null
     val toTerms = { navController.navigate(Routes.TERMS) }
     val toPrivacy = { navController.navigate(Routes.PRIVACY) }
     BubuTheme {
         when (step) {
             AuthViewModel.Step.PHONE -> LoginContent(
-                LoginUiState(phone, showErr && !BubuValidation.phone(phone), loading, errText(error), !online),
+                LoginUiState(phone, showErr && !BubuValidation.phone(phone), loading, errText(error), !online, testerLocal),
                 LoginActions(
                     onPhone = { authVm.setPhone(it); showErr = false },
                     onContinue = { if (BubuValidation.phone(phone)) authVm.requestOtp(purpose = "login") {} else showErr = true },
                     onCreateAccount = { showErr = false; authVm.goToCreateAccount() }, onTerms = { toTerms() }, onPrivacy = { toPrivacy() },
+                    onTester = { testerLocal?.let { authVm.setPhone(it); showErr = false } },
                 )
             )
             AuthViewModel.Step.CREATE_ACCOUNT -> RegisterContent(
-                RegisterUiState(name, phone, email, role == UserRole.DRIVER, showErr && !BubuValidation.name(name), showErr && !BubuValidation.phone(phone), showErr && !BubuValidation.email(email), loading, errText(error), !online),
+                RegisterUiState(name, phone, email, role == UserRole.DRIVER, showRoleChoice = false, nameError = showErr && !BubuValidation.name(name), showErr && !BubuValidation.phone(phone), showErr && !BubuValidation.email(email), loading, errText(error), !online, gender = gender, showGender = !dz.kherja.app.AppFlavor.IS_DRIVER_APP),
                 RegisterActions(
+                    onGender = authVm::setGender,
                     onName = { authVm.setFullName(it); showErr = false }, onPhone = { authVm.setPhone(it); showErr = false }, onEmail = { authVm.setEmail(it); showErr = false },
-                    onDriver = { d -> role = if (d) UserRole.DRIVER else UserRole.RIDER; authVm.setRole(role) },
                     onContinue = { if (BubuValidation.name(name) && BubuValidation.phone(phone) && BubuValidation.email(email)) authVm.requestOtp(purpose = "register") {} else showErr = true },
                     onLogin = { showErr = false; authVm.goToPhoneLogin() }, onTerms = { toTerms() }, onPrivacy = { toPrivacy() },
                 )
@@ -128,8 +94,9 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
                 )
             }
             AuthViewModel.Step.PROFILE_SETUP -> ProfileSetupContent(
-                ProfileSetupUiState(name, email, showErr && !BubuValidation.name(name), showErr && !BubuValidation.email(email), loading, errText(error)),
+                ProfileSetupUiState(name, email, showErr && !BubuValidation.name(name), showErr && !BubuValidation.email(email), loading, errText(error), gender, !dz.kherja.app.AppFlavor.IS_DRIVER_APP),
                 ProfileSetupActions(
+                    onGender = authVm::setGender,
                     onName = { authVm.setFullName(it); showErr = false }, onEmail = { authVm.setEmail(it); showErr = false },
                     onContinue = { if (BubuValidation.name(name) && BubuValidation.email(email)) authVm.completeProfile { u -> pendingUser = u; authVm.goToLocationStep() } else showErr = true }
                 )

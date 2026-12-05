@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BUBU brand colours. Do not change; the BUBU logo and brand colours are fixed. -->
+<!-- BUBU Aqua Splash palette (design/tokens.json → BubuTokens.kt). XML mirror for window / splash / launcher only;
+     Compose reads BubuColor. The pre-Aqua royal_blue / burgundy / light_gray / bubu_fur resources were removed. -->
 <resources>
-    <color name="royal_blue">#075BFF</color>
-    <color name="burgundy">#85003F</color>
-    <color name="white">#FFFFFF</color>
-    <color name="light_gray">#F7F8FC</color>
-    <!-- BUBU mascot colours (light-blue shy fluffy blob, user-approved 2026-11-29). -->
-    <color name="bubu_fur">#8EC5EE</color>
-    <color name="bubu_face">#8FAFFF</color>
-    <!-- Adaptive launcher icon background (approved BU monogram squircle on white). -->
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="bubu_aqua">#FF00B4D8</color>
+    <color name="bubu_teal">#FF00677D</color>
+    <color name="bubu_navy">#FF001F27</color>
+    <color name="bubu_sky_top">#FFA8E6F3</color>
+    <color name="bubu_sky_mid">#FFE6F8FD</color>
+    <color name="bubu_background">#FFF5FAFD</color>
+    <color name="white">#FFFFFFFF</color>
 </resources>

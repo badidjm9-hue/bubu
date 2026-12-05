@@ -31,16 +31,16 @@ enum BubuMotion {
     // MARK: Base timing (mirrors Android)
 
     /// Screen-to-screen transition: 300 ms ease-out.
-    static let screenDuration: TimeInterval = 0.30
+    static let screenDuration: TimeInterval = BubuMotionSpec.pageInDurationMs / 1000   // was 0.30; now from BubuMotionSpec
     /// Small element enter: 180 ms.
-    static let enterDuration: TimeInterval = 0.18
+    static let enterDuration: TimeInterval = BubuMotionSpec.surfaceEnterDurationMs / 1000   // was 0.18
     /// Stagger between items in a list/row (Domino Row).
-    static let staggerStep: TimeInterval = 0.05
+    static let staggerStep: TimeInterval = BubuMotionSpec.enterStaggerMs / 1000   // was 0.05
     /// Spring used for toggles, stars and bursts.
     static let springBounce: Double = 0.25
 
-    static var screen: Animation { .easeOut(duration: screenDuration) }
-    static var enter: Animation { .easeOut(duration: enterDuration) }
+    static var screen: Animation { BubuMotionSpec.pageInEasing(duration: screenDuration) }
+    static var enter: Animation { BubuMotionSpec.surfaceEnterEasing(duration: enterDuration) }
     static var spring: Animation { .spring(duration: 0.45, bounce: springBounce, blendDuration: 0) }
     static var snappySpring: Animation { .spring(duration: 0.35, bounce: 0.35, blendDuration: 0) }
 

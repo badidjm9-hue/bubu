@@ -2,6 +2,7 @@
 
 package dz.kherja.app.ui.screens.passenger.glass
 
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,7 @@ enum class DeliveryKind { FOOD, GOODS }
 
 // ============================================================================ P32 — delivery home (Stitch p32_delivery_home)
 /** [foodPerKm] only when the server told us (never hard-coded); [deliverTo] = the passenger's first saved address, if any. */
-data class DeliveryHomeUiState(val offline: Boolean = false, val foodPerKm: Int? = null, val deliverTo: String? = null)
+data class DeliveryHomeUiState(val offline: Boolean = false, val foodPerKm: Int? = null, val deliverTo: String? = null, /** false = server says food ordering is off: the food entries are removed */ val showFood: Boolean = true)
 data class DeliveryHomeActions(val onBack: () -> Unit = {}, val onFood: () -> Unit = {}, val onGoods: () -> Unit = {}, val onMyDeliveries: () -> Unit = {}, val onAddress: () -> Unit = {})
 
 @Composable
@@ -64,10 +65,10 @@ fun DeliveryHomeContent(state: DeliveryHomeUiState, actions: DeliveryHomeActions
                 Text(stringResource(R.string.gs_delivery_hero_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(16.dp))
-            BubuButton(stringResource(R.string.gs_order_now), actions.onFood, trailingIcon = "arrow_forward")
+            BubuButton(stringResource(if (state.showFood) R.string.gs_order_now else R.string.gs_goods_delivery), if (state.showFood) actions.onFood else actions.onGoods, trailingIcon = "arrow_forward")
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DeliveryTile("restaurant", stringResource(R.string.gs_food_delivery), state.foodPerKm?.let { stringResource(R.string.gs_from_per_km, it) } ?: stringResource(R.string.gs_food_sub), true, actions.onFood, Modifier.weight(1f))
+            if (state.showFood) DeliveryTile("restaurant", stringResource(R.string.gs_food_delivery), state.foodPerKm?.let { stringResource(R.string.gs_from_per_km, it) } ?: stringResource(R.string.gs_food_sub), true, actions.onFood, Modifier.weight(1f))
             DeliveryTile("shopping_bag", stringResource(R.string.gs_goods_delivery), stringResource(R.string.gs_door_to_door), false, actions.onGoods, Modifier.weight(1f))
         }
     }
@@ -102,15 +103,17 @@ fun RestaurantsContent(state: RestaurantsUiState, actions: RestaurantsActions) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.categories.forEach { BubuChoiceChip(it, it == state.selected, { actions.onCategory(it) }) }
         }
-        when {
-            state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-            state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            state.restaurants.isEmpty() -> EmptyState(stringResource(R.string.gs_restaurants_empty), body = stringResource(R.string.gs_restaurants_empty_body), illustration = "food_bag")
-            else -> state.restaurants.forEach { r ->
-                GlassListRow(r.name, subtitle = listOfNotNull(r.category, stringResource(R.string.gp_minutes_short, r.eta), r.address.ifBlank { null }).joinToString(" · "), icon = "food_delivery", onClick = { actions.onOpen(r.id) }, trailing = {
-                    if (r.rating > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) { BubuIcon("star", size = 14.dp, tint = BubuColor.Star); Text(r.rating.toString().take(3), style = BubuType.label) }
-                })
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+              state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              state.restaurants.isEmpty() -> EmptyState(stringResource(R.string.gs_restaurants_empty), body = stringResource(R.string.gs_restaurants_empty_body), illustration = "food_bag")
+              else -> state.restaurants.forEach { r ->
+                  GlassListRow(r.name, subtitle = listOfNotNull(r.category, stringResource(R.string.gp_minutes_short, r.eta), r.address.ifBlank { null }).joinToString(" · "), icon = "food_delivery", onClick = { actions.onOpen(r.id) }, trailing = {
+                      if (r.rating > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) { BubuIcon("star", size = 14.dp, tint = BubuColor.Star); Text(r.rating.toString().take(3), style = BubuType.label) }
+                  })
+              }
+          }
         }
     }
 }
@@ -131,10 +134,12 @@ fun MenuContent(state: MenuUiState, actions: MenuActions) {
         footer = if (state.cartCount > 0) ({ BubuButton(stringResource(R.string.gs_view_cart, state.cartCount, money(state.cartTotal)), actions.onCart, leadingIcon = "food_delivery") }) else null
     ) {
         OfflineStrip(state.offline)
-        when {
-            state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-            state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_menu_empty), body = stringResource(R.string.gs_menu_empty_body), illustration = "food_bag")
-            else -> state.items.forEach { it -> MenuRow(it, actions) }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+              state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_menu_empty), body = stringResource(R.string.gs_menu_empty_body), illustration = "food_bag")
+              else -> state.items.forEach { it -> MenuRow(it, actions) }
+          }
         }
     }
 }
@@ -158,35 +163,74 @@ private fun MenuRow(m: MenuItemUi, actions: MenuActions) {
     }
 }
 
-// ============================================================================ X06 — cart
-data class CartUiState(val restaurant: String = "", val lines: List<MenuItemUi> = emptyList(), val subtotal: Double = 0.0)
-data class CartActions(val onBack: () -> Unit = {}, val onAdd: (String) -> Unit = {}, val onRemove: (String) -> Unit = {}, val onNext: () -> Unit = {}, val onBrowse: () -> Unit = {})
+// ============================================================================ Food: "Your order" — cart + address + price + place order on ONE screen
+// (it used to be cart -> address -> fare -> confirm = 4 screens). The delivery fee is the server's quote for the address.
+data class FoodReviewUiState(
+    val restaurant: String = "", val lines: List<MenuItemUi> = emptyList(), val itemsTotal: Double = 0.0,
+    val address: PlaceFieldController? = null, val saved: List<Pair<PlaceItem, dz.kherja.app.data.model.Place>> = emptyList(), val note: String = "",
+    val deliveryFee: Double? = null, val distanceKm: Double? = null, val distanceUnknown: Boolean = false,
+    val quoteLoading: Boolean = false, val quoteError: Boolean = false, val addressError: Boolean = false,
+    val submitting: Boolean = false, val error: String? = null, val offline: Boolean = false,
+)
+data class FoodReviewActions(
+    val onBack: () -> Unit = {}, val onAdd: (String) -> Unit = {}, val onRemove: (String) -> Unit = {}, val onBrowse: () -> Unit = {},
+    val onMyLocation: () -> Unit = {}, val onSavedPick: (dz.kherja.app.data.model.Place) -> Unit = {}, val onNote: (String) -> Unit = {},
+    val onRetryQuote: () -> Unit = {}, val onPlaceOrder: () -> Unit = {},
+)
 
 @Composable
-fun CartContent(state: CartUiState, actions: CartActions) {
+fun FoodReviewContent(state: FoodReviewUiState, actions: FoodReviewActions) {
+    val total = state.deliveryFee?.let { state.itemsTotal + it }
     BubuPage(
         stringResource(R.string.gs_cart_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = state.restaurant.ifBlank { null },
-        footer = if (state.lines.isNotEmpty()) ({ BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }) else null
+        footer = if (state.lines.isNotEmpty()) ({
+            if (state.error != null) BubuInlineError(stringResource(if (state.error == "offline_queued") R.string.gs_order_offline else R.string.gs_order_failed))
+            if (total != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) { Text(stringResource(R.string.gp_total), style = BubuType.label); Text(stringResource(R.string.gs_pay_cash_on_delivery), style = BubuType.caption) }
+                Text(money(total), style = BubuType.price.copy(color = BubuColor.Navy))
+            }
+            BubuButton(stringResource(R.string.gs_place_order), actions.onPlaceOrder, loading = state.submitting, enabled = !state.offline && total != null && !state.quoteLoading, height = 56.dp, trailingIcon = "chevron_right")
+        }) else null
     ) {
+        OfflineStrip(state.offline)
         if (state.lines.isEmpty()) EmptyState(stringResource(R.string.gs_cart_empty), body = stringResource(R.string.gs_cart_empty_body), actionText = stringResource(R.string.gs_browse_restaurants), onAction = actions.onBrowse, illustration = "food_bag")
         else {
             state.lines.forEach { MenuRow(it, MenuActions(onAdd = actions.onAdd, onRemove = actions.onRemove)) }
-            GlassCard(Modifier.fillMaxWidth()) {
-                BubuInfoRow(stringResource(R.string.gs_items_subtotal), money(state.subtotal), emphasize = true)
-                Text(stringResource(R.string.gs_delivery_fee_next), style = BubuType.caption)
+            if (state.address != null) {
+                PlaceField(state.address, stringResource(R.string.gs_delivery_address), stringResource(R.string.gp_destination_hint), "location_on", error = if (state.addressError) stringResource(R.string.gp_location_required) else null,
+                    onMyLocation = actions.onMyLocation, myLocationDescription = stringResource(R.string.rq_use_my_location))
+                if (state.address.text.isEmpty()) SavedPlaceChips(state.saved, actions.onSavedPick)
             }
+            BubuTextField(state.note, actions.onNote, label = stringResource(R.string.gs_courier_note), placeholder = stringResource(R.string.gs_courier_note_hint), minHeight = 56.dp)
+            GlassCard(Modifier.fillMaxWidth()) {
+                BubuInfoRow(stringResource(R.string.gs_items_subtotal), money(state.itemsTotal))
+                when {
+                    state.quoteLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_fee_loading), style = BubuType.bodySm) }
+                    state.quoteError -> { Text(stringResource(R.string.gs_quote_error), style = BubuType.bodySm.copy(color = BubuColor.Burgundy)); BubuTextButton(stringResource(R.string.gp_retry), actions.onRetryQuote, Modifier.defaultMinSize(minHeight = 48.dp)) }
+                    state.deliveryFee != null -> {
+                        BubuInfoRow(stringResource(R.string.gs_delivery_fee), money(state.deliveryFee))
+                        if (state.distanceKm != null && state.distanceKm > 0) BubuInfoRow(stringResource(R.string.gp_distance), BubuFormat.distanceKm(state.distanceKm, bubuLang()))
+                        BubuDivider(Modifier.padding(vertical = 6.dp))
+                        BubuInfoRow(stringResource(R.string.gp_total), money(state.itemsTotal + state.deliveryFee), emphasize = true)
+                    }
+                    else -> Text(stringResource(R.string.rq_fee_after_address), style = BubuType.bodySm)
+                }
+            }
+            if (state.distanceUnknown) BubuNoticeBanner(stringResource(R.string.gs_distance_unknown), BubuStatus.Warning, icon = "info")
+            BubuNoticeBanner(stringResource(R.string.rq_delivery_pin_note), BubuStatus.Info, icon = "pin")
         }
     }
 }
 
-// ============================================================================ P34 / P35 — goods request (route + details)
+// ============================================================================ Goods: ONE request screen (was request -> fare -> confirm)
 data class GoodsRequestUiState(
-    val category: GoodsCategory = GoodsCategory.PARCEL, val pickup: String = "", val dropoff: String = "", val description: String = "", val weightKg: Double = 1.0,
-    val pickupError: Boolean = false, val dropoffError: Boolean = false, val saved: List<PlaceItem> = emptyList(), val offline: Boolean = false,
+    val category: GoodsCategory = GoodsCategory.PARCEL, val pickup: PlaceFieldController? = null, val dropoff: PlaceFieldController? = null, val description: String = "",
+    val pickupError: Boolean = false, val dropoffError: Boolean = false, val saved: List<Pair<PlaceItem, dz.kherja.app.data.model.Place>> = emptyList(), val offline: Boolean = false,
+    val submitting: Boolean = false, val error: String? = null,
 )
 data class GoodsRequestActions(
-    val onBack: () -> Unit = {}, val onCategory: (GoodsCategory) -> Unit = {}, val onPickup: (String) -> Unit = {}, val onDropoff: (String) -> Unit = {},
-    val onDescription: (String) -> Unit = {}, val onWeightMinus: () -> Unit = {}, val onWeightPlus: () -> Unit = {}, val onSavedPick: (PlaceItem) -> Unit = {}, val onNext: () -> Unit = {},
+    val onBack: () -> Unit = {}, val onCategory: (GoodsCategory) -> Unit = {}, val onMyLocation: () -> Unit = {}, val onDescription: (String) -> Unit = {},
+    val onSavedPick: (dz.kherja.app.data.model.Place) -> Unit = {}, val onRequest: () -> Unit = {},
 )
 
 @Composable
@@ -195,111 +239,25 @@ fun goodsCategoryLabel(c: GoodsCategory) = stringResource(when (c) { GoodsCatego
 @Composable
 fun GoodsRequestContent(state: GoodsRequestUiState, actions: GoodsRequestActions) {
     BubuPage(
-        stringResource(R.string.gs_goods_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gs_goods_sub),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }
+        stringResource(R.string.gs_goods_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
+        footer = {
+            if (state.error != null) BubuInlineError(stringResource(if (state.error == "offline_queued") R.string.gs_order_offline else R.string.gs_order_failed))
+            BubuButton(stringResource(R.string.rq_goods_request), actions.onRequest, loading = state.submitting, enabled = !state.offline, height = 56.dp, trailingIcon = "chevron_right")
+        }
     ) {
         OfflineStrip(state.offline)
         SectionHeader(stringResource(R.string.gs_goods_category))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoodsCategory.values().forEach { BubuChoiceChip(goodsCategoryLabel(it), it == state.category, { actions.onCategory(it) }) }
+            GoodsCategory.values().forEach { BubuChoiceChip(goodsCategoryLabel(it), it == state.category, { actions.onCategory(it) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) }
         }
-        BubuTextField(state.pickup, actions.onPickup, label = stringResource(R.string.gp_pickup_title), placeholder = stringResource(R.string.gp_pickup_hint), leadingIcon = "pickup_location", error = if (state.pickupError) stringResource(R.string.gp_location_required) else null)
-        BubuTextField(state.dropoff, actions.onDropoff, label = stringResource(R.string.gp_dropoff_title), placeholder = stringResource(R.string.gp_destination_hint), leadingIcon = "destination", error = if (state.dropoffError) stringResource(R.string.gp_location_required) else null)
-        if (state.saved.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.saved.forEach { BubuChoiceChip(it.title, false, { actions.onSavedPick(it) }, icon = it.icon) }
+        if (state.pickup != null) PlaceField(state.pickup, stringResource(R.string.rq_from), stringResource(R.string.gp_pickup_hint), "location_on", error = if (state.pickupError) stringResource(R.string.gp_location_required) else null,
+            onMyLocation = actions.onMyLocation, myLocationDescription = stringResource(R.string.rq_use_my_location))
+        if (state.dropoff != null) {
+            PlaceField(state.dropoff, stringResource(R.string.rq_to), stringResource(R.string.rq_where_hint), "navigation", error = if (state.dropoffError) stringResource(R.string.gp_location_required) else null)
+            if (state.dropoff.text.isEmpty()) SavedPlaceChips(state.saved, actions.onSavedPick)
         }
-        BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.gp_parcel_content), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "goods_delivery")
-        SectionHeader(stringResource(R.string.gp_parcel_weight))
-        BubuStepper(stringResource(R.string.gp_kg_value, state.weightKg.toString()), actions.onWeightMinus, actions.onWeightPlus, canMinus = state.weightKg > 0.1, canPlus = state.weightKg < 30.0)
-    }
-}
-
-// ============================================================================ P35 (food) — delivery address
-data class DeliveryAddressUiState(val address: String = "", val note: String = "", val saved: List<PlaceItem> = emptyList(), val addressError: Boolean = false, val loadingSaved: Boolean = false)
-data class DeliveryAddressActions(val onBack: () -> Unit = {}, val onAddress: (String) -> Unit = {}, val onNote: (String) -> Unit = {}, val onSavedPick: (PlaceItem) -> Unit = {}, val onNext: () -> Unit = {}, val onManage: () -> Unit = {})
-
-@Composable
-fun DeliveryAddressContent(state: DeliveryAddressUiState, actions: DeliveryAddressActions) {
-    BubuPage(
-        stringResource(R.string.gs_delivery_address), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), subtitle = stringResource(R.string.gs_delivery_address_sub),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, trailingIcon = "chevron_right") }
-    ) {
-        BubuTextField(state.address, actions.onAddress, label = stringResource(R.string.gs_delivery_address), placeholder = stringResource(R.string.gp_destination_hint), leadingIcon = "destination", error = if (state.addressError) stringResource(R.string.gp_location_required) else null)
-        SectionHeader(stringResource(R.string.gp_saved_places), actionText = stringResource(R.string.gp_manage), onAction = actions.onManage)
-        if (state.loadingSaved) SkeletonCard(lines = 2) else if (state.saved.isEmpty()) Text(stringResource(R.string.gp_saved_empty), style = BubuType.bodySm)
-        else state.saved.forEach { GlassListRow(it.title, subtitle = it.address, icon = it.icon, onClick = { actions.onSavedPick(it) }, showChevron = true) }
-        BubuTextField(state.note, actions.onNote, label = stringResource(R.string.gs_courier_note), placeholder = stringResource(R.string.gs_courier_note_hint), singleLine = false, minHeight = 88.dp)
-    }
-}
-
-// ============================================================================ P36 — delivery fare (server quote)
-data class DeliveryFareUiState(
-    val kind: DeliveryKind, val loading: Boolean = false, val error: Boolean = false, val itemsTotal: Double? = null, val deliveryFee: Double? = null,
-    val distanceKm: Double? = null, val distanceUnknown: Boolean = false, val address: String = "", val offline: Boolean = false,
-)
-data class DeliveryFareActions(val onBack: () -> Unit = {}, val onNext: () -> Unit = {}, val onRetry: () -> Unit = {})
-
-@Composable
-fun DeliveryFareContent(state: DeliveryFareUiState, actions: DeliveryFareActions) {
-    val food = state.kind == DeliveryKind.FOOD
-    BubuPage(
-        stringResource(R.string.gs_fare_screen_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-        footer = { BubuButton(stringResource(R.string.gp_continue), actions.onNext, enabled = !food || (state.deliveryFee != null && !state.loading), trailingIcon = "chevron_right") }
-    ) {
-        OfflineStrip(state.offline)
-        when {
-            state.loading -> SkeletonCard(lines = 4)
-            state.error -> ErrorState(stringResource(R.string.gs_quote_error), body = stringResource(R.string.gs_quote_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            food -> {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    if (state.itemsTotal != null) BubuInfoRow(stringResource(R.string.gs_items_subtotal), money(state.itemsTotal))
-                    BubuInfoRow(stringResource(R.string.gs_delivery_fee), state.deliveryFee?.let { money(it) } ?: stringResource(R.string.gp_dash))
-                    if (state.distanceKm != null) BubuInfoRow(stringResource(R.string.gp_distance), BubuFormat.distanceKm(state.distanceKm, bubuLang()))
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_total), money((state.itemsTotal ?: 0.0) + (state.deliveryFee ?: 0.0)), emphasize = true)
-                }
-                if (state.distanceUnknown) BubuNoticeBanner(stringResource(R.string.gs_distance_unknown), BubuStatus.Warning, icon = "info")
-                Text(stringResource(R.string.gs_fare_server_note), style = BubuType.caption)
-            }
-            else -> {
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        GlassIconTile("pricing", size = 52.dp)
-                        Text(stringResource(R.string.gs_goods_fare_info), style = BubuType.body, modifier = Modifier.weight(1f))
-                    }
-                }
-                Text(stringResource(R.string.gs_fare_server_note), style = BubuType.caption)
-            }
-        }
-    }
-}
-
-// ============================================================================ P37 — confirmation (food checkout X07 + goods)
-data class DeliveryConfirmUiState(
-    val kind: DeliveryKind, val title: String, val lines: List<Pair<String, String>> = emptyList(), val pickup: String? = null, val dropoff: String = "",
-    val totalDzd: Double? = null, val submitting: Boolean = false, val error: String? = null, val offlineQueued: Boolean = false, val offline: Boolean = false,
-)
-data class DeliveryConfirmActions(val onBack: () -> Unit = {}, val onConfirm: () -> Unit = {})
-
-@Composable
-fun DeliveryConfirmContent(state: DeliveryConfirmUiState, actions: DeliveryConfirmActions) {
-    BubuPage(
-        stringResource(R.string.gs_confirm_delivery_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-        footer = { BubuButton(stringResource(R.string.gs_place_order), actions.onConfirm, loading = state.submitting, enabled = !state.offline, trailingIcon = "chevron_right") }
-    ) {
-        OfflineStrip(state.offline)
-        GlassCard(Modifier.fillMaxWidth()) {
-            Text(state.title, style = BubuType.section)
-            Spacer(Modifier.height(6.dp))
-            state.lines.forEach { BubuInfoRow(it.first, it.second) }
-            BubuDivider(Modifier.padding(vertical = 6.dp))
-            if (state.pickup != null) BubuRouteCard(state.pickup, state.dropoff) else BubuInfoRow(stringResource(R.string.gs_delivery_address), state.dropoff)
-            BubuDivider(Modifier.padding(vertical = 6.dp))
-            BubuInfoRow(stringResource(R.string.gp_total), state.totalDzd?.let { money(it) } ?: stringResource(R.string.gs_total_on_confirm), emphasize = true)
-            BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gs_pay_cash_on_delivery))
-        }
-        BubuNoticeBanner(stringResource(R.string.gs_pin_notice_delivery), BubuStatus.Info, icon = "pin_code")
-        if (state.error != null) BubuInlineError(stringResource(if (state.error == "offline_queued") R.string.gs_order_offline else R.string.gs_order_failed))
+        BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.rq_parcel_content_optional), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "inventory_2", minHeight = 56.dp)
+        BubuNoticeBanner(stringResource(R.string.rq_goods_price_note), BubuStatus.Info, icon = "info")
     }
 }
 
@@ -307,9 +265,12 @@ fun DeliveryConfirmContent(state: DeliveryConfirmUiState, actions: DeliveryConfi
 data class DeliveryTrackingUiState(
     val kind: DeliveryKind, val loading: Boolean = false, val error: Boolean = false, val steps: List<TimelineStep> = emptyList(), val cancelled: Boolean = false,
     val pin: String? = null, val title: String = "", val dropoff: String = "", val totalDzd: Double = 0.0, val offline: Boolean = false,
-    val delivered: Boolean = false,
+    val delivered: Boolean = false, val pinLoading: Boolean = false,
 )
-data class DeliveryTrackingActions(val onBack: () -> Unit = {}, val onRefresh: () -> Unit = {}, val onSupport: () -> Unit = {}, val onDelivered: () -> Unit = {}, val onDetails: () -> Unit = {})
+data class DeliveryTrackingActions(
+    val onBack: () -> Unit = {}, val onRefresh: () -> Unit = {}, val onSupport: () -> Unit = {}, val onDelivered: () -> Unit = {}, val onDetails: () -> Unit = {},
+    val onCopyPin: () -> Unit = {}, val onSharePin: () -> Unit = {}, val onRetryPin: () -> Unit = {}, val onSos: (() -> Unit)? = null,
+)
 
 @Composable
 fun DeliveryTrackingContent(state: DeliveryTrackingUiState, actions: DeliveryTrackingActions) {
@@ -318,25 +279,25 @@ fun DeliveryTrackingContent(state: DeliveryTrackingUiState, actions: DeliveryTra
         footer = { if (state.delivered) BubuButton(stringResource(R.string.gp_continue), actions.onDelivered) else if (!state.loading && !state.error) BubuButton(stringResource(R.string.gp_refresh), actions.onRefresh, style = BubuButtonStyle.Glass) }
     ) {
         OfflineStrip(state.offline)
-        when {
-            state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
-            state.cancelled -> EmptyState(stringResource(R.string.gs_delivery_cancelled), body = stringResource(R.string.gs_delivery_cancelled_body), illustration = "empty_box")
-            else -> {
-                BubuIllustration(if (state.kind == DeliveryKind.FOOD) "photo_courier_panel" else "photo_trolley_panel", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
-                GlassCard(Modifier.fillMaxWidth()) { BubuTimeline(state.steps) }
-                GlassCard(Modifier.fillMaxWidth(), strong = true) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.gp_pin_your), style = BubuType.section)
-                        if (state.pin != null) BubuPinDisplay(state.pin) else Text(stringResource(R.string.gp_pin_unavailable), style = BubuType.bodySm, textAlign = TextAlign.Center)
-                        Text(stringResource(R.string.gs_pin_explain_delivery), style = BubuType.bodySm, textAlign = TextAlign.Center)
-                    }
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BubuInfoRow(state.title, state.dropoff)
-                    BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
-                }
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
+              state.cancelled -> EmptyState(stringResource(R.string.gs_delivery_cancelled), body = stringResource(R.string.gs_delivery_cancelled_body), illustration = "empty_box")
+              else -> {
+                  BubuIllustration(if (state.kind == DeliveryKind.FOOD) "photo_courier_panel" else "photo_trolley_panel", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
+                  GlassCard(Modifier.fillMaxWidth()) { BubuTimeline(state.steps) }
+                  if (!state.delivered) dz.kherja.app.ui.screens.safety.DeliveryPinCard(
+                      dz.kherja.app.ui.screens.safety.DeliveryPinCardState(state.pin, state.pinLoading),
+                      onCopy = actions.onCopyPin, onShare = actions.onSharePin, onRetry = actions.onRetryPin,
+                  )
+                  if (actions.onSos != null && !state.delivered) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { dz.kherja.app.ui.screens.safety.SosChip(actions.onSos) }
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      BubuInfoRow(state.title, state.dropoff)
+                      BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
+                  }
+              }
+          }
         }
     }
 }
@@ -373,15 +334,17 @@ fun MyDeliveriesContent(state: MyDeliveriesUiState, actions: MyDeliveriesActions
             if (state.segment == 1) ParcelListBody(state.parcels.copy(offline = state.offline), actions.parcelActions)
             else {
                 OfflineStrip(state.offline)
-                when {
-                    state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-                    state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-                    state.deliveries.isEmpty() -> EmptyState(stringResource(R.string.gs_deliveries_empty), body = stringResource(R.string.gs_deliveries_empty_body), actionText = stringResource(R.string.gs_new_delivery), onAction = actions.onNew, illustration = "food_bag")
-                    else -> state.deliveries.forEach { d ->
-                        GlassListRow(d.title, subtitle = d.subtitle, icon = if (d.kind == DeliveryKind.FOOD) "food_delivery" else "goods_delivery", onClick = { actions.onOpenDelivery(d) }, trailing = {
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { StatusBadge(d.statusText, d.status); Text(money(d.totalDzd), style = BubuType.priceSm) }
-                        })
-                    }
+                Reveal(state.loading) {
+                  when {
+                      state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+                      state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+                      state.deliveries.isEmpty() -> EmptyState(stringResource(R.string.gs_deliveries_empty), body = stringResource(R.string.gs_deliveries_empty_body), actionText = stringResource(R.string.gs_new_delivery), onAction = actions.onNew, illustration = "food_bag")
+                      else -> state.deliveries.forEach { d ->
+                          GlassListRow(d.title, subtitle = d.subtitle, icon = if (d.kind == DeliveryKind.FOOD) "food_delivery" else "goods_delivery", onClick = { actions.onOpenDelivery(d) }, trailing = {
+                              Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { StatusBadge(d.statusText, d.status); Text(money(d.totalDzd), style = BubuType.priceSm) }
+                          })
+                      }
+                  }
                 }
             }
         }
@@ -400,24 +363,26 @@ data class DeliveryDetailsActions(val onBack: () -> Unit = {}, val onTrack: () -
 fun DeliveryDetailsContent(state: DeliveryDetailsUiState, actions: DeliveryDetailsActions) {
     BubuPage(stringResource(R.string.gs_delivery_details), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = { if (!state.loading && !state.error && state.canTrack) BubuButton(stringResource(R.string.gs_track_delivery), actions.onTrack, leadingIcon = "tracking") }) {
-        when {
-            state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
-            state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-            else -> {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(state.title, style = BubuType.section, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
-                    BubuDivider(Modifier.padding(vertical = 8.dp))
-                    if (state.pickup != null) BubuRouteCard(state.pickup, state.dropoff) else BubuInfoRow(stringResource(R.string.gs_delivery_address), state.dropoff)
-                }
-                GlassCard(Modifier.fillMaxWidth()) {
-                    state.lines.forEach { BubuInfoRow(it.first, it.second) }
-                    if (state.created != null) BubuInfoRow(stringResource(R.string.gp_date), state.created)
-                    BubuDivider(Modifier.padding(vertical = 6.dp))
-                    BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
-                    BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
-                }
-                BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
-            }
+        Reveal(state.loading) {
+          when {
+              state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
+              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+              else -> {
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      Row(verticalAlignment = Alignment.CenterVertically) { Text(state.title, style = BubuType.section, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
+                      BubuDivider(Modifier.padding(vertical = 8.dp))
+                      if (state.pickup != null) BubuRouteCard(state.pickup, state.dropoff) else BubuInfoRow(stringResource(R.string.gs_delivery_address), state.dropoff)
+                  }
+                  GlassCard(Modifier.fillMaxWidth()) {
+                      state.lines.forEach { BubuInfoRow(it.first, it.second) }
+                      if (state.created != null) BubuInfoRow(stringResource(R.string.gp_date), state.created)
+                      BubuDivider(Modifier.padding(vertical = 6.dp))
+                      BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
+                      BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
+                  }
+                  BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
+              }
+          }
         }
     }
 }

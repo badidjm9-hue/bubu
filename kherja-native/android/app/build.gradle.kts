@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -33,46 +35,67 @@ val releaseBaseUrl: String =
     (project.findProperty("kherja.api.base.url.release") as String?)?.trim().orEmpty()
 
 // ---------------------------------------------------------------------------
-// Release signing — read from gradle.properties (or local.properties) or
-// from environment variables. ALL values are empty/unset here on purpose:
-// the release keystore does not exist yet and no password is invented.
-// The user must create the keystore with keytool and fill these in (see
-// RELEASE.md). A release build without them is built UNSIGNED (Android
-// Studio's "Generate Signed Bundle / APK" flow supplies signing itself);
-// the signingConfig below is only wired up when the keystore file exists.
-// Env vars (CI): KHERJA_KEYSTORE_PATH, KHERJA_KEYSTORE_PASSWORD,
-//   KHERJA_KEY_ALIAS, KHERJA_KEY_PASSWORD.
+// Release signing — two apps (passenger + driver), one keystore.properties.
+// The path comes ONLY from the command line / a machine-local property:
+//   ./gradlew bundlePassengerRelease -PbubuKeystoreProps=/abs/path/keystore.properties
+// The file (NEVER committed — see .gitignore) contains:
+//   storeFile=/abs/path/bubu-release.jks
+//   storePassword=...
+//   keyAlias=...
+//   keyPassword=...
+// Per-flavor overrides are optional: `passenger.keyAlias=...`,
+// `driver.storeFile=...` etc. win over the unprefixed keys for that flavor.
+// No keystore and no password exist in this repository. Without
+// -PbubuKeystoreProps a release build is produced UNSIGNED
+// (app-<flavor>-release-unsigned.apk / unsigned AAB) — sign it later or
+// pass the properties file. Legacy fallback: the old
+// kherja.release.keystore.* properties / KHERJA_KEYSTORE_* env vars.
 // ---------------------------------------------------------------------------
-val releaseKeystorePath: String? =
-    (project.findProperty("kherja.release.keystore.path") as String?)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
-val releaseKeystorePassword: String? =
-    (project.findProperty("kherja.release.keystore.password") as String?)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEYSTORE_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
-val releaseKeyAlias: String? =
-    (project.findProperty("kherja.release.key.alias") as String?)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() }
-val releaseKeyPassword: String? =
-    (project.findProperty("kherja.release.key.password") as String?)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: System.getenv("KHERJA_KEY_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
-val hasReleaseKeystore: Boolean =
-    !releaseKeystorePath.isNullOrBlank() && file(releaseKeystorePath).exists()
-val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
+val bubuKeystoreProps: Properties? =
+    (project.findProperty("bubuKeystoreProps") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.let { path ->
+        val f = file(path)
+        if (!f.exists()) throw GradleException("BUBU signing: -PbubuKeystoreProps points to a missing file: $path")
+        Properties().apply { f.inputStream().use { stream -> this.load(stream) } }
+    }
+
+fun legacySigning(key: String, env: String): String? =
+    (project.findProperty(key) as String?)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(env)?.trim()?.takeIf { it.isNotEmpty() }
+
+/** storeFile/storePassword/keyAlias/keyPassword for [flavor], or null when nothing is configured. */
+fun signingValues(flavor: String): Map<String, String>? {
+    val props = bubuKeystoreProps
+    if (props != null) {
+        fun v(k: String) = (props.getProperty("$flavor.$k") ?: props.getProperty(k))?.trim()?.takeIf { it.isNotEmpty() }
+        val values = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith { v(it) }
+        val missing = values.filterValues { it == null }.keys
+        if (missing.isNotEmpty()) throw GradleException("BUBU signing ($flavor): keystore.properties is missing $missing")
+        @Suppress("UNCHECKED_CAST")
+        return values as Map<String, String>
+    }
+    val path = legacySigning("kherja.release.keystore.path", "KHERJA_KEYSTORE_PATH") ?: return null
+    if (!file(path).exists()) return null
+    return mapOf(
+        "storeFile" to path,
+        "storePassword" to (legacySigning("kherja.release.keystore.password", "KHERJA_KEYSTORE_PASSWORD") ?: ""),
+        "keyAlias" to (legacySigning("kherja.release.key.alias", "KHERJA_KEY_ALIAS") ?: ""),
+        "keyPassword" to (legacySigning("kherja.release.key.password", "KHERJA_KEY_PASSWORD") ?: ""),
+    )
+}
 
 android {
     namespace = "dz.kherja.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dz.kherja.app"
+        // applicationId is set per flavor (dz.bubu.passenger / dz.bubu.driver).
+        // The Kotlin namespace (R / BuildConfig package) stays dz.kherja.app.
         minSdk = 26
         targetSdk = 34
-        // First public release: version 1.0.0, versionCode 1.
-        // Bump versionCode by +1 for every Play upload (Play rejects a
-        // re-upload of the same versionCode); bump versionName for each
-        // user-visible release (1.0.1, 1.1.0, ...).
-        versionCode = 1
-        versionName = "1.0.0"
+        // Both apps ship the same version. Bump versionCode by +1 for every
+        // Play upload; bump versionName for each user-visible release.
+        versionCode = 2
+        versionName = "1.1.0-beta1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -80,14 +103,43 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            // Values are null until the user creates the keystore (see
-            // RELEASE.md). This config is only attached to the release
-            // build type when the keystore file actually exists.
-            if (releaseKeystoreFile != null) storeFile = releaseKeystoreFile
-            storePassword = releaseKeystorePassword
-            keyAlias = releaseKeyAlias
-            keyPassword = releaseKeyPassword
+        // One release signing config per app; only created when values exist.
+        listOf("passenger", "driver").forEach { flavor ->
+            val v = signingValues(flavor) ?: return@forEach
+            create("${flavor}Release") {
+                storeFile = file(v.getValue("storeFile"))
+                storePassword = v.getValue("storePassword")
+                keyAlias = v.getValue("keyAlias")
+                keyPassword = v.getValue("keyPassword")
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Two applications from ONE codebase (design/CONTRACTS_V2.md §5).
+    // Shared code stays in src/main; the flavor only sets the id, the
+    // launcher label/icon and BuildConfig.APP_ROLE / IS_DRIVER_APP, which
+    // MainActivity / auth use to hide the other role's entry points.
+    // ---------------------------------------------------------------------
+    flavorDimensions += "app"
+    productFlavors {
+        create("passenger") {
+            dimension = "app"
+            applicationId = "dz.bubu.passenger"
+            buildConfigField("String", "APP_ROLE", "\"passenger\"")
+            buildConfigField("boolean", "IS_DRIVER_APP", "false")
+            buildConfigField("String", "OTHER_APP_ID", "\"dz.bubu.driver\"")
+            buildConfigField("String", "SMS_GATEWAY_NUMBER", "\"${(project.findProperty("bubu.smsGateway") as String?) ?: ""}\"") // empty = SMS fallback hidden
+            signingConfigs.findByName("passengerRelease")?.let { signingConfig = it }
+        }
+        create("driver") {
+            dimension = "app"
+            applicationId = "dz.bubu.driver"
+            buildConfigField("String", "APP_ROLE", "\"driver\"")
+            buildConfigField("boolean", "IS_DRIVER_APP", "true")
+            buildConfigField("String", "OTHER_APP_ID", "\"dz.bubu.passenger\"")
+            buildConfigField("String", "SMS_GATEWAY_NUMBER", "\"${(project.findProperty("bubu.smsGateway") as String?) ?: ""}\"") // empty = SMS fallback hidden
+            signingConfigs.findByName("driverRelease")?.let { signingConfig = it }
         }
     }
 
@@ -115,10 +167,8 @@ android {
             // deployed and kherja.api.base.url.release is set — the
             // taskGraph check below stops a release build while it is.
             buildConfigField("String", "KHERJA_API_BASE_URL", "\"$releaseBaseUrl\"")
-            // Release signing, only when the keystore exists. Without it
-            // the bundle is unsigned: sign it in Android Studio
-            // (Build > Generate Signed Bundle / APK) — see RELEASE.md.
-            if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("release")
+            // Signing comes from the flavor (passengerRelease / driverRelease,
+            // see signingConfigs above). No keystore -> unsigned output.
         }
     }
     compileOptions {
@@ -135,11 +185,24 @@ android {
     // NOTE: with Kotlin 2.0 the Compose compiler comes from the
     // org.jetbrains.kotlin.plugin.compose Gradle plugin (applied above),
     // so no composeOptions.kotlinCompilerExtensionVersion is set here.
+    testOptions {
+        unitTests.all { test ->
+            // FlavorConfigTest: both apps must read the SAME base-URL property.
+            test.systemProperty("bubu.expectedDebugBaseUrl", debugBaseUrl)
+            test.systemProperty("bubu.roomSchemaDir", "$projectDir/schemas")
+        }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+// Room schema export (app/schemas/<db>/<version>.json) — RoomMigrationTest checks the migrated
+// v1 -> current database against it.
+kapt {
+    arguments { arg("room.schemaLocation", "$projectDir/schemas") }
 }
 
 // Bundle (AAB): the release artefact for Google Play is produced by
@@ -165,12 +228,20 @@ gradle.taskGraph.whenReady {
         val googleServices = file("google-services.json")
         val googleServicesIsPlaceholder = !googleServices.exists() ||
             googleServices.readText().contains("REPLACE_ME")
-        if (googleServicesIsPlaceholder) {
+        // -Pbubu.allowMissingFirebase=true builds a release WITHOUT push
+        // (the google-services plugin is not applied anyway, so the file is
+        // not consumed by the build) — for beta/QA artefacts only.
+        val allowNoFirebase = (project.findProperty("bubu.allowMissingFirebase") as String?) == "true"
+        if (googleServicesIsPlaceholder && allowNoFirebase) {
+            logger.warn("BUBU: release built WITHOUT google-services.json (-Pbubu.allowMissingFirebase=true): push notifications disabled.")
+        }
+        if (googleServicesIsPlaceholder && !allowNoFirebase) {
             throw GradleException(
                 "BUBU release build blocked: app/google-services.json is missing or still the template. " +
                     "Create a Firebase project, download the real google-services.json from the Firebase console, " +
                     "and place it at android/app/google-services.json (see android/app/google-services.json.example). " +
-                    "Debug builds are unaffected — without Firebase, notifications stay in-app only."
+                    "Debug builds are unaffected — without Firebase, notifications stay in-app only. " +
+                    "For a beta build without push pass -Pbubu.allowMissingFirebase=true."
             )
         }
     }
@@ -178,7 +249,7 @@ gradle.taskGraph.whenReady {
         throw GradleException(
             "KHERJA release build blocked: kherja.api.base.url.release is not set. " +
                 "Deploy the backend, then set it (HTTPS, e.g. https://api.kherja.dz/api/v1) " +
-                "in local.properties or gradle.properties. See android/RELEASE.md."
+                "in local.properties / gradle.properties or pass -Pkherja.api.base.url.release=https://… . See android/RELEASE.md."
         )
     }
 }
@@ -255,12 +326,7 @@ dependencies {
     // backoff when connectivity returns (mirrors iOS OfflineSyncService).
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
-    // Splash intro video — ExoPlayer (Media3) plays the single merged
-    // portrait clip full-screen (PlayerView RESIZE_MODE_FILL). Used only
-    // by SplashIntroScreen; no other screen depends on it. media3-ui is
-    // required for PlayerView / AspectRatioFrameLayout.
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-ui:1.4.1")
+    // (Splash is Compose-drawn now: the ExoPlayer/media3 video splash and its dependency were removed.)
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
@@ -271,6 +337,8 @@ dependencies {
     // AGP/Kotlin); mockito-core 5.25.0 is the latest release there.
     testImplementation("app.cash.paparazzi:paparazzi:1.3.5")
     testImplementation("org.mockito:mockito-core:5.25.0")
+    // RoomMigrationTest: real SQLite on the JVM to run the migration SQL (no emulator here).
+    testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

@@ -32,11 +32,11 @@ class OfflineViewModel(
     private val repository: RideRepository,
     private val db: KherjaDatabase
 ) : ViewModel() {
-    private val _pickup = MutableStateFlow(Place.hayHydra)
+    private val _pickup = MutableStateFlow(Place(""))
     val pickup: StateFlow<Place> = _pickup.asStateFlow()
     fun setPickup(place: Place) { _pickup.value = place }
 
-    private val _dropoff = MutableStateFlow(Place.grandePoste)
+    private val _dropoff = MutableStateFlow(Place(""))
     val dropoff: StateFlow<Place> = _dropoff.asStateFlow()
     fun setDropoff(place: Place) { _dropoff.value = place }
 

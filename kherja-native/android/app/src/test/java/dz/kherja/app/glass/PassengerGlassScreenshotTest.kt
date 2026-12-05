@@ -22,21 +22,6 @@ class PassengerGlassScreenshotTest {
 
     @Test
     fun ride() {
-        snap("p15_ride_service") { RideServiceContent(RideServiceUiState(), RideServiceActions()) }
-        snap("p15_ride_service_offline") { RideServiceContent(RideServiceUiState(offline = true), RideServiceActions()) }
-        snap("p16_pickup") { LocationPickerContent(LocationPickerUiState(LocationKind.PICKUP, "Hay Hydra", S.places, S.popular), LocationPickerActions()) }
-        snap("p16_pickup_loading") { LocationPickerContent(LocationPickerUiState(LocationKind.PICKUP, "", loadingSaved = true), LocationPickerActions()) }
-        snap("p16_pickup_error") { LocationPickerContent(LocationPickerUiState(LocationKind.PICKUP, "", savedError = true, validationError = true), LocationPickerActions()) }
-        snap("p17_destination") { LocationPickerContent(LocationPickerUiState(LocationKind.DESTINATION, "Grande", S.places, S.popular), LocationPickerActions()) }
-        snap("p18_route_preview") { RoutePreviewContent(RoutePreviewUiState(S.route), RoutePreviewActions()) }
-        snap("p19_vehicle_selection") {
-            VehicleSelectionContent(VehicleSelectionUiState(S.route, listOf(VehicleOption(VehicleType.CAR, 850.0, 4), VehicleOption(VehicleType.MOTORCYCLE, 520.0, 3))), VehicleSelectionActions())
-        }
-        snap("p19_vehicle_selection_loading") { VehicleSelectionContent(VehicleSelectionUiState(S.route, loading = true), VehicleSelectionActions()) }
-        snap("p19_vehicle_selection_error") { VehicleSelectionContent(VehicleSelectionUiState(S.route, error = true, offline = true), VehicleSelectionActions()) }
-        snap("p20_fare_proposal") { FareProposalContent(FareProposalUiState(S.route, VehicleType.CAR, 850.0, 850.0, etaMinutes = 9), FareProposalActions()) }
-        snap("p20_fare_proposal_error") { FareProposalContent(FareProposalUiState(S.route, VehicleType.CAR, 850.0, 850.0, error = true, offline = true), FareProposalActions()) }
-        snap("p20_fare_proposal_loading") { FareProposalContent(FareProposalUiState(S.route, VehicleType.CAR, null, 0.0, loadingEstimate = true), FareProposalActions()) }
     }
 
     @Test

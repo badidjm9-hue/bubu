@@ -179,7 +179,7 @@ async function adminLogin() {
     pickup: { address_text: 'Hay Hydra, Algiers' }, dropoff: { address_text: 'Grande Poste, Algiers' },
     recipient_name: 'Ahmed B.', recipient_phone: '+213555987654', size: 'medium', weight_kg: 2, payment_method: 'cash',
   }, samira);
-  check('parcel created with PIN returned once', parcel.status === 201 && /^\d{4}$/.test(parcel.json.delivery_pin || ''), 'HTTP ' + parcel.status);
+  check('parcel created with PIN returned once (6 digits, contracts v2)', parcel.status === 201 && /^\d{6}$/.test(parcel.json.delivery_pin || ''), 'HTTP ' + parcel.status);
   const parcelId = parcel.json.id;
   const parcelPin = parcel.json.delivery_pin;
   const parcelIdor = await req('GET', '/parcels/' + parcelId, null, stranger);
@@ -198,7 +198,7 @@ async function adminLogin() {
   check('assigned driver records picked_up', evOk.status === 201 && evOk.json.stage === 'picked_up', 'HTTP ' + evOk.status);
   const evStranger = await req('POST', '/parcels/' + parcelId + '/events', { stage: 'in_transit' }, stranger);
   check('B1 stranger cannot record parcel event -> 403', evStranger.status === 403, 'HTTP ' + evStranger.status);
-  const wrongPin = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: '0000' }, ahmed);
+  const wrongPin = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: parcelPin === '000000' ? '111111' : '000000' }, ahmed);
   check('parcel wrong PIN -> 401', wrongPin.status === 401, 'HTTP ' + wrongPin.status);
   const confirm = await req('POST', '/parcels/' + parcelId + '/confirm-delivery', { pin: parcelPin }, ahmed);
   check('parcel PIN confirm delivers', confirm.status === 200 && confirm.json.status === 'delivered', 'HTTP ' + confirm.status);
@@ -222,7 +222,7 @@ async function adminLogin() {
 
   // ---- Goods lifecycle + digital payment manual confirm
   const goods = await req('POST', '/goods-deliveries', { category: 'food', pickup_address: 'Hay Hydra', dropoff_address: 'Grande Poste', description: 'Lunch order', fare: 500, payment_method: 'cash' }, samira);
-  check('goods delivery created with PIN', goods.status === 201 && /^\d{4}$/.test(goods.json.delivery_pin || ''), 'HTTP ' + goods.status);
+  check('goods delivery created with PIN (6 digits, contracts v2)', goods.status === 201 && /^\d{6}$/.test(goods.json.delivery_pin || ''), 'HTTP ' + goods.status);
   const goodsId = goods.json.id;
   const goodsPin = goods.json.delivery_pin;
   const goodsAssign = await req('POST', '/goods-deliveries/' + goodsId + '/assign', { driver_id: ahmedProfileId }, admin);
@@ -233,7 +233,7 @@ async function adminLogin() {
   check('goods in_transit', goodsInTransit.status === 200, 'HTTP ' + goodsInTransit.status);
   const goodsDeliveredViaStatus = await req('POST', '/goods-deliveries/' + goodsId + '/status', { status: 'delivered' }, ahmed);
   check('goods delivered via status -> 400 (PIN only)', goodsDeliveredViaStatus.status === 400, 'HTTP ' + goodsDeliveredViaStatus.status);
-  const goodsWrongPin = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: '0000' }, ahmed);
+  const goodsWrongPin = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: goodsPin === '000000' ? '111111' : '000000' }, ahmed);
   check('goods wrong PIN -> 401', goodsWrongPin.status === 401, 'HTTP ' + goodsWrongPin.status);
   const goodsConfirm = await req('POST', '/goods-deliveries/' + goodsId + '/confirm-delivery', { pin: goodsPin }, ahmed);
   check('goods PIN confirm delivers', goodsConfirm.status === 200 && goodsConfirm.json.status === 'delivered', 'HTTP ' + goodsConfirm.status);

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   BUBU — ExportOptions.plist for App Store Connect archiving (Phase 8).
+  Contracts v2: this file is for the PASSENGER target `BUBU` (bundle id dz.bubu.passenger); the driver target
+  `BUBU Driver` (dz.bubu.driver) uses ExportOptions-Driver.plist. teamID below is a PLACEHOLDER (empty).
 
   SIGNING RECONCILIATION (Phase 8 fix — was the documented Phase 7
   mismatch): the Xcode project signs AUTOMATICALLY
@@ -12,7 +14,7 @@
   have failed or fought the project settings. This file now says
   `signingStyle: automatic` to match the project, and the manual-only
   keys are removed. Xcode then creates/manages the provisioning profile
-  and certificate for dz.kherja.app from the Team set in the project.
+  and certificate for dz.bubu.passenger from the Team set in the project.
 
   HOW TO USE (on a Mac, in Xcode — see ios/BUILD.md):
     1. Fill in the ONE placeholder below: teamID (your Apple Developer

@@ -52,7 +52,9 @@ fun MyTripsScreenGlass(vm: PassengerViewModel, nav: NavController) {
     LaunchedEffect(Unit) { vm.refreshHistory(); kotlinx.coroutines.delay(1500); refreshed = true }
     val all = history.orEmpty()
     val shown = all.filter { when (filter) { 1 -> it.status == RideStatus.COMPLETED; 2 -> it.status == RideStatus.CANCELLED || it.status == RideStatus.NO_DRIVER_FOUND; else -> it.status != RideStatus.COMPLETED && it.status != RideStatus.CANCELLED && it.status != RideStatus.NO_DRIVER_FOUND } }
-    val items = shown.map { TripListItem(it.id, "${it.pickupName} → ${it.destinationName}", fmtDate(it.createdAtMillis), stringResource(rideStatusLabelRes(it.status)), rideBadge(it.status), it.fareDzd, if (it.vehicleType.equals("motorcycle", true)) "motorcycle" else "car") }
+    val items = shown.map { TripListItem(it.id, "${it.pickupName} → ${it.destinationName}", fmtDate(it.createdAtMillis),
+        when (it.syncState) { dz.kherja.app.data.model.SyncState.PENDING_SYNC -> stringResource(R.string.ob_waiting_network); dz.kherja.app.data.model.SyncState.SYNC_FAILED -> stringResource(R.string.ob_not_sent); else -> stringResource(rideStatusLabelRes(it.status)) },
+        when (it.syncState) { dz.kherja.app.data.model.SyncState.PENDING_SYNC -> BubuStatus.Warning; dz.kherja.app.data.model.SyncState.SYNC_FAILED -> BubuStatus.Danger; else -> rideBadge(it.status) }, it.fareDzd, if (it.vehicleType.equals("motorcycle", true)) "motorcycle" else "car") }
     BubuTheme {
         MyTripsContent(MyTripsUiState(loading = history == null || (all.isEmpty() && !refreshed), items = items, filter = filter, offline = !online),
             MyTripsActions(onFilter = { filter = it }, onOpen = { nav.navigate("trip_details/$it") }, onRetry = { vm.refreshHistory() }, onBook = { nav.navigate(Routes.BOOK_RIDE) }, onBell = { nav.navigate(Routes.NOTIFICATIONS) }))
@@ -64,14 +66,23 @@ fun MyTripsScreenGlass(vm: PassengerViewModel, nav: NavController) {
 fun TripDetailsScreenGlass(rideId: String, vm: PassengerViewModel, nav: NavController) {
     val history by vm.history.collectAsState(initial = null)
     val r = history?.firstOrNull { it.id == rideId }
+    val tripCtx = androidx.compose.ui.platform.LocalContext.current
+    val memory = remember { RideMemory(tripCtx) }
     BubuTheme {
         TripDetailsContent(
             if (history == null) TripDetailsUiState(loading = true) else if (r == null) TripDetailsUiState(notFound = true) else TripDetailsUiState(
-                pickup = r.pickupName, dropoff = r.destinationName, statusText = stringResource(rideStatusLabelRes(r.status)), status = rideBadge(r.status), fareDzd = r.fareDzd,
+                pickup = r.pickupName, dropoff = r.destinationName, statusText = when (r.syncState) { dz.kherja.app.data.model.SyncState.PENDING_SYNC -> stringResource(R.string.ob_waiting_network); dz.kherja.app.data.model.SyncState.SYNC_FAILED -> stringResource(R.string.ob_not_sent); else -> stringResource(rideStatusLabelRes(r.status)) },
+                status = when (r.syncState) { dz.kherja.app.data.model.SyncState.PENDING_SYNC -> BubuStatus.Warning; dz.kherja.app.data.model.SyncState.SYNC_FAILED -> BubuStatus.Danger; else -> rideBadge(r.status) }, fareDzd = r.fareDzd,
                 vehicle = stringResource(if (r.vehicleType.equals("motorcycle", true)) R.string.gp_vehicle_moto else R.string.gp_vehicle_car), driverName = r.driverName, date = fmtDate(r.createdAtMillis), paymentCash = r.paymentMethod == "cash"),
             TripDetailsActions(onBack = { nav.popBackStack() }, onSupport = { nav.navigate(Routes.SUPPORT) }, onBookAgain = {
-                r?.let { vm.setPickup(dz.kherja.app.data.model.Place(addressText = it.pickupName)); vm.setDestination(dz.kherja.app.data.model.Place(addressText = it.destinationName)) }
-                nav.navigate(Routes.BOOK_RIDE)
+                // Same destination, from where the passenger is NOW (GPS). The stored trip only has names, so the coordinates come
+                // from the remembered recent places when that destination was requested from this phone.
+                r?.let {
+                    startRideRequest(vm, memory)
+                    val known = memory.recents().firstOrNull { p -> p.displayName == it.destinationName || p.addressText == it.destinationName }
+                    vm.setDestination(known ?: dz.kherja.app.data.model.Place(addressText = it.destinationName))
+                    nav.navigate(Routes.RIDE_FARE)
+                } ?: nav.navigate(Routes.RIDE_DESTINATION)
             })
         )
     }
@@ -132,10 +143,11 @@ fun NotificationsScreenGlass(nav: NavController) {
 @Composable
 fun ProfileScreenGlass(appState: AppState, nav: NavController, outerNav: NavController) {
     val c = rememberContainer(); val u = appState.currentUser
+    val features = PassengerFeatures(c.capabilities.capabilities.collectAsState().value)
     val notes by c.database.notificationDao().observeAll().collectAsState(initial = emptyList())
     BubuTheme {
         ProfileContent(ProfileUiState(u?.fullName.orEmpty(), u?.phone.orEmpty(), u?.averageRating, u?.ratingsCount ?: 0, notes.count { !it.isRead }),
-            ProfileActions(onEdit = { nav.navigate(Routes.EDIT_PROFILE) }, onTrips = { nav.navigate(Routes.MY_RIDES) }, onDeliveries = { nav.navigate(Routes.ACTIVITY) }, onParcels = { nav.navigate("my_parcels") },
+            ProfileActions(onEmergencyContacts = { nav.navigate(Routes.EMERGENCY_CONTACTS) }, onMesh = if (features.mesh) ({ nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) }) else null, onEdit = { nav.navigate(Routes.EDIT_PROFILE) }, onTrips = { nav.navigate(Routes.MY_RIDES) }, onDeliveries = { nav.navigate(Routes.ACTIVITY) }, onParcels = { nav.navigate("my_parcels") },
                 onPayments = { nav.navigate(Routes.WALLET) }, onSaved = { nav.navigate(Routes.SAVED_PLACES) }, onSettings = { nav.navigate(Routes.SETTINGS) }, onSupport = { nav.navigate(Routes.SUPPORT) },
                 onBell = { nav.navigate(Routes.NOTIFICATIONS) }, onSignOut = { appState.signOut(); outerNav.navigate(Routes.AUTH_PHONE) { popUpTo(0) { inclusive = true } } }))
     }
@@ -146,14 +158,16 @@ fun ProfileScreenGlass(appState: AppState, nav: NavController, outerNav: NavCont
 fun EditProfileScreenGlass(appState: AppState, nav: NavController) {
     val c = rememberContainer(); val scope = rememberCoroutineScope(); val u = appState.currentUser
     var name by remember { mutableStateOf(u?.fullName.orEmpty()) }; var email by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf(u?.gender) }
     var ne by remember { mutableStateOf(false) }; var ee by remember { mutableStateOf(false) }; var saving by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     BubuTheme {
-        EditProfileContent(EditProfileUiState(name, email, u?.phone.orEmpty(), ne, ee, saving, saved, failed), EditProfileActions(
+        EditProfileContent(EditProfileUiState(name, email, u?.phone.orEmpty(), ne, ee, saving, saved, failed, gender, !dz.kherja.app.AppFlavor.IS_DRIVER_APP), EditProfileActions(
+            onGender = { gender = it; saved = false },
             onBack = { nav.popBackStack() }, onName = { name = it; ne = false; saved = false }, onEmail = { email = it; ee = false; saved = false },
             onSave = {
                 ne = !BubuValidation.name(name); ee = !BubuValidation.email(email)
                 if (!ne && !ee) scope.launch { saving = true; failed = false
-                    try { val updated = c.api.updateMyProfile(UpdateProfileRequest(fullName = name.trim(), email = email.trim().ifBlank { null })); appState.signIn(updated); saved = true } catch (e: Exception) { failed = true }
+                    try { val updated = c.api.updateMyProfile(UpdateProfileRequest(fullName = name.trim(), email = email.trim().ifBlank { null }, gender = gender.takeIf { it != u?.gender })); appState.signIn(updated); saved = true } catch (e: Exception) { failed = true }
                     saving = false }
             }))
     }
@@ -290,5 +304,5 @@ fun LegalScreenGlass(kind: String, settingsVm: SettingsViewModel, legalVm: Legal
 fun SyncListScreenGlass(nav: NavController) {
     val c = rememberContainer(); val scope = rememberCoroutineScope(); val pending by c.syncService.pending.collectAsState(); val online by rememberOnline()
     val items = pending.map { SyncItem(it.operation.raw, stringResource(when (it.syncState) { dz.kherja.app.data.model.SyncState.SYNC_FAILED -> R.string.gs_sync_failed; else -> R.string.gp_status_pending }), if (it.syncState == dz.kherja.app.data.model.SyncState.SYNC_FAILED) BubuStatus.Danger else BubuStatus.Warning, it.attempts, it.lastError) }
-    BubuTheme { SyncListContent(SyncUiState(items, online), SyncActions(onBack = { nav.popBackStack() }, onRetry = { scope.launch { c.syncService.syncAll(); c.syncService.scheduleBackgroundSync() } })) }
+    BubuTheme { SyncListContent(SyncUiState(items, online), SyncActions(onBack = { nav.popBackStack() }, onRetry = { scope.launch { c.syncService.syncAll(retryFailed = true); c.syncService.scheduleBackgroundSync() } })) }
 }

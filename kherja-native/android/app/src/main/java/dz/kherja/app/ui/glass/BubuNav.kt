@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -45,31 +50,44 @@ data class BubuNavItem(val key: String, val label: String, val icon: String, val
  * 3 (driver reference) to 5 items lay out evenly. Respects the system navigation-bar inset.
  */
 @Composable
-fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    // Stitch: floating full-pill, bg-surface/95, white border, px16 py10, shadow 0 16 40 -8 navy .16, 22px glyph + label-sm.
-    // Selected = BUBU blue + FILLED glyph; others = on-surface-variant. No highlight pill.
+fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, indicatorOverride: Float? = null) {
+    // design-reference (Aqua Splash, ref_bottom_nav_detail): floating full pill centred by a FULL-WIDTH container with
+    // 16 dp side margins (never offset-based), white/95 + white border + navy shadow; the selected tab sits on a
+    // light-aqua pill that GLIDES between tabs (indicator spring, ui/glass/motion), icon FILLED + navy label.
     val shape = RoundedCornerShape(BubuRadius.Pill)
+    val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
+    val animatedIndicator by animateFloatAsState(selectedIndex.toFloat(), motion.indicatorSpring(), label = "navIndicator")
+    val indicator = indicatorOverride ?: animatedIndicator // snapshot key frames pin the glide position
+    val pillColor = BubuColor.LightBlue
     Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
             Modifier.fillMaxWidth()
                 .bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.16f)
                 .clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, Color.White, shape)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .drawBehind {
+                    if (items.isEmpty()) return@drawBehind
+                    val padH = 8.dp.toPx(); val padV = 6.dp.toPx()
+                    val itemW = (size.width - 2 * padH) / items.size
+                    val x0 = padH + indicator * itemW
+                    val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - x0 - itemW else x0
+                    drawRoundRect(pillColor, topLeft = Offset(x, padV), size = Size(itemW, size.height - 2 * padV), cornerRadius = CornerRadius((size.height - 2 * padV) / 2))
+                }
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.TextSecondary, tween(BubuMotion.Fast), label = "navTint")
-                val s by animateFloatAsState(if (selected) 1.06f else 1f, spring(BubuMotion.SpringDamping, BubuMotion.SpringStiffness), label = "navScale")
+                val tint by animateColorAsState(if (selected) BubuColor.NavyMid else BubuColor.TextSecondary, motion.state(), label = "navTint")
                 Column(
-                    Modifier.weight(1f).pressScale({ onSelect(item.key) }, pressed = 0.96f),
+                    Modifier.weight(1f).clip(shape).pressScale({ onSelect(item.key) }).padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Box(Modifier.scale(s)) {
+                    Box {
                         BubuIcon(item.icon, size = 22.dp, tint = tint, filled = selected)
                         if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
                     }
-                    Text(item.label, style = BubuType.labelSm.copy(color = tint), maxLines = 1, textAlign = TextAlign.Center)
+                    Text(item.label, style = BubuType.labelSm.copy(color = tint, fontSize = 13.sp), maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -125,16 +143,16 @@ fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit
     Row(
         modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 14.dp, shape = RoundedCornerShape(BubuRadius.Pill))
             .clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.7f))
-            .border(1.dp, GlassBorderBrush, RoundedCornerShape(BubuRadius.Pill)).padding(4.dp)
+            .border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), RoundedCornerShape(BubuRadius.Pill)).padding(4.dp)
     ) {
         tabs.forEachIndexed { i, label ->
             val sel = i == selected
             val bg by animateColorAsState(if (sel) BubuColor.Blue else Color.Transparent, label = "tabBg")
             val fg by animateColorAsState(if (sel) Color.White else BubuColor.Navy, label = "tabFg")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
-            ) { Text(label, style = BubuType.label.copy(color = fg), maxLines = 1) }
+            ) { Text(label, style = BubuType.label.copy(color = fg), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }
     }
 }
@@ -175,7 +193,7 @@ fun BubuTimeline(steps: List<TimelineStep>, modifier: Modifier = Modifier) {
                     if (i < steps.lastIndex) Box(Modifier.width(2.dp).height(34.dp).background(if (s.done) BubuColor.Success.copy(alpha = 0.5f) else BubuColor.TextTertiary.copy(alpha = 0.3f)))
                 }
                 Column(Modifier.padding(bottom = 14.dp)) {
-                    Text(s.title, style = BubuType.label.copy(color = if (s.done || s.current) BubuColor.Navy else BubuColor.TextTertiary))
+                    Text(s.title, style = BubuType.label.copy(color = if (s.done || s.current) BubuColor.Navy else BubuA11y.TextHint))
                     if (s.subtitle != null) Text(s.subtitle, style = BubuType.caption)
                 }
             }

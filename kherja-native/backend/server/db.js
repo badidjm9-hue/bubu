@@ -407,6 +407,123 @@ CREATE INDEX IF NOT EXISTS idx_bubu_chats_user ON bubu_chats(user_id, created_at
 CREATE INDEX IF NOT EXISTS idx_staff_permissions_user ON staff_permissions(user_id);
 `;
 
+// ---------------------------------------------------------------------------
+// Contracts v2 (2026-12-03, design/CONTRACTS_V2.md) — NEW tables only. Portable
+// DDL: the same text runs on SQLite (appended to SCHEMA) and on Postgres
+// (pgMigrate). CREATE ... IF NOT EXISTS only, so it is additive and idempotent.
+// Columns added to EXISTING tables live in migrate() step 14 / pgMigrate.
+const V2_DDL = `
+CREATE TABLE IF NOT EXISTS delivery_pin_events (
+  id TEXT PRIMARY KEY, order_type TEXT NOT NULL, order_id TEXT NOT NULL, actor_id TEXT,
+  result TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'online', created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pin_events_order ON delivery_pin_events(order_type, order_id, created_at);
+CREATE TABLE IF NOT EXISTS device_keys (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), device_id TEXT NOT NULL,
+  public_key_spki_b64 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL, revoked_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_device_keys_active ON device_keys(user_id, device_id) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_device_keys_device ON device_keys(device_id, status);
+CREATE TABLE IF NOT EXISTS offline_delivery_confirmations (
+  user_id TEXT NOT NULL REFERENCES users(id), event_id TEXT NOT NULL, device_id TEXT,
+  order_type TEXT NOT NULL, order_id TEXT NOT NULL, confirmed_at_device TEXT,
+  result TEXT NOT NULL, received_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, event_id)
+);
+CREATE TABLE IF NOT EXISTS emergency_contacts (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, phone TEXT NOT NULL, relation TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_emergency_contacts_user ON emergency_contacts(user_id);
+CREATE TABLE IF NOT EXISTS sos_alerts (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), client_event_id TEXT NOT NULL,
+  source TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+  latitude DOUBLE PRECISION, longitude DOUBLE PRECISION, accuracy_m DOUBLE PRECISION, captured_at TEXT NOT NULL,
+  ride_id TEXT, trip_id TEXT, channels TEXT NOT NULL DEFAULT '[]',
+  acknowledged_by TEXT, acknowledged_at TEXT, resolved_by TEXT, resolved_at TEXT, cancelled_at TEXT, admin_note TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  UNIQUE (user_id, client_event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sos_status ON sos_alerts(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_sos_user ON sos_alerts(user_id, created_at);
+CREATE TABLE IF NOT EXISTS mesh_events (
+  id TEXT PRIMARY KEY, message_id TEXT NOT NULL, request_id TEXT, message_type TEXT, origin_device_id TEXT,
+  origin_user_id TEXT, relay_user_id TEXT, hop_count INTEGER, max_hops INTEGER,
+  result TEXT NOT NULL, detail TEXT, resource_type TEXT, resource_id TEXT,
+  created_at_utc TEXT, expires_at_utc TEXT, received_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_mesh_events_accepted ON mesh_events(message_id) WHERE result = 'accepted';
+CREATE INDEX IF NOT EXISTS idx_mesh_events_received ON mesh_events(received_at);
+CREATE INDEX IF NOT EXISTS idx_mesh_events_relay ON mesh_events(relay_user_id, received_at);
+CREATE TABLE IF NOT EXISTS mesh_requests (
+  id TEXT PRIMARY KEY, request_id TEXT NOT NULL, origin_user_id TEXT NOT NULL REFERENCES users(id),
+  message_type TEXT NOT NULL, resource_type TEXT NOT NULL, resource_id TEXT NOT NULL, created_at TEXT NOT NULL,
+  UNIQUE (origin_user_id, request_id, message_type)
+);
+CREATE INDEX IF NOT EXISTS idx_mesh_requests_request ON mesh_requests(request_id);
+CREATE TABLE IF NOT EXISTS pricing_regions (
+  wilaya TEXT NOT NULL, field TEXT NOT NULL, value DOUBLE PRECISION NOT NULL,
+  updated_by TEXT, updated_at TEXT NOT NULL,
+  PRIMARY KEY (wilaya, field)
+);
+-- Backend v3 (2026-12-05): durable rate limits (fixed window, shared across instances when on Postgres)
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY, window_start DOUBLE PRECISION NOT NULL, hits INTEGER NOT NULL DEFAULT 0
+);
+-- Privacy consent per user and document version (append-only; the latest row per doc is the current consent)
+CREATE TABLE IF NOT EXISTS user_consents (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), doc TEXT NOT NULL, version TEXT NOT NULL,
+  accepted_at TEXT NOT NULL, source TEXT,
+  UNIQUE (user_id, doc, version)
+);
+-- Access / deletion requests (right of access, erasure) handled by staff when the OTP self-service path is unavailable
+CREATE TABLE IF NOT EXISTS data_requests (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+  note TEXT, created_at TEXT NOT NULL, completed_at TEXT, completed_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_data_requests_status ON data_requests(status, created_at);
+`;
+// Columns added to existing tables by contracts v2 (SQLite migrate() step 14 and pgMigrate).
+// Legacy delivery-PIN rows keep pin_length = 4 via the column DEFAULT; new rows are written with 6.
+const V2_COLUMNS = [
+  ['parcels', 'pin_length', 'INTEGER NOT NULL DEFAULT 4'], ['parcels', 'pin_expires_at', 'TEXT'],
+  ['parcels', 'pin_used_at', 'TEXT'], ['parcels', 'delivery_pin_enc', 'TEXT'],
+  ['goods_deliveries', 'pin_length', 'INTEGER NOT NULL DEFAULT 4'], ['goods_deliveries', 'pin_expires_at', 'TEXT'],
+  ['goods_deliveries', 'pin_used_at', 'TEXT'], ['goods_deliveries', 'delivery_pin_enc', 'TEXT'],
+  // The legacy goods_deliveries.category CHECK (food|parcel|clothes|documents) cannot be widened in SQLite
+  // without a table rebuild (DROP + RENAME), which this release must not do. New categories
+  // (grocery, shopping) are stored in category_ext; the effective category is COALESCE(category_ext, category).
+  ['goods_deliveries', 'category_ext', 'TEXT'],
+  ['food_orders', 'pin_length', 'INTEGER NOT NULL DEFAULT 4'], ['food_orders', 'pin_expires_at', 'TEXT'],
+  ['food_orders', 'pin_used_at', 'TEXT'], ['food_orders', 'delivery_pin_enc', 'TEXT'],
+  ['users', 'mesh_relay_enabled', 'INTEGER NOT NULL DEFAULT 0'],
+  ['rides', 'pickup_wilaya', 'TEXT'],
+  ['platform_config', 'min_fare_car_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 250'],
+  ['platform_config', 'min_fare_motorcycle_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 150'],
+  ['platform_config', 'service_fee_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 0'],
+  ['platform_config', 'grocery_per_km_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 90'],
+  ['platform_config', 'shopping_per_km_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 60'],
+  ['platform_config', 'delivery_pin_ttl_hours', 'INTEGER NOT NULL DEFAULT 72'],
+  ['platform_config', 'delivery_pin_max_attempts', 'INTEGER NOT NULL DEFAULT 5'],
+  // Backend v3: self-declared gender (optional, sensitive), tester flag, women-driver preference, offline replay ids
+  ['users', 'gender', 'TEXT'], ['users', 'is_tester', 'INTEGER NOT NULL DEFAULT 0'],
+  ['driver_profiles', 'gender_verified', 'INTEGER NOT NULL DEFAULT 0'], ['driver_profiles', 'gender_verified_by', 'TEXT'],
+  ['driver_profiles', 'gender_verified_at', 'TEXT'],
+  ['rides', 'prefer_female_driver', 'INTEGER NOT NULL DEFAULT 0'], ['parcels', 'prefer_female_driver', 'INTEGER NOT NULL DEFAULT 0'],
+  ['goods_deliveries', 'prefer_female_driver', 'INTEGER NOT NULL DEFAULT 0'],
+  ['rides', 'client_event_id', 'TEXT'], ['parcels', 'client_event_id', 'TEXT'], ['goods_deliveries', 'client_event_id', 'TEXT'],
+  ['offline_requests', 'client_event_id', 'TEXT'],
+];
+// Indexes that depend on V2_COLUMNS (created after the columns exist, both engines).
+const V2_INDEXES = [
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_rides_client_event ON rides(rider_id, client_event_id) WHERE client_event_id IS NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_parcels_client_event ON parcels(sender_id, client_event_id) WHERE client_event_id IS NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_goods_client_event ON goods_deliveries(sender_id, client_event_id) WHERE client_event_id IS NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_offline_client_event ON offline_requests(phone, client_event_id) WHERE client_event_id IS NOT NULL',
+];
+
 function openDb() {
   // ---- Driver selection + fail-closed guards (Phase 8) ------------------
   // DB_DRIVER=postgres|sqlite (default sqlite for local dev; 'pg' is an
@@ -432,6 +549,10 @@ function openDb() {
   }
   if (driver === 'postgres') {
     const cfg = resolvePgConfig(process.env); // throws FATAL when unconfigured
+    // Backend v3: a remote production database must be reached over TLS (Supabase: sslmode=require or, better, verify-full + PGSSLROOTCERT).
+    const loopback = /^(127\.|localhost$|::1$|\/)/.test(String(cfg.host || ''));
+    if (process.env.NODE_ENV === 'production' && !loopback && !['require', 'verify-ca', 'verify-full'].includes(String(cfg.sslmode || '').toLowerCase()))
+      throw new Error('FATAL: NODE_ENV=production with a remote Postgres host requires sslmode=require|verify-ca|verify-full in DATABASE_URL (or PGSSLMODE) — refusing to connect without TLS.');
     const handle = new PgHandle(cfg);
     try {
       pgMigrate(handle);
@@ -444,10 +565,52 @@ function openDb() {
     return handle;
   }
   const db = new DatabaseSync(DB_PATH);
-  db.exec(SCHEMA);
-  migrate(db);
-  seedFood(db);
+  // Contracts v2 / migration hardening (2026-12-03): any schema or migration
+  // error PROPAGATES — openDb() throws and server.js refuses to start, so the
+  // server never runs on a partially migrated schema. Every step is its own
+  // transaction and idempotent, so the next start completes what is missing.
+  try {
+    db.exec('PRAGMA foreign_keys = ON');
+    db.exec('PRAGMA busy_timeout = 5000');
+    // Load test 2026-12-03 (design/status/load_test.md): in the default rollback-journal mode with
+    // synchronous=FULL every COMMIT (and every autocommit INSERT, e.g. each notification) waited for
+    // fsync while blocking the single event loop — the #1 CPU-profile cost on the write path.
+    // WAL + synchronous=NORMAL: commits append to the WAL without fsync (fsync at checkpoint). Durable
+    // across process crashes; a power loss / OS crash can lose the last few commits, never corrupt
+    // the file. SQLITE_SYNCHRONOUS=FULL restores fsync-per-commit. WAL also lets readers (backups,
+    // the test suites' raw connections) run alongside the writer.
+    db.exec('PRAGMA journal_mode = WAL');
+    const sync = String(process.env.SQLITE_SYNCHRONOUS || 'NORMAL').toUpperCase();
+    db.exec('PRAGMA synchronous = ' + (['FULL', 'NORMAL', 'EXTRA'].includes(sync) ? sync : 'NORMAL'));
+    runStep(db, 'base schema', () => db.exec(SCHEMA + V2_DDL));
+    migrate(db);
+    seedFood(db);
+  } catch (e) {
+    try { db.close(); } catch (_) { /* already closed */ }
+    throw e;
+  }
+  installStatementCache(db);
   return db;
+}
+
+// Load test 2026-12-03: the code calls db.prepare(sql) inline for every query, so SQLite re-compiled
+// the same SQL on every request (getUser alone was ~9% of server CPU). Cache compiled statements by
+// SQL text. Safe here: node:sqlite statements are synchronous (no interleaving), nothing uses
+// .iterate(), every value is a bound parameter (the SQL text set is finite), and SQLite transparently
+// re-prepares a cached statement if the schema changes. Bounded: the cache is cleared above 2000 entries.
+function installStatementCache(db) {
+  const rawPrepare = db.prepare.bind(db);
+  const cache = new Map();
+  db.prepare = (sql) => {
+    let st = cache.get(sql);
+    if (!st) {
+      st = rawPrepare(sql);
+      if (cache.size >= 2000) cache.clear();
+      cache.set(sql, st);
+    }
+    return st;
+  };
+  db.statementCacheSize = () => cache.size;
 }
 
 // ---------------------------------------------------------------------------
@@ -616,6 +779,12 @@ function pgMigrate(db) {
   for (const [table, col, type] of extraCols) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
   }
+  // Contracts v2 (2026-12-03): new tables + additive columns (same lists as the SQLite path).
+  db.exec(V2_DDL);
+  for (const [table, col, type] of V2_COLUMNS) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
+  }
+  for (const ix of V2_INDEXES) db.exec(ix);
   // Same promotion as sqlite migrate() step 5.
   const promoted = db.prepare("UPDATE users SET role = 'super_admin' WHERE phone = '+213555000000' AND role = 'admin'").run();
   if (promoted.changes > 0) console.log('[kherja] migrated +213555000000 admin -> super_admin (postgres)');
@@ -628,6 +797,9 @@ function pgMigrate(db) {
     db.exec(`ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('rider','driver','courier','admin','super_admin'))`);
     console.log('[kherja] migrated users.role: added courier (postgres)');
   }
+  // Backend v3: schema reconciliation — db.js is the single source of truth. Anything the (older, hand-written) postgres.sql lacks is
+  // generated from an in-memory SQLite database built by the SAME code path (SCHEMA + V2_DDL + migrate()), so Postgres cannot drift.
+  pgReconcile(db);
   seedFood(db);
   // Fix round (2026-12-01): backfill demo restaurant addresses on PG DBs
   // migrated from SQLite (same values as sqlite migrate() step 12). Only
@@ -641,216 +813,323 @@ function pgMigrate(db) {
   db.prepare('INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING').run('phase8-pg-driver-001');
 }
 
+
+// ---- Postgres <-> db.js drift control (backend v3) -----------------------------------------------------------------------
+// canonicalSchema(): tables/columns/PK/UNIQUE/FK/indexes of the schema db.js produces on a FRESH SQLite database.
+function canonicalSchema() {
+  const m = new DatabaseSync(':memory:');
+  const log = console.log; console.log = () => {};
+  try { m.exec(SCHEMA + V2_DDL); migrate(m); } finally { console.log = log; }
+  const out = { tables: {}, indexes: [] };
+  for (const { name } of m.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) {
+    const cols = m.prepare('PRAGMA table_info(' + name + ')').all().map((c) => ({ name: c.name, type: String(c.type || 'TEXT').toUpperCase(), notnull: !!c.notnull, dflt: c.dflt_value, pk: c.pk }));
+    const fks = m.prepare('PRAGMA foreign_key_list(' + name + ')').all().map((f) => ({ from: f.from, table: f.table, to: f.to, on_delete: f.on_delete }));
+    const uniques = [];
+    for (const ix of m.prepare('PRAGMA index_list(' + name + ')').all()) if (ix.unique && ix.origin === 'u') uniques.push(m.prepare('PRAGMA index_info(' + ix.name + ')').all().map((c) => c.name));
+    out.tables[name] = { cols, fks, uniques };
+  }
+  for (const r of m.prepare("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").all()) out.indexes.push(r);
+  m.close();
+  return out;
+}
+const PG_TYPE = (t) => (/^(INT|INTEGER)$/.test(t) ? 'INTEGER' : /REAL|DOUBLE|FLOAT/.test(t) ? 'DOUBLE PRECISION' : /BLOB/.test(t) ? 'BYTEA' : 'TEXT');
+function pgDefault(d) { return d == null ? '' : ' DEFAULT ' + String(d).replace(/^\((.*)\)$/, '$1'); }
+// Returns the list of differences it fixed (additive only: CREATE TABLE / ADD COLUMN / CREATE INDEX IF NOT EXISTS; never drops or alters).
+function pgReconcile(db) {
+  const want = canonicalSchema();
+  const have = {};
+  for (const r of db.prepare("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()").all()) (have[r.table_name] = have[r.table_name] || new Set()).add(r.column_name);
+  const fixed = [];
+  const order = Object.keys(want.tables);
+  for (const t of order) {
+    const def = want.tables[t];
+    if (!have[t]) {
+      const pk = def.cols.filter((c) => c.pk).sort((a, b) => a.pk - b.pk).map((c) => c.name);
+      const lines = def.cols.map((c) => '  ' + c.name + ' ' + PG_TYPE(c.type) + (c.notnull && c.dflt != null || (c.notnull && pk.includes(c.name)) ? ' NOT NULL' : '') + pgDefault(c.dflt));
+      if (pk.length) lines.push('  PRIMARY KEY (' + pk.join(', ') + ')');
+      for (const u of def.uniques) lines.push('  UNIQUE (' + u.join(', ') + ')');
+      db.exec('CREATE TABLE IF NOT EXISTS ' + t + ' (\n' + lines.join(',\n') + '\n)');
+      fixed.push('table ' + t);
+      have[t] = new Set(def.cols.map((c) => c.name));
+      continue;
+    }
+    for (const c of def.cols) if (!have[t].has(c.name)) {
+      db.exec('ALTER TABLE ' + t + ' ADD COLUMN IF NOT EXISTS ' + c.name + ' ' + PG_TYPE(c.type) + (c.notnull && c.dflt != null ? ' NOT NULL' : '') + pgDefault(c.dflt));
+      fixed.push(t + '.' + c.name);
+    }
+  }
+  // Foreign keys of newly created tables (all tables exist now).
+  for (const t of order) if (fixed.includes('table ' + t))
+    for (const f of want.tables[t].fks) db.exec('ALTER TABLE ' + t + ' ADD FOREIGN KEY (' + f.from + ') REFERENCES ' + f.table + '(' + (f.to || 'id') + ')' + (f.on_delete && f.on_delete !== 'NO ACTION' ? ' ON DELETE ' + f.on_delete : ''));
+  const haveIdx = new Set(db.prepare("SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()").all().map((r) => r.indexname));
+  for (const ix of want.indexes) if (!haveIdx.has(ix.name)) {
+    db.exec(ix.sql.replace(/^CREATE (UNIQUE )?INDEX (IF NOT EXISTS )?/i, (m, u) => 'CREATE ' + (u || '') + 'INDEX IF NOT EXISTS '));
+    fixed.push('index ' + ix.name);
+  }
+  if (fixed.length) console.log('[kherja] postgres schema reconciled with db.js: ' + fixed.join(', '));
+  return fixed;
+}
+// Verification used by tests and `node scripts/pg-schema-check.js`: [] when Postgres has every table/column/index db.js defines.
+function pgSchemaDrift(db) {
+  const want = canonicalSchema(), drift = [];
+  const have = {};
+  for (const r of db.prepare("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()").all()) (have[r.table_name] = have[r.table_name] || new Set()).add(r.column_name);
+  for (const [t, def] of Object.entries(want.tables)) {
+    if (!have[t]) { drift.push('missing table ' + t); continue; }
+    for (const c of def.cols) if (!have[t].has(c.name)) drift.push('missing column ' + t + '.' + c.name);
+  }
+  const haveIdx = new Set(db.prepare("SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()").all().map((r) => r.indexname));
+  for (const ix of want.indexes) if (!haveIdx.has(ix.name)) drift.push('missing index ' + ix.name);
+  return drift;
+}
+
 // One-off migrations for databases created before Phase 2 (live kherja.db).
 // Safe to re-run: each step checks the current schema first. Never deletes rows.
-function migrate(db) {
+//
+// Migration hardening (2026-12-03): every step that changes schema or data runs
+// in its OWN transaction (runStep: BEGIN IMMEDIATE ... COMMIT, ROLLBACK on
+// error) and any error PROPAGATES out of migrate()/openDb(), so server.js
+// refuses to start instead of serving a partially migrated schema (the old
+// catch-all "migration warning (non-fatal)" is gone). Steps stay idempotent:
+// after a failed start, the next start redoes only what is still missing.
+// Steps 4 and 9 rebuild the users table (historic, only on pre-Phase-3/9
+// databases); they need foreign_keys OFF, which SQLite only honours OUTSIDE
+// a transaction, so runStep turns it off before BEGIN and back on afterwards.
+class MigrationError extends Error {}
+function runStep(db, name, fn, opts) {
+  const fkOff = !!(opts && opts.foreignKeysOff);
+  if (fkOff) db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN IMMEDIATE');
   try {
-    const tableSql = (name) => {
-      const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
-      return row ? row.sql : '';
-    };
-    const cols = (name) => db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name);
-    // 1) idempotency_keys: scope the key to (user_id, method, path, key) instead
-    //    of a single global PRIMARY KEY on `key` (Phase 2, G-idempotency).
-    if (tableSql('idempotency_keys').includes('key TEXT PRIMARY KEY')) {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        db.exec(`CREATE TABLE idempotency_keys_new (
-          key TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id),
-          method TEXT NOT NULL, path TEXT NOT NULL, request_hash TEXT NOT NULL,
-          response_status INTEGER, response_body TEXT, resource_id TEXT, created_at TEXT NOT NULL,
-          PRIMARY KEY (user_id, method, path, key))`);
-        db.exec(`INSERT INTO idempotency_keys_new (key, user_id, method, path, request_hash, response_status, response_body, resource_id, created_at)
-          SELECT key, user_id, method, path, request_hash, response_status, response_body, resource_id, created_at FROM idempotency_keys`);
-        db.exec('DROP TABLE idempotency_keys');
-        db.exec('ALTER TABLE idempotency_keys_new RENAME TO idempotency_keys');
-        db.exec('COMMIT');
-        console.log('[kherja] migrated idempotency_keys to scoped PK (user_id, method, path, key)');
-      } catch (e) { db.exec('ROLLBACK'); throw e; }
-    }
-    // 2) sync_records: scope client_mutation_id per user instead of globally UNIQUE.
-    if (tableSql('sync_records').includes('client_mutation_id TEXT NOT NULL UNIQUE')) {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        db.exec(`CREATE TABLE sync_records_new (
-          id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
-          client_mutation_id TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','conflict','failed')),
-          http_status INTEGER, resource_id TEXT, error_message TEXT,
-          created_at TEXT NOT NULL, resolved_at TEXT,
-          UNIQUE (user_id, client_mutation_id))`);
-        db.exec(`INSERT INTO sync_records_new (id, user_id, client_mutation_id, method, path, status, http_status, resource_id, error_message, created_at, resolved_at)
-          SELECT id, user_id, client_mutation_id, method, path, status, http_status, resource_id, error_message, created_at, resolved_at FROM sync_records`);
-        db.exec('DROP TABLE sync_records');
-        db.exec('ALTER TABLE sync_records_new RENAME TO sync_records');
-        // Dropping the table also dropped its indexes — recreate them.
-        db.exec('CREATE INDEX IF NOT EXISTS idx_sync_user ON sync_records(user_id)');
-        db.exec('COMMIT');
-        console.log('[kherja] migrated sync_records to UNIQUE (user_id, client_mutation_id)');
-      } catch (e) { db.exec('ROLLBACK'); throw e; }
-    }
-    // 4) Phase 3: users.role gains 'super_admin'. SQLite CHECK constraints
-    //    cannot be altered in place, so rebuild the table preserving all rows.
-    if (!tableSql('users').includes('super_admin')) {
-      db.exec('PRAGMA foreign_keys = OFF');
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        db.exec(`CREATE TABLE users_new (
-          id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
-          role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','admin','super_admin')),
-          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
-          language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
-          avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
-          average_rating REAL NOT NULL DEFAULT 0, ratings_count INTEGER NOT NULL DEFAULT 0,
-          deleted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-        )`);
-        db.exec(`INSERT INTO users_new (id, phone, full_name, role, status, language, avatar_url,
-          notifications_enabled, average_rating, ratings_count, deleted_at, created_at, updated_at)
-          SELECT id, phone, full_name, role, status, language, avatar_url,
-          notifications_enabled, average_rating, ratings_count, deleted_at, created_at, updated_at FROM users`);
-        db.exec('DROP TABLE users');
-        db.exec('ALTER TABLE users_new RENAME TO users');
-        db.exec('COMMIT');
-        db.exec('PRAGMA foreign_keys = ON');
-        console.log('[kherja] migrated users.role: added super_admin');
-      } catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} db.exec('PRAGMA foreign_keys = ON'); throw e; }
-    }
-    // 5) Phase 3: the seeded admin account (+213555000000) becomes
-    //    super_admin — only if it exists and is currently role='admin'.
-    //    Safe to re-run: the WHERE clause matches only role='admin' rows.
-    try {
-      const promoted = db.prepare("UPDATE users SET role = 'super_admin' WHERE phone = '+213555000000' AND role = 'admin'").run();
-      if (promoted.changes > 0) console.log('[kherja] migrated +213555000000 admin -> super_admin');
-    } catch (e) { console.error('[kherja] super_admin promotion warning (non-fatal):', e.message); }
-    // 3) rides.expires_at: driver-request expiry (Phase 2, G-driver-requests).
-    if (!cols('rides').includes('expires_at')) {
-      db.exec('ALTER TABLE rides ADD COLUMN expires_at TEXT');
-      console.log('[kherja] migrated rides: added expires_at');
-    }
-    // 6) Phase 5: payments.checkout_url — the provider checkout link for a
-    // digital payment (set when the provider answers createPaymentIntent;
-    // null for manual/cash payments). The client polls GET /payments/:id.
-    if (!cols('payments').includes('checkout_url')) {
-      db.exec('ALTER TABLE payments ADD COLUMN checkout_url TEXT');
-      console.log('[kherja] migrated payments: added checkout_url');
-    }
-    // 7) Phase 7: documents gain object-storage columns (storage_key,
-    // content_type, size_bytes, storage_provider). Rows uploaded before
-    // this keep NULLs (legacy local:// / seed:// / https file_url rows).
-    for (const [col, def] of [['storage_key', 'TEXT'], ['content_type', 'TEXT'], ['size_bytes', 'INTEGER'], ['storage_provider', 'TEXT']]) {
-      if (!cols('documents').includes(col)) {
-        db.exec('ALTER TABLE documents ADD COLUMN ' + col + ' ' + def);
-        console.log('[kherja] migrated documents: added ' + col);
-      }
-    }
-    // 8) Phase 8 (P6): users.token_version — access-token generation counter
-    // for all-devices logout. verifyAccessToken rejects tokens whose `v`
-    // does not match the user's current version; logout with
-    // all_devices=true bumps it, instantly invalidating every access token
-    // the user holds (previously only refresh tokens were revoked and
-    // access tokens lived out their 15 minutes).
-    if (!cols('users').includes('token_version')) {
-      db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
-      console.log('[kherja] migrated users: added token_version');
-    }
-    // 9) Phase 9 (2026-12-01): users.role gains 'courier' (board: "Become a
-    // driver — Choose your role: Driver / Courier"). Same table-rebuild
-    // pattern as step 4; token_version (step 8) is preserved in the rebuild.
-    if (!tableSql('users').includes("'courier'")) {
-      db.exec('PRAGMA foreign_keys = OFF');
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        db.exec(`CREATE TABLE users_new (
-          id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
-          role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','courier','admin','super_admin')),
-          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
-          language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
-          avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
-          average_rating REAL NOT NULL DEFAULT 0, ratings_count INTEGER NOT NULL DEFAULT 0,
-          token_version INTEGER NOT NULL DEFAULT 0,
-          deleted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-        )`);
-        db.exec(`INSERT INTO users_new (id, phone, full_name, role, status, language, avatar_url,
-          notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at)
-          SELECT id, phone, full_name, role, status, language, avatar_url,
-          notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at FROM users`);
-        db.exec('DROP TABLE users');
-        db.exec('ALTER TABLE users_new RENAME TO users');
-        db.exec('COMMIT');
-        db.exec('PRAGMA foreign_keys = ON');
-        console.log('[kherja] migrated users.role: added courier');
-      } catch (e) { try { db.exec('ROLLBACK'); } catch (_) {} db.exec('PRAGMA foreign_keys = ON'); throw e; }
-    }
-    // 10) Phase 9 (2026-12-01): platform_config.food_delivery_fee_dzd — the
-    // flat courier fee added to every food order (admin-editable, super_admin
-    // only, via PATCH /admin/config like the other pricing fields).
-    if (!cols('platform_config').includes('food_delivery_fee_dzd')) {
-      db.exec('ALTER TABLE platform_config ADD COLUMN food_delivery_fee_dzd REAL NOT NULL DEFAULT 150');
-      console.log('[kherja] migrated platform_config: added food_delivery_fee_dzd');
-    }
-    // 11) Fix round (2026-12-01): users.email — optional email stored at
-    // signup (POST /auth/register). Nullable, no verification flow, no
-    // uniqueness constraint. Runs last so the step-4/9 table rebuilds above
-    // (which already carry email in their users_new definition) never drop it.
-    if (!cols('users').includes('email')) {
-      db.exec('ALTER TABLE users ADD COLUMN email TEXT');
-      console.log('[kherja] migrated users: added email');
-    }
-    // 12) Fix round (2026-12-01): restaurants.address — the street address
-    // shown on the restaurant card / food checkout. The backfill values are
-    // demo seed data for the two design-board restaurants (Algiers street
-    // addresses from the board's city) — NOT verified real addresses for
-    // these businesses. Runs on every start but only fills rows that still
-    // have no address, so an admin-edited address is never overwritten.
-    if (!cols('restaurants').includes('address')) {
-      db.exec('ALTER TABLE restaurants ADD COLUMN address TEXT');
-      console.log('[kherja] migrated restaurants: added address');
-    }
-    db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Pizza House' AND (address IS NULL OR address = '')")
-      .run('12 Rue Didouche Mourad, Alger Centre');
-    db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Burger King' AND (address IS NULL OR address = '')")
-      .run('24 Rue Hassiba Ben Bouali, Alger');
-    // 13) 2026-12-02 — weekly commission + owner-approved pricing.
-    //  - platform_config: per-km delivery rates (food 90, courier/parcel 60 DZD/km,
-    //    motorcycle), commission grace days + payment instructions.
-    //  - driver_profiles.commission_rate_override: per-driver rate (NULL = global).
-    //  - restaurants.latitude/longitude: needed to price food delivery per km.
-    //  Old defaults are rewritten ONLY when still exactly at the previous seeded
-    //  default (parcel 300 + 30/km, food flat 150) so an admin-edited value is kept.
-    for (const [col, def] of [
-      ['food_delivery_per_km_dzd', 'REAL NOT NULL DEFAULT 90'],
-      ['commission_grace_days', 'INTEGER NOT NULL DEFAULT 3'],
-      ['commission_payment_info', "TEXT NOT NULL DEFAULT '{\"flexy\":{\"number\":\"\",\"holder\":\"\"},\"baridimob\":{\"rip\":\"\",\"holder\":\"\"},\"chargily\":{\"enabled\":false}}'"],
-    ]) {
-      if (!cols('platform_config').includes(col)) {
-        db.exec('ALTER TABLE platform_config ADD COLUMN ' + col + ' ' + def);
-        console.log('[kherja] migrated platform_config: added ' + col);
-      }
-    }
-    if (!cols('driver_profiles').includes('commission_rate_override')) {
-      db.exec('ALTER TABLE driver_profiles ADD COLUMN commission_rate_override REAL');
-      console.log('[kherja] migrated driver_profiles: added commission_rate_override');
-    }
-    for (const col of ['latitude', 'longitude']) {
-      if (!cols('restaurants').includes(col)) {
-        db.exec('ALTER TABLE restaurants ADD COLUMN ' + col + ' REAL');
-        console.log('[kherja] migrated restaurants: added ' + col);
-      }
-    }
-    db.prepare("UPDATE restaurants SET latitude = 36.7708, longitude = 3.0589 WHERE name = 'Pizza House' AND latitude IS NULL").run();
-    db.prepare("UPDATE restaurants SET latitude = 36.7538, longitude = 3.0588 WHERE name = 'Burger King' AND latitude IS NULL").run();
-    // Pricing rewrite (once): marker row in schema_migrations when available.
-    let pricingDone = false;
-    try { pricingDone = !!db.prepare("SELECT 1 FROM schema_migrations WHERE version = 'pricing-90-60-2026-12-02'").get(); } catch (_) { pricingDone = false; }
-    if (!pricingDone) {
+    fn();
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (_) { /* nothing to roll back */ }
+    if (fkOff) { try { db.exec('PRAGMA foreign_keys = ON'); } catch (_) { /* best effort */ } }
+    if (e instanceof MigrationError) throw e;
+    const err = new MigrationError('FATAL: database migration step "' + name + '" failed and was rolled back: ' + (e && e.message ? e.message : e)
+      + ' — refusing to start on a partial schema (fix the cause and restart; completed steps are kept and the rest is retried).');
+    err.cause = e;
+    throw err;
+  }
+  if (fkOff) db.exec('PRAGMA foreign_keys = ON');
+}
+function migrate(db) {
+  const tableSql = (name) => {
+    const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
+    return row ? row.sql : '';
+  };
+  const cols = (name) => db.prepare(`PRAGMA table_info(${name})`).all().map((c) => c.name);
+  // 1) idempotency_keys: scope the key to (user_id, method, path, key) instead
+  //    of a single global PRIMARY KEY on `key` (Phase 2, G-idempotency).
+  if (tableSql('idempotency_keys').includes('key TEXT PRIMARY KEY')) {
+    runStep(db, '1 idempotency_keys scoped PK', () => {
+      db.exec(`CREATE TABLE idempotency_keys_new (
+        key TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id),
+        method TEXT NOT NULL, path TEXT NOT NULL, request_hash TEXT NOT NULL,
+        response_status INTEGER, response_body TEXT, resource_id TEXT, created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, method, path, key))`);
+      db.exec(`INSERT INTO idempotency_keys_new (key, user_id, method, path, request_hash, response_status, response_body, resource_id, created_at)
+        SELECT key, user_id, method, path, request_hash, response_status, response_body, resource_id, created_at FROM idempotency_keys`);
+      db.exec('DROP TABLE idempotency_keys');
+      db.exec('ALTER TABLE idempotency_keys_new RENAME TO idempotency_keys');
+    });
+    console.log('[kherja] migrated idempotency_keys to scoped PK (user_id, method, path, key)');
+  }
+  // 2) sync_records: scope client_mutation_id per user instead of globally UNIQUE.
+  if (tableSql('sync_records').includes('client_mutation_id TEXT NOT NULL UNIQUE')) {
+    runStep(db, '2 sync_records scoped unique', () => {
+      db.exec(`CREATE TABLE sync_records_new (
+        id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+        client_mutation_id TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','conflict','failed')),
+        http_status INTEGER, resource_id TEXT, error_message TEXT,
+        created_at TEXT NOT NULL, resolved_at TEXT,
+        UNIQUE (user_id, client_mutation_id))`);
+      db.exec(`INSERT INTO sync_records_new (id, user_id, client_mutation_id, method, path, status, http_status, resource_id, error_message, created_at, resolved_at)
+        SELECT id, user_id, client_mutation_id, method, path, status, http_status, resource_id, error_message, created_at, resolved_at FROM sync_records`);
+      db.exec('DROP TABLE sync_records');
+      db.exec('ALTER TABLE sync_records_new RENAME TO sync_records');
+      // Dropping the table also dropped its indexes — recreate them.
+      db.exec('CREATE INDEX IF NOT EXISTS idx_sync_user ON sync_records(user_id)');
+    });
+    console.log('[kherja] migrated sync_records to UNIQUE (user_id, client_mutation_id)');
+  }
+  // 4) Phase 3: users.role gains 'super_admin'. SQLite CHECK constraints
+  //    cannot be altered in place, so rebuild the table preserving all rows.
+  if (!tableSql('users').includes('super_admin')) {
+    runStep(db, '4 users.role super_admin', () => {
+      db.exec(`CREATE TABLE users_new (
+        id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','admin','super_admin')),
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
+        language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
+        avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
+        average_rating REAL NOT NULL DEFAULT 0, ratings_count INTEGER NOT NULL DEFAULT 0,
+        deleted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      )`);
+      db.exec(`INSERT INTO users_new (id, phone, full_name, role, status, language, avatar_url,
+        notifications_enabled, average_rating, ratings_count, deleted_at, created_at, updated_at)
+        SELECT id, phone, full_name, role, status, language, avatar_url,
+        notifications_enabled, average_rating, ratings_count, deleted_at, created_at, updated_at FROM users`);
+      db.exec('DROP TABLE users');
+      db.exec('ALTER TABLE users_new RENAME TO users');
+    }, { foreignKeysOff: true });
+    console.log('[kherja] migrated users.role: added super_admin');
+  }
+  // 5) Phase 3: the seeded admin account (+213555000000) becomes
+  //    super_admin — only if it exists and is currently role='admin'.
+  //    Safe to re-run: the WHERE clause matches only role='admin' rows.
+  if (db.prepare("SELECT 1 FROM users WHERE phone = '+213555000000' AND role = 'admin'").get()) {
+    runStep(db, '5 promote seeded admin', () => {
+      db.prepare("UPDATE users SET role = 'super_admin' WHERE phone = '+213555000000' AND role = 'admin'").run();
+    });
+    console.log('[kherja] migrated +213555000000 admin -> super_admin');
+  }
+  // 3) rides.expires_at: driver-request expiry (Phase 2, G-driver-requests).
+  if (!cols('rides').includes('expires_at')) {
+    runStep(db, '3 rides.expires_at', () => db.exec('ALTER TABLE rides ADD COLUMN expires_at TEXT'));
+    console.log('[kherja] migrated rides: added expires_at');
+  }
+  // 6) Phase 5: payments.checkout_url — the provider checkout link for a
+  // digital payment (set when the provider answers createPaymentIntent;
+  // null for manual/cash payments). The client polls GET /payments/:id.
+  if (!cols('payments').includes('checkout_url')) {
+    runStep(db, '6 payments.checkout_url', () => db.exec('ALTER TABLE payments ADD COLUMN checkout_url TEXT'));
+    console.log('[kherja] migrated payments: added checkout_url');
+  }
+  // 7) Phase 7: documents gain object-storage columns (storage_key,
+  // content_type, size_bytes, storage_provider). Rows uploaded before
+  // this keep NULLs (legacy local:// / seed:// / https file_url rows).
+  const docCols = [['storage_key', 'TEXT'], ['content_type', 'TEXT'], ['size_bytes', 'INTEGER'], ['storage_provider', 'TEXT']]
+    .filter(([c]) => !cols('documents').includes(c));
+  if (docCols.length) {
+    runStep(db, '7 documents storage columns', () => { for (const [col, def] of docCols) db.exec('ALTER TABLE documents ADD COLUMN ' + col + ' ' + def); });
+    console.log('[kherja] migrated documents: added ' + docCols.map((c) => c[0]).join(', '));
+  }
+  // 8) Phase 8 (P6): users.token_version — access-token generation counter
+  // for all-devices logout. verifyAccessToken rejects tokens whose `v`
+  // does not match the user's current version; logout with
+  // all_devices=true bumps it, instantly invalidating every access token.
+  if (!cols('users').includes('token_version')) {
+    runStep(db, '8 users.token_version', () => db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0'));
+    console.log('[kherja] migrated users: added token_version');
+  }
+  // 9) Phase 9 (2026-12-01): users.role gains 'courier'. Same table-rebuild
+  // pattern as step 4; token_version (step 8) is preserved in the rebuild.
+  if (!tableSql('users').includes("'courier'")) {
+    runStep(db, '9 users.role courier', () => {
+      db.exec(`CREATE TABLE users_new (
+        id TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL, email TEXT, full_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'rider' CHECK (role IN ('rider','driver','courier','admin','super_admin')),
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','banned')),
+        language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar','fr','en')),
+        avatar_url TEXT, notifications_enabled INTEGER NOT NULL DEFAULT 1,
+        average_rating REAL NOT NULL DEFAULT 0, ratings_count INTEGER NOT NULL DEFAULT 0,
+        token_version INTEGER NOT NULL DEFAULT 0,
+        deleted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      )`);
+      db.exec(`INSERT INTO users_new (id, phone, full_name, role, status, language, avatar_url,
+        notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at)
+        SELECT id, phone, full_name, role, status, language, avatar_url,
+        notifications_enabled, average_rating, ratings_count, token_version, deleted_at, created_at, updated_at FROM users`);
+      db.exec('DROP TABLE users');
+      db.exec('ALTER TABLE users_new RENAME TO users');
+    }, { foreignKeysOff: true });
+    console.log('[kherja] migrated users.role: added courier');
+  }
+  // 10) Phase 9 (2026-12-01): platform_config.food_delivery_fee_dzd.
+  if (!cols('platform_config').includes('food_delivery_fee_dzd')) {
+    runStep(db, '10 platform_config.food_delivery_fee_dzd', () => db.exec('ALTER TABLE platform_config ADD COLUMN food_delivery_fee_dzd REAL NOT NULL DEFAULT 150'));
+    console.log('[kherja] migrated platform_config: added food_delivery_fee_dzd');
+  }
+  // 11) Fix round (2026-12-01): users.email (nullable). Runs after the step-4/9
+  // rebuilds (which already carry email) so it is never dropped.
+  if (!cols('users').includes('email')) {
+    runStep(db, '11 users.email', () => db.exec('ALTER TABLE users ADD COLUMN email TEXT'));
+    console.log('[kherja] migrated users: added email');
+  }
+  // 12) Fix round (2026-12-01): restaurants.address + demo backfill (demo seed
+  // data, NOT verified real addresses). Only fills rows that still have no
+  // address, so an admin-edited address is never overwritten.
+  if (!cols('restaurants').includes('address')) {
+    runStep(db, '12 restaurants.address', () => db.exec('ALTER TABLE restaurants ADD COLUMN address TEXT'));
+    console.log('[kherja] migrated restaurants: added address');
+  }
+  if (db.prepare("SELECT 1 FROM restaurants WHERE name IN ('Pizza House','Burger King') AND (address IS NULL OR address = '')").get()) {
+    runStep(db, '12b restaurants address backfill', () => {
+      db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Pizza House' AND (address IS NULL OR address = '')").run('12 Rue Didouche Mourad, Alger Centre');
+      db.prepare("UPDATE restaurants SET address = ? WHERE name = 'Burger King' AND (address IS NULL OR address = '')").run('24 Rue Hassiba Ben Bouali, Alger');
+    });
+  }
+  // 13) 2026-12-02 — weekly commission + owner-approved pricing.
+  //  - platform_config: per-km delivery rates (food 90, courier/parcel 60 DZD/km),
+  //    commission grace days + payment instructions.
+  //  - driver_profiles.commission_rate_override: per-driver rate (NULL = global).
+  //  - restaurants.latitude/longitude: needed to price food delivery per km.
+  const pcCols = [
+    ['food_delivery_per_km_dzd', 'REAL NOT NULL DEFAULT 90'],
+    ['commission_grace_days', 'INTEGER NOT NULL DEFAULT 3'],
+    ['commission_payment_info', "TEXT NOT NULL DEFAULT '{\"flexy\":{\"number\":\"\",\"holder\":\"\"},\"baridimob\":{\"rip\":\"\",\"holder\":\"\"},\"chargily\":{\"enabled\":false}}'"],
+  ].filter(([c]) => !cols('platform_config').includes(c));
+  if (pcCols.length) {
+    runStep(db, '13 platform_config commission/pricing columns', () => { for (const [col, def] of pcCols) db.exec('ALTER TABLE platform_config ADD COLUMN ' + col + ' ' + def); });
+    console.log('[kherja] migrated platform_config: added ' + pcCols.map((c) => c[0]).join(', '));
+  }
+  if (!cols('driver_profiles').includes('commission_rate_override')) {
+    runStep(db, '13 driver_profiles.commission_rate_override', () => db.exec('ALTER TABLE driver_profiles ADD COLUMN commission_rate_override REAL'));
+    console.log('[kherja] migrated driver_profiles: added commission_rate_override');
+  }
+  const rCols = ['latitude', 'longitude'].filter((c) => !cols('restaurants').includes(c));
+  if (rCols.length) {
+    runStep(db, '13 restaurants coordinates', () => { for (const col of rCols) db.exec('ALTER TABLE restaurants ADD COLUMN ' + col + ' REAL'); });
+    console.log('[kherja] migrated restaurants: added ' + rCols.join(', '));
+  }
+  if (db.prepare("SELECT 1 FROM restaurants WHERE name IN ('Pizza House','Burger King') AND latitude IS NULL").get()) {
+    runStep(db, '13 restaurants coordinates backfill', () => {
+      db.prepare("UPDATE restaurants SET latitude = 36.7708, longitude = 3.0589 WHERE name = 'Pizza House' AND latitude IS NULL").run();
+      db.prepare("UPDATE restaurants SET latitude = 36.7538, longitude = 3.0588 WHERE name = 'Burger King' AND latitude IS NULL").run();
+    });
+  }
+  // Pricing rewrite (once): old defaults are rewritten ONLY when still exactly at
+  // the previous seeded default (parcel 300 + 30/km, food flat 150), so an
+  // admin-edited value is kept. The marker row commits in the SAME transaction.
+  if (!db.prepare("SELECT 1 FROM schema_migrations WHERE version = 'pricing-90-60-2026-12-02'").get()) {
+    runStep(db, '13 pricing 90/60 rewrite', () => {
       db.prepare('UPDATE platform_config SET parcel_per_km_dzd = 60 WHERE id = 1 AND parcel_per_km_dzd = 30').run();
       db.prepare('UPDATE platform_config SET parcel_base_dzd = 0 WHERE id = 1 AND parcel_base_dzd = 300').run();
       db.prepare('UPDATE platform_config SET food_delivery_fee_dzd = 0 WHERE id = 1 AND food_delivery_fee_dzd = 150').run();
-      try { db.prepare("INSERT INTO schema_migrations (version) VALUES ('pricing-90-60-2026-12-02') ON CONFLICT (version) DO NOTHING").run(); } catch (_) { /* table may not exist on pre-pg DBs */ }
-    }
-  } catch (e) {
-    console.error('[kherja] migration warning (non-fatal):', e.message);
+      db.prepare("INSERT INTO schema_migrations (version) VALUES ('pricing-90-60-2026-12-02') ON CONFLICT (version) DO NOTHING").run();
+    });
   }
+  // 14) Contracts v2 (2026-12-03): additive columns — 6-digit PIN policy
+  // (pin_length: legacy rows default 4, new rows 6; ttl / used_at / encrypted
+  // copy for the owner's GET .../pin), goods category_ext, users.mesh_relay_enabled
+  // (consent, default off), rides.pickup_wilaya (regional pricing), new
+  // platform_config pricing / PIN-policy fields. One transaction per table.
+  const byTable = {};
+  for (const [table, col, def] of V2_COLUMNS) if (!cols(table).includes(col)) (byTable[table] = byTable[table] || []).push([col, def]);
+  for (const [table, list] of Object.entries(byTable)) {
+    runStep(db, '14 v2 columns on ' + table, () => { for (const [col, def] of list) db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + col + ' ' + def); });
+    console.log('[kherja] migrated ' + table + ': added ' + list.map((c) => c[0]).join(', '));
+  }
+  runStep(db, '14b v2 indexes', () => { for (const ix of V2_INDEXES) db.exec(ix); });
+  // 15) Hot-path indexes (load test 2026-12-03, see design/status/load_test.md):
+  // CREATE INDEX IF NOT EXISTS only — additive, no data change.
+  runStepIfMissingIndexes(db, [
+    ['idx_notifications_user_created', 'notifications(user_id, created_at)'],
+    ['idx_restaurants_active_rating', 'restaurants(is_active, rating)'],
+    ['idx_vehicles_driver_active', 'vehicles(driver_id, is_active, created_at)'],
+    ['idx_driver_offers_expiry', 'driver_offers(status, expires_at)'],
+    ['idx_rides_rider_created', 'rides(rider_id, created_at)'],
+  ]);
+}
+function runStepIfMissingIndexes(db, list) {
+  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map((r) => r.name));
+  const missing = list.filter(([n]) => !have.has(n));
+  if (!missing.length) return;
+  runStep(db, '15 hot-path indexes', () => { for (const [n, on] of missing) db.exec('CREATE INDEX IF NOT EXISTS ' + n + ' ON ' + on); });
+  console.log('[kherja] migrated: added indexes ' + missing.map((m) => m[0]).join(', '));
 }
 
 // Run fn() inside a single SQLite transaction (BEGIN IMMEDIATE). On any
@@ -936,6 +1215,35 @@ function pinVerify(pin, stored) {
   }
   return safeEqualHex(sha256(pinStr + '|kherja-pin-salt'), stored); // legacy seed format
 }
+// Load test 2026-12-03: scryptSync (~50-100 ms) on the request path blocks the
+// single event loop for every other request. The async variants run scrypt on
+// libuv's thread pool — same parameters, same stored format, same verify rules.
+function scryptAsync(pin, salt, keyLen, opts) {
+  return new Promise((resolve, reject) => crypto.scrypt(String(pin), salt, keyLen, opts, (e, k) => (e ? reject(e) : resolve(k))));
+}
+async function pinHashAsync(pin) {
+  const salt = crypto.randomBytes(PIN_SCRYPT.saltLen);
+  const key = await scryptAsync(pin, salt, PIN_SCRYPT.keyLen, { N: PIN_SCRYPT.N, r: PIN_SCRYPT.r, p: PIN_SCRYPT.p });
+  return ['scrypt', 'v1', PIN_SCRYPT.N, PIN_SCRYPT.r, PIN_SCRYPT.p, salt.toString('hex'), key.toString('hex')].join('$');
+}
+async function pinVerifyAsync(pin, stored) {
+  if (!stored || typeof stored !== 'string') return false;
+  if (!stored.startsWith('scrypt$v1$')) return pinVerify(pin, stored); // legacy formats are fast SHA-256
+  const parts = stored.split('$');
+  if (parts.length !== 7) return false;
+  const N = Number(parts[2]), r = Number(parts[3]), p = Number(parts[4]);
+  if (![N, r, p].every((n) => Number.isInteger(n) && n > 0)) return false;
+  if (N > 1 << 20 || r > 32 || p > 8) return false;
+  let key;
+  try { key = await scryptAsync(String(pin), Buffer.from(parts[5], 'hex'), PIN_SCRYPT.keyLen, { N, r, p }); } catch (_) { return false; }
+  return safeEqualHex(key.toString('hex'), parts[6]);
+}
+function otpHashAsync(code) { return pinHashAsync(code); }
+async function otpVerifyAsync(code, stored) {
+  if (!stored || typeof stored !== 'string') return false;
+  if (stored.startsWith('scrypt$v1$')) return pinVerifyAsync(code, stored);
+  return safeEqualHex(sha256(String(code) + '|kherja-otp-salt'), stored);
+}
 // True unless `stored` is already a well-formed scrypt$v1$ hash.
 function pinNeedsRehash(stored) {
   if (typeof stored !== 'string' || !stored.startsWith('scrypt$v1$')) return true;
@@ -967,10 +1275,13 @@ function otpVerify(code, stored) {
 // deactivate a restaurant via the API; there is no delete-catalog endpoint
 // yet. Runs from openDb() (sqlite) and pgMigrate() (postgres).
 function seedFood(db) {
-  try {
-    const count = db.prepare('SELECT COUNT(*) AS c FROM restaurants').get().c;
-    if (count > 0) return false;
-  } catch (_) { return false; } // table missing (very old DB) — SCHEMA creates it next start
+  // Migration hardening (2026-12-03): the catalog insert is ONE transaction and
+  // errors propagate (openDb refuses to start) — no half-seeded catalog.
+  const count = db.prepare('SELECT COUNT(*) AS c FROM restaurants').get().c;
+  if (count > 0) return false;
+  // Backend v3: the demo catalogue (brand names, invented menus) is NEVER created in production — food ordering would sell from restaurants
+  // that do not exist. SEED_DEMO_FOOD=true overrides for a staging copy.
+  if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO_FOOD !== 'true') return false;
   const t = nowIso();
   // Demo seed addresses (Algiers, from the design board's city) — demo
   // seed data, NOT verified real addresses for these businesses.
@@ -991,7 +1302,7 @@ function seedFood(db) {
         { name: 'Coca Cola', description: '33 cl can, chilled', price_dzd: 120, category: 'drinks' },
       ] },
   ];
-  for (const r of restaurants) {
+  withTransaction(db, () => { for (const r of restaurants) {
     const id = uuid();
     db.prepare('INSERT INTO restaurants (id, name, category, rating, reviews_count, eta_minutes, address, latitude, longitude, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(id, r.name, r.category, r.rating, r.reviews_count, r.eta_minutes, r.address, r.latitude, r.longitude, 1, t, t);
@@ -999,7 +1310,7 @@ function seedFood(db) {
       db.prepare('INSERT INTO menu_items (id, restaurant_id, name, description, price_dzd, category, is_available, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
         .run(uuid(), id, item.name, item.description, item.price_dzd, item.category, 1, t, t);
     }
-  }
+  } });
   console.log('[kherja] seeded food catalog: Pizza House + Burger King');
   return true;
 }
@@ -1092,4 +1403,5 @@ function seed(db) {
   return true;
 }
 
-module.exports = { openDb, seed, seedFood, uuid, nowIso, sha256, DB_PATH, withTransaction, pinHash, pinVerify, pinNeedsRehash, otpHash, otpVerify, PgHandle, pgMigrate };
+module.exports = { openDb, seed, seedFood, uuid, nowIso, sha256, DB_PATH, withTransaction, pinHash, pinVerify, pinNeedsRehash, otpHash, otpVerify,
+  pinHashAsync, pinVerifyAsync, otpHashAsync, otpVerifyAsync, PgHandle, pgMigrate, pgReconcile, pgSchemaDrift, canonicalSchema, runStep, V2_DDL, V2_COLUMNS, V2_INDEXES };

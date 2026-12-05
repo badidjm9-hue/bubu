@@ -60,7 +60,7 @@ struct DriverProfileView: View {
     @State private var route: Route?
     @State private var showLogout = false
 
-    enum Route: Hashable { case documents, vehicle, commission, withdrawal, notifications, support, settings, delete, ratings, privacy, terms }
+    enum Route: Hashable { case documents, vehicle, commission, withdrawal, notifications, support, settings, delete, ratings, privacy, terms, mesh, sos, contacts }
 
     private var name: String { vm.driver?.user.fullName ?? appState.currentUser?.fullName ?? "" }
 
@@ -88,6 +88,10 @@ struct DriverProfileView: View {
                          showChevron: true, onTap: { route = .commission })
             GlassListRow(title: L("withdrawal.title"), icon: "account_balance_wallet", showChevron: true,
                          onTap: { route = .withdrawal })
+            GlassListRow(title: L("mesh.driver.title"), subtitle: L("mesh.entry_sub"), icon: "bluetooth_searching",
+                         showChevron: true, onTap: { route = .mesh })
+            GlassListRow(title: L("sos.title"), subtitle: L("sos.entry_sub"), icon: "sos", showChevron: true, onTap: { route = .sos })
+            GlassListRow(title: L("sos.contacts.title"), icon: "contacts", showChevron: true, onTap: { route = .contacts })
             GlassListRow(title: L("notifications.title"), icon: "notifications", showChevron: true, onTap: { route = .notifications })
             GlassListRow(title: L("support.title"), icon: "support_agent", showChevron: true, onTap: { route = .support })
             GlassListRow(title: L("settings.title"), subtitle: L("driver.profile.language_sub"), icon: "settings", showChevron: true,
@@ -112,6 +116,9 @@ struct DriverProfileView: View {
             case .terms: TermsView()
             case .delete: DeleteAccountView()
             case .ratings: DriverRatingsView()
+            case .mesh: DriverMeshHubView()
+            case .sos: SOSView()
+            case .contacts: EmergencyContactsScreen()
             }
         }
         .task { await vm.refresh() }

@@ -1,11 +1,9 @@
 package dz.kherja.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -13,52 +11,38 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dz.kherja.app.ui.glass.BubuColor
 
 /**
- * BUBU brand colours (mirrors iOS Theme.swift). Do not change;
- * the BUBU logo and brand colours are fixed.
+ * Legacy colour names kept only so the pre-Aqua composables that still compile (KherjaDesign.kt, BubuMoments.kt, the old
+ * PassengerFlow/DriverFlow screens — none of them reachable from the running app) keep building. They now carry the AQUA
+ * tokens (BubuColor), so nothing that is ever drawn can show the old royal blue #075BFF / burgundy #85003F again.
+ * New code must use dz.kherja.app.ui.glass.BubuColor directly.
  */
-val RoyalBlue = Color(0xFF075BFF)
-val Burgundy = Color(0xFF85003F)
+val RoyalBlue = BubuColor.Blue          // was #075BFF
+val Burgundy = BubuColor.Burgundy       // was #85003F (now the Aqua palette's amber accent)
 val KherjaWhite = Color(0xFFFFFFFF)
-val LightGray = Color(0xFFF7F8FC)
+val LightGray = BubuColor.Background    // was #F7F8FC
 
-/** BUBU mascot colours (light-blue shy fluffy blob, user-approved 2026-11-29). */
-val BubuFur = Color(0xFF8EC5EE)
-val BubuFace = Color(0xFF8FAFFF)
+/** Mascot tints (legacy) → Aqua tints. */
+val BubuFur = BubuColor.BlueSoft
+val BubuFace = BubuColor.LightBlue
 
-/**
- * Secondary text grey (already used as onSurfaceVariant) and the card
- * border grey used by every KherjaCard.
- */
-val SecondaryGray = Color(0xFF6B7280)
-val CardBorderGray = Color(0xFFE5E7EB)
+val SecondaryGray = BubuColor.TextTertiary
+val CardBorderGray = BubuColor.OutlineVariant
 
-private val LightColors = lightColorScheme(
-    primary = RoyalBlue,
-    onPrimary = KherjaWhite,
-    secondary = Burgundy,
-    onSecondary = KherjaWhite,
-    // Light-grey page background (prototype): white is reserved for cards.
-    background = LightGray,
-    onBackground = Color(0xFF111827),
-    surface = KherjaWhite,
-    onSurface = Color(0xFF111827),
-    surfaceVariant = LightGray,
-    onSurfaceVariant = Color(0xFF6B7280)
-)
-
-private val DarkColors = darkColorScheme(
-    primary = RoyalBlue,
-    onPrimary = KherjaWhite,
-    secondary = Burgundy,
-    onSecondary = KherjaWhite,
-    background = Color(0xFF111827),
-    onBackground = Color(0xFFF9FAFB),
-    surface = Color(0xFF1F2937),
-    onSurface = Color(0xFFF9FAFB),
-    surfaceVariant = Color(0xFF374151),
-    onSurfaceVariant = Color(0xFFD1D5DB)
+/** One light Aqua scheme for the whole app (the brand has no dark mode; BubuTheme documents the same decision). */
+private val AquaColors = lightColorScheme(
+    primary = BubuColor.Blue, onPrimary = KherjaWhite,
+    primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Navy,
+    secondary = BubuColor.Secondary, onSecondary = KherjaWhite,
+    secondaryContainer = BubuColor.SecondaryContainer, onSecondaryContainer = BubuColor.Navy,
+    tertiary = BubuColor.Burgundy, onTertiary = KherjaWhite,
+    background = BubuColor.Background, onBackground = BubuColor.Navy,
+    surface = KherjaWhite, onSurface = BubuColor.Navy,
+    surfaceVariant = BubuColor.SurfaceContainer, onSurfaceVariant = BubuColor.TextSecondary,
+    outline = BubuColor.Outline, outlineVariant = BubuColor.OutlineVariant,
+    error = BubuColor.Danger, onError = KherjaWhite,
 )
 
 /**
@@ -123,12 +107,12 @@ private val KherjaShapes = Shapes(
  * - SYNC_FAILED: a send attempt failed; user action / retry is required.
  */
 @Composable
-fun KherjaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
+@Suppress("UNUSED_PARAMETER")
+fun KherjaTheme(darkTheme: Boolean = false /* kept for legacy test call sites; the brand is light-only */, content: @Composable () -> Unit) {
+    // Fonts / layout direction follow the active app locale inside BubuTheme; this wrapper only supplies the Aqua
+    // Material scheme to any screen that still reads MaterialTheme.colorScheme (never the old blue / burgundy).
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = AquaColors,
         typography = KherjaTypography,
         shapes = KherjaShapes,
         content = content

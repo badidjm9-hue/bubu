@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,7 +65,7 @@ fun DeliveryHomeScreenGlass(savedVm: SavedPlacesViewModel?, nav: NavController) 
     LaunchedEffect(Unit) { savedVm?.refresh() }
     val home = saved.firstOrNull { it.label == "home" } ?: saved.firstOrNull()
     BubuTheme {
-        DeliveryHomeContent(DeliveryHomeUiState(!online, deliverTo = home?.let { it.name?.takeIf { n -> n.isNotBlank() } ?: it.addressText }), DeliveryHomeActions(
+        DeliveryHomeContent(DeliveryHomeUiState(!online, deliverTo = home?.let { it.name?.takeIf { n -> n.isNotBlank() } ?: it.addressText }, showFood = PassengerFeatures(rememberContainer().capabilities.capabilities.collectAsState().value).food), DeliveryHomeActions(
             onBack = { nav.popBackStack() }, onFood = { nav.navigate(Routes.FOOD_RESTAURANTS) }, onGoods = { nav.navigate(Routes.GOODS_DELIVERY) }, onMyDeliveries = { nav.navigate(Routes.ACTIVITY) },
             onAddress = { nav.navigate(Routes.SAVED_PLACES) }))
     }
@@ -104,104 +105,88 @@ fun MenuScreenGlass(vm: FoodViewModel, restaurantId: String, nav: NavController)
     }
 }
 
-// ---- X06
+// ---- X06 + P35 + P36 + P37 (food): ONE "Your order" screen
 @Composable
-fun CartScreenGlass(vm: FoodViewModel, nav: NavController) {
-    val cart by vm.cart.collectAsState()
-    BubuTheme {
-        CartContent(
-            CartUiState(vm.selectedRestaurant()?.name.orEmpty(), cart.values.map { MenuItemUi(it.item.id, it.item.name, it.item.description, it.item.priceDzd.toDouble(), it.quantity) }, vm.cartTotalDzd().toDouble()),
-            CartActions(onBack = { nav.popBackStack() }, onAdd = { id -> cart[id]?.item?.let(vm::addToCart) }, onRemove = { id -> cart[id]?.item?.let(vm::removeOne) }, onNext = { nav.navigate(Routes.DELIVERY_ADDRESS) }, onBrowse = { nav.navigate(Routes.FOOD_RESTAURANTS) })
-        )
-    }
-}
-
-// ---- P35 (food)
-@Composable
-fun DeliveryAddressScreenGlass(vm: FoodViewModel, savedVm: SavedPlacesViewModel?, nav: NavController) {
-    val address by vm.deliveryAddress.collectAsState(); val note by vm.note.collectAsState()
+fun FoodReviewScreenGlass(vm: FoodViewModel, savedVm: SavedPlacesViewModel?, nav: NavController) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val online by rememberOnline()
+    val cart by vm.cart.collectAsState(); val note by vm.note.collectAsState()
+    val quote by vm.quote.collectAsState(); val qs by vm.quoteState.collectAsState()
+    val placing by vm.placing.collectAsState(); val orderErr by vm.orderError.collectAsState(); val placed by vm.placedOrder.collectAsState()
     val saved by (savedVm?.places ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<SavedAddress>()) }).collectAsState()
-    val loading by (savedVm?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
-    var err by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { savedVm?.refresh() }
+    val address = rememberPlaceField(null, online)
+    var addrErr by remember { mutableStateOf(false) }
+    val startId = remember { placed?.id } // an order placed EARLIER must not re-open its tracking screen
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(Unit) { savedVm?.refresh(); vm.clearPlacedOrder() }
+    // Default address: home (saved) else the phone's location, filled once.
+    LaunchedEffect(saved) {
+        if (address.text.isBlank()) orderedSaved(saved).firstOrNull { it.label == "home" }?.let { address.set(Place(it.addressText, it.latitude, it.longitude, it.name?.takeIf { n -> n.isNotBlank() } ?: it.label)) }
+    }
+    fun locate() { val app = ctx.applicationContext; scope.launch { gpsFix(app)?.let { f -> address.set(f); gpsAddress(app, f)?.let { address.set(it) } } } }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { g -> if (g.values.any { it }) locate() }
+    fun askLocate() {
+        val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (ok) locate() else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+    val resolved = address.resolved()
+    // The server quotes the delivery fee for the chosen address (debounced).
+    LaunchedEffect(resolved?.addressText, online) { if (resolved != null && online && cart.isNotEmpty()) { kotlinx.coroutines.delay(500); vm.setDeliveryAddress(resolved.addressText); vm.loadQuote() } }
+    LaunchedEffect(placed?.id) { placed?.takeIf { it.id != startId }?.let { nav.navigate("delivery_tracking/food/${it.id}") { popUpTo(Routes.DELIVERY_HOME) { inclusive = false } } } }
+    val chips = remember(saved) { orderedSaved(saved).map { a -> PlaceItem(a.id ?: a.addressText, a.name?.takeIf { it.isNotBlank() } ?: a.label.replaceFirstChar { c -> c.uppercase() }, a.addressText, if (a.label == "home") "home" else if (a.label == "work") "work" else "favorite") to Place(a.addressText, a.latitude, a.longitude, a.name?.takeIf { it.isNotBlank() } ?: a.label) } }
     BubuTheme {
-        DeliveryAddressContent(
-            DeliveryAddressUiState(address, note, saved.map { it.toItem() }, err, loading),
-            DeliveryAddressActions(
-                onBack = { nav.popBackStack() }, onAddress = { vm.setDeliveryAddress(it); err = false }, onNote = vm::setNote, onManage = { nav.navigate(Routes.SAVED_PLACES) },
-                onSavedPick = { vm.setDeliveryAddress(it.address) },
-                onNext = { if (address.isBlank()) err = true else { vm.loadQuote(); nav.navigate(Routes.DELIVERY_FARE) } }
+        FoodReviewContent(
+            FoodReviewUiState(
+                vm.selectedRestaurant()?.name.orEmpty(), cart.values.map { MenuItemUi(it.item.id, it.item.name, it.item.description, it.item.priceDzd.toDouble(), it.quantity) }, vm.cartTotalDzd().toDouble(),
+                address, chips, note, if (resolved != null && qs == "ok") quote?.deliveryFeeDzd else null, quote?.distanceKm?.takeIf { it > 0 }, quote?.distanceUnknown == true && qs == "ok",
+                quoteLoading = qs == "loading" && resolved != null, quoteError = qs == "error" && resolved != null, addressError = addrErr, submitting = placing, error = orderErr, offline = !online,
+            ),
+            FoodReviewActions(
+                onBack = { nav.popBackStack() }, onAdd = { id -> cart[id]?.item?.let(vm::addToCart) }, onRemove = { id -> cart[id]?.item?.let(vm::removeOne) },
+                onBrowse = { nav.popBackStack(Routes.FOOD_RESTAURANTS, false) }, onMyLocation = { askLocate() }, onSavedPick = { address.set(it) }, onNote = vm::setNote,
+                onRetryQuote = { vm.loadQuote() },
+                onPlaceOrder = { val r = address.resolved(); if (r == null) addrErr = true else { addrErr = false; vm.placeOrder(r.addressText) } },
             )
         )
     }
 }
 
-// ---- P34 / P35 (goods)
+// ---- P34 / P35 / P36 / P37 (goods): ONE request screen
 @Composable
 fun GoodsRequestScreenGlass(vm: GoodsViewModel, savedVm: SavedPlacesViewModel?, nav: NavController) {
-    val category by vm.category.collectAsState(); val desc by vm.description.collectAsState(); val weight by vm.weightKg.collectAsState(); val online by rememberOnline()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val online by rememberOnline()
+    val category by vm.category.collectAsState(); val desc by vm.description.collectAsState(); val created by vm.created.collectAsState(); val goodsErr by vm.lastError.collectAsState()
     val saved by (savedVm?.places ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<SavedAddress>()) }).collectAsState()
-    var p by remember { mutableStateOf("") }; var d by remember { mutableStateOf("") }; var pe by remember { mutableStateOf(false) }; var de by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { savedVm?.refresh() }
+    val pickup = rememberPlaceField(null, online); val dropoff = rememberPlaceField(null, online)
+    var pe by remember { mutableStateOf(false) }; var de by remember { mutableStateOf(false) }
+    var submitting by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(Unit) { vm.resetForm(); savedVm?.refresh() }
+    fun locate() { val app = ctx.applicationContext; scope.launch { gpsFix(app)?.let { f -> pickup.set(f); gpsAddress(app, f)?.let { pickup.set(it) } } } }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { g -> if (g.values.any { it }) locate() }
+    fun askLocate() {
+        val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (ok) locate() else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+    LaunchedEffect(Unit) { if (pickup.text.isBlank()) askLocate() }
+    LaunchedEffect(created?.id) { created?.let { submitting = false; nav.navigate("delivery_tracking/goods/${it.id}") { popUpTo(Routes.DELIVERY_HOME) { inclusive = false } } } }
+    LaunchedEffect(goodsErr) { if (goodsErr != null) submitting = false }
+    val chips = remember(saved) { orderedSaved(saved).map { a -> PlaceItem(a.id ?: a.addressText, a.name?.takeIf { it.isNotBlank() } ?: a.label.replaceFirstChar { c -> c.uppercase() }, a.addressText, if (a.label == "home") "home" else if (a.label == "work") "work" else "favorite") to Place(a.addressText, a.latitude, a.longitude, a.name?.takeIf { it.isNotBlank() } ?: a.label) } }
     BubuTheme {
         GoodsRequestContent(
-            GoodsRequestUiState(category, p, d, desc, weight.toDouble(), pe, de, saved.map { it.toItem() }, !online),
+            GoodsRequestUiState(category, pickup, dropoff, desc, pe, de, chips, !online, submitting, goodsErr),
             GoodsRequestActions(
-                onBack = { nav.popBackStack() }, onCategory = vm::setCategory, onPickup = { p = it; pe = false }, onDropoff = { d = it; de = false }, onDescription = vm::setDescription,
-                onWeightMinus = { vm.setWeightKg(Math.round((weight - 0.5f) * 10) / 10f) }, onWeightPlus = { vm.setWeightKg(Math.round((weight + 0.5f) * 10) / 10f) },
-                onSavedPick = { item -> if (p.isBlank()) p = item.address else d = item.address },
-                onNext = { pe = p.isBlank(); de = d.isBlank(); if (!pe && !de) { vm.setPickup(Place(addressText = p.trim())); vm.setDropoff(Place(addressText = d.trim())); nav.navigate("delivery_fare_goods") } }
+                onBack = { nav.popBackStack() }, onCategory = vm::setCategory, onMyLocation = { askLocate() }, onDescription = vm::setDescription, onSavedPick = { dropoff.set(it) },
+                onRequest = {
+                    val p = pickup.resolved(); val d = dropoff.resolved(); pe = p == null; de = d == null
+                    if (p != null && d != null) { vm.setPickup(p); vm.setDropoff(d); submitting = true; vm.book { } }
+                },
             )
         )
     }
-}
-
-// ---- P36
-@Composable
-fun DeliveryFareScreenGlass(kind: DeliveryKind, foodVm: FoodViewModel, nav: NavController) {
-    val quote by foodVm.quote.collectAsState(); val qs by foodVm.quoteState.collectAsState(); val address by foodVm.deliveryAddress.collectAsState(); val online by rememberOnline()
-    BubuTheme {
-        DeliveryFareContent(
-            DeliveryFareUiState(kind, loading = kind == DeliveryKind.FOOD && qs == "loading", error = kind == DeliveryKind.FOOD && qs == "error", itemsTotal = foodVm.cartTotalDzd().toDouble(),
-                deliveryFee = quote?.deliveryFeeDzd, distanceKm = quote?.distanceKm?.takeIf { it > 0 }, distanceUnknown = quote?.distanceUnknown == true, address = address, offline = !online),
-            DeliveryFareActions(onBack = { nav.popBackStack() }, onRetry = { foodVm.loadQuote() }, onNext = { nav.navigate(Routes.DELIVERY_CONFIRM + "/" + (if (kind == DeliveryKind.FOOD) "food" else "goods")) })
-        )
-    }
-}
-
-// ---- P37 / X07
-@Composable
-fun DeliveryConfirmScreenGlass(kind: DeliveryKind, foodVm: FoodViewModel, goodsVm: GoodsViewModel, nav: NavController) {
-    val online by rememberOnline()
-    val address by foodVm.deliveryAddress.collectAsState(); val quote by foodVm.quote.collectAsState(); val placing by foodVm.placing.collectAsState()
-    val orderErr by foodVm.orderError.collectAsState(); val placed by foodVm.placedOrder.collectAsState(); val cart by foodVm.cart.collectAsState()
-    val category by goodsVm.category.collectAsState(); val pickup by goodsVm.pickup.collectAsState(); val dropoff by goodsVm.dropoff.collectAsState()
-    val desc by goodsVm.description.collectAsState(); val weight by goodsVm.weightKg.collectAsState(); val created by goodsVm.created.collectAsState(); val goodsErr by goodsVm.lastError.collectAsState()
-    var submitting by remember { mutableStateOf(false) }
-    LaunchedEffect(placed?.id) { if (kind == DeliveryKind.FOOD) placed?.let { nav.navigate("delivery_tracking/food/${it.id}") { popUpTo(Routes.DELIVERY_HOME) { inclusive = false } } } }
-    LaunchedEffect(created?.id) { if (kind == DeliveryKind.GOODS) created?.let { submitting = false; nav.navigate("delivery_tracking/goods/${it.id}") { popUpTo(Routes.DELIVERY_HOME) { inclusive = false } } } }
-    val lines: List<Pair<String, String>>
-    val title: String; val total: Double?
-    if (kind == DeliveryKind.FOOD) {
-        title = foodVm.selectedRestaurant()?.name.orEmpty()
-        lines = cart.values.map { "${it.quantity}×  ${it.item.name}" to money(it.item.priceDzd.toDouble() * it.quantity) } +
-            (stringResource(R.string.gs_delivery_fee) to (quote?.deliveryFeeDzd?.let { money(it) } ?: stringResource(R.string.gp_dash)))
-        total = quote?.deliveryFeeDzd?.let { it + foodVm.cartTotalDzd() }
-    } else {
-        title = goodsCategoryLabel(category)
-        lines = listOfNotNull(desc.takeIf { it.isNotBlank() }?.let { stringResource(R.string.gp_parcel_content) to it }, stringResource(R.string.gp_parcel_weight) to stringResource(R.string.gp_kg_value, weight.toString()))
-        total = null
-    }
-    BubuTheme {
-        DeliveryConfirmContent(
-            DeliveryConfirmUiState(kind, title, lines, if (kind == DeliveryKind.GOODS) pickup.addressText else null, if (kind == DeliveryKind.FOOD) address else dropoff.addressText, total,
-                submitting = placing || submitting, error = if (kind == DeliveryKind.FOOD) orderErr else goodsErr, offline = !online),
-            DeliveryConfirmActions(onBack = { nav.popBackStack() }, onConfirm = {
-                if (kind == DeliveryKind.FOOD) foodVm.placeOrder(address) else { submitting = true; goodsVm.book { } }
-            })
-        )
-    }
-    LaunchedEffect(goodsErr) { if (goodsErr != null) submitting = false }
 }
 
 // ---- P38
@@ -217,10 +202,25 @@ fun DeliveryTrackingScreenGlass(kind: DeliveryKind, id: String, foodVm: FoodView
     val food: FoodOrder? = order?.takeIf { it.id == id }
     val goods: GoodsDelivery? = (selected ?: created)?.takeIf { it.id == id }
     val status = if (kind == DeliveryKind.FOOD) food?.status else goods?.status
+    // Creation-time PIN, else the owner re-fetch (GET /food-orders/:id/pin · /goods-deliveries/:id/pin).
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val container = (ctx.applicationContext as dz.kherja.app.KherjaApp).container
+    var fetchedPin by remember { mutableStateOf<String?>(null) }; var pinLoading by remember { mutableStateOf(false) }; var pinTry by remember { mutableStateOf(0) }
+    val heldPin = if (kind == DeliveryKind.FOOD) food?.deliveryPin else (goods?.deliveryPin ?: goodsPin)
+    LaunchedEffect(id, pinTry, status == null) {
+        if (heldPin == null && status != null && status != "delivered") {
+            pinLoading = true
+            fetchedPin = container.pinRepository.fetchPin(if (kind == DeliveryKind.FOOD) dz.kherja.app.data.repository.PinOrderType.FOOD else dz.kherja.app.data.repository.PinOrderType.GOODS, id)
+            pinLoading = false
+        }
+    }
+    val shownPin = heldPin ?: fetchedPin
+    val copied = stringResource(R.string.v2_pin_copied)
+    val shareMsg = shownPin?.let { stringResource(R.string.v2_pin_share_text, it) }
     val ui = when {
         status == null -> DeliveryTrackingUiState(kind, loading = !failed, error = failed, offline = !online)
         else -> DeliveryTrackingUiState(kind, steps = deliverySteps(kind, status), cancelled = status == "cancelled" || status == "failed",
-            pin = if (kind == DeliveryKind.FOOD) food?.deliveryPin else (goods?.deliveryPin ?: goodsPin), title = if (kind == DeliveryKind.FOOD) food?.restaurant?.name ?: stringResource(R.string.glass_service_delivery) else goodsCategoryLabel(goods!!.category),
+            pin = shownPin, pinLoading = pinLoading, title = if (kind == DeliveryKind.FOOD) food?.restaurant?.name ?: stringResource(R.string.glass_service_delivery) else goodsCategoryLabel(goods!!.category),
             dropoff = if (kind == DeliveryKind.FOOD) food?.deliveryAddress.orEmpty() else goods?.dropoffAddress.orEmpty(), totalDzd = if (kind == DeliveryKind.FOOD) food?.totalDzd ?: 0.0 else goods?.priceDzd ?: 0.0,
             offline = !online, delivered = status == "delivered")
     }
@@ -228,7 +228,11 @@ fun DeliveryTrackingScreenGlass(kind: DeliveryKind, id: String, foodVm: FoodView
         DeliveryTrackingContent(ui, DeliveryTrackingActions(
             onBack = { nav.popBackStack() }, onSupport = { nav.navigate(Routes.SUPPORT) },
             onRefresh = { failed = false; if (kind == DeliveryKind.FOOD) foodVm.refreshOrder() else goods?.let { goodsVm.selectDelivery(it) } },
-            onDelivered = { nav.navigate("delivery_completed/${if (kind == DeliveryKind.FOOD) "food" else "goods"}/$id") }))
+            onDelivered = { nav.navigate("delivery_completed/${if (kind == DeliveryKind.FOOD) "food" else "goods"}/$id") },
+            onCopyPin = { shownPin?.let { dz.kherja.app.ui.screens.safety.copyText(ctx, "PIN", it, copied) } },
+            onSharePin = { shareMsg?.let { dz.kherja.app.ui.screens.safety.shareText(ctx, it) } },
+            onRetryPin = { pinTry++ },
+            onSos = { nav.navigate(Routes.sos()) }))
     }
 }
 

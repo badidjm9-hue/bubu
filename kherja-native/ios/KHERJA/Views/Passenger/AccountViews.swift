@@ -36,6 +36,9 @@ struct ProfileContent: View {
                 menuLink("wallet", L("wallet.title")) { WalletView() }
                 menuLink("payment", L("payment.methods_title")) { PaymentMethodsView() }
                 menuLink("favorites", L("places.title")) { SavedPlacesView() }
+                menuLink("bluetooth_searching", L("mesh.hub.title")) { PassengerMeshHubView() }
+                menuLink("sos", L("sos.title")) { SOSView() }
+                menuLink("contacts", L("sos.contacts.title")) { EmergencyContactsScreen() }
                 menuLink("notifications", L("notifications.title"), badge: unreadNotifications) { NotificationsView() }
                 menuLink("support", L("support.title")) { SupportView() }
                 menuLink("security", L("privacy.title")) { PrivacySecurityView() }

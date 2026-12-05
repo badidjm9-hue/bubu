@@ -47,8 +47,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // =====================================================================
   await resetPgDatabase(DATABASE_URL);
   let db = openDb();
-  check('fresh DB: openDb creates schema (37 tables incl. schema_migrations: 33 Phase 8 + 4 Phase 9 food tables)',
-    db.prepare("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = 'public'").get().c === 37);
+  // v3: the expected table set is whatever db.js builds on SQLite (canonicalSchema) — no hard-coded count to rot.
+  const expectTables = Object.keys(require('./db').canonicalSchema().tables).length;
+  check('fresh DB: openDb creates every table db.js defines (' + expectTables + ' incl. schema_migrations)',
+    db.prepare("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = 'public'").get().c === expectTables);
   check('fresh DB: schema_migrations has postgres.sql + phase8 rows',
     db.prepare('SELECT COUNT(*) AS c FROM schema_migrations').get().c >= 2);
   check('fresh DB: seed inserts demo data', seed(db) === true);
@@ -240,14 +242,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 7. SQLite -> Postgres migration of the live dev database
   // =====================================================================
   {
-    const srcDb = path.join(__dirname, 'kherja.db');
+    const srcDb = path.join(__dirname, 'fixtures', 'pre-redesign-2026-12-02.db'); // deterministic fixture (no live DB needed)
     const copyDb = '/tmp/pg-driver-mig-src.db';
     fs.copyFileSync(srcDb, copyDb);
     const migUrl = withDatabase(DATABASE_URL, 'bubu_phase8_mig');
     await resetPgDatabase(migUrl);
     const out = migrateSqliteFileToPg(copyDb, migUrl);
     check('sqlite->pg: migrate script completes (schema + COPY + counts)',
-      out.includes('MIGRATION COMPLETE + VERIFIED'), out.slice(-500));
+      /OK: all \d+ tables copied and counted/.test(out), out.slice(-500));
     // Count comparison: source copy (read-only) vs migrated PG.
     const src = new DatabaseSync(copyDb, { readOnly: true });
     const srcCounts = {};
@@ -292,12 +294,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // DB_DRIVER must be explicitly EMPTY here: the parent process runs
     // with DB_DRIVER=postgres, and the child inherits process.env, so
     // omitting it would test the wrong thing (a postgres boot).
-    const r = spawnServer({ ...baseEnv, NODE_ENV: 'production', DB_DRIVER: '' });
+    const r = spawnServer({ ...baseEnv, NODE_ENV: 'production', PIN_ENC_KEY: 'k'.repeat(40), DB_DRIVER: '' });
     check('guard: NODE_ENV=production + DB_DRIVER unset refuses to start (exit 1)',
       r.status === 1 && String(r.stderr + r.stdout).includes('requires DB_DRIVER=postgres'), 'exit=' + r.status + ' out=' + (r.stderr + r.stdout).slice(0, 200));
   }
   {
-    const r = spawnServer({ ...baseEnv, NODE_ENV: 'production', DB_DRIVER: 'sqlite' });
+    const r = spawnServer({ ...baseEnv, NODE_ENV: 'production', PIN_ENC_KEY: 'k'.repeat(40), DB_DRIVER: 'sqlite' });
     check('guard: NODE_ENV=production + DB_DRIVER=sqlite refuses to start',
       r.status === 1 && String(r.stderr + r.stdout).includes('requires DB_DRIVER=postgres'), 'exit=' + r.status);
   }

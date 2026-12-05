@@ -2,6 +2,7 @@ package dz.kherja.app.data.repository
 
 import dz.kherja.app.data.api.ApiClient
 import dz.kherja.app.data.api.ApiService
+import dz.kherja.app.data.api.apiErrorCode
 import dz.kherja.app.data.api.NetworkMonitor
 import dz.kherja.app.data.local.KherjaDatabase
 import dz.kherja.app.data.local.StoredOfflineRequest
@@ -30,6 +31,8 @@ import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.data.sync.OfflineSyncService
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 
 /**
  * Rides: online path talks to the API; offline path stores locally and
@@ -67,13 +70,25 @@ class RideRepository(
         }
     }
 
+    /**
+     * Server estimates for BOTH vehicles in parallel (the API answers one vehicle per call when `vehicle_type` is
+     * sent, and rejects an explicit null). Offline or on failure the list is empty: never an invented number.
+     */
+    suspend fun estimateAll(pickup: Place, destination: Place): List<FareEstimate> {
+        if (!networkMonitor.isOnline.value) return emptyList()
+        return kotlinx.coroutines.coroutineScope {
+            listOf(VehicleType.CAR, VehicleType.MOTORCYCLE).map { t -> async { estimate(pickup, destination, t).firstOrNull { it.vehicleType == t } } }.awaitAll().filterNotNull()
+        }
+    }
+
     suspend fun book(
         pickup: Place,
         destination: Place,
         vehicleType: VehicleType,
         paymentMethod: PaymentMethod,
         fareDzd: Double,
-        proposedFare: Double? = null
+        proposedFare: Double? = null,
+        preferFemaleDriver: Boolean = false
     ): RideRequest {
         val idempotencyKey = UUID.randomUUID().toString()
         // inDrive-style: when the passenger proposes a price the server
@@ -85,13 +100,18 @@ class RideRepository(
             dropoff = PlaceInput(destination.addressText, destination.latitude, destination.longitude, destination.placeName),
             vehicleType = vehicleType,
             paymentMethod = paymentMethod,
-            proposedFare = proposedFare
+            proposedFare = proposedFare,
+            preferFemaleDriver = preferFemaleDriver.takeIf { it },
+            // Same value as the Idempotency-Key: the server dedupes replays from the offline queue on it too.
+            clientEventId = idempotencyKey
         )
         val local = RideRequest(
-            pickup = pickup, dropoff = destination, vehicleType = vehicleType,
+            // The local row's id IS the outbox key: reconcileOutbox() can tell "still queued" from "already created on the server".
+            id = idempotencyKey, pickup = pickup, dropoff = destination, vehicleType = vehicleType,
             status = if (proposedFare != null) RideStatus.OFFERED else RideStatus.SEARCHING,
             fareDzd = fareDzd,
-            paymentMethod = paymentMethod, syncState = SyncState.PENDING_SYNC
+            paymentMethod = paymentMethod, syncState = SyncState.PENDING_SYNC,
+            preferFemaleDriver = preferFemaleDriver.takeIf { it }
         ).apply { this.idempotencyKey = idempotencyKey }
 
         // ONE idempotency key for this mutation: it is enqueued first and
@@ -117,9 +137,9 @@ class RideRepository(
                 // and a retry instead of "Pending Synchronization".
                 if (e.code() in 400..499) {
                     sync.removeQueued(idempotencyKey)
-                    val failed = local.copy(syncState = SyncState.SYNC_FAILED)
-                    storeRide(failed)
-                    return failed
+                    val code = e.apiErrorCode()
+                    // Refused by the server = never created: it is NOT written to the trip history (no phantom "active" ride).
+                    return local.copy(syncState = SyncState.SYNC_FAILED).apply { errorCode = code }
                 }
                 // 5xx: the queued entry stays and the sync service retries.
             } catch (e: Exception) {
@@ -130,6 +150,19 @@ class RideRepository(
         storeRide(local)
         return local
     }
+
+    /**
+     * The server ride that a queued offline [local] ride became, or null while it is still queued / not found.
+     * "Confirmed" = its outbox entry is gone; then the newest open server ride of the passenger is it (one open request at a time).
+     */
+    suspend fun resolveQueuedRide(local: RideRequest): RideRequest? {
+        if (!networkMonitor.isOnline.value || sync.isQueued(local.idempotencyKey)) return null
+        return refreshHistoryFromServer().firstOrNull { it.status.isActive }?.copy(syncState = SyncState.CONFIRMED_ONLINE)
+            ?.also { runCatching { db.rideDao().deleteById(local.id) } }
+    }
+
+    /** The outbox gave up on this queued ride (it was never created on the server). */
+    suspend fun queuedRideFailed(local: RideRequest): Boolean = sync.isFailed(local.idempotencyKey)
 
     suspend fun cancel(ride: RideRequest, reason: String = "changed_plans") {
         val idempotencyKey = UUID.randomUUID().toString()
@@ -171,7 +204,22 @@ class RideRepository(
         }
     }
 
+    /**
+     * Local rows created offline (id = outbox key): while the outbox still holds the key they stay "waiting for network";
+     * once the key is gone the server created the ride (its own row arrives with the next history refresh) so the local copy goes;
+     * when the outbox gave up, the row becomes "not sent" (SYNC_FAILED). Never turns a queued row into a success.
+     */
+    suspend fun reconcileOutbox() {
+        for (row in db.rideDao().getAll().filter { it.syncStateRaw == SyncState.PENDING_SYNC.name }) {
+            when {
+                sync.isFailed(row.id) -> db.rideDao().insert(row.copy(syncStateRaw = SyncState.SYNC_FAILED.name))
+                !sync.isQueued(row.id) -> db.rideDao().deleteById(row.id)
+            }
+        }
+    }
+
     suspend fun refreshHistoryFromServer(): List<RideRequest> {
+        runCatching { reconcileOutbox() }
         if (!networkMonitor.isOnline.value) return emptyList()
         return try {
             val list = api.listRides(page = 1, pageSize = 20)
