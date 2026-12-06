@@ -2,6 +2,8 @@
 // Hard rules (design/AI_CONTRACT_V1.md): Gemini never touches the DB; every model call is a registry entry run as the authenticated user through the
 // same handlers as the REST API; a write needs an explicit confirm; prices come from the server estimate; confirmation texts come from backend results.
 'use strict';
+// Gemini 3 / 2.5 thinking models require the functionCall part's thoughtSignature to be sent back unchanged on the follow-up request (400 INVALID_ARGUMENT otherwise).
+const fcPart = (c) => ({ functionCall: { name: c.name, args: c.args || {} }, ...(c.thoughtSignature ? { thoughtSignature: c.thoughtSignature } : {}) });
 const crypto = require('node:crypto');
 const gemini = require('./gemini');
 const { tz: TZ } = require('./sched');
@@ -299,7 +301,7 @@ function install(D) {
       const write = calls.find((c) => REG[c.name].kind === 'write');
       if (write) { // writes win: one proposal per turn, text from the backend
         const f = REG[write.name]; const v = validate(f.schema, write.args || {}, 'args');
-        if (v.err) { logCall(user, conv.id, write.name, 'llm', false, 'INVALID_ARGS', write.args); contents.push({ role: 'model', parts: [{ functionCall: { name: write.name, args: write.args || {} } }] }, { role: 'user', parts: [{ functionResponse: { name: write.name, response: { error: 'invalid_args', detail: v.err } } }] }); continue; }
+        if (v.err) { logCall(user, conv.id, write.name, 'llm', false, 'INVALID_ARGS', write.args); contents.push({ role: 'model', parts: [fcPart(write)] }, { role: 'user', parts: [{ functionResponse: { name: write.name, response: { error: 'invalid_args', detail: v.err } } }] }); continue; }
         try {
           const prep = await f.prepare(user, v.value, lang);
           const id = uuid(), t = nowIso(), exp = iso(Date.now() + PENDING_TTL_MS);
@@ -309,7 +311,7 @@ function install(D) {
           return { text: prep.summary.text, pending: { id, function: write.name, status: 'pending', expires_at: exp, summary: prep.summary, confirm_required: true }, data };
         } catch (e) {
           const i = errInfo(e); logCall(user, conv.id, write.name, 'llm', false, i.code, v.value);
-          contents.push({ role: 'model', parts: [{ functionCall: { name: write.name, args: write.args || {} } }] }, { role: 'user', parts: [{ functionResponse: { name: write.name, response: { error: i.code, detail: i.why } } }] });
+          contents.push({ role: 'model', parts: [fcPart(write)] }, { role: 'user', parts: [{ functionResponse: { name: write.name, response: { error: i.code, detail: i.why } } }] });
           continue;
         }
       }
@@ -320,7 +322,7 @@ function install(D) {
         if (v.err) { response = { error: 'invalid_args', detail: v.err }; logCall(user, conv.id, c.name, 'llm', false, 'INVALID_ARGS', c.args); }
         else { try { response = await f.run(user, v.value); logCall(user, conv.id, c.name, 'llm', true, null, v.value); if (c.name === 'explain_status' || c.name === 'list_upcoming') verifiedStatus = true;
                 const key = Object.keys(response)[0]; data[key] = response[key]; } catch (e) { const i = errInfo(e); response = { error: i.code, detail: i.why }; logCall(user, conv.id, c.name, 'llm', false, i.code, v.value); } }
-        modelParts.push({ functionCall: { name: c.name, args: c.args || {} } }); respParts.push({ functionResponse: { name: c.name, response } });
+        modelParts.push(fcPart(c)); respParts.push({ functionResponse: { name: c.name, response } });
       }
       contents.push({ role: 'model', parts: modelParts }, { role: 'user', parts: respParts });
     }

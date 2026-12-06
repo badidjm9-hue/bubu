@@ -39,13 +39,16 @@ function createGeminiClient(opts) {
         res = await fetchImpl(ENDPOINT + encodeURIComponent(aiConfig().model) + ':generateContent', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ac.signal });
       } catch (e) { throw new UpstreamError(e && e.name === 'AbortError' ? 'timeout' : 'network'); } finally { clearTimeout(timer); }
-      if (!res.ok) throw new UpstreamError('http ' + res.status); // body deliberately not echoed
+      if (!res.ok) { // body deliberately not echoed; only Google's short error enum (e.g. RESOURCE_EXHAUSTED) is kept, for the server log
+        let st = ''; try { const ej = await res.json(); st = ' ' + String((ej && ej.error && ej.error.status) || '').replace(/[^A-Z_]/g, '').slice(0, 40); } catch (_) { /* no body */ }
+        throw new UpstreamError('http ' + res.status + st);
+      }
       let j; try { j = await res.json(); } catch (_) { throw new UpstreamError('bad json'); }
       const parts = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       let text = ''; const calls = [];
       for (const p of parts) {
         if (p && typeof p.text === 'string') text += p.text;
-        else if (p && p.functionCall && typeof p.functionCall.name === 'string') calls.push({ name: p.functionCall.name, args: p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {}, id: p.functionCall.id });
+        else if (p && p.functionCall && typeof p.functionCall.name === 'string') calls.push({ name: p.functionCall.name, args: p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {}, id: p.functionCall.id, ...(typeof p.thoughtSignature === 'string' ? { thoughtSignature: p.thoughtSignature } : {}) });
       }
       return { text, calls };
     },

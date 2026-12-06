@@ -121,6 +121,13 @@ const { boot, check, PLACE_A, PLACE_B, plusDays, finish } = require('./test-ai-u
   const W = await T.user(); const cw = await T.conv(W.token); T.script({ fail: 500 });
   r = await T.say(W.token, cw, 'book a car tomorrow');
   check('Gemini failure -> 502 AI_UPSTREAM_ERROR, no booking, nothing leaked', r.status === 502 && r.json.code === 'AI_UPSTREAM_ERROR' && !/500|double/.test(r.text) && (await req('GET', '/scheduled-rides', null, W.token)).json.total === 0);
+  { // the follow-up request after a read call must carry the model's thoughtSignature back unchanged (live Gemini rejects it otherwise)
+    T.script({ rules: [{ when: { text: 'sigtest' }, reply: { calls: [{ name: 'estimate_ride', args: { pickup: PLACE_A, dropoff: PLACE_B }, thoughtSignature: 'SIG-echo-1' }] } }, { when: { tool: 'estimate_ride' }, reply: { text: 'ok' } }] });
+    const cs = await T.conv(U.token); const before = T.sent().length; await T.say(U.token, cs, 'sigtest please');
+    const follow = T.sent().slice(before).find((q) => q.contents.some((c) => c.role === 'model' && c.parts.some((p) => p.functionCall)));
+    const mp = follow && follow.contents.find((c) => c.role === 'model').parts[0];
+    check('functionCall turn is echoed with its thoughtSignature on the follow-up request', !!mp && mp.thoughtSignature === 'SIG-echo-1' && mp.functionCall.name === 'estimate_ride', mp);
+  }
   await T.done();
   finish('AI CONVERSATION TESTS');
 })().catch((e) => { console.error('TEST CRASH', e); process.exit(2); });

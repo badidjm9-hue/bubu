@@ -10,6 +10,11 @@ const gemini = require('./gemini');
   let seen = null;
   const okFetch = async (url, init) => { seen = { url, init }; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'salut' }, { functionCall: { name: 'estimate_ride', args: { a: 1 } } }] } }] }) }; };
   const g = gemini.createGeminiClient({ fetchImpl: okFetch });
+  { // regression found by the LIVE Gemini probe: the thoughtSignature of a functionCall part must be returned to the caller so it can be echoed back
+    const sigFetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ functionCall: { name: 'estimate_ride', args: {} }, thoughtSignature: 'SIG-abc123' }] } }] }) });
+    const o = await gemini.createGeminiClient({ fetchImpl: sigFetch }).generate({ system: 's', contents: [{ role: 'user', parts: [{ text: 'x' }] }], tools: [] });
+    check('real client keeps the functionCall thoughtSignature (Gemini 400s without it on the follow-up request)', o.calls.length === 1 && o.calls[0].thoughtSignature === 'SIG-abc123', o);
+  }
   const out = await g.generate({ system: 'SYS', contents: [{ role: 'user', parts: [{ text: 'hi' }] }], tools: [{ name: 'f', description: 'd', parameters: { type: 'object' } }] });
   const sentBody = JSON.parse(seen.init.body);
   check('real client: POST to the generateContent endpoint of generativelanguage.googleapis.com with the default model, key ONLY in the x-goog-api-key header', /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-2\.5-flash:generateContent$/.test(seen.url) && seen.init.headers['x-goog-api-key'] === process.env.GEMINI_API_KEY && !seen.url.includes('AIza') && !seen.init.body.includes('AIza'));
