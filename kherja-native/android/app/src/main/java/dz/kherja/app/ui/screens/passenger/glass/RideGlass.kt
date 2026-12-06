@@ -532,7 +532,12 @@ fun RideRatingContent(state: RatingUiState, actions: RatingActions) {
                     }
                 }
                 BubuTextField(state.comment, actions.onComment, placeholder = stringResource(R.string.gp_rating_comment), singleLine = false, minHeight = 80.dp)
-                if (state.errorKey != null) BubuInlineError(stringResource(if (state.errorKey == "rating_no_trip") R.string.gp_rating_no_trip else R.string.error_generic))
+                if (state.errorKey != null) BubuInlineError(stringResource(when (state.errorKey) {
+                    "rating_no_trip" -> R.string.gp_rating_no_trip
+                    "rating_queued" -> R.string.gp_rating_queued
+                    "rating_already" -> R.string.gp_rating_already
+                    else -> R.string.error_generic
+                }))
             }
         }
     }

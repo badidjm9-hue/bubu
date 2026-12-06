@@ -580,4 +580,8 @@
     <string name="auth_location_allow">سماح</string>
     <string name="auth_location_not_now">ليس الآن</string>
     <string name="auth_otp_resend_in">إعادة إرسال الرمز (00:%1$02d)</string>
+    <string name="settings_splash_style">نمط شاشة البداية</string>
+    <string name="settings_splash_aqua">أكوا (الافتراضي)</string>
+    <string name="settings_splash_classic">فيديو BUBU الكلاسيكي</string>
+    <string name="settings_splash_sound">تشغيل صوت البوق (صامت عندما يكون الهاتف صامتًا)</string>
 </resources>

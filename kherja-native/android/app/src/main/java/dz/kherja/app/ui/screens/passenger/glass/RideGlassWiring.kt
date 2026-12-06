@@ -190,7 +190,14 @@ fun ActiveTripScreenGlass(vm: PassengerViewModel, nav: NavController) {
                 onReceipt = { nav.navigate(Routes.RIDE_RECEIPT) },
                 onSos = { nav.navigate(Routes.sos(rideId = r.id)) },
                 onHome = { vm.finishRide(); nav.navigate(Routes.PASSENGER_HOME) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false } } },
-            )
+            ),
+            // Restored from remote DriverLocationCard: the driver's last reported position (trip, else driver profile) on the live map
+            // (the map itself falls back to the placeholder when no Maps key is configured).
+            liveMap = { m ->
+                val dLat = r.driver?.currentLatitude ?: r.trip?.driverLatitude
+                val dLng = r.driver?.currentLongitude ?: r.trip?.driverLongitude
+                dz.kherja.app.ui.shared.KherjaMap(modifier = m, pickup = r.pickup, dropoff = r.dropoff, driverLatitude = dLat, driverLongitude = dLng)
+            }
         )
     }
 }
@@ -205,11 +212,13 @@ fun RideRatingScreenGlass(vm: PassengerViewModel, nav: NavController) {
     var submitting by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     var submitted by remember { mutableStateOf(false) }
+    val alreadyRated by vm.alreadyRated.collectAsState()
+    LaunchedEffect(ride?.id) { vm.checkAlreadyRated() }
     val tagLabels = listOf(stringResource(R.string.gp_tag_friendly), stringResource(R.string.gp_tag_clean), stringResource(R.string.gp_tag_safe), stringResource(R.string.gp_tag_ontime))
     val name = ride?.driver?.user?.fullName ?: stringResource(R.string.gp_driver)
     BubuTheme {
         RideRatingContent(
-            RatingUiState(name, stars, tagLabels, tags, comment, submitting, err, submitted, subtitle = ride?.let { listOfNotNull(TripLogic.driverInfo(it.driver)?.vehicle, money(it.fareDzd)).joinToString(" • ") }),
+            RatingUiState(name, stars, tagLabels, tags, comment, submitting, err, submitted || alreadyRated, subtitle = ride?.let { listOfNotNull(TripLogic.driverInfo(it.driver)?.vehicle, money(it.fareDzd)).joinToString(" • ") }),
             RatingActions(
                 onStars = { stars = it }, onTag = { t -> tags = if (t in tags) tags - t else tags + t }, onComment = { comment = it },
                 onSubmit = {

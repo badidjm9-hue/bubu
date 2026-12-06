@@ -2613,6 +2613,14 @@ route('GET', '/payments/:paymentId/receipt', 'required', (ctx) => {
   // not from a global row count that collides across payments.
   return { status: 200, body: { receipt_number: 'KHJ-' + p.id.replace(/-/g, '').slice(0, 12).toUpperCase(), payment: paymentOut(p), issued_at: nowIso() } };
 });
+// The payment row of a ride (auto-created when the trip completes), so a client resumes/verifies it instead of POST /payments (always 409 once
+// completed). Same access rule as GET /payments/:id: the payer, the ride's assigned driver, or staff; anyone else 403.
+route('GET', '/rides/:rideId/payment', 'required', (ctx) => {
+  const p = db.prepare("SELECT * FROM payments WHERE reference_type = 'ride' AND reference_id = ? ORDER BY created_at DESC LIMIT 1").get(ctx.params.rideId);
+  if (!p) throw notFound('Payment');
+  canAccessPayment(ctx.user, p);
+  return { status: 200, body: paymentOut(p) };
+});
 route('POST', '/payments/:paymentId/confirm-cash', 'required', (ctx) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(ctx.params.paymentId);
   if (!p) throw notFound('Payment');
@@ -2782,9 +2790,13 @@ route('POST', '/ratings', 'required', (ctx) => {
 route('GET', '/ratings', 'required', (ctx) => {
   if (!ctx.query.target_type || !ctx.query.target_id) throw badRequest('target_type and target_id query params are required');
   const p = parsePagination(ctx.query);
-  const total = db.prepare('SELECT COUNT(*) AS c FROM ratings WHERE target_type = ? AND target_id = ?').get(ctx.query.target_type, ctx.query.target_id).c;
-  const avg = db.prepare('SELECT AVG(stars) AS a FROM ratings WHERE target_type = ? AND target_id = ?').get(ctx.query.target_type, ctx.query.target_id).a;
-  const rows = db.prepare('SELECT * FROM ratings WHERE target_type = ? AND target_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?').all(ctx.query.target_type, ctx.query.target_id, p.page_size, p.offset);
+  // mine=true: only the caller's own ratings ("did I already rate this trip?" without reading other people's ratings).
+  const mine = ctx.query.mine === 'true';
+  const extra = mine ? ' AND rater_id = ?' : '';
+  const qv = mine ? [ctx.query.target_type, ctx.query.target_id, ctx.user.id] : [ctx.query.target_type, ctx.query.target_id];
+  const total = db.prepare('SELECT COUNT(*) AS c FROM ratings WHERE target_type = ? AND target_id = ?' + extra).get(...qv).c;
+  const avg = db.prepare('SELECT AVG(stars) AS a FROM ratings WHERE target_type = ? AND target_id = ?' + extra).get(...qv).a;
+  const rows = db.prepare('SELECT * FROM ratings WHERE target_type = ? AND target_id = ?' + extra + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...qv, p.page_size, p.offset);
   return { status: 200, body: { data: rows.map((r) => ({ id: r.id, rater_id: r.rater_id, target_type: r.target_type, target_id: r.target_id, stars: r.stars, comment: r.comment || null, created_at: r.created_at })), average_stars: avg == null ? null : round2(avg), page: p.page, page_size: p.page_size, total } };
 });
 
@@ -3336,6 +3348,7 @@ route('POST', '/admin/payments/:paymentId/confirm', 'super_admin', (ctx) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(ctx.params.paymentId);
   if (!p) throw notFound('Payment');
   if (p.status === 'paid') throw conflict('Payment is already paid');
+  if (p.status === 'refunded' || p.status === 'failed') throw conflict('Payment is ' + p.status + ' and cannot be confirmed');
   if (p.method !== 'digital') throw conflict('Only digital payments use manual admin confirmation (cash uses confirm-cash)');
   const now = nowIso();
   // Phase 8 (P6): status flip + ledger post in ONE transaction (see the
@@ -5202,22 +5215,23 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Request-Id': requestId, ...securityHeaders(true) });
       res.end(png); return;
     }
-    if (pathname === '/admin-legacy' || pathname === '/admin-legacy/') {
-      // Legacy single-file console (backend/admin/admin.html), kept reachable as a fallback. It uses an inline
-      // <script>, so it gets a CSP that allows inline script (the redesigned /admin does not need that).
-      const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8');
+    // Legacy single-file console (backend/admin/admin.html). Its inline <script> is allowed by a per-response nonce (injected <script> tags stay
+    // blocked, and the page is not blank under script-src without 'unsafe-inline'); its onclick= attributes need script-src-attr (same-origin page,
+    // dynamic values are HTML-escaped by esc()). Restored from remote ca43c43 (test-admin.js "CSP carries a nonce").
+    const sendLegacyAdmin = () => {
+      const nonce = crypto.randomBytes(16).toString('base64');
+      const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8').replace(/<script>/g, '<script nonce="' + nonce + '">');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true),
-        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" });
-      res.end(html); return;
-    }
+        'Content-Security-Policy': "default-src 'self'; script-src 'nonce-" + nonce + "'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" });
+      res.end(html);
+    };
+    if (pathname === '/admin-legacy' || pathname === '/admin-legacy/') { sendLegacyAdmin(); return; }
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {
       // Redesigned admin dashboard = static files from admin-site/ (plain HTML/CSS/ES modules, same origin, talks to
       // /api/v1). If admin-site/ is not deployed next to the server, fall back to the legacy console.
       const siteRoot = path.resolve(__dirname, '..', '..', 'admin-site');
       if (!fs.existsSync(path.join(siteRoot, 'index.html'))) {
-        const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'admin.html'), 'utf8');
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Request-Id': requestId, ...securityHeaders(true) });
-        res.end(html); return;
+        sendLegacyAdmin(); return;
       }
       let rel = pathname === '/admin' ? '/' : pathname.slice('/admin'.length);
       try { rel = decodeURIComponent(rel); } catch (_) { sendError(notFound('Route')); return; }

@@ -261,7 +261,7 @@ fun RideConfirmScreenGlass(vm: PassengerViewModel, nav: NavController, gender: S
             RideConfirmUiState(
                 route = route, options = options, selected = veh, proposedDzd = proposed ?: estimate ?: 0.0, loading = loading,
                 error = !loading && options.isEmpty() && (failedEstimate || !online), offline = !online, submitting = submitting, requestFailed = failed,
-                distanceUnknown = options.isNotEmpty() && sel?.distanceKm == null, pickupIsGps = pickupGps, pickupMissing = needsPickup,
+                distanceUnknown = options.isNotEmpty() && sel?.distanceKm == null, pickupIsGps = pickupGps, pickupMissing = needsPickup, sameRoute = !needsPickup && dest.addressText.isNotBlank() && RecentPlaces.sameAs(pickup, dest),
                 womenOption = WomenDriver.visible(gender, features.womenDriver), preferWomen = preferWomen, womenNotAllowed = womenRejected, smsFallback = features.smsFallback,
             ),
             RideConfirmActions(

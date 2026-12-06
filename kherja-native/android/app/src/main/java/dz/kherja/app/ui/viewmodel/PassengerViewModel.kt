@@ -8,6 +8,8 @@ import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.model.RideRequest
 import dz.kherja.app.data.model.SyncState
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.data.repository.PaymentResult
+import dz.kherja.app.data.repository.RatingResult
 import dz.kherja.app.data.repository.RideRepository
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -232,6 +234,8 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
     fun finishRide() {
         _currentRide.value = null
         _paymentConfirmed.value = false
+        _paymentError.value = null
+        _alreadyRated.value = false
         _receipt.value = null
         _receiptState.value = "idle"
         _phase.value = BookingPhase.IDLE
@@ -242,21 +246,58 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
     val paymentConfirmed: StateFlow<Boolean> = _paymentConfirmed.asStateFlow()
 
     /**
-     * Cash payment for the current ride: creates the payment and confirms
-     * the cash handover server-side (POST /payments, then
-     * POST /payments/{id}/confirm-cash). The phase advances to RATING only
-     * on server confirmation — rating without a confirmed payment is not
-     * possible. Digital rides return false here (digital is "coming soon").
+     * Cash payment for the current ride: looks up the payment the server auto-created at trip completion (GET /rides/{id}/payment;
+     * creates it only when none exists) and confirms the cash handover (POST /payments/{id}/confirm-cash). The phase advances to
+     * RATING only on the SERVER's confirmation (Paid / AlreadyPaid) — rating without a confirmed payment is not possible. Digital
+     * rides never count as paid here (digital is "coming soon").
      */
     fun confirmCashPayment(onDone: (Boolean) -> Unit = {}) {
+        if (_confirmingPayment.value) return
+        _confirmingPayment.value = true
         viewModelScope.launch {
-            val ride = _currentRide.value ?: run { onDone(false); return@launch }
-            val ok = repository.confirmCashPaymentForRide(ride)
-            _paymentConfirmed.value = ok
-            if (ok) _phase.value = BookingPhase.RATING
-            onDone(ok)
+            try {
+                val ride = _currentRide.value ?: run { onDone(false); return@launch }
+                val result = repository.confirmCashPaymentForRide(ride)
+                // The rider may have moved to another ride while we waited.
+                if (_currentRide.value?.id != ride.id) return@launch
+                val ok = result.isConfirmed
+                _paymentConfirmed.value = ok
+                _paymentError.value = when (result) {
+                    is PaymentResult.Paid, is PaymentResult.AlreadyPaid -> null
+                    is PaymentResult.NetworkFailure -> "payment_network"
+                    is PaymentResult.NotCash -> "payment_not_cash"
+                    is PaymentResult.Rejected -> "payment_rejected"
+                }
+                if (ok) _phase.value = BookingPhase.RATING
+                onDone(ok)
+            } finally {
+                _confirmingPayment.value = false
+            }
         }
     }
+
+    private val _paymentError = MutableStateFlow<String?>(null)
+    /** payment_network (retry) | payment_rejected | payment_not_cash | null. */
+    val paymentError: StateFlow<String?> = _paymentError.asStateFlow()
+
+    private val _confirmingPayment = MutableStateFlow(false)
+    val confirmingPayment: StateFlow<Boolean> = _confirmingPayment.asStateFlow()
+
+    private val _alreadyRated = MutableStateFlow(false)
+    /** True once the server reports this trip is already rated by the user. */
+    val alreadyRated: StateFlow<Boolean> = _alreadyRated.asStateFlow()
+
+    /** Asks the server whether this trip is already rated, so a second rating is never offered (unknown/offline leaves the form open). */
+    fun checkAlreadyRated() {
+        viewModelScope.launch {
+            val ride = _currentRide.value ?: return@launch
+            val tripId = tripIdForRide(ride) ?: return@launch
+            if (repository.hasRatedTrip(tripId) == true && _currentRide.value?.id == ride.id) _alreadyRated.value = true
+        }
+    }
+
+    private val _submittingRating = MutableStateFlow(false)
+    val submittingRating: StateFlow<Boolean> = _submittingRating.asStateFlow()
 
     /**
      * Polls GET /trips/active, then GET /rides/{rideId} for the live ride
@@ -306,23 +347,28 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
      * `rating_no_trip` error instead of showing a false "done".
      */
     fun submitRating(stars: Int, comment: String?, onDone: (Boolean) -> Unit = {}) {
+        if (_submittingRating.value) return
+        _submittingRating.value = true
         viewModelScope.launch {
-            val ride = _currentRide.value ?: run { onDone(false); return@launch }
-            val tripId = tripIdForRide(ride)
-            if (tripId == null) {
-                _errorMessage.value = "rating_no_trip"
-                onDone(false)
-                return@launch
+            try {
+                val ride = _currentRide.value ?: run { onDone(false); return@launch }
+                val tripId = tripIdForRide(ride)
+                if (tripId == null) {
+                    _errorMessage.value = "rating_no_trip"
+                    onDone(false)
+                    return@launch
+                }
+                _errorMessage.value = null
+                // DONE / success only when the SERVER recorded the rating; queued (offline/5xx) and rejected are not successes.
+                when (repository.submitTripRating(tripId, stars, comment)) {
+                    is RatingResult.Accepted -> { _phase.value = BookingPhase.DONE; onDone(true) }
+                    is RatingResult.AlreadyRated -> { _alreadyRated.value = true; _errorMessage.value = "rating_already"; onDone(false) }
+                    is RatingResult.Queued -> { _errorMessage.value = "rating_queued"; onDone(false) }
+                    is RatingResult.Rejected -> { _errorMessage.value = "rating_rejected"; onDone(false) }
+                }
+            } finally {
+                _submittingRating.value = false
             }
-            _errorMessage.value = null
-            repository.submitRating(
-                targetType = "trip",
-                targetId = tripId,
-                stars = stars,
-                comment = comment
-            )
-            _phase.value = BookingPhase.DONE
-            onDone(true)
         }
     }
 

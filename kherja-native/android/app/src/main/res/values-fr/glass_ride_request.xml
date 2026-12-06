@@ -31,6 +31,7 @@
     <string name="rq_change">Modifier</string>
     <string name="rq_use_my_location">Utiliser ma position</string>
     <string name="rq_choose_pickup">Choisissez où vous êtes</string>
+    <string name="rq_same_place">Le départ et la destination sont le même lieu. Choisissez une autre destination.</string>
     <string name="rq_confirm_title">Confirmez votre course</string>
     <string name="rq_choose_ride">Choisissez votre véhicule</string>
     <string name="rq_from_price">À partir de %1$s</string>

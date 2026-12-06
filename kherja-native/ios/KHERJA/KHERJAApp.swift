@@ -115,6 +115,10 @@ struct RootView: View {
     /// once per process launch and its @State survives returning from
     /// background, so the intro never replays on resume.
     @State private var showIntro = true
+    @State private var classicSplashFailed = false
+    @AppStorage("bubu.splashStyle") private var splashStyle = "aqua"
+    @AppStorage("bubu.splashSound") private var splashSound = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotionForSplash
     /// First-run language chooser, shown once before anything else (persisted in @AppStorage).
     @AppStorage("bubu.hasChosenLanguage") private var hasChosenLanguage = false
     /// Consent accepted this session (so it does not re-appear after the user taps Accept).
@@ -161,8 +165,15 @@ struct RootView: View {
                 #endif
             }
             if showIntro {
-                SplashIntroView { showIntro = false }
-                    .zIndex(3)
+                Group {
+                    if splashStyle == "classic" && !classicSplashFailed && !reduceMotionForSplash
+                        && Bundle.main.url(forResource: "bubu-splash-scare-final", withExtension: "mp4") != nil {
+                        ClassicSplashView(withSound: splashSound, onFinished: { showIntro = false }, onFallback: { classicSplashFailed = true })
+                    } else {
+                        SplashIntroView { showIntro = false }
+                    }
+                }
+                .zIndex(3)
             } else if !hasChosenLanguage {
                 LanguageChooserView(firstRun: true) { hasChosenLanguage = true }
                     .transition(.opacity)

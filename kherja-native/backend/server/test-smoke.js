@@ -124,6 +124,9 @@ async function adminLogin() {
   }, samira);
   check('negotiated ride created as offered/700', ride.status === 201 && ride.json.status === 'offered' && ride.json.fare_dzd === 700, 'HTTP ' + ride.status);
   const rideId = ride.json.id;
+  const privReqOpen = await req('GET', '/drivers/requests', null, ahmed);
+  const openItem = privReqOpen.json && (privReqOpen.json.data || []).find((x) => x.ride && x.ride.id === rideId);
+  check('privacy: open ride IS listed in driver requests (test is meaningful)', !!openItem, 'HTTP ' + privReqOpen.status);
   const counterByRider = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 650 }, samira);
   check('B2 non-driver counter-offer -> 403', counterByRider.status === 403, 'HTTP ' + counterByRider.status);
   const counter = await req('POST', '/rides/' + rideId + '/counter-offer', { counter_fare: 750, driver_id: '00000000-0000-0000-0000-000000000000' }, ahmed);
@@ -134,6 +137,28 @@ async function adminLogin() {
   const accept = await req('POST', '/rides/' + rideId + '/offers/' + offerId + '/accept', {}, samira);
   check('B11 counter-offer accept creates trip', accept.status === 200 && accept.json.status === 'accepted' && accept.json.trip && accept.json.trip.status === 'matched' && accept.json.trip.driver_id === ahmedProfileId, 'HTTP ' + accept.status + ' ' + JSON.stringify(accept.json).slice(0, 300));
   const tripId = accept.json.trip.id;
+  // NOTE (OWNER DECISION, see design/status/MERGE_DIFF_REVIEW.md): the remote also asserted that ride/driver-request payloads blank the OTHER party's
+  // phone. v5 clients dial that number (passenger 'call driver', driver 'call rider'), so that rule is NOT restored; the assertions below that still hold are kept.
+  const privOne = await req('GET', '/rides/' + rideId, null, samira);
+  const privList = await req('GET', '/rides', null, samira);
+  const privAdmin = await req('GET', '/rides/' + rideId, null, admin);
+  check('privacy: admin still sees driver phone', privAdmin.status === 200 && privAdmin.json.driver.user.phone === '+213555987654', 'HTTP ' + privAdmin.status);
+  // Rider contact privacy: drivers never receive the rider's personal number; rider and admin do.
+  const ridePhoneOf = (j) => j && j.rider && j.rider.phone;
+  check('privacy: create-ride response keeps rider phone for the rider', ridePhoneOf(ride.json) === riderPhone, String(ridePhoneOf(ride.json)));
+  check('privacy: accept response shows rider their own phone', ridePhoneOf(accept.json) === riderPhone, String(ridePhoneOf(accept.json)));
+  const privDrvOne = await req('GET', '/rides/' + rideId, null, ahmed);
+  const privDrvList = await req('GET', '/rides', null, ahmed);
+  check('privacy: driver ride list hides rider phone', privDrvList.status === 200 && privDrvList.json.data.every((r) => ridePhoneOf(r) !== riderPhone), 'HTTP ' + privDrvList.status);
+  const privRiderOne = await req('GET', '/rides/' + rideId, null, samira);
+  check('privacy: rider ride detail shows own phone', ridePhoneOf(privRiderOne.json) === riderPhone, String(ridePhoneOf(privRiderOne.json)));
+  check('privacy: admin ride detail sees rider phone', ridePhoneOf(privAdmin.json) === riderPhone, String(ridePhoneOf(privAdmin.json)));
+  const privTripDrv = await req('GET', '/trips/' + tripId, null, ahmed);
+  check('privacy: trip detail (driver) carries no phone numbers', privTripDrv.status === 200 && !JSON.stringify(privTripDrv.json).includes(riderPhone), 'HTTP ' + privTripDrv.status);
+  const privTripRider = await req('GET', '/trips/' + tripId, null, samira);
+  check('privacy: trip detail (rider) carries no driver phone', privTripRider.status === 200 && !JSON.stringify(privTripRider.json).includes('+213555987654'), 'HTTP ' + privTripRider.status);
+  const privOffers = await req('GET', '/rides/' + rideId + '/offers', null, samira);
+  check('privacy: offers list (rider) carries no driver phone', privOffers.status === 200 && !JSON.stringify(privOffers.json).includes('+213555987654'), 'HTTP ' + privOffers.status);
   const cancelByStranger = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'other' }, stranger);
   check('B4 stranger cannot cancel ride -> 403', cancelByStranger.status === 403, 'HTTP ' + cancelByStranger.status);
   const cancelBadReason = await req('POST', '/rides/' + rideId + '/cancel', { reason: 'nope' }, samira);
@@ -173,6 +198,30 @@ async function adminLogin() {
   // so a fresh POST /payments for the same ride must 409 as a duplicate.
   const dupRidePay = await req('POST', '/payments', { reference_type: 'ride', reference_id: rideId, amount_dzd: 750, method: 'cash' }, samira);
   check('trip completion auto-created payment (duplicate -> 409)', dupRidePay.status === 409, 'HTTP ' + dupRidePay.status);
+
+  // Ride cash-payment contract (ported from remote 205cc08; what the Android trip-completion screen relies on).
+  const ridePayGet = await req('GET', '/rides/' + rideId + '/payment', null, samira);
+  check('ride payment lookup: pending, right ride/amount/method', ridePayGet.status === 200 && ridePayGet.json.status === 'pending' && ridePayGet.json.reference_id === rideId && ridePayGet.json.amount_dzd === 750 && ridePayGet.json.method === 'cash', 'HTTP ' + ridePayGet.status);
+  const ridePayDriver = await req('GET', '/rides/' + rideId + '/payment', null, ahmed);
+  check('ride payment lookup: the ride\'s driver -> 200', ridePayDriver.status === 200 && ridePayDriver.json.id === ridePayGet.json.id, 'HTTP ' + ridePayDriver.status);
+  const ridePayAdmin = await req('GET', '/rides/' + rideId + '/payment', null, admin);
+  check('ride payment lookup: admin -> 200', ridePayAdmin.status === 200, 'HTTP ' + ridePayAdmin.status);
+  check('ride payment lookup: no unauthenticated access -> 401', (await req('GET', '/rides/' + rideId + '/payment')).status === 401);
+  const ridePayStranger = await req('GET', '/rides/' + rideId + '/payment', null, stranger);
+  check('ride payment lookup: stranger -> 403 (no body leak)', ridePayStranger.status === 403 && !JSON.stringify(ridePayStranger.json).includes('amount_dzd'), 'HTTP ' + ridePayStranger.status);
+  const ridePayGhost = await req('GET', '/rides/00000000-0000-0000-0000-000000000000/payment', null, samira);
+  check('ride payment lookup: no payment -> 404', ridePayGhost.status === 404, 'HTTP ' + ridePayGhost.status);
+  const rpId = ridePayGet.json.id;
+  const rpStranger = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, stranger, { 'Idempotency-Key': 'rp-stranger-1' });
+  check('ride cash confirm: stranger rejected -> 403, still pending', rpStranger.status === 403, 'HTTP ' + rpStranger.status);
+  const rpConfirm = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-1' });
+  check('ride cash confirm: 200 status=paid with cash_confirmed_at', rpConfirm.status === 200 && rpConfirm.json.status === 'paid' && !!rpConfirm.json.cash_confirmed_at, 'HTTP ' + rpConfirm.status);
+  const rpReplay = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-1' });
+  check('ride cash confirm: same Idempotency-Key replays the 200', rpReplay.status === 200 && rpReplay.json.status === 'paid', 'HTTP ' + rpReplay.status);
+  const rpAgain = await req('POST', '/payments/' + rpId + '/confirm-cash', {}, samira, { 'Idempotency-Key': 'rp-confirm-2' });
+  check('ride cash confirm: new key on already-paid -> 409', rpAgain.status === 409, 'HTTP ' + rpAgain.status);
+  const rpAfter = await req('GET', '/rides/' + rideId + '/payment', null, samira);
+  check('ride payment lookup after confirm: paid', rpAfter.status === 200 && rpAfter.json.status === 'paid', 'HTTP ' + rpAfter.status);
 
   // ---- Parcels: PIN flow + B1 bypass negative + IDOR
   const parcel = await req('POST', '/parcels', {
@@ -251,6 +300,23 @@ async function adminLogin() {
   check('stranger rating without participation -> 403', ratingStranger.status === 403, 'HTTP ' + ratingStranger.status);
   const ratingGhost = await req('POST', '/ratings', { target_type: 'driver', target_id: '00000000-0000-0000-0000-000000000000', stars: 5 }, samira);
   check('rating unknown driver -> 404', ratingGhost.status === 404, 'HTTP ' + ratingGhost.status);
+
+  const tripRateBad = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 0 }, samira);
+  check('rating: stars 0 rejected -> 400', tripRateBad.status === 400, 'HTTP ' + tripRateBad.status);
+  const tripRateStranger = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 5 }, stranger);
+  check('rating: non-participant cannot rate trip -> 403', tripRateStranger.status === 403, 'HTTP ' + tripRateStranger.status);
+  const tripRateGhost = await req('POST', '/ratings', { target_type: 'trip', target_id: '00000000-0000-0000-0000-000000000000', stars: 5 }, samira);
+  check('rating: unknown trip -> 404', tripRateGhost.status === 404, 'HTTP ' + tripRateGhost.status);
+  const mineBefore = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, samira);
+  check('rating: mine=true is empty before rating', mineBefore.status === 200 && mineBefore.json.total === 0, 'HTTP ' + mineBefore.status);
+  const tripRate = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 4, comment: 'ok' }, samira);
+  check('rating: trip rating accepted -> 201 with stars echoed', tripRate.status === 201 && tripRate.json.stars === 4 && tripRate.json.target_id === tripId && !!tripRate.json.id, 'HTTP ' + tripRate.status);
+  const tripRateDup = await req('POST', '/ratings', { target_type: 'trip', target_id: tripId, stars: 5 }, samira);
+  check('rating: duplicate trip rating -> 409', tripRateDup.status === 409, 'HTTP ' + tripRateDup.status);
+  const mineAfter = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, samira);
+  check('rating: mine=true shows exactly the caller rating, stars unchanged by duplicate', mineAfter.status === 200 && mineAfter.json.total === 1 && mineAfter.json.data[0].stars === 4, 'HTTP ' + mineAfter.status);
+  const mineOther = await req('GET', '/ratings?target_type=trip&target_id=' + tripId + '&mine=true', null, stranger);
+  check('rating: mine=true is per-caller (stranger sees none)', mineOther.status === 200 && mineOther.json.total === 0, 'HTTP ' + mineOther.status);
 
   // ---- BUBU chat + history
   const bubu = await req('POST', '/bubu/chat', { message: 'I want to book a ride please', language: 'en' }, samira);

@@ -110,6 +110,8 @@
     <string name="gp_rating_thanks">Thank you!</string>
     <string name="gp_rating_thanks_body">Your rating helps keep BUBU safe and friendly.</string>
     <string name="gp_rating_no_trip">This ride cannot be rated yet. Try again in a moment.</string>
+    <string name="gp_rating_queued">Your rating could not be sent yet. It will be sent when you are back online.</string>
+    <string name="gp_rating_already">You have already rated this trip.</string>
     <string name="gp_tag_friendly">Friendly</string>
     <string name="gp_tag_clean">Clean vehicle</string>
     <string name="gp_tag_safe">Safe driving</string>

@@ -236,6 +236,8 @@ data class RideConfirmUiState(
     val pickupIsGps: Boolean = false,
     /** No GPS and no chosen pickup yet: the From row asks the passenger to choose one (request stays disabled). */
     val pickupMissing: Boolean = false,
+    /** Pickup and destination are the same place (restored remote BookingRules.SAME_PLACE guard): the request stays disabled. */
+    val sameRoute: Boolean = false,
     /** "Prefer a woman driver" toggle: shown ONLY when the profile gender is female. */
     val womenOption: Boolean = false, val preferWomen: Boolean = false, val womenNotAllowed: Boolean = false,
     /** The SMS fallback exists (gateway configured + server takes SMS intake). */
@@ -252,12 +254,13 @@ data class RideConfirmActions(
 fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, liveMap: (@Composable (Modifier) -> Unit)? = null) {
     val sel = state.options.firstOrNull { it.type == state.selected }
     val estimate = sel?.fareDzd
-    val canRequest = estimate != null && !state.submitting && !state.loading && !state.offline && !state.pickupMissing && FareStepper.isWithinBounds(state.proposedDzd, estimate)
+    val canRequest = estimate != null && !state.submitting && !state.loading && !state.offline && !state.pickupMissing && !state.sameRoute && FareStepper.isWithinBounds(state.proposedDzd, estimate)
     val lang = bubuLang()
     val chip = state.route.distanceKm?.let { km -> BubuFormat.distanceKm(km, lang) + (state.route.durationMin?.let { " • ~" + stringResource(R.string.gp_minutes_short, it) } ?: "") } ?: stringResource(R.string.gp_map_preview)
     BubuPage(
         stringResource(R.string.rq_confirm_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = {
+            if (state.sameRoute) BubuInlineError(stringResource(R.string.rq_same_place))
             if (state.requestFailed) BubuInlineError(stringResource(R.string.gp_request_failed))
             BubuButton(stringResource(R.string.rq_request_ride), actions.onRequest, style = BubuButtonStyle.Burgundy, enabled = canRequest, loading = state.submitting, height = 56.dp, trailingIcon = "chevron_right")
         }

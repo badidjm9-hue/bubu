@@ -24091,6 +24091,94 @@
         }
       }
     },
+    "settings.splash.aqua": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكوا (الافتراضي)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqua (par défaut)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqua (default)"
+          }
+        }
+      }
+    },
+    "settings.splash.classic": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فيديو BUBU الكلاسيكي"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidéo BUBU classique"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic BUBU video"
+          }
+        }
+      }
+    },
+    "settings.splash.sound": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل صوت البوق (صامت عندما يكون الهاتف صامتًا)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer le klaxon (muet si le téléphone est en silencieux)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play the horn sound (silent when your phone is silent)"
+          }
+        }
+      }
+    },
+    "settings.splash.style": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمط شاشة البداية"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style de l'intro"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash style"
+          }
+        }
+      }
+    },
     "settings.title": {
       "localizations": {
         "ar": {

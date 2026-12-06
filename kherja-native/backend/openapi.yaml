@@ -526,6 +526,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RideRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /rides/{rideId}/payment:
+    get:
+      operationId: getRidePayment
+      tags: [Payments]
+      summary: The payment of a ride (auto-created, pending, when the trip completes). Only the payer, the ride's assigned driver or staff (403 otherwise); 404 when the ride has no payment yet. Clients use it to resume/verify instead of POST /payments (409 once the trip is completed).
+      parameters:
+        - { $ref: '#/components/parameters/RideId' }
+      responses:
+        '200':
+          description: Payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /rides/{rideId}/cancel:
     post:
       operationId: cancelRide
@@ -1304,6 +1320,11 @@ paths:
           in: query
           required: true
           schema: { type: string, format: uuid }
+        - name: mine
+          in: query
+          required: false
+          description: 'true = only the caller''s own ratings (lets a client check "did I already rate this trip?").'
+          schema: { type: boolean }
         - { $ref: '#/components/parameters/Page' }
       responses:
         '200':

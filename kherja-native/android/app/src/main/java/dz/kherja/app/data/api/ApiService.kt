@@ -242,6 +242,10 @@ interface ApiService {
     @GET("payments")
     suspend fun listPayments(@Query("page") page: Int = 1): DataList<Transaction>
 
+    /** The payment row of a ride (auto-created when the trip completes); 404 when none. */
+    @GET("rides/{rideId}/payment")
+    suspend fun getRidePayment(@Path("rideId") rideId: String): Payment
+
     @GET("payments/{paymentId}")
     suspend fun getPayment(@Path("paymentId") paymentId: String): Payment
 
@@ -265,7 +269,9 @@ interface ApiService {
     suspend fun listRatings(
         @Query("target_type") targetType: String,
         @Query("target_id") targetId: String,
-        @Query("page") page: Int = 1
+        @Query("page") page: Int = 1,
+        /** true = only the caller's own ratings. */
+        @Query("mine") mine: Boolean? = null
     ): RatingsResponse
 
     // ---------------------------------------------------------------- Notifications

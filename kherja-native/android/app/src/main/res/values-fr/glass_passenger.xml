@@ -110,6 +110,8 @@
     <string name="gp_rating_thanks">Merci !</string>
     <string name="gp_rating_thanks_body">Votre note aide à garder BUBU sûr et agréable.</string>
     <string name="gp_rating_no_trip">Cette course ne peut pas encore être notée. Réessayez dans un instant.</string>
+    <string name="gp_rating_queued">Votre note n\'a pas encore pu être envoyée. Elle le sera dès que vous serez de nouveau en ligne.</string>
+    <string name="gp_rating_already">Vous avez déjà noté cette course.</string>
     <string name="gp_tag_friendly">Aimable</string>
     <string name="gp_tag_clean">Véhicule propre</string>
     <string name="gp_tag_safe">Conduite sûre</string>

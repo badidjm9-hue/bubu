@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// BUBU animated splash / intro, shown once on cold start (see RootView).
+///
+/// Sequence:
+///   1. BUBU app logo, full-screen (1.5 s)
+///   2. The single-scene video, FULL-SCREEN edge-to-edge — one scene:
+///      the camera starts very close on BUBU's blue car (BUBU driving,
+///      girl BUBU beside him), then a loud motorcycle horn, the camera
+///      pulls back and BUBU's blue motorcycle (helmeted BUBU riding, a
+///      second BUBU behind) zooms past at crazy speed — BUBU in the car
+///      is startled, then angry, while BUBU on the bike laughs. The clip
+///      is portrait 720×1280, 10 s, and plays aspect-fill, so it covers
+///      the whole phone screen with no black bars and no padding.
+///      Engine sound + horn play while the video runs (see
+///      MotoEngineSound).
+///   3. The normal app (onboarding / login / home)
+///
+/// Tap anywhere — or the Skip button — to jump straight to the app. With
+/// Reduce Motion on, only the static BUBU logo is shown briefly (1 s):
+/// no video, no sound.
+struct SplashIntroView: View {
+    var onFinished: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase { case logo, video }
+
+    @State private var phase: Phase = .logo
+    @State private var finished = false
+
+    /// The single-scene clip is 10 s; the cap is a safety net only, so the
+    /// intro can never overrun even if the player misbehaves.
+    private static let logoSeconds: UInt64 = 1_500_000_000 // 1.5 s
+    private static let videoSeconds: TimeInterval = 10.5
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            switch phase {
+            case .logo:
+                Color.white.ignoresSafeArea()
+                Image("BUBULogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 220)
+                    .accessibilityHidden(true)
+            case .video:
+                if let url = Bundle.main.url(forResource: "bubu-splash-scare-final", withExtension: "mp4") {
+                    SplashVideoPlayer(url: url, maxSeconds: Self.videoSeconds) { finish() }
+                        .ignoresSafeArea()
+                }
+            }
+
+            // Skip — bottom trailing, never blocks the video itself.
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    Button(action: finish) {
+                        Text(L("common.skip"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(.black.opacity(0.45), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .kherjaMinTouchTarget()
+                    .padding([.trailing, .bottom], 20)
+                    .accessibilityLabel(L("common.skip"))
+                }
+            }
+        }
+        .statusBar(hidden: true)
+        .onTapGesture { finish() }
+        .task {
+            if reduceMotion {
+                // Reduced motion: static logo only, briefly — no video,
+                // no engine sound.
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                finish()
+            } else {
+                try? await Task.sleep(nanoseconds: Self.logoSeconds)
+                if !finished {
+                    phase = .video
+                    MotoEngineSound.shared.play()
+                    MotoEngineSound.shared.playHorn()
+                }
+            }
+        }
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        MotoEngineSound.shared.stop()
+        onFinished()
+    }
+}

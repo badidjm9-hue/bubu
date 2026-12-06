@@ -201,3 +201,96 @@ private struct SplashRoutePath: Shape {
         return p
     }
 }
+
+/// OPTIONAL classic intro (Settings > Splash style > Classic BUBU video): the original ca43c43 intro — logo 1.5 s, then the 10 s portrait video
+/// (aspect fill) with the horn. Aqua stays the default. Restored from remote ca43c43; NOT VERIFIED (needs macOS / device).
+struct ClassicSplashView: View {
+    var withSound: Bool
+    var onFinished: () -> Void
+    /// Called instead of onFinished when the video cannot be played (missing/unplayable file): the caller shows the Aqua splash.
+    var onFallback: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Phase { case logo, video }
+
+    @State private var phase: Phase = .logo
+    @State private var finished = false
+
+    /// The single-scene clip is 10 s; the cap is a safety net only, so the
+    /// intro can never overrun even if the player misbehaves.
+    private static let logoSeconds: UInt64 = 1_500_000_000 // 1.5 s
+    private static let videoSeconds: TimeInterval = 10.5
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            switch phase {
+            case .logo:
+                Color.white.ignoresSafeArea()
+                Image("BUBULogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 220)
+                    .accessibilityHidden(true)
+            case .video:
+                if let url = Bundle.main.url(forResource: "bubu-splash-scare-final", withExtension: "mp4") {
+                    SplashVideoPlayer(url: url, maxSeconds: Self.videoSeconds) { finish() }
+                        .ignoresSafeArea()
+                } else {
+                    Color.clear.onAppear { fallBack() }
+                }
+            }
+
+            // Skip — bottom trailing, never blocks the video itself.
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    Button(action: finish) {
+                        Text(L("common.skip"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(.black.opacity(0.45), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .kherjaMinTouchTarget()
+                    .padding([.trailing, .bottom], 20)
+                    .accessibilityLabel(L("common.skip"))
+                }
+            }
+        }
+        .statusBar(hidden: true)
+        .onTapGesture { finish() }
+        .task {
+            if reduceMotion {
+                // Reduced motion: no video, no sound — the Aqua splash (which handles Reduce Motion itself) is shown instead.
+                fallBack()
+            } else {
+                try? await Task.sleep(nanoseconds: Self.logoSeconds)
+                if !finished {
+                    phase = .video
+                    // AVAudioPlayer uses the soloAmbient session: the hardware silent switch mutes the horn.
+                    if withSound { MotoEngineSound.shared.play(); MotoEngineSound.shared.playHorn() }
+                }
+            }
+        }
+    }
+
+    private func fallBack() {
+        guard !finished else { return }
+        finished = true
+        MotoEngineSound.shared.stop()
+        onFallback()
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        MotoEngineSound.shared.stop()
+        onFinished()
+    }
+}

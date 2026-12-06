@@ -44,6 +44,10 @@ abstract class LocaleShots(private val locale: String, private val language: Lan
 
     @Test fun login() = snap("login_$locale") { LoginContent(LoginUiState(testerPhone = "555010001"), LoginActions()) }
 
+    @Test fun settingsClassicSplash() = snap("settings_splash_classic_$locale") {
+        SettingsContent(SettingsUiState(language.displayName, true, true, true, false, true, true, "1.1.0", 0, splashClassic = true, splashSound = true), SettingsActions())
+    }
+
     @Test fun settings() = snap("settings_$locale") {
         SettingsContent(SettingsUiState(language.displayName, true, true, true, false, true, true, "1.1.0", 2), SettingsActions())
     }

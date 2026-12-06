@@ -31,6 +31,7 @@
     <string name="rq_change">تغيير</string>
     <string name="rq_use_my_location">استخدم موقعي</string>
     <string name="rq_choose_pickup">اختر مكانك</string>
+    <string name="rq_same_place">نقطة الانطلاق والوجهة هما نفس المكان. اختر وجهة مختلفة.</string>
     <string name="rq_confirm_title">تأكيد رحلتك</string>
     <string name="rq_choose_ride">اختر وسيلة النقل</string>
     <string name="rq_from_price">ابتداءً من %1$s</string>

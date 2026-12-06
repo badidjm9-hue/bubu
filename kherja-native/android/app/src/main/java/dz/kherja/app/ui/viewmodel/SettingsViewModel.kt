@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import dz.kherja.app.data.api.SettingsStore
 import dz.kherja.app.data.model.Language
 import dz.kherja.app.i18n.AppLocale
+import dz.kherja.app.ui.screens.shared.SplashPrefs
+import dz.kherja.app.ui.screens.shared.SplashStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +44,15 @@ class SettingsViewModel(
 
     private val _notifSupport = MutableStateFlow(true)
     val notifSupport: StateFlow<Boolean> = _notifSupport.asStateFlow()
+
+    // Splash style (Aqua default | classic BUBU video) + its sound: local prefs, read synchronously so the intro never flips.
+    private val splashPrefs = SplashPrefs(context)
+    private val _splashStyle = MutableStateFlow(splashPrefs.style)
+    val splashStyle: StateFlow<SplashStyle> = _splashStyle.asStateFlow()
+    private val _splashSound = MutableStateFlow(splashPrefs.sound)
+    val splashSound: StateFlow<Boolean> = _splashSound.asStateFlow()
+    fun setSplashStyle(style: SplashStyle) { splashPrefs.style = style; _splashStyle.value = style }
+    fun setSplashSound(on: Boolean) { splashPrefs.sound = on; _splashSound.value = on }
 
     val animationsAllowed: Boolean
         get() = !_bubuAnimationsDisabled.value && !systemReduceMotionOn

@@ -6,6 +6,8 @@ import UIKit
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsViewModel
     @EnvironmentObject private var appState: AppState
+    @AppStorage("bubu.splashStyle") private var splashStyle = "aqua"
+    @AppStorage("bubu.splashSound") private var splashSound = true
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).bubuText(.label) }
@@ -24,6 +26,15 @@ struct SettingsView: View {
                                     settings.language = Language.allCases[index]
                                     Task { await settings.syncToServer() }
                                 }))
+            // Splash style: Aqua (default) | the classic BUBU video; the horn follows the phone's silent switch.
+            SectionHeader(L("settings.splash.style"))
+            BubuSegmentedTabs(tabs: [L("settings.splash.aqua"), L("settings.splash.classic")],
+                              selected: Binding(
+                                get: { splashStyle == "classic" ? 1 : 0 },
+                                set: { splashStyle = $0 == 1 ? "classic" : "aqua" }))
+            if splashStyle == "classic" {
+                GlassCard { toggleRow(L("settings.splash.sound"), isOn: $splashSound) }
+            }
             // BUBU companion
             SectionHeader(L("settings.bubu"))
             GlassCard {

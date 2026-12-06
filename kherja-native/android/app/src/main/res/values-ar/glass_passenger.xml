@@ -110,6 +110,8 @@
     <string name="gp_rating_thanks">شكرًا لك!</string>
     <string name="gp_rating_thanks_body">تقييمك يساعد على إبقاء BUBU آمنًا ولطيفًا.</string>
     <string name="gp_rating_no_trip">لا يمكن تقييم هذه الرحلة الآن. حاول بعد قليل.</string>
+    <string name="gp_rating_queued">تعذّر إرسال تقييمك بعد، وسيُرسل عند عودة الاتصال.</string>
+    <string name="gp_rating_already">سبق أن قيّمت هذه الرحلة.</string>
     <string name="gp_tag_friendly">ودود</string>
     <string name="gp_tag_clean">مركبة نظيفة</string>
     <string name="gp_tag_safe">قيادة آمنة</string>

@@ -338,6 +338,11 @@ const fake = http.createServer((req, res) => {
       'rows before=' + ledD2.count + ' after=' + ledD3.count + ' sum=' + ledD3.sum,
       { gap: true });
 
+    // Restored from remote ca43c43: a refunded payment can never be re-confirmed into the ledger by a manual admin confirm.
+    const adminAuthR = await login('+213555000000');
+    const reconfirmD = await req('POST', '/admin/payments/' + payD.paymentId + '/confirm', {}, adminAuthR.access_token);
+    const ledD4 = ledger(payD.paymentId);
+    check('(4) refunded payment cannot be re-confirmed by admin (409, ledger unchanged)', reconfirmD.status === 409 && ledD4.count === ledD2.count && moneyEq(ledD4.sum, 0), 'HTTP ' + reconfirmD.status + ' rows=' + ledD4.count);
     // ================= (10) out-of-order: refund BEFORE paid =============
     const payE = await makeDigitalPayment(900);
     const refE = payE.polled.provider_reference;

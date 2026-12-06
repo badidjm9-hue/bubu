@@ -46,6 +46,41 @@ class RideRepository(
     private val networkMonitor: NetworkMonitor,
     private val sync: OfflineSyncService
 ) {
+    private val settlement = TripSettlement(
+        gateway = object : SettlementGateway {
+            override suspend fun createRating(idempotencyKey: String, request: CreateRatingRequest) =
+                call { api.createRating(idempotencyKey, request) }
+            override suspend fun myRatings(targetType: String, targetId: String) =
+                call { api.listRatings(targetType, targetId, mine = true).data }
+            override suspend fun ridePayment(rideId: String) = call { api.getRidePayment(rideId) }
+            override suspend fun createPayment(idempotencyKey: String, request: CreatePaymentRequest) =
+                call { api.createPayment(idempotencyKey, request) }
+            override suspend fun getPayment(paymentId: String) = call { api.getPayment(paymentId) }
+            override suspend fun confirmCash(paymentId: String, idempotencyKey: String) =
+                call { api.confirmCashPayment(paymentId, idempotencyKey) }
+        },
+        queue = object : SettlementQueue {
+            override suspend fun enqueueRating(idempotencyKey: String, request: CreateRatingRequest) {
+                sync.enqueue(
+                    operation = SyncOperationType.CREATE_RATING,
+                    method = "POST",
+                    path = "/ratings",
+                    payloadJson = ApiClient.json.encodeToString(CreateRatingRequest.serializer(), request),
+                    idempotencyKey = idempotencyKey
+                )
+            }
+            override suspend fun removeQueued(idempotencyKey: String) = sync.removeQueued(idempotencyKey)
+        },
+        isOnline = { networkMonitor.isOnline.value }
+    )
+
+    /** Maps Retrofit's HttpException to the Android-free [SettlementHttpException]. */
+    private suspend fun <T> call(block: suspend () -> T): T = try {
+        block()
+    } catch (e: retrofit2.HttpException) {
+        throw SettlementHttpException(e.code(), e.message())
+    }
+
     fun observeHistory(): Flow<List<StoredRide>> = db.rideDao().observeAll()
 
     suspend fun history(): List<StoredRide> = db.rideDao().getAll()
@@ -187,25 +222,15 @@ class RideRepository(
         }
     }
 
-    suspend fun submitRating(targetType: String, targetId: String, stars: Int, comment: String?) {
-        val idempotencyKey = UUID.randomUUID().toString()
-        val request = CreateRatingRequest(targetType = targetType, targetId = targetId, stars = stars, comment = comment)
-        sync.enqueue(
-            operation = SyncOperationType.CREATE_RATING,
-            method = "POST",
-            path = "/ratings",
-            payloadJson = ApiClient.json.encodeToString(CreateRatingRequest.serializer(), request),
-            idempotencyKey = idempotencyKey
-        )
-        if (networkMonitor.isOnline.value) {
-            try {
-                api.createRating(idempotencyKey, request)
-                sync.removeQueued(idempotencyKey)
-            } catch (e: Exception) {
-                // Queued; the sync service will retry it.
-            }
-        }
-    }
+    /**
+     * Rates a trip. Success is reported ONLY from the server's answer: [RatingResult.Accepted] / [RatingResult.AlreadyRated] mean the
+     * rating is recorded; [RatingResult.Queued] (offline / 5xx) is queued for retry and is NOT a success.
+     */
+    suspend fun submitTripRating(tripId: String, stars: Int, comment: String?): RatingResult =
+        settlement.submitTripRating(tripId, stars, comment)
+
+    /** True/false from the server, null when unknown (offline / error). */
+    suspend fun hasRatedTrip(tripId: String): Boolean? = settlement.hasRatedTrip(tripId)
 
     /**
      * Local rows created offline (id = outbox key): while the outbox still holds the key they stay "waiting for network";
@@ -358,26 +383,11 @@ class RideRepository(
      * confirms. Digital is NOT handled here — digital payment is still
      * "coming soon" and must never be faked as paid.
      */
-    suspend fun confirmCashPaymentForRide(ride: RideRequest): Boolean {
-        if (ride.paymentMethod != PaymentMethod.CASH) return false
-        if (!networkMonitor.isOnline.value) return false
-        return try {
-            val payment = api.createPayment(
-                UUID.randomUUID().toString(),
-                CreatePaymentRequest(
-                    referenceType = "ride",
-                    referenceId = ride.trip?.id ?: ride.id,
-                    amountDzd = ride.fareDzd,
-                    method = PaymentMethod.CASH
-                )
-            )
-            val paymentId = payment.id ?: return false
-            api.confirmCashPayment(paymentId, UUID.randomUUID().toString())
-            lastPaymentId = paymentId
-            true
-        } catch (e: Exception) {
-            false
-        }
+    suspend fun confirmCashPaymentForRide(ride: RideRequest): PaymentResult {
+        val result = settlement.settleCash(ride.id, ride.fareDzd, ride.paymentMethod)
+        // The receipt screen loads the payment by id: remember the ride's payment once the server confirmed it.
+        if (result.isConfirmed) lastPaymentId = try { api.getRidePayment(ride.id).id } catch (e: Exception) { null }
+        return result
     }
 
     /** Id of the payment created by the last confirmed cash payment (used to load its receipt). */

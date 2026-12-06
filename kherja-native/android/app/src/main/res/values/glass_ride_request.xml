@@ -31,6 +31,7 @@
     <string name="rq_change">Change</string>
     <string name="rq_use_my_location">Use my location</string>
     <string name="rq_choose_pickup">Choose where you are</string>
+    <string name="rq_same_place">Pickup and destination are the same place. Choose a different destination.</string>
     <string name="rq_confirm_title">Confirm your ride</string>
     <string name="rq_choose_ride">Choose your ride</string>
     <string name="rq_from_price">From %1$s</string>
