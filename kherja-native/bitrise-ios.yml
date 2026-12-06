@@ -1,15 +1,125 @@
+# Bitrise config for the two BUBU iOS apps (passenger scheme "BUBU", driver scheme "BUBU Driver"). NOT APPLIED to any Bitrise app by committing it.
+# Use it by setting the iOS Bitrise app's "bitrise.yml location" to kherja-native/bitrise-ios.yml (Workflow Editor > Configuration YAML >
+# store in the app repository), or paste it into the editor. The Android config (bitrise.yml in the repo root) is separate and untouched.
+#
+# Workflows (all manual; there is no trigger_map on purpose, so a push never spends build minutes):
+#   ios_verify_project      : plist/pbxproj lint + the project verifier + the pure-Swift logic tests (cheap, run this first)
+#   ios_simulator_passenger : unsigned Debug build of scheme "BUBU" for the iOS Simulator; uploads the .app, the full log and an errors-only digest
+#   ios_simulator_driver    : same for scheme "BUBU Driver"
+#   ios_simulator_all       : verify + both simulator builds in one run
+#   archive_passenger / archive_driver : signed archive + IPA export. NEEDS YOUR Apple setup in Bitrise (Apple service connection / API key,
+#                             a distribution method and an App Store Connect record per bundle id). Nothing signed has ever been produced.
+# The Xcode stack below is the one the existing "bubu" iOS Bitrise app already uses (osx-xcode-27.2.x on g2.mac.large).
 format_version: "26"
 default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
 project_type: ios
 meta:
   bitrise.io:
-    stack: osx-xcode-26.2.x
+    stack: osx-xcode-27.2.x
+    machine_type_id: g2.mac.large
+app:
+  envs:
+    - BITRISE_PROJECT_PATH: $BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj
+      opts:
+        is_expand: true
+    - BITRISE_DISTRIBUTION_METHOD: app-store
+      opts:
+        is_expand: false
 workflows:
-  primary:
+  ios_verify_project:
+    description: Static checks that do not need signing (project file validity, plists, assets, Swift logic tests).
     steps:
       - git-clone@8: {}
-      - xcode-build-for-simulator@1:
+      - script@1:
+          title: Lint project and plists, run verifiers and logic tests
           inputs:
-            - project_path: $BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj
+            - runner: bash
+            - content: |-
+                set -uo pipefail
+                cd "$BITRISE_SOURCE_DIR/kherja-native/ios"
+                mkdir -p "$BITRISE_DEPLOY_DIR"
+                FAIL=0
+                # Xcode must be able to read the project at all (this is what failed on the earlier Bitrise iOS builds).
+                plutil -lint KHERJA.xcodeproj/project.pbxproj || FAIL=1
+                for f in KHERJA/Info.plist KHERJA/Info-Driver.plist KHERJA/KHERJA.entitlements KHERJA/KHERJADriver.entitlements ExportOptions.plist ExportOptions-Driver.plist; do
+                  if [ -f "$f" ]; then plutil -lint "$f" || FAIL=1; fi
+                done
+                xcodebuild -version
+                xcodebuild -list -project KHERJA.xcodeproj 2>&1 | tee "$BITRISE_DEPLOY_DIR/xcodebuild-list.txt"
+                [ "${PIPESTATUS[0]}" -eq 0 ] || FAIL=1
+                python3 scripts/verify-project.py . || FAIL=1
+                python3 ../design/tools/check_ios_assets.py || FAIL=1
+                bash LinuxTests/run.sh 2>&1 | tee "$BITRISE_DEPLOY_DIR/linux-logic-tests.log"
+                [ "${PIPESTATUS[0]}" -eq 0 ] || FAIL=1
+                exit $FAIL
+      - deploy-to-bitrise-io@2:
+          is_always_run: true
+
+  ios_simulator_passenger:
+    description: Unsigned Debug build of the passenger app (scheme BUBU) for the iOS Simulator.
+    steps:
+      - git-clone@8: {}
+      - script@1:
+          title: xcodebuild (Simulator, unsigned) - BUBU
+          inputs:
+            - runner: bash
+            - content: bash "$BITRISE_SOURCE_DIR/kherja-native/ios/scripts/bitrise_simulator_build.sh" "BUBU"
+      - deploy-to-bitrise-io@2:
+          is_always_run: true
+
+  ios_simulator_driver:
+    description: Unsigned Debug build of the driver app (scheme "BUBU Driver") for the iOS Simulator.
+    steps:
+      - git-clone@8: {}
+      - script@1:
+          title: xcodebuild (Simulator, unsigned) - BUBU Driver
+          inputs:
+            - runner: bash
+            - content: bash "$BITRISE_SOURCE_DIR/kherja-native/ios/scripts/bitrise_simulator_build.sh" "BUBU Driver"
+      - deploy-to-bitrise-io@2:
+          is_always_run: true
+
+  ios_simulator_all:
+    description: Verify, then build both apps for the simulator (one run; the build steps keep going so you see both error lists).
+    steps:
+      - git-clone@8: {}
+      - script@1:
+          title: Verify, then build both schemes
+          inputs:
+            - runner: bash
+            - content: |-
+                set -uo pipefail
+                cd "$BITRISE_SOURCE_DIR/kherja-native/ios"
+                FAIL=0
+                plutil -lint KHERJA.xcodeproj/project.pbxproj || FAIL=1
+                python3 scripts/verify-project.py . || FAIL=1
+                bash LinuxTests/run.sh || FAIL=1
+                bash scripts/bitrise_simulator_build.sh "BUBU" || FAIL=1
+                bash scripts/bitrise_simulator_build.sh "BUBU Driver" || FAIL=1
+                exit $FAIL
+      - deploy-to-bitrise-io@2:
+          is_always_run: true
+
+  archive_passenger:
+    description: Signed archive and IPA of the passenger app. Requires Apple signing configured in Bitrise.
+    steps:
+      - git-clone@8: {}
+      - xcode-archive@6:
+          inputs:
+            - project_path: $BITRISE_PROJECT_PATH
             - scheme: BUBU
+            - distribution_method: $BITRISE_DISTRIBUTION_METHOD
+            - automatic_code_signing: api-key
+      - deploy-to-bitrise-io@2: {}
+
+  archive_driver:
+    description: Signed archive and IPA of the driver app. Requires Apple signing configured in Bitrise.
+    steps:
+      - git-clone@8: {}
+      - xcode-archive@6:
+          inputs:
+            - project_path: $BITRISE_PROJECT_PATH
+            - scheme: BUBU Driver
+            - distribution_method: $BITRISE_DISTRIBUTION_METHOD
+            - automatic_code_signing: api-key
       - deploy-to-bitrise-io@2: {}
