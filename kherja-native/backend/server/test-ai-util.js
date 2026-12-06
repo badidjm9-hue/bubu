@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { startServer, makeApi, tmpDb, cleanup } = require('./test-util-v3');
+const { startServer, makeApi, tmpDb, cleanup, openRead, IS_PG } = require('./test-util-v3');
 const { tz } = require('./sched');
 
 let pass = 0, fail = 0;
@@ -28,7 +28,8 @@ async function boot(tag, env) {
   };
   T.admin = (await T.login('+213555000000')).token;
   // the seeded demo driver would take part in matching: take him out so a test controls exactly which drivers exist
-  T.isolate = async () => { const d = new (require('node:sqlite').DatabaseSync)(db); d.prepare("UPDATE driver_profiles SET approval_status = 'suspended' WHERE user_id IN (SELECT id FROM users WHERE phone = '+213555987654')").run(); d.close(); };
+  T.open = () => openRead(db); // SQLite file or its Postgres twin: same prepare().get/all/run API
+  T.isolate = async () => { const d = T.open(); d.prepare("UPDATE driver_profiles SET approval_status = 'suspended' WHERE user_id IN (SELECT id FROM users WHERE phone = '+213555987654')").run(); d.close(); };
   T.consent = async (token) => { const v = (await req('GET', '/ai/consent', null, token)).json.required_version; return req('POST', '/ai/consent', { version: v }, token); };
   T.user = async () => { const u = await T.login(); await T.consent(u.token); return u; };
   T.driver = async (o) => {
@@ -53,4 +54,4 @@ const today = (now) => tz.localParts(now || Date.now(), 'Africa/Algiers').date;
 const plusDays = (n, now) => tz.addDays(today(now), n);
 const PLACE_A = { address_text: 'Hydra, Alger', latitude: 36.7442, longitude: 3.0412 }, PLACE_B = { address_text: 'Grande Poste, Alger', latitude: 36.7753, longitude: 3.0601 };
 const finish = (name) => { console.log('\n' + name + ': ' + pass + ' passed, ' + fail + ' failed' + (fail ? '' : ' — ALL PASS')); process.exit(fail ? 1 : 0); };
-module.exports = { boot, check, rnd, algiers, today, plusDays, PLACE_A, PLACE_B, finish, tz, counts: () => ({ pass, fail }) };
+module.exports = { IS_PG, boot, check, rnd, algiers, today, plusDays, PLACE_A, PLACE_B, finish, tz, counts: () => ({ pass, fail }) };

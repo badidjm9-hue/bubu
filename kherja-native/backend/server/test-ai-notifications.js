@@ -1,14 +1,13 @@
 // BUBU proactive notifications + memory (preferences) + data rights: dedupe, priority, quiet hours, user prefs, rate cap, read state, localisation,
 // consented memory (view / edit / delete), export and account deletion. `node test-ai-notifications.js`
 'use strict';
-const { DatabaseSync } = require('node:sqlite');
 const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./test-ai-util');
 
 (async () => {
   const T = await boot('notif', { AI_PROACTIVE_DAILY_CAP: '2' }); const { req } = T; await T.isolate();
   const day = plusDays(3);
   const mk = async (token, time) => (await req('POST', '/scheduled-rides', { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', payment_method: 'cash', local: { date: day, time } }, token)).json;
-  const rows = (sql, ...p) => { const d = new DatabaseSync(T.db); try { return d.prepare(sql).all(...p); } finally { d.close(); } };
+  const rows = (sql, ...p) => { const d = T.open(); try { return d.prepare(sql).all(...p); } finally { d.close(); } };
 
   // ---- confirm / cancel / reschedule notifications, localised by the user's language
   const U = await T.user(); await req('PATCH', '/users/me', { language: 'fr' }, U.token);

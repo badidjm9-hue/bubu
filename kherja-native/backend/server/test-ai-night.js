@@ -2,7 +2,6 @@
 // single / bundle accept (all-or-nothing, partial), races, driver cancel -> replacement, ready-check, scheduler-triggered run.
 // `node test-ai-night.js` (own server + scratch DB)
 'use strict';
-const { DatabaseSync } = require('node:sqlite');
 const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./test-ai-util');
 
 (async () => {
@@ -14,7 +13,7 @@ const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./
   await req('PATCH', '/users/me', { gender: 'female' }, P2.token); await req('PATCH', '/users/me', { gender: 'female' }, F.token);
   check('staff verifies the woman driver (documents already approved)', (await req('PATCH', '/admin/drivers/' + F.pid + '/gender', { verified: true }, T.admin)).status === 200);
   // K: commission overdue -> must never receive work
-  const raw = new DatabaseSync(T.db); const t0 = new Date().toISOString();
+  const raw = T.open(); const t0 = new Date().toISOString();
   raw.prepare("INSERT INTO commission_settlements (id, driver_id, week_start, week_end, due_dzd, paid_dzd, status, due_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").run('00000000-0000-4000-8000-0000000000aa', K.pid, '2026-10-05', '2026-10-11', 900, 0, 'overdue', '2026-10-14', t0, t0); raw.close();
   check('driver K is commission-blocked', (await req('GET', '/drivers/requests', null, K.token)).json.commission_blocked === true);
 
