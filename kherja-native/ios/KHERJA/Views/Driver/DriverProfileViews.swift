@@ -133,7 +133,10 @@ struct DriverProfileView: View {
             case .privacy: PrivacyConsentView(requireAcceptance: false)
             case .terms: TermsView()
             case .delete: DeleteAccountView()
-            case .ratings: DriverRatingsView()
+            case .ratings:
+                // Ratings of a driver are keyed by the driver-profile id (the id passengers send when they rate).
+                if let driverId = vm.driver?.id { DriverRatingsView(targetId: driverId) }
+                else { EmptyState(title: L("driver.history.empty"), illustration: "empty_box") }
             case .mesh: DriverMeshHubView()
             case .sos: SOSView()
             case .contacts: EmergencyContactsScreen()
