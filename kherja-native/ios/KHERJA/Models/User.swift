@@ -150,6 +150,24 @@ struct DriverDocument: Identifiable, Codable, Equatable {
 // Every field is decoded with `decodeIfPresent` + a default, so a live
 // server response decodes even when an optional field is absent.
 extension User {
+    /// Hand-written because `privacy_consent` is a read-only server block (no stored property to synthesize from).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(fullName, forKey: .fullName)
+        try c.encode(phone, forKey: .phone)
+        try c.encodeIfPresent(email, forKey: .email)
+        try c.encode(role, forKey: .role)
+        try c.encode(status, forKey: .status)
+        try c.encode(language, forKey: .language)
+        try c.encodeIfPresent(avatarURL, forKey: .avatarURL)
+        try c.encode(rating, forKey: .rating)
+        try c.encode(ratingsCount, forKey: .ratingsCount)
+        try c.encode(notificationsEnabled, forKey: .notificationsEnabled)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encodeIfPresent(gender, forKey: .gender)
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)

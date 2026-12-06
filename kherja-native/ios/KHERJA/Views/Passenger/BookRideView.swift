@@ -442,10 +442,6 @@ struct BookRideView: View {
                                      isBooking: isBooking, errorMessage: vm.errorMessage),
                 step: $step, pickupText: pickupText, destinationText: destinationText,
                 fare: $vm.proposedFare, payment: $vm.paymentMethod,
-                showWomenToggle: WomenDriver.showPreferenceToggle(
-                    gender: appState.currentUser?.gender,
-                    capabilityOn: capabilities.capabilities.womenOptionAvailable),
-                womenPreference: $vm.preferFemaleDriver,
                 actions: BookRideActions(
                     onClose: { dismiss() },
                     onUseGPS: useGPS,
@@ -465,7 +461,11 @@ struct BookRideView: View {
                     onEnterVehicleStep: {
                         Task { await vm.estimateFare(referenceFareDZD: tier.referenceFareDZD) }
                     },
-                    onConfirm: confirm))
+                    onConfirm: confirm),
+                showWomenToggle: WomenDriver.showPreferenceToggle(
+                    gender: appState.currentUser?.gender,
+                    capabilityOn: capabilities.capabilities.womenOptionAvailable),
+                womenPreference: $vm.preferFemaleDriver)
             .toolbar(.hidden, for: .navigationBar)
             .task { await savedPlacesVM.refresh() }
             .sheet(isPresented: $showFindingDriver) { FindingDriverView() }

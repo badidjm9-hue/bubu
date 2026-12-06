@@ -131,8 +131,8 @@ struct DriverDocumentsView: View {
             // Submit for review (auth flow): enabled only when all 5 are uploaded; the 5th upload moves the profile
             // to under_review server-side, there is no separate submit endpoint.
             if let onFinished {
-                BubuButton(L("driver.documents.submit_review"), trailingIcon: "arrow_forward",
-                           enabled: vm.allRequiredDocumentsUploaded) { onFinished() }
+                BubuButton(L("driver.documents.submit_review"), enabled: vm.allRequiredDocumentsUploaded,
+                           trailingIcon: "arrow_forward") { onFinished() }
                 if !vm.allRequiredDocumentsUploaded {
                     Text(L("driver.documents.submit_hint")).bubuText(.bodySm, color: BubuColor.textSecondary)
                 }

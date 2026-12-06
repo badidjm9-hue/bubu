@@ -394,15 +394,17 @@ struct GlassTile<Content: View>: View {
         self.content = content()
     }
 
+    private var tileFill: LinearGradient {
+        if let tint = tint {
+            return LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.30)], startPoint: .top, endPoint: .bottom)
+        }
+        return LinearGradient(colors: [Color.white.opacity(0.92), Color.white.opacity(0.55)],
+                              startPoint: .top, endPoint: .bottom)
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.tile, style: .continuous)
-        let fill: LinearGradient
-        if let tint = tint {
-            fill = LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.30)], startPoint: .top, endPoint: .bottom)
-        } else {
-            fill = LinearGradient(colors: [Color.white.opacity(0.92), Color.white.opacity(0.55)],
-                                  startPoint: .top, endPoint: .bottom)
-        }
+        let fill = tileFill
         let tile = ZStack { content }
             .frame(width: size, height: size)
             .background(shape.fill(fill))

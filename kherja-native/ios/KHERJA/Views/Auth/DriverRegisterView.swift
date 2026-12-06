@@ -62,7 +62,7 @@ struct DriverRegisterView: View {
             }
         }
         .bubuFooter {
-            BubuButton(L("driver.register_submit"), trailingIcon: "arrow_forward", loading: submitting, enabled: canSubmit) {
+            BubuButton(L("driver.register_submit"), enabled: canSubmit, loading: submitting, trailingIcon: "arrow_forward") {
                 Task {
                     submitting = true
                     let vehicle = Vehicle(id: UUID(), type: type, make: make, model: model,

@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import UIKit
 
 // BUBU AI chat (passenger app): consent -> chat (bubbles, processing indicator, server confirm card), history, voice.

@@ -53,8 +53,11 @@ final class OfflineSyncService: ObservableObject {
     }
 
     func loadPending(from context: ModelContext) {
+        // Enum-case key paths are illegal inside #Predicate: hoist the raw values into locals.
+        let pendingRaw = SyncState.pendingSync.rawValue
+        let failedRaw = SyncState.syncFailed.rawValue
         let descriptor = FetchDescriptor<StoredSyncRecord>(
-            predicate: #Predicate { $0.stateRaw == SyncState.pendingSync.rawValue || $0.stateRaw == SyncState.syncFailed.rawValue },
+            predicate: #Predicate { $0.stateRaw == pendingRaw || $0.stateRaw == failedRaw },
             sortBy: [SortDescriptor(\.createdAt)])
         pending = (try? context.fetch(descriptor))?.map(\.asSyncRecord) ?? []
     }

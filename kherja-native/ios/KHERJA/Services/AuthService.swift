@@ -22,7 +22,7 @@ final class AuthService: ObservableObject {
     /// Normalises an Algerian phone to E.164 `+213[567]xxxxxxxx`:
     /// `05/06/07…` → `+2135/6/7…`, `213…` → `+213…`, `+213…` kept.
     /// Returns nil when the number is not a valid Algerian mobile.
-    static func normalizedPhone(_ raw: String) -> String? {
+    nonisolated static func normalizedPhone(_ raw: String) -> String? {
         let digits = raw.filter(\.isNumber)
         let national: String
         if digits.hasPrefix("213") { national = String(digits.dropFirst(3)) }

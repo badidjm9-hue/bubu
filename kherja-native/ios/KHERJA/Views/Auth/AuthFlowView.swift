@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // P08 Login · P09 Registration · P10 OTP verification · P11 Profile creation (+ driver steps, unchanged).
 // Wired to AuthViewModel (phone → OTP → profile). No fake "Continue with Google": there is no OAuth client.

@@ -276,8 +276,8 @@ struct DriverCommissionPayView: View {
         }
         .bubuFooter {
             if cvm.submitted == nil, let settlement = cvm.payableSettlement, selectedMethod != nil {
-                BubuButton(L("driver.commission.submit"), loading: cvm.isSubmitting,
-                           enabled: NetworkMonitor.shared.isOnline) { submit(settlement) }
+                BubuButton(L("driver.commission.submit"), enabled: NetworkMonitor.shared.isOnline,
+                           loading: cvm.isSubmitting) { submit(settlement) }
             }
         }
         .photosPicker(isPresented: $showPicker, selection: $pickedItem, matching: .images)

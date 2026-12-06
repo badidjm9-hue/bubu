@@ -1,0 +1,112 @@
+# Backup (2026-12-06) of the Bitrise-stored config of the iOS app 351b7b1e-d2e6-4020-a026-8cf3ba98cf56, saved BEFORE the push trigger of run_tests was removed.
+app:
+    envs:
+        - TEST_SHARD_COUNT: 2
+        - BITRISE_PROJECT_PATH: Ok
+          opts:
+            is_expand: false
+        - BITRISE_SCHEME: Ok
+          opts:
+            is_expand: false
+        - BITRISE_DISTRIBUTION_METHOD: development
+          opts:
+            is_expand: false
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+format_version: "26"
+meta:
+    bitrise.io:
+        machine_type_id: g2.mac.large
+        stack: osx-xcode-27.2.x
+pipelines:
+    run_tests:
+        workflows:
+            build_for_testing: {}
+            test_without_building:
+                depends_on:
+                    - build_for_testing
+                parallel: $TEST_SHARD_COUNT
+project_type: ios
+workflows:
+    archive_and_export_app:
+        description: The workflow will first clone your Git repository, cache and install your project's dependencies if any, run your Xcode tests, export an IPA file from the project and save it.
+        steps:
+            - activate-ssh-key@4:
+                run_if: '{{getenv "SSH_RSA_PRIVATE_KEY" | ne ""}}'
+            - git-clone@8: {}
+            - cocoapods-install@3:
+                inputs:
+                    - is_cache_disabled: "true"
+            - xcode-test@6:
+                inputs:
+                    - project_path: $BITRISE_PROJECT_PATH
+                    - scheme: $BITRISE_SCHEME
+                    - test_repetition_mode: retry_on_failure
+                    - cache_level: none
+            - xcode-archive@6:
+                inputs:
+                    - project_path: $BITRISE_PROJECT_PATH
+                    - scheme: $BITRISE_SCHEME
+                    - distribution_method: $BITRISE_DISTRIBUTION_METHOD
+                    - automatic_code_signing: api-key
+            - deploy-to-bitrise-io@2: {}
+        summary: Run your Xcode tests and create an IPA file to install your app on a device or share it with your team.
+    build_for_testing:
+        steps:
+            - activate-ssh-key@4:
+                run_if: '{{getenv "SSH_RSA_PRIVATE_KEY" | ne ""}}'
+            - git-clone@8: {}
+            - restore-cocoapods-cache@3: {}
+            - restore-spm-cache@3: {}
+            - cocoapods-install@3:
+                inputs:
+                    - is_cache_disabled: "true"
+            - xcode-build-for-test@3:
+                inputs:
+                    - project_path: $BITRISE_PROJECT_PATH
+                    - scheme: $BITRISE_SCHEME
+                    - destination: generic/platform=iOS Simulator
+                    - cache_level: none
+            - save-cocoapods-cache@1: {}
+            - save-spm-cache@1: {}
+            - xcode-test-shard-calculation@0:
+                inputs:
+                    - shard_count: $TEST_SHARD_COUNT
+                    - product_path: $BITRISE_XCTESTRUN_FILE_PATH
+            - deploy-to-bitrise-io@2:
+                inputs:
+                    - pipeline_intermediate_files: |-
+                        BITRISE_TEST_SHARDS_PATH
+                        BITRISE_TEST_BUNDLE_PATH
+    run_tests:
+        description: The workflow will first clone your Git repository, cache and install your project's dependencies if any, run your Xcode tests and save the test results.
+        steps:
+            - activate-ssh-key@4:
+                run_if: '{{getenv "SSH_RSA_PRIVATE_KEY" | ne ""}}'
+            - git-clone@8: {}
+            - restore-cocoapods-cache@3: {}
+            - restore-spm-cache@3: {}
+            - cocoapods-install@3:
+                inputs:
+                    - is_cache_disabled: "true"
+            - xcode-test@6:
+                inputs:
+                    - project_path: $BITRISE_PROJECT_PATH
+                    - scheme: $BITRISE_SCHEME
+                    - test_repetition_mode: retry_on_failure
+                    - cache_level: none
+            - save-cocoapods-cache@1: {}
+            - save-spm-cache@1: {}
+            - deploy-to-bitrise-io@2: {}
+        summary: Run your Xcode tests and get the test report.
+        triggers:
+            pull_request:
+                - source_branch: '*'
+            push:
+                - branch: redesign/bubu-premium
+    test_without_building:
+        steps:
+            - pull-intermediate-files@1: {}
+            - xcode-test-without-building@1:
+                inputs:
+                    - only_testing: $BITRISE_TEST_SHARDS_PATH/$BITRISE_IO_PARALLEL_INDEX
+                    - xctestrun: $BITRISE_TEST_BUNDLE_PATH/all_tests.xctestrun

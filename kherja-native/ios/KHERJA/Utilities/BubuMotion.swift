@@ -86,7 +86,7 @@ enum BubuMotion {
 
     /// Applies `animation` only when motion is allowed; otherwise the
     /// value change applies instantly (reduced-motion safe).
-    static func animate(_ animation: Animation = .screen, _ body: () -> Void) {
+    static func animate(_ animation: Animation = BubuMotion.screen, _ body: () -> Void) {
         if animationsEnabled {
             withAnimation(animation, body)
         } else {

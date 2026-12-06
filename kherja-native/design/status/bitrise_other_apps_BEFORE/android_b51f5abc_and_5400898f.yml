@@ -1,0 +1,96 @@
+# Backup (2026-12-06) of the Bitrise-stored config shared by the Android apps b51f5abc-a54a-4a57-9b59-9649c358ca52 and 5400898f-a289-4bf4-9993-60c282b29648, saved BEFORE the push trigger of run_tests was removed.
+app:
+    envs:
+        - TEST_SHARD_COUNT: 2
+        - PROJECT_LOCATION: ./kherja-native/android
+          opts:
+            is_expand: false
+        - MODULE: app
+          opts:
+            is_expand: false
+        - VARIANT: ""
+          opts:
+            is_expand: false
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+format_version: "26"
+meta:
+    bitrise.io:
+        machine_type_id: elite
+        stack: ubuntu-noble-24.04-bitrise-2025-android
+pipelines:
+    run_tests:
+        workflows:
+            run_instrumented_tests:
+                parallel: $TEST_SHARD_COUNT
+project_type: android
+workflows:
+    build_apk:
+        description: The workflow will first clone your Git repository, install Android tools, set the project's version code based on the build number, run Android lint and unit tests, build the project's APK file and save it.
+        steps:
+            - git-clone@8: {}
+            - install-missing-android-tools@3:
+                inputs:
+                    - gradlew_path: $PROJECT_LOCATION/gradlew
+            - change-android-versioncode-and-versionname@1:
+                inputs:
+                    - build_gradle_path: $PROJECT_LOCATION/$MODULE/build.gradle.kts
+            - android-lint@1:
+                inputs:
+                    - project_location: $PROJECT_LOCATION
+                    - variant: $VARIANT
+            - android-unit-test@1:
+                inputs:
+                    - project_location: $PROJECT_LOCATION
+                    - variant: $VARIANT
+                    - cache_level: none
+            - android-build@1:
+                inputs:
+                    - project_location: $PROJECT_LOCATION
+                    - module: $MODULE
+                    - variant: $VARIANT
+                    - cache_level: none
+            - sign-apk@2:
+                run_if: '{{getenv "BITRISEIO_ANDROID_KEYSTORE_URL" | ne ""}}'
+            - deploy-to-bitrise-io@2: {}
+        summary: Run your Android unit tests and create an APK file to install your app on a device or share it with your team.
+    run_instrumented_tests:
+        description: The workflow will first clone your Git repository, cache your Gradle dependencies, install Android tools, run your Android instrumented tests and save the test report.
+        steps:
+            - git-clone@8: {}
+            - restore-gradle-cache@3: {}
+            - install-missing-android-tools@3:
+                inputs:
+                    - gradlew_path: $PROJECT_LOCATION/gradlew
+            - avd-manager@2: {}
+            - wait-for-android-emulator@1: {}
+            - gradle-runner@6:
+                inputs:
+                    - build_root_directory: $PROJECT_LOCATION
+                    - gradle_task: |-
+                        connectedAndroidTest \
+                          -Pandroid.testInstrumentationRunnerArguments.numShards=$BITRISE_IO_PARALLEL_TOTAL \
+                          -Pandroid.testInstrumentationRunnerArguments.shardIndex=$BITRISE_IO_PARALLEL_INDEX
+            - save-gradle-cache@1: {}
+            - deploy-to-bitrise-io@2: {}
+        summary: Run your Android instrumented tests and get the test report.
+    run_tests:
+        description: The workflow will first clone your Git repository, cache your Gradle dependencies, install Android tools, run your Android unit tests and save the test report.
+        steps:
+            - git-clone@8: {}
+            - restore-gradle-cache@3: {}
+            - install-missing-android-tools@3:
+                inputs:
+                    - gradlew_path: $PROJECT_LOCATION/gradlew
+            - android-unit-test@1:
+                inputs:
+                    - project_location: $PROJECT_LOCATION
+                    - variant: $VARIANT
+                    - cache_level: none
+            - save-gradle-cache@1: {}
+            - deploy-to-bitrise-io@2: {}
+        summary: Run your Android unit tests and get the test report.
+        triggers:
+            pull_request:
+                - source_branch: '*'
+            push:
+                - branch: redesign/bubu-premium

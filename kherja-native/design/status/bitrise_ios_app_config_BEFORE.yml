@@ -1,0 +1,53 @@
+# Backup of the iOS Bitrise app (slug f4f1713c-0aef-45db-803c-a54cac283f38) configuration stored on bitrise.io, saved 2026-12-06 BEFORE
+# it was replaced by kherja-native/bitrise-ios.yml. Paste it back (Workflow Editor > Configuration YAML) to restore the old workflows.
+app:
+    envs:
+        - BITRISE_PROJECT_PATH: $BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj
+          opts:
+            is_expand: true
+        - BITRISE_SCHEME: KHERJA
+          opts:
+            is_expand: false
+        - BITRISE_DISTRIBUTION_METHOD: app-store
+          opts:
+            is_expand: false
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+format_version: "26"
+meta:
+    bitrise.io:
+        machine_type_id: g2.mac.large
+        stack: osx-xcode-27.2.x
+project_type: ios
+workflows:
+    archive_and_export_app:
+        description: Build and export the BUBU Premium iOS IPA.
+        steps:
+            - git-clone@8: {}
+            - xcode-archive@6:
+                inputs:
+                    - project_path: $BITRISE_PROJECT_PATH
+                    - scheme: $BITRISE_SCHEME
+                    - distribution_method: $BITRISE_DISTRIBUTION_METHOD
+                    - automatic_code_signing: api-key
+            - deploy-to-bitrise-io@2: {}
+    ios_simulator_build:
+        description: Compile BUBU Premium for iOS Simulator without signing.
+        steps:
+            - git-clone@8: {}
+            - script@1:
+                inputs:
+                    - content: |-
+                        set -euo pipefail
+                        PROJECT="$BITRISE_SOURCE_DIR/kherja-native/ios/KHERJA.xcodeproj"
+                        DERIVED="$BITRISE_SOURCE_DIR/.bitrise-derived"
+                        xcodebuild -version
+                        xcodebuild -list -project "$PROJECT"
+                        xcodebuild -project "$PROJECT" -target KHERJA -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build
+                        APP="$DERIVED/Build/Products/Debug-iphonesimulator/KHERJA.app"
+                        test -d "$APP"
+                        mkdir -p "$BITRISE_DEPLOY_DIR"
+                        ditto "$APP" "$BITRISE_DEPLOY_DIR/BUBU-Premium-iOS-Simulator.app"
+                        echo "SIMULATOR_BUILD_SUCCESS"
+                    - runner: bash
+                title: Build KHERJA target for iOS Simulator (unsigned)
+            - deploy-to-bitrise-io@2: {}

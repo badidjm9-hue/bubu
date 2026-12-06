@@ -20,7 +20,7 @@ protocol AIVoiceEngine: AnyObject {
     func stopListening()
     func speak(_ text: String, tags: [String], onDone: @escaping () -> Void, onProblem: @escaping (VoiceProblem) -> Void)
     func stopSpeaking()
-    func release()
+    func releaseAudio()
     /// Set by the owner: reachability, used only to tell "offline" from a generic recogniser error.
     var isOnline: () -> Bool { get set }
 }
@@ -197,7 +197,7 @@ final class SystemVoiceEngine: NSObject, AIVoiceEngine, AVSpeechSynthesizerDeleg
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
     }
 
-    func release() {
+    func releaseAudio() {
         teardownListening()
         stopSpeaking()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

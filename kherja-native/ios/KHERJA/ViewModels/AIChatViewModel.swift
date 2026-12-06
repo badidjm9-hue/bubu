@@ -359,6 +359,6 @@ final class AIChatViewModel: ObservableObject {
 
     func shutdown() {
         autoTask?.cancel(); rateTask?.cancel()
-        voice?.release()
+        voice?.releaseAudio()
     }
 }

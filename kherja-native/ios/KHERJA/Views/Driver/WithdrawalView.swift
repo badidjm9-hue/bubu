@@ -47,7 +47,7 @@ struct WithdrawalView: View {
             }
         }
         .bubuFooter {
-            BubuButton(L("withdrawal.request"), loading: isSubmitting, enabled: NetworkMonitor.shared.isOnline) { submit() }
+            BubuButton(L("withdrawal.request"), enabled: NetworkMonitor.shared.isOnline, loading: isSubmitting) { submit() }
         }
         .task {
             await vm.repository.refreshWithdrawals()
