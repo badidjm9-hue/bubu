@@ -2,7 +2,10 @@
 # Compiles and runs the pure-logic tests on Linux (swiftc only; no Xcode). Run from anywhere.
 # Builds twice: passenger flavor (no flag) and driver flavor (-D APP_DRIVER).
 set -euo pipefail
-SWIFTC="${SWIFTC:-/opt/swift/usr/bin/swiftc}"
+# Linux dev VM: /opt/swift; macOS (Bitrise / a Mac): the toolchain's swiftc.
+if [ -z "${SWIFTC:-}" ]; then
+  if [ -x /opt/swift/usr/bin/swiftc ]; then SWIFTC=/opt/swift/usr/bin/swiftc; else SWIFTC="$(command -v swiftc || xcrun -f swiftc)"; fi
+fi
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${TMPDIR:-/tmp}/bubu-linuxtests"
 mkdir -p "$OUT"
