@@ -71,6 +71,9 @@ struct ParcelBookingContent: View {
     let location: LocationService?
     let onBook: () -> Void
     let onSizeOrWeightChanged: () -> Void
+    /// Women-driver option (backend v3): shown only for a female profile when the capability is on.
+    var showWomenToggle: Bool = false
+    var womenPreference: Binding<Bool> = .constant(false)
 
     @Environment(\.dismiss) private var dismiss
 
@@ -240,6 +243,9 @@ struct ParcelBookingContent: View {
                 Text(L("payment.cash_hint")).bubuText(.caption)
             }
         }
+        if showWomenToggle {
+            WomenPreferenceCard(isOn: womenPreference)
+        }
         BubuNoticeBanner(text: L("parcel.pin_note"), status: .info, icon: "parcel_pin")
         if let error = state.errorMessage {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
@@ -263,6 +269,7 @@ struct ParcelBookingContent: View {
 struct ParcelBookingView: View {
     @EnvironmentObject private var vm: ParcelViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @Environment(\.modelContext) private var context
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @State private var step: ParcelBookingStep = .details
@@ -287,7 +294,11 @@ struct ParcelBookingView: View {
                     showTracking = true
                 }
             },
-            onSizeOrWeightChanged: { Task { await vm.refreshEstimate() } })
+            onSizeOrWeightChanged: { Task { await vm.refreshEstimate() } },
+            showWomenToggle: WomenDriver.showPreferenceToggle(
+                gender: appState.currentUser?.gender,
+                capabilityOn: capabilities.capabilities.womenOptionAvailable),
+            womenPreference: $vm.preferFemaleDriver)
         .task {
             await savedPlacesVM.refresh()
             await vm.refreshEstimate()

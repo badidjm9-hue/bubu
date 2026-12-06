@@ -270,7 +270,7 @@ extension APIError: Equatable {
             return true
         case (.server(let a), .server(let b)): return a == b
         case (.unknown(let a), .unknown(let b)): return a == b
-        case (.api(let a, _, let sa), .api(let b, _, let sb)): return a == b && sa == sb
+        case (.api(let a, _, let sa, _), .api(let b, _, let sb, _)): return a == b && sa == sb
         case (.rateLimited(let a, let ar), .rateLimited(let b, let br)): return a == b && ar == br
         default: return false
         }

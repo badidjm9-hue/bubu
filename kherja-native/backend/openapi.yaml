@@ -56,6 +56,10 @@ tags:
     description: User support tickets
   - name: BUBU
     description: BUBU AI agent — rule-based, offline chat (AR/Darija/FR/EN) with real ride/parcel data and human support handoff
+  - name: AI
+    description: BUBU AI (Gemini, server-side only) — consent, conversations, confirm/cancel of pending actions, consented memory
+  - name: Scheduling
+    description: Future rides, BUBU ROUTINE programs (driver pre-assignment and night dispatch are under Drivers/Admin)
   - name: Admin
     description: Admin dashboard — users, drivers, rides, parcels, finance, config
   - name: Sync
@@ -4187,6 +4191,628 @@ paths:
         '200': { description: '{purged, anonymised}' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /ai/consent:
+    get:
+      operationId: getAiConsent
+      tags: [AI]
+      summary: 'AI processing consent state (required_version = current privacy policy version, which has the BUBU AI section)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: giveAiConsent
+      tags: [AI]
+      summary: 'Accept the BUBU AI section of the privacy policy (409 CONSENT_VERSION_MISMATCH if not the current version; idempotent)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ version }' }
+      responses:
+        '200':
+          description: 'Already accepted'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '201':
+          description: 'Accepted'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: withdrawAiConsent
+      tags: [AI]
+      summary: 'Withdraw AI consent (AI endpoints answer 403 AI_CONSENT_REQUIRED again)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/status:
+    get:
+      operationId: getAiStatus
+      tags: [AI]
+      summary: 'Whether BUBU AI is configured on this server (never exposes keys), caller consent/memory state and usage limits'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/conversations:
+    post:
+      operationId: createAiConversation
+      tags: [AI]
+      summary: 'Create a conversation. 503 AI_NOT_CONFIGURED without a server-side Gemini key; 403 AI_CONSENT_REQUIRED without consent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ lang?: ar|dz|fr|en }' }
+      responses:
+        '201':
+          description: 'Created'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      operationId: listAiConversations
+      tags: [AI]
+      summary: 'Own conversations, newest first (403 without consent)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      operationId: deleteAllAiConversations
+      tags: [AI]
+      summary: 'Delete all own conversations, messages and pending actions'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/conversations/{id}:
+    get:
+      operationId: getAiConversation
+      tags: [AI]
+      summary: 'Conversation with its messages (own only; 404 otherwise)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteAiConversation
+      tags: [AI]
+      summary: 'Delete one conversation and its messages'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /ai/conversations/{id}/messages:
+    post:
+      operationId: sendAiMessage
+      tags: [AI]
+      summary: 'Send text (STT is on-device) -> assistant reply, optional pending_action needing confirm, real data of read functions. 429 RATE_LIMITED / AI_DAILY_CAP, 502 AI_UPSTREAM_ERROR, 503 AI_NOT_CONFIGURED. client_message_id makes it replay-safe'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ text (1..1000), lang?, client_message_id? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /ai/pending-actions/{id}/confirm:
+    post:
+      operationId: confirmAiAction
+      tags: [AI]
+      summary: 'Confirm a pending action: the backend executes it as the caller (same handlers, validation, idempotency); the reply text comes from the real result. Replay-safe; 409 PENDING_ACTION_EXPIRED|CANCELLED|FAILED'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ai/pending-actions/{id}/cancel:
+    post:
+      operationId: cancelAiAction
+      tags: [AI]
+      summary: 'Cancel a pending action (nothing is changed)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ai/prefs:
+    get:
+      operationId: getAiPrefs
+      tags: [AI]
+      summary: 'Consented mobility memory: viewable (memory_enabled, data, allowed_keys)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      operationId: deleteAllAiPrefs
+      tags: [AI]
+      summary: 'Delete all remembered preferences'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/prefs/{key}:
+    put:
+      operationId: setAiPref
+      tags: [AI]
+      summary: 'Set one preference from the allow-list (409 MEMORY_DISABLED unless memory_enabled; 400 PREF_KEY_NOT_ALLOWED for anything else; memory_enabled=false wipes memory)'
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ value }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteAiPref
+      tags: [AI]
+      summary: 'Forget one preference'
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /scheduled-rides:
+    post:
+      operationId: createScheduledRide
+      tags: [Scheduling]
+      summary: 'Book a future ride (scheduled_at ISO with offset, or local {date,time} in tz; 30 min..60 days ahead; fare = server estimate; client_event_id replay-safe)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ pickup, dropoff, vehicle_type, payment_method, scheduled_at|local, tz?, prefer_female_driver?, client_event_id? }' }
+      responses:
+        '200':
+          description: 'Replay'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '201':
+          description: 'Created'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      operationId: listScheduledRides
+      tags: [Scheduling]
+      summary: 'Own scheduled rides (status, from, to, page, page_size)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /scheduled-rides/{id}:
+    get:
+      operationId: getScheduledRide
+      tags: [Scheduling]
+      summary: 'One scheduled ride (own only)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateScheduledRide
+      tags: [Scheduling]
+      summary: 'Change time / places / vehicle; the assigned driver is re-checked, notified or released'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ local|scheduled_at, pickup?, dropoff?, vehicle_type? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /scheduled-rides/{id}/cancel:
+    post:
+      operationId: cancelScheduledRide
+      tags: [Scheduling]
+      summary: 'Cancel (assignment released, driver notified)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /routines:
+    post:
+      operationId: createRoutine
+      tags: [Scheduling]
+      summary: 'Create a BUBU ROUTINE (daily|weekly|monthly, window start/end, tz DST-safe); rides for the next 7 days are planned idempotently'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ name?, pickup, dropoff, vehicle_type, payment_method, frequency, weekdays?, day_of_month?, time, start_date, end_date?, tz?, preferred_driver_id? }' }
+      responses:
+        '201':
+          description: 'Created'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    get:
+      operationId: listRoutines
+      tags: [Scheduling]
+      summary: 'Own routines'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /routines/{id}:
+    get:
+      operationId: getRoutine
+      tags: [Scheduling]
+      summary: 'Routine with upcoming occurrences'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateRoutine
+      tags: [Scheduling]
+      summary: 'Edit a routine; future rides are re-planned'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: 'any routine field' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteRoutine
+      tags: [Scheduling]
+      summary: 'Delete a routine and cancel its future rides'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /routines/{id}/pause:
+    post:
+      operationId: pauseRoutine
+      tags: [Scheduling]
+      summary: 'Pause (future rides cancelled, nothing generated)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /routines/{id}/resume:
+    post:
+      operationId: resumeRoutine
+      tags: [Scheduling]
+      summary: 'Resume (rides re-planned, no duplicates)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /routines/{id}/skip:
+    post:
+      operationId: skipRoutineDay
+      tags: [Scheduling]
+      summary: 'Skip (or restore with skip:false) one date'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ date: YYYY-MM-DD, skip?: boolean }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /drivers/scheduled-proposals:
+    get:
+      operationId: listScheduledProposals
+      tags: [Drivers]
+      summary: 'Pre-assignment / night-dispatch proposals for the driver (server fare estimates, no passenger identity, guaranteed:false)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /drivers/scheduled-proposals/accept-bundle:
+    post:
+      operationId: acceptScheduledBundle
+      tags: [Drivers]
+      summary: 'Accept several proposals atomically (all-or-nothing unless allow_partial); conflict and travel-time checked; 409 SCHEDULE_CONFLICT | SCHEDULED_RIDE_TAKEN | COMMISSION_OVERDUE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ proposal_ids: uuid[], allow_partial? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /drivers/scheduled-proposals/{id}/accept:
+    post:
+      operationId: acceptScheduledProposal
+      tags: [Drivers]
+      summary: 'Accept one proposal (atomic single assignment; recorded by the backend)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /drivers/scheduled-proposals/{id}/decline:
+    post:
+      operationId: declineScheduledProposal
+      tags: [Drivers]
+      summary: 'Decline a proposal'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /drivers/scheduled-rides:
+    get:
+      operationId: listDriverScheduledRides
+      tags: [Drivers]
+      summary: 'Accepted programme (from=ISO)'
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /drivers/scheduled-rides/{id}/cancel:
+    post:
+      operationId: cancelDriverScheduledRide
+      tags: [Drivers]
+      summary: 'Driver cancels an accepted future ride: it returns to the pool, replacement proposals sent, passenger told honestly'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ reason? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /drivers/scheduled-rides/{id}/ready:
+    post:
+      operationId: readyScheduledRide
+      tags: [Drivers]
+      summary: 'Answer the ready-check'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/scheduling/night-dispatch/run:
+    post:
+      operationId: runNightDispatch
+      tags: [Admin]
+      summary: 'Run night dispatch for a service date (perm rides.manage); idempotent'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ service_date? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/scheduling/tick:
+    post:
+      operationId: runSchedulingTick
+      tags: [Admin]
+      summary: 'Run the scheduler tick now (perm rides.manage); `now` override only with AI_TEST_CLOCK=true'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: '{ now? }' }
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearerAuth:

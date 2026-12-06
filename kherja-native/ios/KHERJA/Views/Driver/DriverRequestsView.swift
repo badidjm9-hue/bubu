@@ -215,6 +215,9 @@ struct DriverRideCard: View {
                         distance: distanceKm.map { String(format: L("driver.requests.away"), $0) },
                         secondsLeft: nil, onOpen: onOpen) {
             VStack(spacing: 10) {
+                if ride.preferFemaleDriver {
+                    HStack { WomanDriverBadge(driverSide: true); Spacer() }
+                }
                 HStack(spacing: 12) {
                     BubuButton(L("driver.requests.decline"), style: .destructive, height: 48, action: onDecline)
                     BubuButton(String(format: L("driver.requests.offer"), formatDZD(fare)), enabled: !blocked,
@@ -692,6 +695,9 @@ struct DriverQueueDeliveryCard: View {
                         detail: item.parcel?.description ?? item.goods?.description,
                         distance: item.distanceToPickupKm.map { String(format: L("driver.requests.away"), $0) }) {
             VStack(spacing: 8) {
+                if item.parcel?.preferFemaleDriver == true || item.goods?.preferFemaleDriver == true {
+                    HStack { WomanDriverBadge(driverSide: true); Spacer() }
+                }
                 BubuButton(L("driver.requests.accept"), enabled: !blocked, height: 48, action: onAccept)
                 HStack {
                     Spacer()

@@ -484,6 +484,88 @@ CREATE TABLE IF NOT EXISTS data_requests (
   note TEXT, created_at TEXT NOT NULL, completed_at TEXT, completed_by TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_data_requests_status ON data_requests(status, created_at);
+-- BUBU AI (2026-12-06, design/AI_CONTRACT_V1.md): conversations, audit, consented memory, future rides, routines, night dispatch, proactive notifications
+CREATE TABLE IF NOT EXISTS ai_conversations (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, lang TEXT, title TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_conv_user ON ai_conversations(user_id, updated_at);
+CREATE TABLE IF NOT EXISTS ai_messages (
+  id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE, user_id TEXT NOT NULL,
+  role TEXT NOT NULL, content TEXT NOT NULL, pending_action_id TEXT, client_message_id TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_msg_conv ON ai_messages(conversation_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ai_msg_client ON ai_messages(conversation_id, client_message_id) WHERE client_message_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS ai_pending_actions (
+  id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE, user_id TEXT NOT NULL,
+  function_name TEXT NOT NULL, args_json TEXT NOT NULL, summary_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+  result_json TEXT, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ai_pending_user ON ai_pending_actions(user_id, status);
+-- audit of every model-requested function call (no addresses / free text: only a hash and the argument names)
+CREATE TABLE IF NOT EXISTS ai_function_calls (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, conversation_id TEXT, function_name TEXT NOT NULL, source TEXT NOT NULL,
+  ok INTEGER NOT NULL, error_code TEXT, args_hash TEXT, args_keys TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_calls_user ON ai_function_calls(user_id, created_at);
+CREATE TABLE IF NOT EXISTS user_mobility_prefs (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, pref_key TEXT NOT NULL, value_json TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'user', updated_at TEXT NOT NULL, PRIMARY KEY (user_id, pref_key)
+);
+CREATE TABLE IF NOT EXISTS scheduled_rides (
+  id TEXT PRIMARY KEY, rider_id TEXT NOT NULL REFERENCES users(id),
+  pickup_text TEXT NOT NULL, pickup_lat DOUBLE PRECISION, pickup_lng DOUBLE PRECISION,
+  dropoff_text TEXT NOT NULL, dropoff_lat DOUBLE PRECISION, dropoff_lng DOUBLE PRECISION,
+  vehicle_type TEXT NOT NULL, payment_method TEXT NOT NULL DEFAULT 'cash',
+  scheduled_at TEXT NOT NULL, tz TEXT NOT NULL DEFAULT 'Africa/Algiers', status TEXT NOT NULL DEFAULT 'scheduled',
+  driver_id TEXT REFERENCES driver_profiles(id), fare_estimate_dzd DOUBLE PRECISION NOT NULL, distance_km DOUBLE PRECISION,
+  duration_minutes INTEGER, pickup_wilaya TEXT, prefer_female_driver INTEGER NOT NULL DEFAULT 0,
+  routine_id TEXT, occurrence_date TEXT, client_event_id TEXT, ride_id TEXT, ready_at TEXT, cancel_reason TEXT,
+  created_via TEXT NOT NULL DEFAULT 'api', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sched_status_time ON scheduled_rides(status, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_sched_driver_time ON scheduled_rides(driver_id, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_sched_rider ON scheduled_rides(rider_id, scheduled_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_sched_client_event ON scheduled_rides(rider_id, client_event_id) WHERE client_event_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS scheduled_ride_events (
+  id TEXT PRIMARY KEY, scheduled_ride_id TEXT NOT NULL REFERENCES scheduled_rides(id) ON DELETE CASCADE, type TEXT NOT NULL,
+  actor TEXT, data TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sched_events ON scheduled_ride_events(scheduled_ride_id, created_at);
+CREATE TABLE IF NOT EXISTS routines (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), name TEXT, frequency TEXT NOT NULL, weekdays TEXT, day_of_month INTEGER,
+  time_local TEXT NOT NULL, tz TEXT NOT NULL DEFAULT 'Africa/Algiers',
+  pickup_text TEXT NOT NULL, pickup_lat DOUBLE PRECISION, pickup_lng DOUBLE PRECISION,
+  dropoff_text TEXT NOT NULL, dropoff_lat DOUBLE PRECISION, dropoff_lng DOUBLE PRECISION,
+  vehicle_type TEXT NOT NULL, payment_method TEXT NOT NULL DEFAULT 'cash', prefer_female_driver INTEGER NOT NULL DEFAULT 0,
+  preferred_driver_id TEXT, start_date TEXT NOT NULL, end_date TEXT, status TEXT NOT NULL DEFAULT 'active', exceptions TEXT NOT NULL DEFAULT '[]',
+  approved_at TEXT NOT NULL, created_via TEXT NOT NULL DEFAULT 'api', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_routines_user ON routines(user_id, status);
+CREATE TABLE IF NOT EXISTS routine_occurrences (
+  id TEXT PRIMARY KEY, routine_id TEXT NOT NULL REFERENCES routines(id) ON DELETE CASCADE, user_id TEXT NOT NULL,
+  occurrence_date TEXT NOT NULL, scheduled_ride_id TEXT, status TEXT NOT NULL DEFAULT 'generated', created_at TEXT NOT NULL,
+  UNIQUE (routine_id, occurrence_date)
+);
+CREATE TABLE IF NOT EXISTS scheduled_proposals (
+  id TEXT PRIMARY KEY, scheduled_ride_id TEXT NOT NULL REFERENCES scheduled_rides(id) ON DELETE CASCADE,
+  driver_id TEXT NOT NULL REFERENCES driver_profiles(id), run_id TEXT, kind TEXT NOT NULL DEFAULT 'night',
+  status TEXT NOT NULL DEFAULT 'proposed', bundle_id TEXT, fare_estimate_dzd DOUBLE PRECISION,
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, resolved_at TEXT,
+  UNIQUE (scheduled_ride_id, driver_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sched_prop_driver ON scheduled_proposals(driver_id, status);
+CREATE TABLE IF NOT EXISTS night_dispatch_runs (
+  id TEXT PRIMARY KEY, service_date TEXT NOT NULL UNIQUE, started_at TEXT NOT NULL, finished_at TEXT,
+  rides_considered INTEGER NOT NULL DEFAULT 0, proposals_created INTEGER NOT NULL DEFAULT 0, drivers_notified INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS proactive_notifications (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, dedupe_key TEXT NOT NULL,
+  priority TEXT NOT NULL DEFAULT 'normal', status TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, data TEXT,
+  send_after TEXT, sent_at TEXT, created_at TEXT NOT NULL,
+  UNIQUE (user_id, dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_proactive_deferred ON proactive_notifications(status, send_after);
 `;
 // Columns added to existing tables by contracts v2 (SQLite migrate() step 14 and pgMigrate).
 // Legacy delivery-PIN rows keep pin_length = 4 via the column DEFAULT; new rows are written with 6.

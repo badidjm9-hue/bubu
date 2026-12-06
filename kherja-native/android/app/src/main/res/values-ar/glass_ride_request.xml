@@ -63,7 +63,7 @@
     <string name="rq_parcel_price_error">تعذر الحصول على السعر. تحقق من العناوين وحاول مجددًا.</string>
     <string name="rq_parcel_price_hint">املأ حقلي من وإلى لرؤية السعر.</string>
     <string name="rq_goods_request">اطلب التوصيل</string>
-    <string name="rq_goods_price_note">تحدد BUBU السعر حسب المسافة وتعرضه فور الطلب. الدفع نقدًا. تحصل على رمز PIN من 6 أرقام لتعطيه للمستلم.</string>
+    <string name="rq_goods_price_note">تحدد BUBU السعر حسب المسافة. الدفع نقدًا. تحصل على رمز PIN من 6 أرقام لتعطيه للمستلم.</string>
     <string name="rq_fee_loading">جارٍ حساب رسوم التوصيل…</string>
     <string name="rq_fee_after_address">اختر عنوان التوصيل لرؤية رسومه.</string>
     <string name="rq_delivery_pin_note">بعد الطلب تحصل على رمز PIN من 6 أرقام. أعطه للمندوب عند وصوله.</string>

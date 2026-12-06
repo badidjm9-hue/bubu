@@ -1,0 +1,72 @@
+import os
+from xml.sax.saxutils import escape
+S = {
+'sd_title': ("Scheduled rides","Courses programmées","الرحلات المجدولة"),
+'sd_eyebrow': ("BUBU NIGHT DISPATCH","BUBU NIGHT DISPATCH","BUBU NIGHT DISPATCH"),
+'sd_tab_proposals': ("Tomorrow's rides","Courses de demain","رحلات الغد"),
+'sd_tab_mine': ("My accepted rides","Mes courses acceptées","رحلاتي المقبولة"),
+'sd_intro': ("Rides for tomorrow are available in your area. Accept one, or select rides that fit together and accept them as a set.","Des courses de demain sont disponibles dans votre zone. Acceptez-en une, ou choisissez des courses compatibles et acceptez-les ensemble.","تتوفر رحلات الغد في منطقتك. اقبل رحلة واحدة، أو اختر رحلات متوافقة واقبلها معاً."),
+'sd_fare_label': ("Expected fare per BUBU data","Tarif attendu selon les données BUBU","السعر المتوقع حسب بيانات BUBU"),
+'sd_fare_note': ("An estimate, not a guaranteed total.","Une estimation, pas un total garanti.","تقدير وليس مبلغاً مضموناً."),
+'sd_vehicle_car': ("Car","Voiture","سيارة"),
+'sd_vehicle_moto': ("Motorcycle","Moto","دراجة نارية"),
+'sd_kind_direct': ("Asked for you","Demandé pour vous","طلب موجّه إليك"),
+'sd_kind_replacement': ("Replacement needed","Remplacement","بديل مطلوب"),
+'sd_accept': ("Accept this ride","Accepter cette course","قبول هذه الرحلة"),
+'sd_select': ("Add to set","Ajouter à l'ensemble","أضف إلى المجموعة"),
+'sd_selected': ("In your set","Dans votre ensemble","ضمن مجموعتك"),
+'sd_overlap': ("Overlaps another ride in time","Chevauche une autre course","يتعارض في الوقت مع رحلة أخرى"),
+'sd_bundle_accept': ("Accept %1$d rides together","Accepter les %1$d courses ensemble","قبول %1$d رحلات معاً"),
+'sd_bundle_hint': ("All or none: if one ride is no longer possible, none is assigned.","Tout ou rien : si une course n'est plus possible, aucune n'est attribuée.","الكل أو لا شيء: إذا لم تعد إحدى الرحلات ممكنة فلن تُسند أي رحلة."),
+'sd_bundle_pick': ("Select 2 or more rides that do not overlap to accept them as a set.","Sélectionnez 2 courses ou plus qui ne se chevauchent pas pour les accepter ensemble.","اختر رحلتين أو أكثر لا تتعارض لقبولها معاً."),
+'sd_empty_title': ("No rides for tomorrow right now","Aucune course pour demain pour le moment","لا توجد رحلات للغد حالياً"),
+'sd_empty_body': ("New proposals appear here when BUBU finds rides that fit your area.","De nouvelles propositions apparaissent ici quand BUBU trouve des courses dans votre zone.","تظهر المقترحات الجديدة هنا عندما تجد BUBU رحلات في منطقتك."),
+'sd_mine_empty_title': ("No accepted scheduled rides","Aucune course programmée acceptée","لا توجد رحلات مجدولة مقبولة"),
+'sd_mine_empty_body': ("Rides appear here only after BUBU confirms them.","Les courses apparaissent ici seulement après confirmation par BUBU.","تظهر الرحلات هنا فقط بعد أن تؤكدها BUBU."),
+'sd_load_error': ("Could not load the rides","Impossible de charger les courses","تعذّر تحميل الرحلات"),
+'sd_ok_accepted': ("Confirmed by BUBU: this ride is now yours.","Confirmé par BUBU : cette course est à vous.","أكّدت BUBU: هذه الرحلة أصبحت لك."),
+'sd_ok_bundle': ("Confirmed by BUBU: %1$d rides are now yours.","Confirmé par BUBU : %1$d courses sont à vous.","أكّدت BUBU: أصبحت %1$d رحلات لك."),
+'sd_ok_declined': ("Ride declined.","Course refusée.","تم رفض الرحلة."),
+'sd_ok_ready': ("Saved: you are marked as ready.","Enregistré : vous êtes marqué comme prêt.","تم الحفظ: تم تسجيلك كجاهز."),
+'sd_ok_cancelled': ("Ride released. The passenger is notified and BUBU is searching for a replacement driver. A replacement is not guaranteed.","Course libérée. Le passager est prévenu et BUBU cherche un chauffeur de remplacement. Un remplaçant n'est pas garanti.","تم إلغاء الرحلة. يُبلَّغ الراكب وتبحث BUBU عن سائق بديل. البديل غير مضمون."),
+'sd_f_taken': ("Another driver took this ride first. Nothing was assigned to you.","Un autre chauffeur a pris cette course avant vous. Rien ne vous a été attribué.","أخذ سائق آخر هذه الرحلة قبلك. لم تُسند إليك أي رحلة."),
+'sd_f_conflict': ("These rides clash: they overlap, or you could not reach the next one in time (travel time plus a 15 min buffer). Nothing was assigned.","Ces courses sont incompatibles : elles se chevauchent, ou vous n'arriveriez pas à temps à la suivante (trajet plus 15 min de marge). Rien n'a été attribué.","هذه الرحلات متعارضة: تتداخل زمنياً أو لا يمكنك الوصول إلى التالية في الوقت (زمن التنقل مع هامش 15 دقيقة). لم تُسند أي رحلة."),
+'sd_f_unavailable': ("This ride is no longer available. Nothing was assigned.","Cette course n'est plus disponible. Rien n'a été attribué.","لم تعد هذه الرحلة متاحة. لم تُسند أي رحلة."),
+'sd_f_commission': ("Rides are blocked until your overdue commission is paid. Nothing was assigned.","Les courses sont bloquées tant que votre commission en retard n'est pas payée. Rien n'a été attribué.","الرحلات محجوبة حتى تسدّد العمولة المتأخرة. لم تُسند أي رحلة."),
+'sd_f_offline': ("You are offline. Nothing was sent and nothing is assigned.","Vous êtes hors ligne. Rien n'a été envoyé et rien n'est attribué.","أنت غير متصل. لم يُرسل شيء ولم تُسند أي رحلة."),
+'sd_f_network': ("The connection failed. Nothing is confirmed until BUBU says so: check My accepted rides before trying again.","La connexion a échoué. Rien n'est confirmé tant que BUBU ne le dit pas : vérifiez Mes courses acceptées avant de réessayer.","فشل الاتصال. لا شيء مؤكد حتى تؤكده BUBU: راجع رحلاتي المقبولة قبل المحاولة مجدداً."),
+'sd_f_generic': ("Something went wrong. Nothing was assigned.","Un problème est survenu. Rien n'a été attribué.","حدث خطأ. لم تُسند أي رحلة."),
+'sd_r_taken': ("taken by another driver","prise par un autre chauffeur","أخذها سائق آخر"),
+'sd_r_expired': ("proposal expired","proposition expirée","انتهت صلاحية المقترح"),
+'sd_r_conflict': ("overlaps or cannot be reached in time","chevauchement ou trajet trop long","تتداخل أو لا يمكن الوصول في الوقت"),
+'sd_r_commission': ("blocked by overdue commission","bloquée par la commission en retard","محجوبة بسبب العمولة المتأخرة"),
+'sd_r_other': ("not possible","impossible","غير ممكنة"),
+'sd_summary_title': ("Your programme","Votre programme","برنامجك"),
+'sd_summary_rides': ("Rides: %1$d","Courses : %1$d","الرحلات: %1$d"),
+'sd_summary_span': ("First pickup %1$s, last %2$s","Premier départ %1$s, dernier %2$s","أول انطلاق %1$s، آخر انطلاق %2$s"),
+'sd_summary_dist': ("Total distance %1$s","Distance totale %1$s","المسافة الإجمالية %1$s"),
+'sd_summary_fare': ("Expected fares per BUBU data: %1$s (not guaranteed)","Tarifs attendus selon les données BUBU : %1$s (non garantis)","الأسعار المتوقعة حسب بيانات BUBU: %1$s (غير مضمونة)"),
+'sd_ready_btn': ("I'm ready","Je suis prêt","أنا جاهز"),
+'sd_ready_chip': ("Ready","Prêt","جاهز"),
+'sd_ready_ask': ("Please confirm that you are ready for this ride.","Merci de confirmer que vous êtes prêt pour cette course.","يرجى تأكيد جاهزيتك لهذه الرحلة."),
+'sd_cancel_btn': ("Cancel this ride","Annuler cette course","إلغاء هذه الرحلة"),
+'sd_cancel_title': ("Cancel this ride?","Annuler cette course ?","إلغاء هذه الرحلة؟"),
+'sd_cancel_body': ("The passenger will be notified that you cancelled, and BUBU will search for a replacement driver. A replacement is not guaranteed.","Le passager sera prévenu de votre annulation et BUBU cherchera un chauffeur de remplacement. Un remplaçant n'est pas garanti.","سيُبلَّغ الراكب بإلغائك وستبحث BUBU عن سائق بديل. البديل غير مضمون."),
+'sd_cancel_keep': ("Keep the ride","Garder la course","الإبقاء على الرحلة"),
+'sd_cancel_confirm': ("Yes, cancel it","Oui, annuler","نعم، إلغاء"),
+'sd_status_assigned': ("Confirmed","Confirmée","مؤكدة"),
+'sd_status_active': ("Starting now","Démarre maintenant","تبدأ الآن"),
+'sd_home_banner': ("Tomorrow's rides and your accepted rides","Courses de demain et courses acceptées","رحلات الغد ورحلاتي المقبولة"),
+'sd_notif_view': ("View","Voir","عرض"),
+'sd_pickup': ("Pickup","Départ","الانطلاق"),
+'sd_dropoff': ("Destination","Destination","الوجهة"),
+}
+base = '/home/user/bubu/kherja-native/android/app/src/main/res'
+for i, d in enumerate(['values', 'values-fr', 'values-ar']):
+    out = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Driver scheduled rides / night dispatch (AI_CONTRACT_V1 §7). Generated by design/tools/gen_sched_strings.py. -->', '<resources>']
+    for k, v in S.items():
+        t = escape(v[i]).replace("'", "\\'")
+        out.append(f'    <string name="{k}">{t}</string>')
+    out.append('</resources>')
+    open(f'{base}/{d}/driver_scheduled_strings.xml', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+print(len(S))

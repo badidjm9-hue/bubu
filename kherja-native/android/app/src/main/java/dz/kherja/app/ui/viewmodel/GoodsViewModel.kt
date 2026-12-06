@@ -7,6 +7,7 @@ import dz.kherja.app.data.model.GoodsDelivery
 import dz.kherja.app.data.model.PaymentMethod
 import dz.kherja.app.data.model.Place
 import dz.kherja.app.data.repository.GoodsRepository
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,9 +76,26 @@ class GoodsViewModel(private val repository: GoodsRepository) : ViewModel() {
         viewModelScope.launch { repository.refresh() }
     }
 
+    private val _estimateState = MutableStateFlow("idle") // idle | loading | ok | error
+    val estimateState: StateFlow<String> = _estimateState.asStateFlow()
+    private val _estimate = MutableStateFlow<dz.kherja.app.data.model.GoodsEstimate?>(null)
+    val estimate: StateFlow<dz.kherja.app.data.model.GoodsEstimate?> = _estimate.asStateFlow()
+    private var estimateJob: kotlinx.coroutines.Job? = null
+
+    /** Server price for the current form (older in-flight calls are cancelled). */
+    fun refreshEstimate() {
+        estimateJob?.cancel()
+        estimateJob = viewModelScope.launch {
+            _estimateState.value = "loading"
+            val e = repository.estimate(_category.value, _pickup.value, _dropoff.value, _weightKg.value.toDouble())
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            _estimate.value = e; _estimateState.value = if (e != null) "ok" else "error"
+        }
+    }
+
     /** Starts an empty goods request (keeps the pickup, which defaults to the phone's GPS). */
     fun resetForm() {
-        _created.value = null; _description.value = ""; _weightKg.value = 1.0f; _dropoff.value = Place("")
+        _created.value = null; _description.value = ""; _weightKg.value = 1.0f; _dropoff.value = Place(""); _estimate.value = null; _estimateState.value = "idle"
     }
 
     private val _selected = MutableStateFlow<GoodsDelivery?>(null)

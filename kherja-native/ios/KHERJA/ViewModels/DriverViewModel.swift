@@ -142,7 +142,7 @@ final class DriverViewModel: ObservableObject {
 
     /// True when the server refused with 403 COMMISSION_OVERDUE.
     func commissionOverdue(_ error: Error) -> Bool {
-        if let api = error as? APIError, case .api(let code, _, _) = api, code == "COMMISSION_OVERDUE" {
+        if let api = error as? APIError, case .api(let code, _, _, _) = api, code == "COMMISSION_OVERDUE" {
             commissionBlocked = true
             return true
         }
@@ -238,7 +238,7 @@ final class DriverViewModel: ObservableObject {
     private func negotiationError(_ error: Error) {
         if commissionOverdue(error) {
             negotiationMessage = L("driver.commission.blocked_banner")
-        } else if let api = error as? APIError, case .api(_, let message, let status) = api, status == 409 || status == 410 {
+        } else if let api = error as? APIError, case .api(_, let message, let status, _) = api, status == 409 || status == 410 {
             negotiationMessage = message
         } else {
             negotiationMessage = L("negotiation.counter_failed")

@@ -20,7 +20,8 @@ final class ParcelRepository: ObservableObject {
     func book(_ parcel: Parcel, context: ModelContext) async -> Parcel {
         var pending = parcel
         if NetworkMonitor.shared.isOnline,
-           let confirmed = try? await api.createParcel(parcel, idempotencyKey: parcel.idempotencyKey) {
+           let confirmed = try? await api.createParcel(parcel, idempotencyKey: parcel.idempotencyKey,
+                                                       preferFemaleDriver: parcel.preferFemaleDriver) {
             context.insert(StoredParcel(parcel: confirmed)); try? context.save()
             return confirmed
         }

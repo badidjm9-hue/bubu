@@ -252,6 +252,10 @@ def main():
                   "NSLocationAlwaysAndWhenInUseUsageDescription"]:
             check(bool(pl.get(k)), f"{label} has {k}")
         check(pl.get("UIAppFonts") == info.get("UIAppFonts"), f"{label} UIAppFonts identical in both apps")
+    # BUBU AI voice (AI_CONTRACT_V1): microphone + speech usage strings belong to the PASSENGER target ONLY.
+    for k in ["NSSpeechRecognitionUsageDescription", "NSMicrophoneUsageDescription"]:
+        check(bool(info.get(k)), f"Info.plist (passenger) has {k}")
+        check(k not in dinfo, f"Info-Driver.plist (driver) has NO {k}")
     schemes_info = {tuple(u.get("CFBundleURLSchemes", [])) for u in info.get("CFBundleURLTypes", [])}
     schemes_drv = {tuple(u.get("CFBundleURLSchemes", [])) for u in dinfo.get("CFBundleURLTypes", [])}
     check(not (schemes_info & schemes_drv), f"the two apps do not share a URL scheme ({schemes_info} / {schemes_drv})")

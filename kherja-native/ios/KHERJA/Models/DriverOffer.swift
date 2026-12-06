@@ -59,11 +59,16 @@ struct DriverOfferThread: Identifiable, Decodable, Equatable {
     var events: [DriverOfferEvent]
     /// Present on `GET /driver-offers/mine`.
     var ride: Ride?
+    /// Backend v3: minutes + km to pickup (null when positions are unknown).
+    var etaMinutes: Int?
+    var distanceToPickupKm: Double?
 
     enum CodingKeys: String, CodingKey {
         case id, driver, status, version, events, ride
         case rideId = "ride_id", driverId = "driver_id", currentFareDZD = "current_fare_dzd", lastActor = "last_actor"
         case expiresAt = "expires_at"
+        case etaMinutes = "eta_minutes"
+        case distanceToPickupKm = "distance_to_pickup_km"
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -78,8 +83,14 @@ struct DriverOfferThread: Identifiable, Decodable, Equatable {
         expiresAt = c.bubuString(.expiresAt)
         events = (try? c.decodeIfPresent([DriverOfferEvent].self, forKey: .events)) ?? []
         ride = try? c.decodeIfPresent(Ride.self, forKey: .ride)
+        let eta = c.bubuNumber(.etaMinutes)
+        etaMinutes = eta > 0 ? Int(eta.rounded()) : nil
+        let km = c.bubuNumber(.distanceToPickupKm)
+        distanceToPickupKm = km > 0 ? km : nil
     }
 
+    /// Women-only ride (echoed on the embedded ride); the server already filtered, the app only badges it.
+    var isWomenOnly: Bool { ride?.preferFemaleDriver == true }
     var isActive: Bool { status == "pending" || status == "countered" || status == "driver_accepted" }
     /// The passenger may accept only when the driver made the last move.
     var passengerCanAccept: Bool { isActive && lastActor == "driver" }

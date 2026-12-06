@@ -51,6 +51,7 @@ async function detail(ctx) {
       const r = d.ride, wrap = h('div', { class: 'stack', style: { gap: 'var(--bubu-s-xxl)' } });
       const terminal = ['completed', 'cancelled', 'no_driver_found'].includes(r.status);
       const actions = [badge(r.status)];
+      if (r.prefer_female_driver) actions.push(h('span', { class: 'badge', 'data-testid': 'women-only', title: t('rides.women_only_sub') }, icon('verified', 'sm'), t('rides.women_only')));
       if (can('rides.cancel') && !terminal) actions.push(h('button', { class: 'btn danger', type: 'button', 'data-testid': 'cancel-ride', onclick: () => cancel(r) }, icon('cancellation', 'sm'), t('rides.cancel')));
       if (isSuper() && d.payment && d.payment.method === 'digital' && d.payment.status !== 'paid') actions.push(h('button', { class: 'btn primary', type: 'button', 'data-testid': 'confirm-payment', onclick: () => confirmPay(d.payment) }, icon('payment_confirmed', 'sm white'), t('finance.confirm_payment')));
       wrap.append(pageHead({ crumbs: [{ href: '#/rides', label: t('rides.title') }, { label: '#' + short(r.id) }], title: t('rides.detail_title', { id: short(r.id) }), sub: fmtDateTime(r.created_at) + ' · ' + enumLabel('vehicle', r.vehicle_type), actions }));

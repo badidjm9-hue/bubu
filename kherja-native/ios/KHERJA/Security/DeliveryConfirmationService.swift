@@ -138,7 +138,7 @@ final class DeliveryConfirmationService: ObservableObject {
     /// Contract §1 status codes → honest messages.
     static func message(for error: APIError) -> String {
         switch error {
-        case .api(let code, _, let status):
+        case .api(let code, _, let status, _):
             if code == "PIN_EXPIRED" || status == 410 { return L("pin.error.expired") }
             if status == 401 { return L("pin.error.wrong") }
             if status == 400 { return L("pin.error.format") }

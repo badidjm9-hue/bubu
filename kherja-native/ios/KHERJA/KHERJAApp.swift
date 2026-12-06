@@ -9,12 +9,14 @@ struct KHERJAApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
     @StateObject private var settings = SettingsViewModel()
+    @StateObject private var capabilities = CapabilitiesStore.shared
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(appState)
                 .environmentObject(settings)
+                .environmentObject(capabilities)
                 .environment(\.locale, settings.locale)
                 // RTL: Arabic layout direction is applied here, not just locale.
                 .environment(\.layoutDirection, settings.layoutDirection)
@@ -106,12 +108,24 @@ final class AppState: ObservableObject {
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var settings: SettingsViewModel
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @Environment(\.modelContext) private var context
 
     /// Animated splash intro — true only on cold start. RootView is created
     /// once per process launch and its @State survives returning from
     /// background, so the intro never replays on resume.
     @State private var showIntro = true
+    /// First-run language chooser, shown once before anything else (persisted in @AppStorage).
+    @AppStorage("bubu.hasChosenLanguage") private var hasChosenLanguage = false
+    /// Consent accepted this session (so it does not re-appear after the user taps Accept).
+    @State private var consentAccepted = false
+
+    /// Backend v3: show the privacy consent gate when the server's current policy version differs from
+    /// the one stored locally. Unknown version (endpoint down / old server) -> no gate.
+    private var needsConsent: Bool {
+        !consentAccepted
+        && capabilities.needsPrivacyConsent(currentVersion: capabilities.capabilities.privacyPolicyVersion)
+    }
 
     var body: some View {
         ZStack {
@@ -136,14 +150,26 @@ struct RootView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if appState.showBUBU && settings.bubuEnabled && appState.flow != .wrongApp {
-                    BUBUCompanionView()
+                // BUBU AI entry: PASSENGER app only, and only when the server says `bubu_ai == true` (strict: unknown /
+                // offline = hidden). The old rule-based companion is no longer reachable (code kept, unreferenced).
+                #if !APP_DRIVER
+                if appState.flow == .passenger && settings.bubuEnabled && capabilities.capabilities.aiEnabled {
+                    AIFab { appState.openBubuChat = true }
                         .padding()
-                        .padding(.bottom, appState.flow == .auth ? 0 : 88)
+                        .padding(.bottom, 88)
                 }
+                #endif
             }
             if showIntro {
                 SplashIntroView { showIntro = false }
+                    .zIndex(3)
+            } else if !hasChosenLanguage {
+                LanguageChooserView(firstRun: true) { hasChosenLanguage = true }
+                    .transition(.opacity)
+                    .zIndex(2)
+            } else if needsConsent {
+                PrivacyConsentView(onAccepted: { consentAccepted = true })
+                    .transition(.opacity)
                     .zIndex(1)
             }
         }
@@ -152,6 +178,8 @@ struct RootView: View {
             // Bind the offline queue on launch: load persisted records and
             // auto-sync if online (I2).
             await OfflineSyncService.shared.bind(context: context)
+            // Backend v3: load real feature flags so the UI can hide what this deployment does not offer.
+            await CapabilitiesStore.shared.load()
             PushNotifications.shared.configure()
             // Contracts v2: offline signed PIN confirmations + mesh outbox sync on launch / reconnect.
             DeliveryConfirmationService.shared.start()

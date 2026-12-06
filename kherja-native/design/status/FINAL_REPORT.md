@@ -110,3 +110,19 @@ decline any passenger offer (left unchanged on request); PIN encryption key fall
 4. Approve or decline: push of this branch, deploy to Render, any merge. None done.
 5. Decide whether offline mesh bookings should count (needs backend change) and whether to enable BLE link encryption.
 6. Decide whether to restore the passenger-side PIN form (removed: server only lets the assigned courier confirm).
+
+---
+## UPDATE v5 (2026-12-06) — added since the sections above
+
+Classification (evidence = suites re-run by the coordinator on the merged tree unless noted):
+
+**Complete and tested (JVM/Node level)**: backend suites (28 + 6 new AI suites: conversation 37, booking 39, routine 34, night 36, notifications 29, security 34), migration preservation 164, migration crash 386, verify-spec 243 ops 0 diffs; admin e2e (4 suites) incl. commission lifecycle 11 steps; Android unit tests 394/flavor; release APK+AAB signed with upload keys for both apps.
+
+**Partially complete**: BUBU AI end to end (backend + Android + iOS code complete, but real Gemini never called; server-side registry/confirm step is the safety boundary, not the prompt); women-driver option (server enforced and tested; app UI only unit/render-tested); offline (outboxes + signed PIN confirmations tested on JVM, not on devices); privacy policy (DRAFT, legal review needed); Postgres/Supabase (schema + tests on a local Postgres 16; NEVER run on real Supabase); iOS (parse + Linux logic only, 345 checks).
+
+**Untested**: anything on a real device or emulator (install, login, mic/STT/TTS, GPS, animations feel, TalkBack), push delivery, BLE mesh (physical), real SMS/payment/maps providers, travel-time accuracy (straight-line 25 km/h estimate), darija understanding by the real model.
+
+**Blocked by external dependency**: GEMINI_API_KEY (server env), Firebase google-services.json + an in-app push handler (proactive notifications cannot reach phones yet), Supabase project + DATABASE_URL, Xcode/Apple account for IPA, legal review, deploy approval (NOT given; Render still runs old code so new features are hidden/404 there).
+
+Decisions recorded: Aqua Splash identity replaces the old blue/burgundy even where the AI master prompt cites #075BFF/#85003F; speech runs on-device; every AI booking needs an explicit confirm step; AI cannot set prices.
+Artifacts: android/app/build/outputs (git-ignored), delivered files BUBU-{Passenger,Driver}-v5.{apk,aab}, SHA256SUMS in the delivery folder.

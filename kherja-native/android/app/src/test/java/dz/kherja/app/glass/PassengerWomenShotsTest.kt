@@ -38,6 +38,8 @@ internal abstract class PassengerWomenShots(private val t: Txt, private val tag:
         val offers = listOf(OfferItem("a", 401.0, false, t.driverA, 4.9, t.carA, "driver", "pending", 84))
         snap("waiting_women") { RideSearchContent(RideSearchUiState(SearchPhase.SEARCHING, route, proposedDzd = 401.0, womenPreferred = true), RideSearchActions()) }
         snap("offers_women") { RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 401.0, offers = offers, womenPreferred = true), RideSearchActions()) }
+        snap("waiting_women_refused_on_replay") { RideSearchContent(RideSearchUiState(SearchPhase.SYNC_FAILED, route, proposedDzd = 401.0, womenRefused = true), RideSearchActions()) }
+        snap("goods_price") { GoodsRequestContent(GoodsRequestUiState(dz.kherja.app.data.model.GoodsCategory.PARCEL, PlaceFieldController(Place(t.pickup, 36.7, 3.0)), PlaceFieldController(Place(t.dest, 36.77, 3.06)), "", priceDzd = 320.0), GoodsRequestActions()) }
         snap("waiting_pending_network") { RideSearchContent(RideSearchUiState(SearchPhase.PENDING_SYNC, route, proposedDzd = 401.0, offline = true), RideSearchActions()) }
         snap("parcel_women") {
             ParcelRequestContent(ParcelRequestUiState(PlaceFieldController(Place(t.pickup, 36.7, 3.0)), PlaceFieldController(Place(t.dest, 36.77, 3.06)), recipientName = t.recipient, recipientPhone = "0555123456", size = ParcelSize.SMALL,
@@ -64,15 +66,15 @@ internal abstract class PassengerWomenShots(private val t: Txt, private val tag:
 }
 
 internal class PassengerWomenShotsEn : PassengerWomenShots(EN, "en") {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2600), theme = "android:Theme.Material.Light.NoActionBar")
+    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3200), theme = "android:Theme.Material.Light.NoActionBar")
 }
 internal class PassengerWomenShotsAr : PassengerWomenShots(AR, "ar") {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2600, locale = "ar", layoutDirection = ResDirection.RTL), theme = "android:Theme.Material.Light.NoActionBar")
+    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3200, locale = "ar", layoutDirection = ResDirection.RTL), theme = "android:Theme.Material.Light.NoActionBar")
 }
 internal class PassengerWomenShotsFr : PassengerWomenShots(FR, "fr") {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2600, locale = "fr"), theme = "android:Theme.Material.Light.NoActionBar")
+    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3200, locale = "fr"), theme = "android:Theme.Material.Light.NoActionBar")
 }
 /** fontScale 1.3 on the ride confirm screen (button must stay reachable, nothing clipped). */
 internal class PassengerWomenShotsEnLarge : PassengerWomenShots(EN, "en_x13") {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 2600, fontScale = 1.3f), theme = "android:Theme.Material.Light.NoActionBar")
+    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenHeight = 3200, fontScale = 1.3f), theme = "android:Theme.Material.Light.NoActionBar")
 }

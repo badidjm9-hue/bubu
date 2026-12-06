@@ -66,6 +66,14 @@ struct EarningSummary: Codable, Equatable {
     var onlineHours: Double
     var currency: String
     var trips: [EarningTrip]
+    // Backend v3 (old gross/commission/net stay = ledger). Default to the ledger value for older servers.
+    var cashGrossDZD: Int = 0
+    var cashCommissionDZD: Int = 0
+    var cashNetDZD: Int = 0
+    var cashJobsCount: Int = 0
+    var totalGrossDZD: Int = 0
+    var totalCommissionDZD: Int = 0
+    var totalNetDZD: Int = 0
 
     enum CodingKeys: String, CodingKey {
         case period, currency, trips
@@ -74,6 +82,13 @@ struct EarningSummary: Codable, Equatable {
         case netDZD = "net_dzd"
         case tripsCount = "trips_count"
         case onlineHours = "online_hours"
+        case cashGrossDZD = "cash_gross_dzd"
+        case cashCommissionDZD = "cash_commission_dzd"
+        case cashNetDZD = "cash_net_dzd"
+        case cashJobsCount = "cash_jobs_count"
+        case totalGrossDZD = "total_gross_dzd"
+        case totalCommissionDZD = "total_commission_dzd"
+        case totalNetDZD = "total_net_dzd"
     }
 }
 
@@ -99,6 +114,17 @@ extension EarningSummary {
         onlineHours = try c.decodeIfPresent(Double.self, forKey: .onlineHours) ?? 0
         currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? "DZD"
         trips = try c.decodeIfPresent([EarningTrip].self, forKey: .trips) ?? []
+        func intOr(_ key: CodingKeys, _ fallback: Int) -> Int {
+            (try? c.decodeIfPresent(Double.self, forKey: key)).flatMap { $0 }.map { Int($0.rounded()) } ?? fallback
+        }
+        cashGrossDZD = intOr(.cashGrossDZD, 0)
+        cashCommissionDZD = intOr(.cashCommissionDZD, 0)
+        cashNetDZD = intOr(.cashNetDZD, 0)
+        cashJobsCount = try c.decodeIfPresent(Int.self, forKey: .cashJobsCount) ?? 0
+        // total_* = ledger + cash; older servers omit them, so fall back to the ledger figures.
+        totalGrossDZD = intOr(.totalGrossDZD, grossDZD)
+        totalCommissionDZD = intOr(.totalCommissionDZD, commissionDZD)
+        totalNetDZD = intOr(.totalNetDZD, netDZD)
     }
 }
 

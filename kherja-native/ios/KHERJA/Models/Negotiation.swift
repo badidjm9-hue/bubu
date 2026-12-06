@@ -62,9 +62,12 @@ struct GoodsDelivery: Identifiable, Codable, Equatable {
     var createdAt: Date
     /// Contract v2 §1 `pin_length` (6 new / 4 legacy); nil → 6.
     var pinLength: Int? = nil
+    /// Women-driver option (echoed by the server).
+    var preferFemaleDriver: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case pinLength = "pin_length"
+        case preferFemaleDriver = "prefer_female_driver"
         case id, category, description, status
         case senderId = "sender_id"
         case driverId = "driver_id"
@@ -100,9 +103,41 @@ extension GoodsDelivery {
         paymentMethod = try c.decodeIfPresent(Payment.Method.self, forKey: .paymentMethod) ?? .cash
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         pinLength = try? c.decodeIfPresent(Int.self, forKey: .pinLength)
+        preferFemaleDriver = (try? c.decodeIfPresent(Bool.self, forKey: .preferFemaleDriver)) ?? false
     }
 
     private enum FareFallbackKeys: String, CodingKey { case fare }
+}
+
+/// `POST /goods-deliveries/estimate` response (backend v3). `distanceUnknown` is true when coordinates
+/// are missing, so the UI can say the price is approximate rather than invent a number.
+struct GoodsEstimate: Decodable, Equatable {
+    var fareDZD: Int
+    var distanceKm: Double?
+    var distanceUnknown: Bool
+    var etaMinutes: Int?
+    var currency: String
+    var category: String?
+    var pricingWilaya: String?
+
+    enum CodingKeys: String, CodingKey {
+        case currency, category
+        case fareDZD = "fare_dzd"
+        case distanceKm = "distance_km"
+        case distanceUnknown = "distance_unknown"
+        case etaMinutes = "eta_minutes"
+        case pricingWilaya = "pricing_wilaya"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        fareDZD = (try? c.decodeIfPresent(Double.self, forKey: .fareDZD)).flatMap { $0 }.map { Int($0.rounded()) } ?? 0
+        distanceKm = try? c.decodeIfPresent(Double.self, forKey: .distanceKm)
+        distanceUnknown = (try? c.decodeIfPresent(Bool.self, forKey: .distanceUnknown)) ?? (distanceKm == nil)
+        etaMinutes = try? c.decodeIfPresent(Int.self, forKey: .etaMinutes)
+        currency = (try? c.decodeIfPresent(String.self, forKey: .currency)) ?? "DZD"
+        category = try? c.decodeIfPresent(String.self, forKey: .category)
+        pricingWilaya = try? c.decodeIfPresent(String.self, forKey: .pricingWilaya)
+    }
 }
 
 extension RideOffer {
@@ -361,11 +396,24 @@ struct DriverRequest: Identifiable, Codable, Equatable {
     var offeredAt: Date?
     var expiresAt: Date?
     var distanceToPickupKm: Double?
+    /// Backend v3: minutes to pickup (null when positions are unknown).
+    var etaMinutes: Int?
+    /// Backend v3: women-driver request (may be sent top-level or carried on the ride/parcel).
+    var preferFemaleDriver: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id, kind, ride, parcel
         case offeredAt = "offered_at"
         case expiresAt = "expires_at"
         case distanceToPickupKm = "distance_to_pickup_km"
+        case etaMinutes = "eta_minutes"
+        case preferFemaleDriver = "prefer_female_driver"
+    }
+
+    /// Minutes to pickup from the queue field or the embedded ride (alias eta_min is tolerated by the server).
+    var pickupEtaMinutes: Int? { etaMinutes ?? ride?.etaMinutes }
+    /// A women-only request: the server already filtered it to verified women drivers; the app only shows a badge.
+    var isWomenOnly: Bool {
+        preferFemaleDriver == true || ride?.preferFemaleDriver == true || parcel?.preferFemaleDriver == true
     }
 }

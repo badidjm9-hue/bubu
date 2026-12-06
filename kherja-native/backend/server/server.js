@@ -835,6 +835,7 @@ function anonymiseAccount(user, via) {
     db.prepare('DELETE FROM addresses WHERE user_id = ?').run(user.id);
     db.prepare('DELETE FROM push_devices WHERE user_id = ?').run(user.id);
     db.prepare('DELETE FROM emergency_contacts WHERE user_id = ?').run(user.id);
+    schedApi.purgeUser(user.id); // AI conversations/memory/consent removed, future scheduled rides cancelled
     db.prepare("UPDATE device_keys SET status = 'revoked', revoked_at = ? WHERE user_id = ? AND status = 'active'").run(t, user.id);
     db.prepare('DELETE FROM otp_codes WHERE phone = ?').run(user.phone);
     revokeRefreshTokens(user.id);
@@ -4828,7 +4829,10 @@ function capabilities() {
       driver_withdrawals: 'request_only',          // requests are recorded; payout is processed manually by staff
       commission_online_payment: pay.provider === 'http' && pay.configured,
       food_ordering: db.prepare('SELECT COUNT(*) AS c FROM restaurants WHERE is_active = 1').get().c > 0, // catalogue is admin/seed data; no restaurant self-service
-      bubu_assistant: 'rule_based',                // scripted answers, not an AI model
+      bubu_assistant: require('./gemini').aiConfig().configured ? 'gemini' : 'rule_based', // support bot (/bubu/chat) is always rule-based; 'gemini' = BUBU AI available
+      bubu_ai: require('./gemini').aiConfig().configured,          // Gemini key configured server-side (false => /ai/* answers 503 AI_NOT_CONFIGURED)
+      ai_voice: require('./gemini').aiConfig().configured,         // voice = on-device STT/TTS + the text endpoint; same truth value as bubu_ai
+      routines: true, scheduled_rides: true, night_dispatch: true, // work without Gemini (REST)
       data_export: true, account_deletion: true, consent_recording: true,
     },
   };
@@ -4885,6 +4889,11 @@ route('GET', '/users/me/export', 'required', (ctx) => {
     sos_alerts: exportRows('SELECT id, source, status, latitude, longitude, captured_at, created_at FROM sos_alerts WHERE user_id = ?', u),
     device_keys: exportRows('SELECT device_id, status, created_at, revoked_at FROM device_keys WHERE user_id = ?', u),
     data_requests: exportRows('SELECT kind, status, created_at, completed_at FROM data_requests WHERE user_id = ?', u),
+    ai_conversations: exportRows('SELECT id, lang, title, created_at, updated_at FROM ai_conversations WHERE user_id = ?', u),
+    ai_messages: exportRows('SELECT conversation_id, role, content, created_at FROM ai_messages WHERE user_id = ? ORDER BY created_at LIMIT 2000', u),
+    ai_memory: exportRows('SELECT pref_key, value_json, source, updated_at FROM user_mobility_prefs WHERE user_id = ?', u),
+    scheduled_rides: exportRows('SELECT * FROM scheduled_rides WHERE rider_id = ? ORDER BY scheduled_at DESC LIMIT 1000', u),
+    routines: exportRows('SELECT * FROM routines WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', u),
   };
   if (prof) {
     body.driver_profile = exportRows('SELECT * FROM driver_profiles WHERE id = ?', prof.id)[0];
@@ -5038,6 +5047,19 @@ route('POST', '/admin/testers/purge', 'super_admin', (ctx) => {
   audit(ctx.user.id, ctx.user.role, 'testers_purged', 'user', null, r);
   return { status: 200, body: r };
 });
+
+// ------------------------------------------------------------- BUBU AI (design/AI_CONTRACT_V1.md): scheduling, routines, night dispatch, AI chat
+// Runs a registered route handler as `user` (same validation/authz/audit as the REST call; used by the AI function registry and the scheduler).
+async function callRoute(user, method, pathname, body) {
+  const found = matchRoute(method, pathname);
+  if (!found) throw notFound('Route ' + method + ' ' + pathname);
+  return found.route.handler({ req: { headers: {} }, params: found.params, user, body: body || {}, query: {}, internal: true });
+}
+const aiDeps = { db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
+  placeIn, pickupWilaya, normWilaya, round2, haversineKm, isUuid, parsePagination, pageWrap, createRideCore, callRoute, driverOut, vehicleOut, isWomenDriver, assertSameRealm,
+  commissionBlocked: (p) => { maybeRollSettlements(); return commissionEngine.blockState(db, p.id).blocked; }, withTransaction, uuid, nowIso, rlTake, rateLimit, readClientEventId, readFemalePreference, legal };
+const schedApi = require('./sched').install(aiDeps);
+const aiApi = require('./ai').install({ ...aiDeps, sched: schedApi });
 
 // ----------------------------------------------------------------- HTTP layer
 function readBody(req, maxBytes) {

@@ -8,11 +8,15 @@ import MapKit
 /// Pushed destinations from the dashboard quick actions.
 enum DriverRoute: Hashable {
     case requests, deliveries, documents, commission, pay, map, notifications, activeTrip, history
+    case tomorrow   // BUBU night dispatch: "Tomorrow's rides" + "My accepted rides"
 }
 
 /// Driver tabs: Home · My Trips · Earnings · Profile (requests/deliveries live on the dashboard quick actions).
 struct DriverTabView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
+    /// 0 = Tomorrow's rides, 1 = My accepted rides (from a notification / deep link; opens a LIST, never accepts).
+    @State private var schedTab: Int?
     @StateObject private var driverVM = DriverViewModel()
     @State private var selectedTab = "home"
 
@@ -37,13 +41,22 @@ struct DriverTabView: View {
             .onAppear {
                 if let link = appState.pendingDeepLink { routeDeepLink(link) }
             }
+            .sheet(isPresented: Binding(get: { schedTab != nil }, set: { if !$0 { schedTab = nil } })) {
+                NavigationStack { DriverScheduledView(initialTab: schedTab ?? 0) }
+                    .environmentObject(appState)
+                    .environmentObject(capabilities)
+            }
     }
 
     /// Deep links: ride / parcel go to My Trips, bubu opens the chat sheet.
     private func routeDeepLink(_ link: DeepLink) {
         switch link {
         case .ride, .parcel: selectedTab = "trips"
-        case .bubu: appState.openBubuChat = true
+        case .bubu, .scheduled, .routines: break   // the driver app has no AI chat and no passenger scheduling
+        case .driverTomorrow:
+            if capabilities.capabilities.nightDispatchVisible { schedTab = 0 }
+        case .driverAccepted:
+            if capabilities.capabilities.nightDispatchVisible { schedTab = 1 }
         }
         appState.pendingDeepLink = nil
     }
@@ -72,6 +85,8 @@ struct DriverDashboardState {
     var onlineError: String? = nil
     var toggling: Bool = false
     var isOffline: Bool = false
+    /// "Tomorrow's rides" banner: hidden when the deployment reports `night_dispatch: false`.
+    var showTomorrow: Bool = false
 }
 
 struct DriverDashboardActions {
@@ -95,6 +110,10 @@ struct DriverDashboardContent: View {
                     header
                     VStack(spacing: BubuSpace.section) {
                         banners
+                        if state.showTomorrow && state.approval == .approved {
+                            BubuNoticeBanner(text: L("sd.home_banner"), status: .info, icon: "schedule",
+                                             actionTitle: L("sd.notif_view"), action: { actions.onOpen(.tomorrow) })
+                        }
                         tiles
                         if let trip = state.activeTripTitle {
                             GlassListRow(title: L("driver.dash.active_trip"), subtitle: trip, icon: "ride",
@@ -268,6 +287,7 @@ struct DriverDashboardView: View {
     var onSelectTab: (String) -> Void = { _ in }
     @EnvironmentObject private var vm: DriverViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @StateObject private var supportVM = SupportViewModel()
     @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var route: DriverRoute?
@@ -303,6 +323,7 @@ struct DriverDashboardView: View {
             s.activeTripTitle = goods.dropoffAddress
         }
         s.onlineError = vm.onlineError
+        s.showTomorrow = capabilities.capabilities.nightDispatchVisible
         s.toggling = toggling
         s.isOffline = !monitor.isOnline
         return s
@@ -329,6 +350,7 @@ struct DriverDashboardView: View {
             case .notifications: NotificationsView()
             case .activeTrip: DriverActiveTripView()
             case .history: DriverTripsView(showsBack: true)
+            case .tomorrow: DriverScheduledView()
             }
         }
         .task {

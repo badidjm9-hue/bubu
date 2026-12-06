@@ -32,6 +32,7 @@ import dz.kherja.app.ui.glass.BubuTheme
 import dz.kherja.app.ui.navigation.AppState
 import dz.kherja.app.ui.navigation.DeepLink
 import dz.kherja.app.ui.navigation.Routes
+import dz.kherja.app.ui.screens.passenger.ai.aiRoutes
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
 import dz.kherja.app.ui.viewmodel.FoodViewModel
 import dz.kherja.app.ui.viewmodel.GoodsViewModel
@@ -178,6 +179,9 @@ fun PassengerGlassFlow(
 ) {
     val nav = rememberNavController()
     val container = rememberContainer()
+    val aiChatVm = dz.kherja.app.ui.screens.passenger.ai.rememberAiChatViewModel(settingsVm)
+    val aiOn = PassengerFeatures(container.capabilities.capabilities.collectAsState().value).assistant
+    val bubuEnabled by settingsVm.bubuEnabled.collectAsState()
     val driverOffersVm: dz.kherja.app.ui.viewmodel.DriverOffersViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = dz.kherja.app.viewModelFactory { dz.kherja.app.ui.viewmodel.DriverOffersViewModel(container.rideRepository) }
     )
@@ -186,6 +190,7 @@ fun PassengerGlassFlow(
         when (val link = pendingLink) {
             is DeepLink.Ride -> { appState.consumeDeepLink(); passengerVm.openRide(link.id)?.let { route -> nav.navigate(route) { launchSingleTop = true } } }
             is DeepLink.Parcel -> { appState.consumeDeepLink(); if (parcelVm.openParcel(link.id)) nav.navigate(Routes.PARCEL_TRACKING) { launchSingleTop = true } }
+            is DeepLink.Bubu -> { appState.consumeDeepLink(); if (aiOn) nav.navigate(Routes.BUBU_CHAT) { launchSingleTop = true } }
             else -> Unit
         }
     }
@@ -274,12 +279,15 @@ fun PassengerGlassFlow(
             composable(Routes.PRIVACY) { LegalScreenGlass("privacy", settingsVm, legalVm, nav) }
             composable(Routes.TERMS) { LegalScreenGlass("terms", settingsVm, legalVm, nav) }
             composable(Routes.SYNC_LIST) { SyncListScreenGlass(nav) }
-            composable(Routes.BUBU_CHAT) { BubuChatScreenGlass(bubuChatVm, nav) }
+            // BUBU AI chat/history/scheduled rides/routines/memory (ui/screens/passenger/ai); the old rule-based /bubu/chat screen is no longer reachable.
+            aiRoutes(nav, aiChatVm, settingsVm)
             composable(Routes.OFFLINE_REQUEST) { OfflineSmsScreenGlass(offlineVm, nav) }
         }
         if (showBar) Box(Modifier.align(Alignment.BottomCenter)) {
             BubuTheme { BubuBottomBar(items, route ?: Routes.PASSENGER_HOME, goTab) }
         }
+        // Floating BUBU AI entry: only on the four main tabs, only when the server says bubu_ai (never over the chat itself).
+        if (showBar) dz.kherja.app.ui.screens.passenger.ai.AiFab(aiOn && bubuEnabled && appState.showBubu, settingsVm, { nav.navigate(Routes.BUBU_CHAT) }, { appState.showBubu = false }, Modifier.align(Alignment.BottomEnd))
     }
 }
 

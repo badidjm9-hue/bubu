@@ -8,8 +8,23 @@ import MapKit
 // MARK: - Tab shell
 
 /// Passenger tabs: Home · My Trips · My Deliveries · Profile (spec order; there is no passenger wallet backend).
+/// BUBU AI sheets reachable from a deep link / notification tap (the profile rows push the same screens).
+enum PassengerAIRoute: Identifiable {
+    case scheduled(String?)
+    case routines
+    var id: String {
+        switch self {
+        case .scheduled(let i): return "scheduled-" + (i ?? "")
+        case .routines: return "routines"
+        }
+    }
+}
+
 struct PassengerTabView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var settings: SettingsViewModel
+    @EnvironmentObject private var capabilities: CapabilitiesStore
+    @State private var aiRoute: PassengerAIRoute?
     @StateObject private var passengerVM = PassengerViewModel()
     @StateObject private var parcelVM = ParcelViewModel()
     @State private var selectedTab = "home"
@@ -39,6 +54,32 @@ struct PassengerTabView: View {
                 // A link deferred until sign-in is already pending when this view first appears.
                 if let link = appState.pendingDeepLink { routeDeepLink(link) }
             }
+            // BUBU AI chat: a full-screen cover so the keyboard / voice panel owns the screen. The gate inside
+            // (AIFlowView) is honest: capability off => "not available", never a fake answer.
+            .fullScreenCover(isPresented: $appState.openBubuChat) {
+                AIFlowView(language: settings.language.rawValue, capabilityOn: capabilities.capabilities.aiEnabled)
+                    .environmentObject(appState)
+                    .environmentObject(settings)
+                    .environmentObject(capabilities)
+            }
+            .sheet(item: $aiRoute) { route in
+                NavigationStack {
+                    switch route {
+                    case .scheduled(let id):
+                        ScheduledRidesView(focusId: id, onAsk: { openChatFromSheet() })
+                    case .routines:
+                        RoutinesView(onAsk: { openChatFromSheet() })
+                    }
+                }
+                .environmentObject(appState)
+                .environmentObject(settings)
+                .environmentObject(capabilities)
+            }
+    }
+
+    private func openChatFromSheet() {
+        aiRoute = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { appState.openBubuChat = true }
     }
 
     /// Deep-link routing: ride → My Trips, parcel → My Deliveries (Parcels segment), bubu → chat sheet.
@@ -49,6 +90,9 @@ struct PassengerTabView: View {
             deliveriesSegment = 1
             selectedTab = "deliveries"
         case .bubu: appState.openBubuChat = true
+        case .scheduled(let id): aiRoute = .scheduled(id)
+        case .routines: aiRoute = .routines
+        case .driverTomorrow, .driverAccepted: break   // driver-app links: nothing to do in the passenger app
         }
         appState.pendingDeepLink = nil
     }
@@ -65,6 +109,8 @@ struct PassengerHomeState {
     var savedPlaces: [Place] = []
     /// Real per-km delivery rate from the server; nil hides the price (never invented).
     var deliveryPerKmDZD: Int? = nil
+    /// BUBU AI card: shown only when the server says `bubu_ai == true` (strict).
+    var aiAvailable: Bool = false
 }
 
 struct PassengerHomeActions {
@@ -98,8 +144,10 @@ struct PassengerHomeContent: View {
                         OfflineBanner()
                         BubuSearchLauncher(placeholder: L("glass.search_placeholder"),
                                            onFilter: actions.onFilter, action: actions.onSearch)
-                        BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
-                                        openTitle: L("glass.open"), action: actions.onAi)
+                        if state.aiAvailable {
+                            BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
+                                            openTitle: L("glass.open"), action: actions.onAi)
+                        }
                         BubuHeroCard(title: L("glass.home.hero_title"), subtitle: L("glass.home.hero_sub"),
                                      ctaTitle: L("home.book_ride"), onCta: actions.onBookRide)
                         HStack(spacing: 12) {
@@ -152,6 +200,7 @@ enum PassengerHomeRoute: Hashable {
 struct PassengerHomeView: View {
     @EnvironmentObject private var passengerVM: PassengerViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @StateObject private var supportVM = SupportViewModel()
     @ObservedObject private var monitor = NetworkMonitor.shared
@@ -177,13 +226,19 @@ struct PassengerHomeView: View {
         }
     }
 
+    private var homeState: PassengerHomeState {
+        var s = PassengerHomeState(greeting: greeting,
+                                   userName: appState.currentUser?.fullName ?? "BUBU",
+                                   unreadNotifications: supportVM.unreadCount,
+                                   isOffline: !monitor.isOnline,
+                                   savedPlaces: serverPlaces)
+        s.aiAvailable = capabilities.capabilities.aiEnabled
+        return s
+    }
+
     var body: some View {
         PassengerHomeContent(
-            state: PassengerHomeState(greeting: greeting,
-                                      userName: appState.currentUser?.fullName ?? "BUBU",
-                                      unreadNotifications: supportVM.unreadCount,
-                                      isOffline: !monitor.isOnline,
-                                      savedPlaces: serverPlaces),
+            state: homeState,
             actions: PassengerHomeActions(
                 onBell: { route = .notifications },
                 onAvatar: onOpenProfile,

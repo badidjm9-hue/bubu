@@ -63,7 +63,7 @@
     <string name="rq_parcel_price_error">We could not get the price. Check the addresses and try again.</string>
     <string name="rq_parcel_price_hint">Fill in From and To to see the price.</string>
     <string name="rq_goods_request">Request delivery</string>
-    <string name="rq_goods_price_note">BUBU sets the price from the distance and shows it right after you request. You pay in cash. You get a 6-digit PIN to give to the receiver.</string>
+    <string name="rq_goods_price_note">BUBU sets the price from the distance. You pay in cash. You get a 6-digit PIN to give to the receiver.</string>
     <string name="rq_fee_loading">Calculating delivery fee…</string>
     <string name="rq_fee_after_address">Choose a delivery address to see the delivery fee.</string>
     <string name="rq_delivery_pin_note">After you order you get a 6-digit PIN. Give it to the courier when he arrives.</string>

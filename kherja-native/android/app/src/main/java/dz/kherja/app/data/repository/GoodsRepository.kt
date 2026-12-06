@@ -95,6 +95,15 @@ class GoodsRepository(
         }
     }
 
+    /** Server price for the real request (null offline / on error: never invented). */
+    suspend fun estimate(category: GoodsCategory, pickup: dz.kherja.app.data.model.Place, dropoff: dz.kherja.app.data.model.Place, weightKg: Double?): dz.kherja.app.data.model.GoodsEstimate? {
+        if (!networkMonitor.isOnline.value) return null
+        fun place(p: dz.kherja.app.data.model.Place) = p.takeIf { it.latitude != null }?.let { dz.kherja.app.data.model.PlaceInput(it.addressText, it.latitude, it.longitude, it.placeName) }
+        return try {
+            api.estimateGoods(CreateGoodsDeliveryRequest(category = category, pickupAddress = pickup.addressText, dropoffAddress = dropoff.addressText, pickup = place(pickup), dropoff = place(dropoff), weightKg = weightKg))
+        } catch (e: Exception) { null }
+    }
+
     suspend fun refresh() {
         if (!networkMonitor.isOnline.value) return
         try {

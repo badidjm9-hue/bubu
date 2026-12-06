@@ -80,9 +80,12 @@ struct Ride: Identifiable, Codable, Equatable {
     var trip: Trip?
     var createdAt: Date
     var completedAt: Date?
+    /// Women-driver option (echoed by the server). true = only verified women drivers see/accept it.
+    var preferFemaleDriver: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id, status, trip
+        case preferFemaleDriver = "prefer_female_driver"
         case riderId = "rider_id"
         case rider
         case driverId = "driver_id"
@@ -199,6 +202,7 @@ extension Ride {
         trip = try c.decodeIfPresent(Trip.self, forKey: .trip)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         completedAt = try c.decodeIfPresent(Date.self, forKey: .completedAt)
+        preferFemaleDriver = (try? c.decodeIfPresent(Bool.self, forKey: .preferFemaleDriver)) ?? false
     }
 }
 

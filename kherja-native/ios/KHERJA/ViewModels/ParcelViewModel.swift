@@ -22,6 +22,8 @@ final class ParcelViewModel: ObservableObject {
     @Published private(set) var creationPIN: String?
     @Published var paymentMethod: Payment.Method = .cash
     @Published var createdPayment: Payment?
+    /// Women-driver option (backend v3); only sent for a female profile (toggle hidden otherwise).
+    @Published var preferFemaleDriver = false
 
     let repository = ParcelRepository()
     let location = LocationService()
@@ -41,7 +43,8 @@ final class ParcelViewModel: ObservableObject {
                             weightKg: weightKg, priceDZD: estimatedPriceDZD ?? 450,
                             status: "created", stage: .created, deliveryPIN: "",
                             deliveryPINHash: nil, paymentMethod: paymentMethod,
-                            syncState: .confirmedOnline, createdAt: Date(), deliveredAt: nil)
+                            syncState: .confirmedOnline, createdAt: Date(), deliveredAt: nil,
+                            preferFemaleDriver: preferFemaleDriver)
         bookedParcel = await repository.book(parcel, context: context)
         // Capture the creation PIN once; refreshTracking() never touches it.
         if let pin = bookedParcel?.deliveryPIN, !pin.isEmpty { creationPIN = pin }

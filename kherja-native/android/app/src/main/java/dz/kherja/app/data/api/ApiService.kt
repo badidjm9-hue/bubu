@@ -450,6 +450,9 @@ interface ApiService {
     // ---------------------------------------------------------------- Goods delivery
     // Categories: food | parcel | clothes | documents. The 4-digit delivery
     // PIN is returned ONLY at creation (GoodsDelivery.delivery_pin).
+    @POST("goods-deliveries/estimate")
+    suspend fun estimateGoods(@Body body: CreateGoodsDeliveryRequest): dz.kherja.app.data.model.GoodsEstimate
+
     @POST("goods-deliveries")
     suspend fun createGoodsDelivery(
         @Header("Idempotency-Key") idempotencyKey: String,
@@ -689,4 +692,56 @@ interface ApiService {
 
     @POST("sos/{id}/cancel")
     suspend fun cancelSos(@Path("id") id: String): SosAlert
+
+    // ---------------------------------------------------------------- AI_CONTRACT_V1 §7 — driver scheduled rides / night dispatch
+    @GET("drivers/scheduled-proposals")
+    suspend fun listScheduledProposals(): SchedProposalsResponse
+
+    @POST("drivers/scheduled-proposals/{id}/accept")
+    suspend fun acceptScheduledProposal(@Path("id") id: String, @Header("Idempotency-Key") key: String): SchedAcceptResponse
+
+    @POST("drivers/scheduled-proposals/accept-bundle")
+    suspend fun acceptScheduledBundle(@Header("Idempotency-Key") key: String, @Body body: AcceptBundleRequest): SchedAcceptResponse
+
+    @POST("drivers/scheduled-proposals/{id}/decline")
+    suspend fun declineScheduledProposal(@Path("id") id: String): kotlinx.serialization.json.JsonObject
+
+    @GET("drivers/scheduled-rides")
+    suspend fun listScheduledDriverRides(): SchedRidesResponse
+
+    @POST("drivers/scheduled-rides/{id}/ready")
+    suspend fun markScheduledReady(@Path("id") id: String): SchedReadyResponse
+
+    // ---------------------------------------------------------------- BUBU AI + scheduling (passenger; design/AI_CONTRACT_V1.md). Bodies are JsonObject so absent fields are never sent as null.
+    @GET("ai/status") suspend fun aiStatus(): dz.kherja.app.data.ai.AiStatus
+    @GET("ai/consent") suspend fun aiConsent(): dz.kherja.app.data.ai.AiConsent
+    @POST("ai/consent") suspend fun aiGiveConsent(@Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.AiConsent
+    @DELETE("ai/consent") suspend fun aiWithdrawConsent(): kotlinx.serialization.json.JsonObject
+    @POST("ai/conversations") suspend fun aiCreateConversation(@Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.AiConversation
+    @GET("ai/conversations") suspend fun aiConversations(@Query("limit") limit: Int = 50): dz.kherja.app.data.ai.AiConversationList
+    @GET("ai/conversations/{id}") suspend fun aiConversation(@Path("id") id: String): dz.kherja.app.data.ai.AiConversationDetail
+    @DELETE("ai/conversations/{id}") suspend fun aiDeleteConversation(@Path("id") id: String): kotlinx.serialization.json.JsonObject
+    @DELETE("ai/conversations") suspend fun aiDeleteAllConversations(): kotlinx.serialization.json.JsonObject
+    @POST("ai/conversations/{id}/messages") suspend fun aiSend(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.AiSendResponse
+    @POST("ai/pending-actions/{id}/confirm") suspend fun aiConfirm(@Path("id") id: String): dz.kherja.app.data.ai.AiActionResponse
+    @POST("ai/pending-actions/{id}/cancel") suspend fun aiCancelAction(@Path("id") id: String): dz.kherja.app.data.ai.AiActionResponse
+    @GET("ai/prefs") suspend fun aiPrefs(): dz.kherja.app.data.ai.AiPrefs
+    @retrofit2.http.PUT("ai/prefs/{key}") suspend fun aiSetPref(@Path("key") key: String, @Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+    @DELETE("ai/prefs/{key}") suspend fun aiDeletePref(@Path("key") key: String): kotlinx.serialization.json.JsonObject
+    @DELETE("ai/prefs") suspend fun aiDeleteAllPrefs(): kotlinx.serialization.json.JsonObject
+    @GET("scheduled-rides") suspend fun scheduledRides(@Query("page_size") pageSize: Int = 50): dz.kherja.app.data.ai.ScheduledRideList
+    @GET("scheduled-rides/{id}") suspend fun scheduledRide(@Path("id") id: String): dz.kherja.app.data.ai.ScheduledRide
+    @PATCH("scheduled-rides/{id}") suspend fun scheduledRidePatch(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.ScheduledRide
+    @POST("scheduled-rides/{id}/cancel") suspend fun scheduledRideCancel(@Path("id") id: String, @Header("Idempotency-Key") key: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.ScheduledRide
+    @GET("routines") suspend fun routines(): dz.kherja.app.data.ai.RoutineList
+    @GET("routines/{id}") suspend fun routine(@Path("id") id: String): dz.kherja.app.data.ai.Routine
+    @POST("routines") suspend fun routineCreate(@Header("Idempotency-Key") key: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.Routine
+    @PATCH("routines/{id}") suspend fun routinePatch(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.Routine
+    @DELETE("routines/{id}") suspend fun routineDelete(@Path("id") id: String): kotlinx.serialization.json.JsonObject
+    @POST("routines/{id}/pause") suspend fun routinePause(@Path("id") id: String): dz.kherja.app.data.ai.Routine
+    @POST("routines/{id}/resume") suspend fun routineResume(@Path("id") id: String): dz.kherja.app.data.ai.Routine
+    @POST("routines/{id}/skip") suspend fun routineSkip(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): dz.kherja.app.data.ai.Routine
+
+    @POST("drivers/scheduled-rides/{id}/cancel")
+    suspend fun cancelScheduledDriverRide(@Path("id") id: String, @Header("Idempotency-Key") key: String, @Body body: SchedCancelRequest): SchedCancelResponse
 }

@@ -32,7 +32,7 @@ struct ApiErrorBody: Decodable {
 enum APIError: LocalizedError {
     case offline, unauthorized, server(status: Int), decoding, unknown(String)
     /// Server `code`/`message` surfaced verbatim (e.g. 410 OTP_EXPIRED, 429 RATE_LIMITED).
-    case api(code: String, message: String, status: Int)
+    case api(code: String, message: String, status: Int, details: [String: JSONValue]? = nil)
     case otpExpired
     /// HTTP 429 (`RATE_LIMITED`): the server's `details.retry_after_seconds`
     /// is carried so the UI can disable sending until that many seconds
@@ -46,13 +46,13 @@ enum APIError: LocalizedError {
         case .server(let s): return "Server error (\(s))"
         case .decoding: return L("error.decoding")
         case .unknown(let m): return m
-        case .api(_, let message, _): return message
+        case .api(_, let message, _, _): return message
         case .otpExpired: return L("auth.otp.expired")
         case .rateLimited(let message, _): return message
         }
     }
     var code: String? {
-        if case .api(let code, _, _) = self { return code }
+        if case .api(let code, _, _, _) = self { return code }
         if case .otpExpired = self { return "OTP_EXPIRED" }
         if case .rateLimited = self { return "RATE_LIMITED" }
         return nil
@@ -203,6 +203,8 @@ final class APIClient {
            let code = body.code ?? body.message {
             let message = body.message ?? code
             if status == 410 || code == "OTP_EXPIRED" { return .otpExpired }
+            // BUBU AI: a daily cap is a 429 too, but it is not a "wait N seconds" case (AI_CONTRACT_V1 section 3).
+            if code == "AI_DAILY_CAP" { return .api(code: code, message: message, status: status, details: body.details) }
             if status == 429 || code == "RATE_LIMITED" {
                 // `details.retry_after_seconds` (BUBU: seconds until the
                 // 20/min window frees a slot). Int or Double in the body.
@@ -216,7 +218,7 @@ final class APIClient {
                 }
                 return .rateLimited(message: message, retryAfterSeconds: retryAfter)
             }
-            return .api(code: code, message: message, status: status)
+            return .api(code: code, message: message, status: status, details: body.details)
         }
         return .server(status: status)
     }
@@ -322,6 +324,17 @@ final class APIClient {
         if let notificationsEnabled { body["notifications_enabled"] = .bool(notificationsEnabled) }
         return try await request("users/me", method: "PATCH", body: body)
     }
+
+    /// Self-declared gender for the women-driver option (`PATCH /users/me {gender}`). Sensitive: sent only
+    /// when the user answers it; the server audit-logs the change and shows it on the caller's own profile only.
+    func updateGender(_ gender: Gender) async throws -> User {
+        try await request("users/me", method: "PATCH", body: ["gender": gender.rawValue])
+    }
+    /// Driver self-declared gender (`PATCH /drivers/me {gender}`). Changing it drops staff verification
+    /// until staff re-verify from documents (server behaviour, shown in the UI).
+    func updateDriverGender(_ gender: Gender) async throws -> Driver {
+        try await request("drivers/me", method: "PATCH", body: ["gender": gender.rawValue])
+    }
     func deleteSavedAddress(id: UUID) async throws -> EmptyResponse {
         try await request("users/me/addresses/\(id.uuidString)", method: "DELETE")
     }
@@ -345,12 +358,15 @@ final class APIClient {
     /// it is not sent (a driver note is not part of the V1 contract).
     func createRide(pickup: Place, destination: Place, vehicleType: VehicleType,
                     paymentMethod: Payment.Method, proposedFare: Int?,
+                    preferFemaleDriver: Bool = false,
                     idempotencyKey: String = UUID().uuidString) async throws -> Ride {
         try await request("rides", method: "POST",
                           body: RideCreateRequest(pickup: pickup, dropoff: destination,
                                                   vehicleType: vehicleType, paymentMethod: paymentMethod,
                                                   proposedFare: proposedFare,
-                                                  idempotencyKey: idempotencyKey),
+                                                  idempotencyKey: idempotencyKey,
+                                                  clientEventId: idempotencyKey,
+                                                  preferFemaleDriver: preferFemaleDriver ? true : nil),
                           idempotencyKey: idempotencyKey)
     }
     func rides() async throws -> [Ride] {
@@ -545,10 +561,12 @@ final class APIClient {
                           body: ParcelEstimateRequest(pickup: pickup, dropoff: destination,
                                                       size: size, weightKg: weightKg))
     }
-    func createParcel(_ parcel: Parcel, idempotencyKey: String? = nil) async throws -> Parcel {
+    func createParcel(_ parcel: Parcel, idempotencyKey: String? = nil,
+                      preferFemaleDriver: Bool = false) async throws -> Parcel {
         let key = idempotencyKey ?? parcel.idempotencyKey
         return try await request("parcels", method: "POST",
-                                 body: ParcelCreateRequest(parcel: parcel, idempotencyKey: key),
+                                 body: ParcelCreateRequest(parcel: parcel, idempotencyKey: key,
+                                                           preferFemaleDriver: preferFemaleDriver),
                                  idempotencyKey: key)
     }
     func parcels() async throws -> [Parcel] {
@@ -583,12 +601,21 @@ final class APIClient {
     /// (`GET /restaurants`, `POST /food-orders`).
     func createGoodsDelivery(category: GoodsCategory, pickupAddress: String, dropoffAddress: String,
                              description: String?, weightKg: Double?, fare: Int?,
-                             paymentMethod: Payment.Method) async throws -> GoodsDelivery {
+                             paymentMethod: Payment.Method, preferFemaleDriver: Bool = false,
+                             idempotencyKey: String = UUID().uuidString) async throws -> GoodsDelivery {
         try await request("goods-deliveries", method: "POST",
                           body: GoodsDeliveryRequest(category: category, pickupAddress: pickupAddress,
                                                      dropoffAddress: dropoffAddress, description: description,
-                                                     weightKg: weightKg, fare: fare, paymentMethod: paymentMethod),
-                          idempotencyKey: UUID().uuidString)
+                                                     weightKg: weightKg, fare: fare, paymentMethod: paymentMethod,
+                                                     clientEventId: idempotencyKey,
+                                                     preferFemaleDriver: preferFemaleDriver ? true : nil),
+                          idempotencyKey: idempotencyKey)
+    }
+    /// Backend v3: server price estimate for a goods delivery (distance_unknown true when coords are missing).
+    func estimateGoods(category: GoodsCategory, pickupAddress: String, dropoffAddress: String) async throws -> GoodsEstimate {
+        try await request("goods-deliveries/estimate", method: "POST",
+                          body: GoodsEstimateRequest(category: category, pickupAddress: pickupAddress,
+                                                     dropoffAddress: dropoffAddress))
     }
     func goodsDeliveries() async throws -> [GoodsDelivery] {
         let page: GoodsDeliveryListResponse = try await request("goods-deliveries")
@@ -790,6 +817,94 @@ final class APIClient {
     func terms(lang: Language) async throws -> LegalDocument {
         try await request("terms", query: ["lang": lang.rawValue], allowOffline: false)
     }
+
+    // MARK: - Config (`/config/capabilities`) — backend v3
+
+    /// Real feature flags of this deployment (public, no auth). Apps hide what is false/absent.
+    func capabilities() async throws -> AppCapabilities { try await request("config/capabilities") }
+
+    // MARK: - Legal / privacy consent (`/legal/privacy`, `/users/me/consents`) — backend v3
+
+    func legalPrivacy(lang: Language) async throws -> LegalPrivacyDoc {
+        try await request("legal/privacy", query: ["lang": lang.rawValue])
+    }
+    func myConsents() async throws -> ConsentStatusResponse { try await request("users/me/consents") }
+    /// Records acceptance of the privacy-policy version (idempotent; 409 CONSENT_VERSION_MISMATCH when stale).
+    func recordConsent(version: String) async throws -> EmptyResponse {
+        try await request("users/me/consents", method: "POST",
+                          body: ["doc": "privacy", "version": version], idempotencyKey: UUID().uuidString)
+    }
+    /// Asks staff for an export or a deletion (`POST /users/me/data-requests {kind}`).
+    func createDataRequest(kind: String, note: String? = nil) async throws -> EmptyResponse {
+        var body: [String: String] = ["kind": kind]
+        if let note, !note.isEmpty { body["note"] = note }
+        return try await request("users/me/data-requests", method: "POST", body: body,
+                                 idempotencyKey: UUID().uuidString)
+    }
+
+    // MARK: - Active job / request + nearby count — backend v3
+
+    /// The driver's current job across kinds, so the app can resume after a restart (`GET /drivers/jobs/active`).
+    func driverActiveJob() async throws -> ActiveJobResponse { try await request("drivers/jobs/active") }
+    /// The passenger's newest non-terminal request across kinds (`GET /requests/active`).
+    func activeRequest() async throws -> ActiveRequestResponse { try await request("requests/active") }
+    /// Count of online approved drivers near a point; `preferFemale` counts only verified women drivers
+    /// (allowed only for a female profile; 403 WOMEN_DRIVER_NOT_ALLOWED otherwise).
+    func nearbyDriverCount(latitude: Double, longitude: Double, vehicleType: VehicleType? = nil,
+                           preferFemale: Bool = false) async throws -> NearbyCountResponse {
+        var q = ["latitude": String(latitude), "longitude": String(longitude)]
+        if let vehicleType { q["vehicle_type"] = vehicleType.rawValue }
+        if preferFemale { q["prefer_female_driver"] = "true" }
+        return try await request("drivers/nearby-count", query: q)
+    }
+}
+
+/// `GET /drivers/jobs/active` — `job` is `{kind, ...}` or null; decoded as opaque JSON (the kind drives the UI).
+struct ActiveJobResponse: Decodable {
+    var kind: String?
+    var others: [String]
+    private enum CodingKeys: String, CodingKey { case job, others }
+    private enum JobKeys: String, CodingKey { case kind }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        others = (try? c.decodeIfPresent([String].self, forKey: .others)) ?? []
+        if let job = try? c.nestedContainer(keyedBy: JobKeys.self, forKey: .job) {
+            kind = try? job.decodeIfPresent(String.self, forKey: .kind)
+        } else { kind = nil }
+    }
+    var hasActiveJob: Bool { kind != nil }
+}
+
+/// `GET /requests/active` — `request` is null when the passenger has none.
+struct ActiveRequestResponse: Decodable {
+    var hasRequest: Bool
+    var kind: String?
+    private enum CodingKeys: String, CodingKey { case request }
+    private enum ReqKeys: String, CodingKey { case kind }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let req = try? c.nestedContainer(keyedBy: ReqKeys.self, forKey: .request) {
+            hasRequest = true
+            kind = try? req.decodeIfPresent(String.self, forKey: .kind)
+        } else { hasRequest = false; kind = nil }
+    }
+}
+
+struct NearbyCountResponse: Decodable {
+    var count: Int
+    var radiusKm: Double?
+    var womenOnly: Bool
+    enum CodingKeys: String, CodingKey {
+        case count
+        case radiusKm = "radius_km"
+        case womenOnly = "women_only"
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0
+        radiusKm = try? c.decodeIfPresent(Double.self, forKey: .radiusKm)
+        womenOnly = (try? c.decodeIfPresent(Bool.self, forKey: .womenOnly)) ?? false
+    }
 }
 
 // MARK: - Response / request shapes (server snake_case)
@@ -893,12 +1008,18 @@ struct RideCreateRequest: Encodable {
     var paymentMethod: Payment.Method
     var proposedFare: Int?
     var idempotencyKey: String?
+    /// Backend v3: replay-safe create — the server returns the same object for a repeat (8-64 chars).
+    var clientEventId: String?
+    /// Women-driver option: encoded ONLY when true (nil otherwise, so a non-female profile never sends it).
+    var preferFemaleDriver: Bool?
     enum CodingKeys: String, CodingKey {
         case pickup, dropoff
         case vehicleType = "vehicle_type"
         case paymentMethod = "payment_method"
         case proposedFare = "proposed_fare"
         case idempotencyKey = "idempotency_key"
+        case clientEventId = "client_event_id"
+        case preferFemaleDriver = "prefer_female_driver"
     }
 }
 struct RideListResponse: Decodable {
@@ -986,6 +1107,8 @@ struct ParcelCreateRequest: Encodable {
     var description: String?
     var paymentMethod: Payment.Method
     var idempotencyKey: String?
+    var clientEventId: String?
+    var preferFemaleDriver: Bool?
     enum CodingKeys: String, CodingKey {
         case pickup, dropoff, size, description
         case recipientName = "recipient_name"
@@ -993,13 +1116,18 @@ struct ParcelCreateRequest: Encodable {
         case weightKg = "weight_kg"
         case paymentMethod = "payment_method"
         case idempotencyKey = "idempotency_key"
+        case clientEventId = "client_event_id"
+        case preferFemaleDriver = "prefer_female_driver"
     }
-    init(parcel: Parcel, idempotencyKey: String? = nil) {
+    init(parcel: Parcel, idempotencyKey: String? = nil, preferFemaleDriver: Bool = false) {
         pickup = parcel.pickup; dropoff = parcel.destination
         recipientName = parcel.recipientName; recipientPhone = parcel.recipientPhone
         size = parcel.size; weightKg = parcel.weightKg; description = parcel.description
         paymentMethod = parcel.paymentMethod
-        self.idempotencyKey = idempotencyKey ?? parcel.idempotencyKey
+        let key = idempotencyKey ?? parcel.idempotencyKey
+        self.idempotencyKey = key
+        self.clientEventId = key
+        self.preferFemaleDriver = preferFemaleDriver ? true : nil
     }
 }
 struct ParcelListResponse: Decodable { var data: [Parcel] }
@@ -1016,12 +1144,28 @@ struct GoodsDeliveryRequest: Encodable {
     var weightKg: Double?
     var fare: Int?
     var paymentMethod: Payment.Method
+    var clientEventId: String?
+    var preferFemaleDriver: Bool?
     enum CodingKeys: String, CodingKey {
         case category, description, fare
         case pickupAddress = "pickup_address"
         case dropoffAddress = "dropoff_address"
         case weightKg = "weight_kg"
         case paymentMethod = "payment_method"
+        case clientEventId = "client_event_id"
+        case preferFemaleDriver = "prefer_female_driver"
+    }
+}
+
+/// `POST /goods-deliveries/estimate` body (subset the app sends; server prices it).
+struct GoodsEstimateRequest: Encodable {
+    var category: GoodsCategory
+    var pickupAddress: String
+    var dropoffAddress: String
+    enum CodingKeys: String, CodingKey {
+        case category
+        case pickupAddress = "pickup_address"
+        case dropoffAddress = "dropoff_address"
     }
 }
 struct GoodsDeliveryListResponse: Decodable { var data: [GoodsDelivery] }

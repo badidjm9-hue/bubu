@@ -11,8 +11,14 @@ SRC=(
   "$IOS/KHERJA/Mesh/MeshSHA256.swift"
   "$IOS/KHERJA/Mesh/MeshRelayLogic.swift"
   "$IOS/KHERJA/Security/OfflineDeliveryConfirmation.swift"
+  "$IOS/KHERJA/Models/BubuV3.swift"
   "$IOS/KHERJA/Safety/SOSModels.swift"
   "$IOS/KHERJA/App/AppFlavor.swift"
+  "$IOS/KHERJA/Services/DeepLink.swift"
+  "$IOS/KHERJA/AI/AIModels.swift"
+  "$IOS/KHERJA/AI/AILogic.swift"
+  "$IOS/KHERJA/AI/AISchedLogic.swift"
+  "$IOS/LinuxTests/AITests.swift"
   "$IOS/LinuxTests/main.swift"
 )
 for f in "${SRC[@]}"; do

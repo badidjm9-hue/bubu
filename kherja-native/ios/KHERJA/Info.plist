@@ -40,6 +40,11 @@
 	<string>BUBU needs your location to find nearby drivers, track your ride, attach your position to an SOS and to offline mesh requests.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>BUBU needs your location to track your ride while it is in progress.</string>
+	<!-- BUBU AI voice (PASSENGER app only: the driver app has no assistant and declares no microphone / speech key). -->
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>BUBU uses speech recognition so you can talk to BUBU AI. Your speech is turned into text on your phone; only the text is sent.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>BUBU uses the microphone only while you talk to BUBU AI.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BUBU needs photo access so drivers can upload their documents.</string>
 	<!-- Contracts v2 (mesh + SOS). Bluetooth: offline BLE mesh relay (foreground-first; background modes below only
@@ -58,6 +63,10 @@
 		<string>Cairo_600SemiBold.ttf</string>
 		<string>Cairo_700Bold.ttf</string>
 		<string>Cairo_800ExtraBold.ttf</string>
+		<string>IBMPlexSansArabic_400Regular.ttf</string>
+		<string>IBMPlexSansArabic_500Medium.ttf</string>
+		<string>IBMPlexSansArabic_600SemiBold.ttf</string>
+		<string>IBMPlexSansArabic_700Bold.ttf</string>
 		<string>PlusJakartaSans_400Regular.ttf</string>
 		<string>PlusJakartaSans_500Medium.ttf</string>
 		<string>PlusJakartaSans_600SemiBold.ttf</string>

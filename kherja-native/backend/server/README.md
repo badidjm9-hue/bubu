@@ -803,5 +803,7 @@ exists** — the client is verified against a local stub S3 endpoint in
 | `test-providers.js` | **Phase 5.** Provider unit tests (37 checks, fake local HTTP server, no real keys) |
 | `test-smoke.js` | Smoke + regression suite (145 checks, incl. 5 Phase 5 checks) |
 | `test-security.js` | Security battery (121 checks) |
+| `gemini.js`, `sched.js`, `ai.js` | **BUBU AI.** Gemini client interface (real REST client NOT VERIFIED + deterministic double), scheduled rides / routines / night dispatch / proactive notifications, AI conversations + function registry. Contract: `design/AI_CONTRACT_V1.md`. Env: `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`, NOT VERIFIED), `AI_DAILY_CALL_CAP`, `AI_MSG_PER_MIN`, `AI_RETENTION_DAYS`, `AI_NIGHT_DISPATCH_HOUR`, `AI_URGENT_HOURS`, `AI_PROACTIVE_DAILY_CAP`; test-only `AI_PROVIDER=double` (refused in production), `AI_DOUBLE_SCRIPT`, `AI_TEST_CLOCK` |
+| `test-ai-{conversation,booking,routine,night,notifications,security}.js` | **BUBU AI.** 209 checks, each suite starts its own server + scratch DB with the Gemini double (no real network): `node test-ai-booking.js` |
 | `package.json` | No dependencies; `npm start` / `npm test` |
 | `kherja.db` | SQLite database file (created on first run; do not commit secrets in it) |

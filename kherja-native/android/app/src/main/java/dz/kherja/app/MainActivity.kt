@@ -48,9 +48,7 @@ import dz.kherja.app.ui.screens.driver.DriverFlow
 import dz.kherja.app.ui.screens.driver.DriverRegisterScreen
 import dz.kherja.app.ui.screens.driver.DriverRoleScreen
 import dz.kherja.app.ui.screens.passenger.PassengerFlow
-import dz.kherja.app.ui.shared.BubuCompanion
 import dz.kherja.app.ui.screens.shared.BubuIntroFlow
-import dz.kherja.app.ui.screens.shared.BubuChatScreen
 import dz.kherja.app.ui.theme.KherjaTheme
 import dz.kherja.app.ui.viewmodel.AuthViewModel
 import dz.kherja.app.ui.viewmodel.BubuChatViewModel
@@ -201,7 +199,7 @@ private fun RootScreen(
     // Backend capabilities (GET /config/capabilities): a feature reported unavailable is not offered at all (no dead entry points).
     val caps by container.capabilities.capabilities.collectAsState()
     LaunchedEffect(Unit) { container.capabilities.refresh() }
-    val bubuAiAvailable = caps.isAvailable(dz.kherja.app.data.api.Capabilities.BUBU_AI)
+    val bubuAiAvailable = !dz.kherja.app.AppFlavor.IS_DRIVER_APP && caps.isEnabled(dz.kherja.app.data.api.Capabilities.BUBU_AI) // strict: only an explicit bubu_ai=true; the driver app has no chat
     // Deep-link routing (Phase 5): while signed out the link stays pending
     // on AppState and this effect re-runs on sign-in. BUBU is routed here
     // (outer NavHost); ride/parcel links first navigate to the right home
@@ -213,8 +211,8 @@ private fun RootScreen(
         if (!appState.isAuthenticated) return@LaunchedEffect
         when (link) {
             is DeepLink.Bubu -> {
-                appState.consumeDeepLink()
-                if (container.capabilities.capabilities.value.isAvailable(dz.kherja.app.data.api.Capabilities.BUBU_AI)) navController.navigate(Routes.BUBU_CHAT) { launchSingleTop = true }
+                // The passenger flow opens the chat (consumes the link) when bubu_ai is on; otherwise the link is dropped.
+                if (bubuAiAvailable) navController.navigate(Routes.PASSENGER_HOME) { launchSingleTop = true } else appState.consumeDeepLink()
             }
             is DeepLink.Ride, is DeepLink.Parcel -> {
                 if (!dz.kherja.app.AppFlavor.accepts(appState.role)) {
@@ -244,22 +242,6 @@ private fun RootScreen(
         return
     }
     Scaffold(
-        floatingActionButton = {
-            if (appState.showBubu && bubuEnabled && bubuAiAvailable && appState.isAuthenticated) {
-                // BUBU lives on the OUTER Scaffold while the bottom bar
-                // lives on the INNER flow Scaffold: without this lift the
-                // bubble floats over the "Profile" tab label. 88 dp clears
-                // the nav-bar height + margin, so it always floats ABOVE
-                // the bar, bottom-end, never covering a tab.
-                Box(modifier = Modifier.padding(bottom = 88.dp)) {
-                    BubuCompanion(
-                        settingsVm = settingsVm,
-                        onDismiss = { appState.showBubu = false },
-                        onChatClick = { navController.navigate(Routes.BUBU_CHAT) }
-                    )
-                }
-            }
-        }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             // Transitions (design-reference motion, ui/glass/motion): every page enters with `pageIn`
@@ -403,13 +385,6 @@ private fun RootScreen(
                     dz.kherja.app.ui.screens.passenger.glass.TicketDetailScreenGlass(entry.arguments?.getString("id").orEmpty(), navController)
                 }
                 composable(Routes.NOTIFICATIONS) { dz.kherja.app.ui.screens.passenger.glass.NotificationsScreenGlass(navController) }
-                if (bubuAiAvailable) composable(Routes.BUBU_CHAT) {
-                    BubuChatScreen(
-                        vm = bubuChatVm,
-                        settingsVm = settingsVm,
-                        onClose = { navController.popBackStack() }
-                    )
-                }
             }
         }
     }

@@ -1,8 +1,8 @@
-Commission lifecycle  2026-12-04T12:55:44.529Z
+Commission lifecycle  2026-12-06T06:51:12.451Z
 PASS  setup: new approved driver (5 documents approved via admin API) + rider
       accrued commission this week: 59.82 DZD (rate 0.15)
 PASS  accrual: driver completes a cash ride -> commission accrual exists for the driver
-      settlement 4873fd59 status overdue
+      settlement a7cac3b2 status overdue
 PASS  settlement + overdue: run settlement from the admin UI -> settlement created, driver flagged overdue/blocked
 PASS  driver blocked: cannot go online (403 COMMISSION_OVERDUE)
 PASS  payment submitted by driver (pending) shows in the admin payments tab

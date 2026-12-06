@@ -164,6 +164,12 @@ fun GoodsRequestScreenGlass(vm: GoodsViewModel, savedVm: SavedPlacesViewModel?, 
     var submitting by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.resetForm(); savedVm?.refresh() }
+    val estState by vm.estimateState.collectAsState(); val est by vm.estimate.collectAsState()
+    val gp = pickup.resolved(); val gd = dropoff.resolved()
+    // The server prices the real request: ask again whenever the route or the category changes (debounced; stale answers are cancelled).
+    LaunchedEffect(gp?.addressText, gp?.latitude, gd?.addressText, gd?.latitude, category, online) {
+        if (gp != null && gd != null && online) { kotlinx.coroutines.delay(500); vm.setPickup(gp); vm.setDropoff(gd); vm.refreshEstimate() }
+    }
     fun locate() { val app = ctx.applicationContext; scope.launch { gpsFix(app)?.let { f -> pickup.set(f); gpsAddress(app, f)?.let { pickup.set(it) } } } }
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { g -> if (g.values.any { it }) locate() }
     fun askLocate() {
@@ -177,9 +183,10 @@ fun GoodsRequestScreenGlass(vm: GoodsViewModel, savedVm: SavedPlacesViewModel?, 
     val chips = remember(saved) { orderedSaved(saved).map { a -> PlaceItem(a.id ?: a.addressText, a.name?.takeIf { it.isNotBlank() } ?: a.label.replaceFirstChar { c -> c.uppercase() }, a.addressText, if (a.label == "home") "home" else if (a.label == "work") "work" else "favorite") to Place(a.addressText, a.latitude, a.longitude, a.name?.takeIf { it.isNotBlank() } ?: a.label) } }
     BubuTheme {
         GoodsRequestContent(
-            GoodsRequestUiState(category, pickup, dropoff, desc, pe, de, chips, !online, submitting, goodsErr),
+            GoodsRequestUiState(category, pickup, dropoff, desc, pe, de, chips, !online, submitting, goodsErr,
+                priceDzd = if (estState == "ok" && gp != null && gd != null) est?.fareDzd else null, estimateLoading = estState == "loading", estimateError = estState == "error" && gp != null && gd != null, distanceUnknown = est?.distanceUnknown == true),
             GoodsRequestActions(
-                onBack = { nav.popBackStack() }, onCategory = vm::setCategory, onMyLocation = { askLocate() }, onDescription = vm::setDescription, onSavedPick = { dropoff.set(it) },
+                onBack = { nav.popBackStack() }, onCategory = vm::setCategory, onMyLocation = { askLocate() }, onDescription = vm::setDescription, onSavedPick = { dropoff.set(it) }, onRetryEstimate = { vm.refreshEstimate() },
                 onRequest = {
                     val p = pickup.resolved(); val d = dropoff.resolved(); pe = p == null; de = d == null
                     if (p != null && d != null) { vm.setPickup(p); vm.setDropoff(d); submitting = true; vm.book { } }

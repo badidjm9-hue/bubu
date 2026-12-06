@@ -8,7 +8,9 @@ import UIKit
 // MARK: - Fonts
 
 /// Stitch type system: display = Instrument Sans, body = Plus Jakarta Sans, mono = Red Hat Mono,
-/// Arabic (all families) = Cairo. TTFs live in Resources/Fonts and are registered via Info.plist `UIAppFonts`.
+/// Arabic (all families) = IBM Plex Sans Arabic (premium Arabic face, the Android pick; paired with the
+/// Latin families above). TTFs live in Resources/Fonts and are registered via Info.plist `UIAppFonts`.
+/// IBM Plex Sans Arabic ships 400/500/600/700 (no 800), so the Arabic weight is clamped to 700.
 /// If a font fails to load, SwiftUI silently falls back to the system font.
 enum BubuFont {
     /// Snap an arbitrary CSS-style weight to one of the bundled weights (400/500/600/700/800).
@@ -36,7 +38,10 @@ enum BubuFont {
     /// Instrument Sans ships 400-700, Red Hat Mono 500/600 only, so weights are clamped per family.
     static func postScriptName(weight: Int, arabic: Bool, family: String = "body") -> String {
         var w = snapped(weight)
-        if arabic { return "Cairo-" + suffix(w) }
+        if arabic {
+            w = min(w, 700)   // IBM Plex Sans Arabic has no ExtraBold
+            return "IBMPlexSansArabic-" + suffix(w)
+        }
         switch family {
         case "display":
             w = min(w, 700)
@@ -110,7 +115,7 @@ struct BubuTextModifier: ViewModifier {
     func body(content: Content) -> some View {
         let arabic = BubuFont.isArabic(locale)
         let spec = style.spec
-        // Cairo's tall ascent/descent needs ~18 % more line height for clean Arabic shaping.
+        // Arabic (IBM Plex Sans Arabic) tall ascent/descent needs ~18 % more line height for clean shaping.
         let lineHeight = arabic ? spec.lineHeight * 1.18 : spec.lineHeight
         let extraSpacing = max(0, lineHeight - spec.size * 1.2)
         return content

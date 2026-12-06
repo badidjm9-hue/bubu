@@ -26,8 +26,23 @@ async function general(body) {
     return h('div', { class: 'stack', style: { gap: 'var(--bubu-s-xxl)' } }, h('div', { class: 'grid g2' },
       h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('settings.general'))), may ? null : banner(t('settings.config_denied'), 'warn', 'lock'), h('div', { class: 'stack', style: { marginTop: '10px' } }, field(t('settings.cities'), cities, { hint: t('settings.cities_hint') }), field(t('settings.support_phone'), phone)), h('div', { class: 'form-actions' }, save)),
       h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('settings.platform'))), prov.length ? kv(prov) : h('p', { class: 'muted' }, t('state.unavail_text')), h('p', { class: 'card-sub', style: { marginTop: '10px' } }, t('settings.platform_note')))),
-      h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('settings.maintenance')), h('p', { class: 'card-sub' }, t('settings.cleanup_sub')))), h('div', { class: 'row' }, field(t('settings.max_age'), days), clean)));
+      h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('settings.maintenance')), h('p', { class: 'card-sub' }, t('settings.cleanup_sub')))), h('div', { class: 'row' }, field(t('settings.max_age'), days), clean)),
+      capabilitiesCard());
   });
+}
+
+/* Read-only live-feature flags (GET /config/capabilities, loaded at boot) + privacy policy link. */
+function capabilitiesCard() {
+  const caps = state.caps || { features: {} };
+  const feats = Object.entries(caps.features || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const chip = (k, v) => h('div', { class: 'row spread', style: { padding: '4px 0', gap: '10px' } },
+    h('span', { class: 'ltr', style: { fontSize: '13px' } }, k),
+    typeof v === 'boolean' ? h('span', { class: 'badge ' + (v ? 'ok' : 'neutral'), 'data-cap': k }, t(v ? 'settings.cap_on' : 'settings.cap_off')) : h('span', { class: 'chip', 'data-cap': k }, String(v)));
+  const ver = caps.privacy_policy_version;
+  return h('section', { class: 'glass card', 'data-testid': 'capabilities' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('settings.capabilities')), h('p', { class: 'card-sub' }, t('settings.capabilities_sub')))),
+    feats.length ? h('div', { class: 'grid g2', style: { gap: '2px 24px' } }, feats.map(([k, v]) => chip(k, v))) : h('p', { class: 'muted' }, t('state.unavail_text')),
+    h('div', { class: 'card-head', style: { marginTop: '14px', borderTop: '1px solid var(--bubu-glass-border)', paddingTop: '12px' } }, h('div', null, h('h2', { style: { fontSize: '16px' } }, icon('privacy', 'sm'), ' ', t('settings.privacy')), ver ? h('p', { class: 'card-sub', 'data-testid': 'privacy-version' }, t('settings.privacy_version', { v: ver }) + (caps.privacy_policy_status ? ' · ' + caps.privacy_policy_status : '')) : null)),
+    h('div', { class: 'row', style: { gap: '10px', marginTop: '6px' } }, h('a', { class: 'btn glass-btn sm', 'data-testid': 'privacy-link', href: '/privacy?lang=' + currentLang(), target: '_blank', rel: 'noopener noreferrer' }, icon('export', 'sm'), t('settings.privacy_view')), h('a', { class: 'btn glass-btn sm', href: '/terms?lang=' + currentLang(), target: '_blank', rel: 'noopener noreferrer' }, icon('export', 'sm'), t('settings.terms_view'))));
 }
 
 async function notifications(body) {
@@ -71,4 +86,7 @@ async function help(body) {
   const topics = ['start', 'perms', 'cancel', 'commission', 'pricing', 'pin', 'legacy'];
   body.append(h('div', { class: 'grid g2' }, topics.map((k) => h('details', { class: 'glass card', open: k === 'start' }, h('summary', { style: { cursor: 'pointer', fontWeight: 800, color: 'var(--bubu-navy)' } }, t('help.' + k + '_t')), h('p', { style: { marginTop: '10px' } }, t('help.' + k + '_b'), k === 'legacy' ? [' ', h('a', { href: '/admin-legacy' }, '/admin-legacy')] : null)))));
   try { const c = can('config.view') ? await get('/admin/config') : null; body.append(h('section', { class: 'glass card' }, h('div', { class: 'card-head' }, h('h2', null, t('help.contact'))), h('p', null, c && c.support_phone ? t('help.contact_text', { p: c.support_phone }) : t('help.contact_none')))); } catch (_) { /* optional */ }
+  body.append(h('footer', { class: 'legal-footer', 'data-testid': 'legal-footer', style: { textAlign: 'center', padding: '8px 0', color: 'var(--bubu-text-muted)', fontSize: '13px' } },
+    h('a', { href: '/privacy?lang=' + currentLang(), target: '_blank', rel: 'noopener noreferrer' }, t('settings.privacy_view')), ' · ',
+    h('a', { href: '/terms?lang=' + currentLang(), target: '_blank', rel: 'noopener noreferrer' }, t('settings.terms_view'))));
 }

@@ -164,6 +164,9 @@ class RideRepository(
     /** The outbox gave up on this queued ride (it was never created on the server). */
     suspend fun queuedRideFailed(local: RideRequest): Boolean = sync.isFailed(local.idempotencyKey)
 
+    /** Why the outbox gave up on [local] (the server's error code when it sent one), else null. */
+    suspend fun queuedRideError(local: RideRequest): String? = sync.lastError(local.idempotencyKey)
+
     suspend fun cancel(ride: RideRequest, reason: String = "changed_plans") {
         val idempotencyKey = UUID.randomUUID().toString()
         val body = CancelRideRequest(reason = reason)

@@ -20,15 +20,18 @@ struct SplashIntroView: View {
     @State private var logoIn = false
     @State private var wordmarkIn = false
     @State private var detailsIn = false
+    @State private var routeProgress: CGFloat = 0
     @State private var dotPhase = 0
     @State private var finished = false
 
+    /// First launch <= 2.2 s, returning ~0.8 s (both skippable; Reduce Motion dismisses sooner).
     private var introSeconds: Double {
-        BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs + BubuMotionSpec.sheetUpDurationMs
-                              + BubuMotionSpec.floatPeriodMs * 0.5)
+        reduceMotion ? 0.9 : min(2.2, BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs
+                              + BubuMotionSpec.sheetUpDurationMs + BubuMotionSpec.floatPeriodMs * 0.5))
     }
     private var normalSeconds: Double {
-        BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs + BubuMotionSpec.headerDurationMs)
+        reduceMotion ? 0.5 : min(0.8, BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs
+                              + BubuMotionSpec.headerDurationMs))
     }
 
     var body: some View {
@@ -36,6 +39,16 @@ struct SplashIntroView: View {
             LinearGradient(colors: [BubuColor.aqua.opacity(0.35), BubuColor.backgroundTop, BubuColor.background],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
+            // Curved aqua header — the same shape the language/welcome screen opens with, so the splash
+            // hands off into it instead of cutting. Settles down as the intro finishes.
+            SplashCurvedHeader()
+                .fill(LinearGradient(colors: [BubuColor.aqua.opacity(0.9), BubuColor.blue.opacity(0.85)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(height: 260)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .opacity(logoIn || reduceMotion ? 1 : 0)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
             VStack(spacing: 0) {
                 Spacer().frame(height: 96)
                 ZStack {
@@ -66,13 +79,10 @@ struct SplashIntroView: View {
                 Spacer()
                 if isIntro {
                     VStack(spacing: 20) {
-                        // TEMPORARY photo panel: the reference 3D sedan is unavailable until the owner re-exports it.
-                        BubuIllustration("photo_car_road", fill: true)
-                            .frame(height: 200)
+                        // Vector-drawn route line (pickup -> dropoff) that draws itself in — no photo asset.
+                        SplashRouteCard(progress: reduceMotion ? 1 : routeProgress)
+                            .frame(height: 150)
                             .frame(maxWidth: .infinity)
-                            .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
-                            .shadow(color: BubuColor.blue.opacity(0.12), radius: 28, x: 0, y: 12)
-                            .bubuLoop(.float)
                         HStack(spacing: 10) {
                             ForEach(0..<3, id: \.self) { i in
                                 Circle()
@@ -105,7 +115,10 @@ struct SplashIntroView: View {
             withAnimation(BubuMotionKit.header.delay(BubuMotionKit.seconds(BubuMotionSpec.popInDelayMs))) { wordmarkIn = true }
             if isIntro {
                 withAnimation(BubuMotionKit.sheetUp.delay(BubuMotionKit.seconds(BubuMotionSpec.sheetUpDelayMs))) { detailsIn = true }
+                withAnimation(BubuMotionKit.header.delay(BubuMotionKit.seconds(BubuMotionSpec.sheetUpDelayMs))) { routeProgress = 1 }
             }
+        } else {
+            routeProgress = 1
         }
         let total = isIntro ? introSeconds : normalSeconds
         if isIntro && !reduceMotion {
@@ -127,5 +140,64 @@ struct SplashIntroView: View {
         finished = true
         hasSeenIntro = true
         onFinished()
+    }
+}
+
+/// The curved bottom edge of the top aqua band (hands off into the welcome / language screen's header).
+private struct SplashCurvedHeader: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - rect.height * 0.28))
+        p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - rect.height * 0.28),
+                       control: CGPoint(x: rect.midX, y: rect.maxY + rect.height * 0.12))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A glass card with a pickup dot, a curved route and a destination pin, drawn as vectors.
+/// `progress` (0...1) trims the route so it draws itself in; the end pin fades in with it.
+private struct SplashRouteCard: View {
+    var progress: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let start = CGPoint(x: w * 0.12, y: h * 0.78)
+            let end = CGPoint(x: w * 0.88, y: h * 0.26)
+            ZStack {
+                SplashRoutePath(start: start, end: end)
+                    .trim(from: 0, to: progress)
+                    .stroke(LinearGradient(colors: [BubuColor.aqua, BubuColor.blue],
+                                           startPoint: .leading, endPoint: .trailing),
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 10]))
+                Circle().fill(BubuColor.aqua)
+                    .frame(width: 16, height: 16)
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                    .position(start)
+                BubuIcon("location_on", size: 28, tint: BubuColor.burgundy, filled: true)
+                    .position(end)
+                    .opacity(Double(progress))
+                    .scaleEffect(0.6 + 0.4 * progress)
+            }
+        }
+        .padding(18)
+        .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+private struct SplashRoutePath: Shape {
+    var start: CGPoint
+    var end: CGPoint
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: start)
+        p.addCurve(to: end,
+                   control1: CGPoint(x: rect.width * 0.4, y: rect.height * 0.95),
+                   control2: CGPoint(x: rect.width * 0.55, y: rect.height * 0.08))
+        return p
     }
 }

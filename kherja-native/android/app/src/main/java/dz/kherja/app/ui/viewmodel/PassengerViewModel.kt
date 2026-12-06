@@ -183,7 +183,12 @@ class PassengerViewModel(private val repository: RideRepository) : ViewModel() {
     fun resolvePendingRide() {
         val local = _currentRide.value?.takeIf { it.syncState == SyncState.PENDING_SYNC } ?: return
         viewModelScope.launch {
-            if (repository.queuedRideFailed(local)) { _currentRide.value = local.copy(syncState = SyncState.SYNC_FAILED); _errorMessage.value = "sync_failed"; return@launch }
+            if (repository.queuedRideFailed(local)) {
+                val code = repository.queuedRideError(local)
+                _currentRide.value = local.copy(syncState = SyncState.SYNC_FAILED).apply { errorCode = code }
+                _errorMessage.value = if (code in dz.kherja.app.data.api.ApiCodes.FEMALE_NOT_ALLOWED) "female_not_allowed" else "sync_failed"
+                return@launch
+            }
             val real = repository.resolveQueuedRide(local) ?: return@launch
             if (_currentRide.value?.id == local.id) { _currentRide.value = real; _phase.value = if (real.status in OPEN_STATUSES) BookingPhase.FINDING_DRIVER else BookingPhase.ACTIVE_TRIP }
         }

@@ -572,7 +572,25 @@ enum class NotificationType {
     @SerialName("rating") RATING,
     @SerialName("driver_approved") DRIVER_APPROVED,
     @SerialName("support_reply") SUPPORT_REPLY,
-    @SerialName("system") SYSTEM
+    @SerialName("system") SYSTEM,
+    // AI_CONTRACT_V1 §8: without these entries one new type fails the whole GET /notifications decode.
+    @SerialName("ai_booking_confirmed") AI_BOOKING_CONFIRMED,
+    @SerialName("scheduled_ride_reminder") SCHEDULED_RIDE_REMINDER,
+    @SerialName("scheduled_driver_assigned") SCHEDULED_DRIVER_ASSIGNED,
+    @SerialName("scheduled_driver_lost") SCHEDULED_DRIVER_LOST,
+    @SerialName("scheduled_no_replacement") SCHEDULED_NO_REPLACEMENT,
+    @SerialName("scheduled_searching") SCHEDULED_SEARCHING,
+    @SerialName("scheduled_no_driver") SCHEDULED_NO_DRIVER,
+    @SerialName("routine_generated") ROUTINE_GENERATED,
+    @SerialName("scheduled_direct_request") SCHEDULED_DIRECT_REQUEST,
+    @SerialName("night_dispatch_available") NIGHT_DISPATCH_AVAILABLE,
+    @SerialName("scheduled_programme_accepted") SCHEDULED_PROGRAMME_ACCEPTED,
+    @SerialName("scheduled_ready_check") SCHEDULED_READY_CHECK,
+    @SerialName("scheduled_passenger_cancelled") SCHEDULED_PASSENGER_CANCELLED,
+    @SerialName("scheduled_rescheduled") SCHEDULED_RESCHEDULED,
+    @SerialName("scheduled_assignment_lost") SCHEDULED_ASSIGNMENT_LOST,
+    @SerialName("scheduled_replacement_needed") SCHEDULED_REPLACEMENT_NEEDED,
+    @SerialName("scheduled_proposal_lost") SCHEDULED_PROPOSAL_LOST
 }
 
 @Serializable
@@ -864,6 +882,15 @@ data class EstimateParcelResponse(
     @SerialName("eta_minutes") val etaMinutes: Int,
     @SerialName("distance_km") val distanceKm: Double? = null,
     val currency: String = "DZD"
+)
+
+/** `POST /goods-deliveries/estimate` (backend v3): the price of the real request. */
+@Serializable
+data class GoodsEstimate(
+    @SerialName("fare_dzd") val fareDzd: Double,
+    @SerialName("distance_km") val distanceKm: Double? = null,
+    @SerialName("distance_unknown") val distanceUnknown: Boolean = false,
+    @SerialName("eta_minutes") val etaMinutes: Int? = null,
 )
 
 @Serializable

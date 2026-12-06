@@ -1,7 +1,7 @@
 /* BUBU Admin shell: boot -> login | app (sidebar, top bar, search, language, profile) + hash routing. */
 import { setLang, initialLang, t, currentLang, LANGS, fmtNum } from './i18n.js';
 import { h, icon, clear, toast, stateView, skeletonRows, skeletonCards, skeletonBlock, debounce } from './ui.js';
-import { bootstrap, state, can, isSuper, setUser } from './state.js';
+import { bootstrap, state, can, isSuper, setUser, loadCaps } from './state.js';
 import { api, get, getSession, setSession } from './api.js';
 import { route, match, go } from './router.js';
 import { renderLogin } from './pages/login.js';
@@ -138,6 +138,7 @@ export function rerender() { render(); }
 
 async function startApp() {
   buildShell(); refreshBadges(); clearInterval(badgeTimer); badgeTimer = setInterval(refreshBadges, 60000);
+  loadCaps().catch(() => {});
   render();
 }
 (async function boot() {

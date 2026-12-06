@@ -53,6 +53,7 @@ private object DR {
     const val TRIP = "gd_trip"; const val DONE = "gd_done"; const val SUMMARY = "gd_summary"
     const val DELIV = "gd_deliv"; const val PIN = "gd_pin"; const val DELIVDONE = "gd_delivdone"
     const val COMM = "gd_comm"; const val OVERDUE = "gd_overdue"; const val PAYM = "gd_paym"; const val PAYI = "gd_payi"; const val PAYR = "gd_payr"; const val SETTLE = "gd_settle"
+    const val SCHED = "gd_sched/{tab}"; const val NOTIFS = "gd_notifs"; fun sched(tab: Int) = "gd_sched/$tab"
     const val WITHDRAW = "gd_withdraw"; const val VEHICLE = "gd_vehicle"; const val VEHEDIT = "gd_vehedit"; const val SUPPORT = "gd_support"; const val SECURITY = "gd_security"
     fun queue(mode: String) = "gd_queue/$mode"
     fun nego(rideId: String) = "gd_nego/$rideId"
@@ -133,6 +134,8 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
             composable(DR.SUMMARY) { SummaryRoute(c) }
             composable(DR.DELIV) { DeliveryRoute(c) }
             composable(DR.PIN) { PinRoute(c) }
+            composable(DR.SCHED, arguments = listOf(navArgument("tab") { type = NavType.IntType })) { SchedRoute(c, it.arguments?.getInt("tab") ?: 0) }
+            composable(DR.NOTIFS) { DriverNotifsRoute(c) }
             // SOS + emergency contacts (CONTRACTS_V2 §2).
             composable(Routes.SOS, arguments = listOf(navArgument("rideId") { type = NavType.StringType; defaultValue = "" }, navArgument("tripId") { type = NavType.StringType; defaultValue = "" })) { e ->
                 dz.kherja.app.ui.screens.safety.SosRoute(container, e.arguments?.getString("rideId")?.ifBlank { null }, e.arguments?.getString("tripId")?.ifBlank { null }, nav)
@@ -230,14 +233,14 @@ private fun HomeRoute(c: Ctx) {
         commissionWeekDzd = comm.value?.currentWeek?.accruedCommissionDzd, loadingStats = today.loading, statsError = today.error != null && today.value == null,
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
         offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
-        docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
+        scheduledEntry = c.caps.isAvailable("night_dispatch"), docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
     )
     DriverDashboardContent(
         state,
         DriverDashboardActions(
-            onToggleOnline = c.toggle, onBell = { c.outer.navigate(Routes.NOTIFICATIONS) }, onRequests = { c.nav.navigate(DR.queue("rides")) }, onDeliveries = { c.nav.navigate(DR.queue("deliveries")) },
+            onToggleOnline = c.toggle, onBell = { c.nav.navigate(DR.NOTIFS) }, onRequests = { c.nav.navigate(DR.queue("rides")) }, onDeliveries = { c.nav.navigate(DR.queue("deliveries")) },
             onBalance = { c.nav.navigate(DR.COMM) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.OVERDUE) },
-            onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
+            onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
             onRetryStats = { c.gvm.loadDashboard() }, onResume = { c.nav.navigate(if (trip != null) DR.TRIP else DR.DELIV) },
         )
     )
@@ -346,7 +349,7 @@ private fun RequestRoute(c: Ctx) {
                 }
             },
             onCounter = { c.nav.navigate(DR.nego(req?.ride?.id ?: req?.id ?: "")) }, onBack = { c.nav.popBackStack() },
-            onBell = { c.outer.navigate(Routes.NOTIFICATIONS) }, onPay = { c.nav.navigate(DR.OVERDUE) },
+            onBell = { c.nav.navigate(DR.NOTIFS) }, onPay = { c.nav.navigate(DR.OVERDUE) },
             onContinue = { c.nav.navigate(DR.DELIV) { popUpTo(DR.REQ) { inclusive = true } } },
         ),
         liveMap = null
@@ -755,7 +758,7 @@ private fun ProfileRoute(c: Ctx) {
         DriverProfileActions(onEmergencyContacts = { c.nav.navigate(Routes.EMERGENCY_CONTACTS) },
             onMesh = if (c.caps.isAvailable("mesh_sync")) ({ c.nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.DRIVER_HUB) }) else null, onGender = { gSaved = true; c.driverVm.setGender(it) },
             onVehicle = { c.nav.navigate(DR.VEHICLE) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onCommission = { c.nav.navigate(DR.COMM) }, onLanguage = { c.nav.navigate(DR.SUPPORT) },
-            onNotifications = { c.outer.navigate(Routes.NOTIFICATIONS) }, onSecurity = { c.nav.navigate(DR.SECURITY) }, onSettings = { c.outer.navigate(Routes.SETTINGS) }, onSignOut = { c.nav.navigate(DR.SECURITY) },
+            onNotifications = { c.nav.navigate(DR.NOTIFS) }, onSecurity = { c.nav.navigate(DR.SECURITY) }, onSettings = { c.outer.navigate(Routes.SETTINGS) }, onSignOut = { c.nav.navigate(DR.SECURITY) },
         )
     )
 }
@@ -824,4 +827,45 @@ private fun SecurityRoute(c: Ctx) {
         onSignOut = { confirm = true }, onConfirmSignOut = { confirm = false; c.appState.signOut() }, onDismiss = { confirm = false },
         onPrivacy = { c.outer.navigate(Routes.PRIVACY) }, onDelete = { c.outer.navigate(Routes.SETTINGS) }, onBack = { c.nav.popBackStack() }
     )
+}
+
+// ------------------------------------------------------------------------------------------------ AI_CONTRACT_V1 §7/§8: night dispatch + driver notifications
+@Composable
+private fun SchedRoute(c: Ctx, tab: Int) {
+    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as KherjaApp).container
+    val vm: ScheduledDriverViewModel = viewModel(factory = viewModelFactory { ScheduledDriverViewModel(dz.kherja.app.data.repository.ScheduledDriverRepository(container.api, container.networkMonitor)) })
+    val s by vm.state.collectAsState()
+    LaunchedEffect(Unit) { vm.setTab(tab); vm.load() }
+    // Hidden when the backend says night_dispatch is off: never a dead screen.
+    if (!c.caps.isAvailable("night_dispatch")) { LaunchedEffect(Unit) { c.nav.popBackStack() }; return }
+    BubuTheme {
+        SchedulerContent(s, SchedActions(
+            onBack = { c.nav.popBackStack() }, onTab = vm::setTab, onRetry = vm::load, onToggle = vm::toggle, onAccept = vm::accept, onDecline = vm::decline, onBundle = vm::acceptBundle,
+            onReady = vm::ready, onAskCancel = vm::askCancel, onConfirmCancel = vm::confirmCancel, onKeep = vm::dismissCancel), offline = !c.online)
+    }
+}
+
+@Composable
+private fun DriverNotifsRoute(c: Ctx) {
+    val container = (androidx.compose.ui.platform.LocalContext.current.applicationContext as KherjaApp).container
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<DriverNotifItem>>(emptyList()) }; var loading by remember { mutableStateOf(true) }; var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        loading = true
+        try {
+            val r = container.api.listNotifications().data
+            container.database.notificationDao().insertAll(r.map { dz.kherja.app.data.local.StoredNotification(it.id, it.type.name, it.title, it.body, it.isRead, System.currentTimeMillis()) })
+            items = r.map { DriverNotifItem(it.id, it.title, it.body, it.isRead, it.type) }
+        } catch (_: Exception) { }
+        loading = false
+    }
+    val on = c.caps.isAvailable("night_dispatch")
+    BubuTheme {
+        DriverNotificationsContent(DriverNotifState(items, loading, !c.online, on), DriverNotifActions(
+            onBack = { c.nav.popBackStack() }, onRefresh = { reload++ },
+            onOpen = { n ->
+                scope.launch { try { container.api.markNotificationRead(n.id) } catch (_: Exception) { }; container.database.notificationDao().markRead(n.id) }
+                if (on) when (DriverNotifRoute.target(n.type)) { NotifTarget.PROPOSALS -> c.nav.navigate(DR.sched(0)); NotifTarget.MINE -> c.nav.navigate(DR.sched(1)); NotifTarget.NONE -> Unit }
+            }))
+    }
 }

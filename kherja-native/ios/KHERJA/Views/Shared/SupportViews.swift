@@ -4,6 +4,8 @@ import SwiftUI
 
 struct SupportView: View {
     var referenceId: UUID? = nil
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @StateObject private var vm = SupportViewModel()
     @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var submitted = false
@@ -12,6 +14,11 @@ struct SupportView: View {
     var body: some View {
         BubuScreen(title: L("support.title")) {
             OfflineBanner()
+            // "Ask BUBU AI": passenger app only, and only when the server says bubu_ai == true.
+            if AppFlavor.current == .passenger && capabilities.capabilities.aiEnabled {
+                GlassListRow(title: L("ai.fab"), subtitle: L("ai.subtitle"), icon: "auto_awesome", showChevron: true,
+                             onTap: { appState.openBubuChat = true })
+            }
             NavigationLink { SupportChatView() } label: {
                 HStack(spacing: 12) {
                     GlassIconTile("chat", size: BubuSize.iconTileSm)
@@ -142,6 +149,7 @@ struct SupportChatView: View {
 struct NotificationsView: View {
     @StateObject private var vm = SupportViewModel()
     @EnvironmentObject private var settings: SettingsViewModel
+    @EnvironmentObject private var appState: AppState
 
     var body: some View {
         BubuScreen(title: L("notifications.title")) {
@@ -158,12 +166,34 @@ struct NotificationsView: View {
                 EmptyState(title: L("notifications.empty"), illustration: "empty_box")
             }
             ForEach(vm.notifications) { notification in
-                GlassListRow(title: notification.title, subtitle: notification.body, icon: "notifications",
-                             onTap: { Task { await vm.markRead(notification) } }) {
+                // BUBU AI types (AI_CONTRACT_V1 section 8) get their own icon; a tap marks read and OPENS the related list.
+                // A notification never books or accepts anything.
+                GlassListRow(title: notification.title, subtitle: notification.body,
+                             icon: AINotifications.isAIType(notification.type) ? AINotifications.icon(notification.type) : "notifications",
+                             onTap: {
+                                 Task { await vm.markRead(notification) }
+                                 open(notification)
+                             }) {
                     if !notification.isRead { Circle().fill(BubuColor.burgundy).frame(width: 10, height: 10) }
                 }
             }
         }
         .task { await vm.refreshNotifications() }
+    }
+
+    /// Routes an AI notification to its list through the same deep-link path the tab views already handle.
+    private func open(_ n: AppNotification) {
+        guard AINotifications.isAIType(n.type) else { return }
+        var ids: [String: String] = [:]
+        for (key, value) in n.data ?? [:] {
+            if case .string(let s) = value { ids[key] = s }
+        }
+        switch AINotifications.route(type: n.type, data: ids, driver: AppFlavor.current == .driver) {
+        case .scheduledRide(let id): appState.pendingDeepLink = .scheduled(id)
+        case .routine: appState.pendingDeepLink = .routines
+        case .driverProposals: appState.pendingDeepLink = .driverTomorrow
+        case .driverAccepted: appState.pendingDeepLink = .driverAccepted
+        case .none: break
+        }
     }
 }

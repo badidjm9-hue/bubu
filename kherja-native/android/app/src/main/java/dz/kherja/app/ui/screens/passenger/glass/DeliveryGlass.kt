@@ -227,10 +227,12 @@ data class GoodsRequestUiState(
     val category: GoodsCategory = GoodsCategory.PARCEL, val pickup: PlaceFieldController? = null, val dropoff: PlaceFieldController? = null, val description: String = "",
     val pickupError: Boolean = false, val dropoffError: Boolean = false, val saved: List<Pair<PlaceItem, dz.kherja.app.data.model.Place>> = emptyList(), val offline: Boolean = false,
     val submitting: Boolean = false, val error: String? = null,
+    /** Server price (POST /goods-deliveries/estimate); null = not known yet. */
+    val priceDzd: Double? = null, val estimateLoading: Boolean = false, val estimateError: Boolean = false, val distanceUnknown: Boolean = false,
 )
 data class GoodsRequestActions(
     val onBack: () -> Unit = {}, val onCategory: (GoodsCategory) -> Unit = {}, val onMyLocation: () -> Unit = {}, val onDescription: (String) -> Unit = {},
-    val onSavedPick: (dz.kherja.app.data.model.Place) -> Unit = {}, val onRequest: () -> Unit = {},
+    val onSavedPick: (dz.kherja.app.data.model.Place) -> Unit = {}, val onRequest: () -> Unit = {}, val onRetryEstimate: () -> Unit = {},
 )
 
 @Composable
@@ -257,6 +259,20 @@ fun GoodsRequestContent(state: GoodsRequestUiState, actions: GoodsRequestActions
             if (state.dropoff.text.isEmpty()) SavedPlaceChips(state.saved, actions.onSavedPick)
         }
         BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.rq_parcel_content_optional), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "inventory_2", minHeight = 56.dp)
+        when {
+            state.estimateLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_parcel_price_loading), style = BubuType.bodySm) }
+            state.priceDzd != null -> GlassCard(Modifier.fillMaxWidth(), contentPadding = 14.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) { Text(stringResource(R.string.rq_parcel_price), style = BubuType.label); Text(stringResource(if (state.distanceUnknown) R.string.rq_distance_unknown else R.string.rq_pay_cash), style = BubuType.caption) }
+                    Text(money(state.priceDzd), style = BubuType.price.copy(color = BubuColor.Navy))
+                }
+            }
+            state.estimateError -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.rq_parcel_price_error), style = BubuType.bodySm.copy(color = BubuColor.Burgundy), modifier = Modifier.weight(1f))
+                BubuTextButton(stringResource(R.string.gp_retry), actions.onRetryEstimate, Modifier.defaultMinSize(minHeight = 48.dp))
+            }
+            else -> BubuNoticeBanner(stringResource(R.string.rq_parcel_price_hint), BubuStatus.Info, icon = "info")
+        }
         BubuNoticeBanner(stringResource(R.string.rq_goods_price_note), BubuStatus.Info, icon = "info")
     }
 }

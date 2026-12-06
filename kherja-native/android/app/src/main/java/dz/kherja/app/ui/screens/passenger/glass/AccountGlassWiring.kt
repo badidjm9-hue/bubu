@@ -130,12 +130,13 @@ fun NotificationsScreenGlass(nav: NavController) {
     val c = rememberContainer(); val online by rememberOnline(); val scope = rememberCoroutineScope()
     val list by c.database.notificationDao().observeAll().collectAsState(initial = emptyList())
     var loading by remember { mutableStateOf(true) }
-    fun refresh() { scope.launch { loading = true; try { c.database.notificationDao().insertAll(c.api.listNotifications().data.map { dz.kherja.app.data.local.StoredNotification(it.id, it.type.name, it.title, it.body, it.isRead, System.currentTimeMillis()) }) } catch (_: Exception) {}; loading = false } }
+    val liveData = remember { mutableMapOf<String, kotlinx.serialization.json.JsonObject?>() } // ids for deep links (the Room cache stores no payload)
+    fun refresh() { scope.launch { loading = true; try { c.database.notificationDao().insertAll(c.api.listNotifications().data.also { l -> l.forEach { liveData[it.id] = it.data } }.map { dz.kherja.app.data.local.StoredNotification(it.id, it.type.name, it.title, it.body, it.isRead, System.currentTimeMillis()) }) } catch (_: Exception) {}; loading = false } }
     LaunchedEffect(Unit) { refresh() }
-    val items = list.map { NotificationItem(it.id, it.title, it.body, it.isRead, when (runCatching { NotificationType.valueOf(it.kindRaw) }.getOrNull()) { NotificationType.PARCEL_UPDATE -> "parcel"; NotificationType.PAYMENT -> "payment"; NotificationType.SUPPORT_REPLY -> "support"; NotificationType.RATING -> "star"; else -> "notifications" }) }
+    val items = list.map { NotificationItem(it.id, it.title, it.body, it.isRead, when (runCatching { NotificationType.valueOf(it.kindRaw) }.getOrNull()) { NotificationType.PARCEL_UPDATE -> "parcel"; NotificationType.SCHEDULED_DRIVER_ASSIGNED, NotificationType.AI_BOOKING_CONFIRMED -> "check_circle"; NotificationType.SCHEDULED_DRIVER_LOST, NotificationType.SCHEDULED_NO_DRIVER, NotificationType.SCHEDULED_NO_REPLACEMENT -> "warning"; NotificationType.SCHEDULED_RIDE_REMINDER, NotificationType.SCHEDULED_SEARCHING -> "schedule"; NotificationType.ROUTINE_GENERATED -> "sync"; NotificationType.PAYMENT -> "payment"; NotificationType.SUPPORT_REPLY -> "support"; NotificationType.RATING -> "star"; else -> "notifications" }) }
     fun read(id: String) { scope.launch { try { c.api.markNotificationRead(id) } catch (_: Exception) {}; c.database.notificationDao().markRead(id) } }
     BubuTheme {
-        NotificationsContent(NotificationsUiState(items, loading, !online), NotificationsActions(onBack = { nav.popBackStack() }, onRead = ::read, onRefresh = ::refresh, onReadAll = { list.filter { !it.isRead }.forEach { read(it.id) } }))
+        NotificationsContent(NotificationsUiState(items, loading, !online), NotificationsActions(onBack = { nav.popBackStack() }, onRead = { id -> read(id); list.firstOrNull { it.id == id }?.let { n -> dz.kherja.app.ui.screens.passenger.ai.aiNotificationRoute(n.kindRaw, liveData[id])?.let { r -> if (PassengerFeatures(c.capabilities.capabilities.value).scheduledRides) nav.navigate(r) } } }, onRefresh = ::refresh, onReadAll = { list.filter { !it.isRead }.forEach { read(it.id) } }))
     }
 }
 
@@ -147,7 +148,7 @@ fun ProfileScreenGlass(appState: AppState, nav: NavController, outerNav: NavCont
     val notes by c.database.notificationDao().observeAll().collectAsState(initial = emptyList())
     BubuTheme {
         ProfileContent(ProfileUiState(u?.fullName.orEmpty(), u?.phone.orEmpty(), u?.averageRating, u?.ratingsCount ?: 0, notes.count { !it.isRead }),
-            ProfileActions(onEmergencyContacts = { nav.navigate(Routes.EMERGENCY_CONTACTS) }, onMesh = if (features.mesh) ({ nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) }) else null, onEdit = { nav.navigate(Routes.EDIT_PROFILE) }, onTrips = { nav.navigate(Routes.MY_RIDES) }, onDeliveries = { nav.navigate(Routes.ACTIVITY) }, onParcels = { nav.navigate("my_parcels") },
+            ProfileActions(onScheduled = if (features.scheduledRides) ({ nav.navigate(dz.kherja.app.ui.screens.passenger.ai.AiRoutes.scheduled()) }) else null, onRoutines = if (features.routines) ({ nav.navigate(dz.kherja.app.ui.screens.passenger.ai.AiRoutes.ROUTINES) }) else null, onMemory = if (features.assistant) ({ nav.navigate(dz.kherja.app.ui.screens.passenger.ai.AiRoutes.MEMORY) }) else null, onEmergencyContacts = { nav.navigate(Routes.EMERGENCY_CONTACTS) }, onMesh = if (features.mesh) ({ nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) }) else null, onEdit = { nav.navigate(Routes.EDIT_PROFILE) }, onTrips = { nav.navigate(Routes.MY_RIDES) }, onDeliveries = { nav.navigate(Routes.ACTIVITY) }, onParcels = { nav.navigate("my_parcels") },
                 onPayments = { nav.navigate(Routes.WALLET) }, onSaved = { nav.navigate(Routes.SAVED_PLACES) }, onSettings = { nav.navigate(Routes.SETTINGS) }, onSupport = { nav.navigate(Routes.SUPPORT) },
                 onBell = { nav.navigate(Routes.NOTIFICATIONS) }, onSignOut = { appState.signOut(); outerNav.navigate(Routes.AUTH_PHONE) { popUpTo(0) { inclusive = true } } }))
     }
@@ -202,7 +203,7 @@ fun SupportScreenGlass(nav: NavController) {
     LaunchedEffect(reload) { state = "loading"; try { list = c.api.listSupportTickets().data; state = "ok" } catch (e: Exception) { state = "error" } }
     val items = list.map { t -> TicketItem(t.id.orEmpty(), t.subject, supportCategoryLabelRes(t.category)?.let { stringResource(it) } ?: t.category, supportStatusLabelRes(t.status)?.let { stringResource(it) } ?: t.status, ticketBadge(t.status)) }
     BubuTheme {
-        SupportContent(SupportUiState(state == "loading", state == "error", items, !online), SupportActions(onBack = { nav.popBackStack() }, onNew = { nav.navigate("support_new") }, onOpen = { nav.navigate("support_ticket/$it") }, onRetry = { reload++ }, onBubu = { nav.navigate(Routes.BUBU_CHAT) }))
+        SupportContent(SupportUiState(state == "loading", state == "error", items, !online), SupportActions(onBack = { nav.popBackStack() }, onNew = { nav.navigate("support_new") }, onOpen = { nav.navigate("support_ticket/$it") }, onRetry = { reload++ }, onBubu = if (PassengerFeatures(c.capabilities.capabilities.collectAsState().value).assistant) ({ nav.navigate(Routes.BUBU_CHAT) }) else null))
     }
 }
 

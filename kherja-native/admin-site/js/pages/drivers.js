@@ -14,7 +14,7 @@ export default async function (ctx) {
   ctx.el.append(pageHead({ title: t('drivers.title'), sub: t('drivers.sub') }), tabs(items, status, (id) => setQuery({ status: id }), t('drivers.title')), body);
   const dl = dataList({
     columns: [
-      { label: t('drivers.col_driver'), render: (d) => person(d.user && d.user.full_name, d.user && d.user.phone) },
+      { label: t('drivers.col_driver'), render: (d) => h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, person(d.user && d.user.full_name, d.user && d.user.phone), d.women_driver_eligible ? h('span', { class: 'badge ok', 'data-testid': 'women-chip' }, icon('verified', 'sm'), t('drivers.women_chip')) : null) },
       { label: t('drivers.col_vehicle'), render: (d) => (d.vehicle ? h('div', null, h('div', { style: { fontWeight: 600 } }, [d.vehicle.make, d.vehicle.model].filter(Boolean).join(' ')), h('div', { class: 'sub muted ltr' }, d.vehicle.plate_number + ' · ' + enumLabel('vehicle', d.vehicle.type))) : h('span', { class: 'dash' }, '-')) },
       { label: t('common.status'), render: (d) => badge(d.approval_status) },
       { label: t('drivers.col_online'), render: (d) => (d.approval_status === 'approved' ? badge(d.is_online ? 'online' : 'offline', t(d.is_online ? 'drivers.online' : 'drivers.offline')) : h('span', { class: 'dash' }, '-')) },
@@ -65,6 +65,38 @@ async function detail(ctx) {
       h('div', { class: 'row', style: { marginBottom: '16px' } }, avatar(user.full_name, 'lg'), h('div', null, h('div', { style: { fontWeight: 800, fontSize: '20px' } }, user.full_name), h('div', { class: 'muted' }, dr.city || '-'))),
       kv([[t('users.col_phone'), h('span', { class: 'ltr' }, user.phone)], [t('drivers.col_rating'), dr.ratings_count ? fmtNum(dr.average_rating, { maximumFractionDigits: 1 }) + ' ★ (' + fmtNum(dr.ratings_count) + ')' : '-'], [t('drivers.col_trips'), fmtNum(dr.total_trips)], [t('drivers.col_city'), [dr.city, dr.wilaya].filter(Boolean).join(' / ')], [t('drivers.col_online'), dr.approval_status === 'approved' ? t(dr.is_online ? 'drivers.online' : 'drivers.offline') : '-'], [t('drivers.col_applied'), fmtDateTime(dr.created_at)], [t('drivers.user_link'), h('a', { href: '#/users/' + user.id }, t('drivers.open_user'))], [t('users.id'), h('code', null, dr.id)]]));
     el.append(h('div', { class: 'grid g2' }, info, ver));
+    el.append(womenCard(dr, docs));
+  }
+
+  // A13+ women-driver / gender: staff set gender + verify eligibility for women-only requests (perm drivers.manage; backend 403 is the authority).
+  function womenCard(dr, docs) {
+    const may = can('drivers.manage');
+    const docsOk = ['national_id', 'profile_photo'].every((ty) => docs.some((x) => x.type === ty && x.status === 'approved'));
+    const gl = dr.gender ? enumLabel('gender', dr.gender) : t('drivers.gender_unset');
+    const body = h('div', { class: 'stack' }, kv([
+      [t('drivers.gender'), h('span', { 'data-testid': 'driver-gender' }, gl)],
+      [t('drivers.gender_verified'), dr.gender_verified ? badge('true', t('common.yes'), 'ok') : badge('false', t('common.no'), 'neutral')],
+      [t('drivers.women_eligible'), dr.women_driver_eligible ? h('span', { class: 'badge ok', 'data-testid': 'women-eligible' }, icon('verified', 'sm'), t('drivers.women_eligible_yes')) : h('span', { class: 'badge neutral' }, t('drivers.women_eligible_no'))],
+    ]));
+    if (!may) { body.append(banner(t('drivers.women_denied'), 'warn', 'lock')); return card(body); }
+    const gsel = select([['unspecified', enumLabel('gender', 'unspecified')], ['female', enumLabel('gender', 'female')], ['male', enumLabel('gender', 'male')]], dr.gender || 'unspecified', { 'data-testid': 'gender-select', 'aria-label': t('drivers.gender') });
+    const setBtn = h('button', { class: 'btn glass-btn', type: 'button', 'data-testid': 'set-gender', onclick: () => setGender(gsel.value, dr.gender) }, t('drivers.gender_set'));
+    const canVerify = (dr.gender === 'female') && docsOk;
+    const vBtn = dr.gender_verified
+      ? h('button', { class: 'btn danger', type: 'button', 'data-testid': 'unverify-woman', onclick: () => verifyWoman(false) }, icon('reject', 'sm'), t('drivers.unverify_woman'))
+      : h('button', { class: 'btn primary', type: 'button', 'data-testid': 'verify-woman', disabled: !canVerify, title: canVerify ? null : (dr.gender !== 'female' ? t('drivers.women_need_female') : t('drivers.women_need_docs')), onclick: () => verifyWoman(true) }, icon('verified', 'sm white'), t('drivers.verify_woman'));
+    body.append(h('div', { class: 'form-grid', style: { marginTop: '6px' } }, field(t('drivers.gender'), gsel, { hint: t('drivers.gender_reset_note') })), h('div', { class: 'form-actions', style: { justifyContent: 'flex-start' } }, setBtn, vBtn));
+    return card(body);
+    function card(b) { return h('section', { class: 'glass card', 'data-testid': 'women-driver' }, h('div', { class: 'card-head' }, h('div', null, h('h2', null, t('drivers.women_title')), h('p', { class: 'card-sub' }, t('drivers.women_sub')))), b); }
+  }
+  async function setGender(next, cur) {
+    if (next === (cur || 'unspecified') && !(cur === null && next === 'unspecified')) { if (next === cur) { toast(t('common.no_changes')); return; } }
+    const r = await confirmDialog({ title: t('drivers.gender_set'), message: t('drivers.gender_set_text', { g: enumLabel('gender', next) }), details: banner(t('drivers.gender_reset_note'), 'warn', 'warning'), confirmLabel: t('common.save'), onConfirm: () => patch('/admin/drivers/' + id + '/gender', { gender: next }) });
+    if (r.ok) { toast(t('drivers.gender_saved')); draw(); }
+  }
+  async function verifyWoman(verified) {
+    const r = await confirmDialog({ title: t(verified ? 'drivers.women_verify_title' : 'drivers.women_unverify_title'), message: t(verified ? 'drivers.women_verify_text' : 'drivers.women_unverify_text'), confirmLabel: t(verified ? 'drivers.verify_woman' : 'drivers.unverify_woman'), danger: !verified, onConfirm: () => patch('/admin/drivers/' + id + '/gender', { verified }) });
+    if (r.ok) { toast(t(verified ? 'drivers.women_verified_ok' : 'drivers.women_unverified_ok')); draw(); }
   }
 
   function docsTab(el, d, docs) {

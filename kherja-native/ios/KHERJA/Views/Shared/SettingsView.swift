@@ -62,7 +62,8 @@ struct SettingsView: View {
                 .buttonStyle(BubuPressStyle())
             // Legal
             SectionHeader(L("settings.legal"))
-            NavigationLink { PrivacyPolicyView() } label: { navRow("privacy", L("legal.privacy_title")) }
+            // Backend v3: the privacy policy + consent screen (same /legal/privacy doc shown on first run).
+            NavigationLink { PrivacyConsentView(requireAcceptance: false) } label: { navRow("privacy", L("legal.privacy_title")) }
                 .buttonStyle(BubuPressStyle())
             NavigationLink { TermsView() } label: { navRow("document", L("legal.terms_title")) }
                 .buttonStyle(BubuPressStyle())

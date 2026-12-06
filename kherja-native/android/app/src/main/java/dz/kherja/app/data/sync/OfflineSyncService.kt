@@ -116,6 +116,8 @@ class OfflineSyncService(
     /** True when the outbox gave up on [idempotencyKey] (5 attempts or a server conflict): the request was NOT created. */
     suspend fun isFailed(idempotencyKey: String): Boolean = db.syncDao().getByIdempotencyKey(idempotencyKey)?.stateRaw == SyncStatus.FAILED.name
 
+    suspend fun lastError(idempotencyKey: String): String? = db.syncDao().getByIdempotencyKey(idempotencyKey)?.lastError
+
     suspend fun refreshPending() {
         _pending.value = db.syncDao().getPending().map { it.toSyncRecord() }
     }
@@ -166,6 +168,10 @@ class OfflineSyncService(
                             )
                         )
                     }
+                    // A refusal the server will repeat (women-driver 403): final, keep the code so the UI can say why.
+                    result.error?.code in dz.kherja.app.data.api.ApiCodes.FEMALE_NOT_ALLOWED -> db.syncDao().update(
+                        stored.copy(stateRaw = SyncStatus.FAILED.name, lastError = result.error?.code)
+                    )
                     else -> markAttempt(
                         stored,
                         result.error?.message ?: "Sync failed."

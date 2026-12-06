@@ -39,9 +39,14 @@ struct User: Identifiable, Codable, Equatable {
     var ratingsCount: Int = 0
     var notificationsEnabled: Bool = true
     var createdAt: Date
+    /// Self-declared, optional, SENSITIVE (women-driver option only). Present ONLY on the caller's own
+    /// profile / auth responses — never on a nested rider/driver object shown to others. nil = unanswered.
+    var gender: Gender? = nil
+    /// Latest accepted privacy-policy version (own profile only, `privacy_consent.version`). nil = none.
+    var privacyConsentVersion: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, phone, role, status, language
+        case id, phone, role, status, language, gender
         case fullName = "full_name"
         case email
         case avatarURL = "avatar_url"
@@ -49,7 +54,9 @@ struct User: Identifiable, Codable, Equatable {
         case ratingsCount = "ratings_count"
         case notificationsEnabled = "notifications_enabled"
         case createdAt = "created_at"
+        case privacyConsent = "privacy_consent"
     }
+    private struct PrivacyConsentBlock: Decodable { var version: String? }
 
     static let demoPassenger = User(
         id: UUID(), fullName: "Samira", phone: "+213555123456",
@@ -83,13 +90,20 @@ struct Driver: Identifiable, Codable, Equatable {
     var documents: [DriverDocument]
     var totalTrips: Int
     var totalEarningsDZD: Int
+    /// Women-driver option (driver's own profile only). Self-declared gender; `genderVerified` is set by
+    /// staff after document review; `womenDriverEligible` is the server's truth (staff-verified woman).
+    var gender: Gender? = nil
+    var genderVerified: Bool = false
+    var womenDriverEligible: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case id, user, vehicle
+        case id, user, vehicle, gender
         case isOnline = "is_online"
         case approvalStatus = "approval_status"
         case rejectionReason = "rejection_reason"
         case totalTrips = "total_trips"
+        case genderVerified = "gender_verified"
+        case womenDriverEligible = "women_driver_eligible"
     }
 
     static let demo = Driver(
@@ -150,6 +164,9 @@ extension User {
         ratingsCount = try c.decodeIfPresent(Int.self, forKey: .ratingsCount) ?? 0
         notificationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .notificationsEnabled) ?? true
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        // Gender decodes only on the caller's own profile; an unknown/absent value stays nil (never guessed).
+        gender = try? c.decodeIfPresent(Gender.self, forKey: .gender)
+        privacyConsentVersion = (try? c.decodeIfPresent(PrivacyConsentBlock.self, forKey: .privacyConsent))??.version
     }
 }
 
@@ -165,6 +182,9 @@ extension Driver {
         documents = []
         totalTrips = try c.decodeIfPresent(Int.self, forKey: .totalTrips) ?? 0
         totalEarningsDZD = 0
+        gender = try? c.decodeIfPresent(Gender.self, forKey: .gender)
+        genderVerified = (try? c.decodeIfPresent(Bool.self, forKey: .genderVerified)) ?? false
+        womenDriverEligible = (try? c.decodeIfPresent(Bool.self, forKey: .womenDriverEligible)) ?? false
     }
 }
 

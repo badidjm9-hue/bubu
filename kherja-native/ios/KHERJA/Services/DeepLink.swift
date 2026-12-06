@@ -17,6 +17,13 @@ enum DeepLink: Equatable {
     case ride(UUID)
     case parcel(UUID)
     case bubu
+    /// BUBU AI scheduling (passenger): `kherja://scheduled[/{id}]`, `kherja://routines`.
+    case scheduled(String?)
+    case routines
+    /// Night dispatch (driver): `bubudriver://tomorrow` (proposals), `bubudriver://accepted` (programme). Opens a list only;
+    /// a link / notification NEVER accepts a ride.
+    case driverTomorrow
+    case driverAccepted
 
     static func parse(url: URL) -> DeepLink? {
         // Passenger app: kherja:// (unchanged); driver app: bubudriver:// (two apps must not share one scheme).
@@ -32,6 +39,15 @@ enum DeepLink: Equatable {
             return .parcel(id)
         case "bubu":
             return .bubu
+        case "scheduled":
+            guard url.scheme == "kherja" else { return nil }
+            return .scheduled(url.pathComponents.dropFirst().first)
+        case "routines":
+            return url.scheme == "kherja" ? .routines : nil
+        case "tomorrow":
+            return url.scheme == "bubudriver" ? .driverTomorrow : nil
+        case "accepted":
+            return url.scheme == "bubudriver" ? .driverAccepted : nil
         default:
             return nil
         }

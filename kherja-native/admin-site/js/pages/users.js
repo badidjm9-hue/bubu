@@ -1,8 +1,8 @@
 /* A08 Users list · A09 User details · A10 Edit user · A11 Account status · support tickets (legacy parity) */
-import { h, icon, iconTile, pageHead, tabs, dataList, badge, person, kv, stateView, loadInto, field, select, debounce, toast, errMsg, confirmDialog, busy, banner, openDialog, skeletonBlock, avatar } from '../ui.js';
+import { h, icon, iconTile, pageHead, tabs, dataList, table, badge, person, kv, stateView, loadInto, field, select, debounce, toast, errMsg, confirmDialog, busy, banner, openDialog, skeletonBlock, avatar } from '../ui.js';
 import { t, fmtDate, fmtDateTime, fmtNum, enumLabel, fmtRel } from '../i18n.js';
 import { get, patch, post } from '../api.js';
-import { can, isSuper, state } from '../state.js';
+import { can, isSuper, state, feature } from '../state.js';
 import { go, setQuery } from '../router.js';
 
 const ROLES = ['rider', 'driver', 'courier', 'admin', 'super_admin'];
@@ -10,9 +10,11 @@ export default async function (ctx) {
   if (ctx.params.a) return detail(ctx);
   const tab = ctx.query.tab || (can('users.view') ? 'users' : 'tickets');
   const items = []; if (can('users.view')) items.push({ id: 'users', label: t('users.tab_users'), icon: 'users' }); if (can('tickets.view')) items.push({ id: 'tickets', label: t('users.tab_tickets'), icon: 'support' });
+  if (can('users.view') && feature('tester_mode')) items.push({ id: 'testers', label: t('users.tab_testers'), icon: 'profile' });
+  if (can('users.manage')) items.push({ id: 'data-requests', label: t('users.tab_data_requests'), icon: 'privacy' });
   const body = h('div', { class: 'stack' });
   ctx.el.append(pageHead({ title: t('users.title'), sub: t('users.sub') }), items.length > 1 ? tabs(items, tab, (id) => setQuery({ tab: id }), t('users.title')) : null, body);
-  if (tab === 'tickets') return tickets(body); return list(body);
+  if (tab === 'tickets') return tickets(body); if (tab === 'testers') return testers(body); if (tab === 'data-requests') return dataRequests(body); return list(body);
 }
 
 function list(body) {
@@ -107,4 +109,54 @@ function openTicket(x, done) {
   const may = can('tickets.manage'); const err = h('div', { class: 'field-err', role: 'alert', hidden: true });
   const send = h('button', { class: 'btn primary', type: 'button', disabled: !may, 'data-testid': 'ticket-reply', onclick: () => busy(send, async () => { if (!msg.value.trim()) { err.hidden = false; err.textContent = t('val.required'); return; } try { await post('/admin/support-tickets/' + x.id + '/reply', { message: msg.value.trim(), new_status: st.value }); toast(t('tickets.sent')); d.close(); done(); } catch (e) { err.hidden = false; err.textContent = errMsg(e); } }) }, t('tickets.reply'));
   const d = openDialog({ title: x.subject, lead: x.category + ' · ' + enumLabel('status', x.status), size: 'wide', body: h('div', { class: 'stack' }, msgs, may ? h('div', { class: 'form-grid' }, field(t('tickets.reply_msg'), msg), field(t('tickets.set_status'), st)) : banner(t('state.forbidden_text'), 'warn', 'lock'), err), actions: [h('button', { class: 'btn glass-btn', type: 'button', onclick: () => d.close() }, t('common.close')), send] });
+}
+
+/* ---------- tester accounts (GET/POST /admin/testers*; users.view to list, super_admin to seed/purge). Fictional pre-launch TEST DATA. ---------- */
+function testers(body) {
+  const sup = isSuper();
+  function draw() {
+    loadInto(body, () => get('/admin/testers'), (r) => {
+      const wrap = h('div', { class: 'stack' });
+      wrap.append(banner(t('testers.banner'), 'warn', 'warning'));
+      const head = h('div', { class: 'toolbar' },
+        h('span', { class: 'badge ' + (r.tester_mode ? 'ok' : 'neutral'), 'data-testid': 'tester-mode' }, t(r.tester_mode ? 'testers.mode_on' : 'testers.mode_off')),
+        h('div', { class: 'grow' }),
+        sup ? h('button', { class: 'btn glass-btn', type: 'button', 'data-testid': 'seed-testers', disabled: !r.tester_mode, title: r.tester_mode ? null : t('testers.mode_off_note'), onclick: () => seed() }, icon('add', 'sm'), t('testers.seed')) : null,
+        sup ? h('button', { class: 'btn danger', type: 'button', 'data-testid': 'purge-testers', disabled: !(r.data || []).length, onclick: () => purge() }, icon('trash', 'sm'), t('testers.purge')) : null);
+      const rows = r.data || [];
+      const content = rows.length ? table([
+        { label: t('users.col_name'), render: (u) => h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'badge bad', 'data-testid': 'test-tag' }, t('testers.tag')), person(u.full_name, u.phone)) },
+        { label: t('users.col_role'), render: (u) => badge(u.role, t('role.' + u.role), 'neutral') },
+        { label: t('drivers.gender'), render: (u) => (u.gender ? enumLabel('gender', u.gender) : t('drivers.gender_unset')) },
+        { label: t('common.status'), render: (u) => badge(u.status) },
+        { label: t('users.col_joined'), render: (u) => fmtDate(u.created_at) },
+      ], rows, { label: t('users.tab_testers') }) : stateView('empty', { title: t('testers.empty'), text: sup ? t('testers.empty_text') : t('testers.empty_text_ro') });
+      if (!r.tester_mode) wrap.append(banner(t('testers.mode_off_note'), '', 'info'));
+      wrap.append(h('section', { class: 'glass card', 'data-testid': 'testers' }, head, content));
+      return wrap;
+    }, { skeleton: skeletonBlock(300) });
+  }
+  async function seed() { const r = await confirmDialog({ title: t('testers.seed'), message: t('testers.seed_text'), confirmLabel: t('testers.seed'), onConfirm: () => post('/admin/testers/seed', {}) }); if (r.ok) { toast(t('testers.seeded_ok')); draw(); } }
+  async function purge() { let res = null; const r = await confirmDialog({ title: t('testers.purge_title'), message: t('testers.purge_text'), danger: true, confirmLabel: t('testers.purge'), onConfirm: async () => { res = await post('/admin/testers/purge', {}); } }); if (r.ok) { toast(t('testers.purged_ok', { purged: fmtNum((res && res.purged) ?? 0), anon: fmtNum((res && res.anonymised) ?? 0) })); draw(); } }
+  draw();
+}
+
+/* ---------- privacy data requests (GET /admin/data-requests, complete; users.manage). Access + deletion requests. ---------- */
+function dataRequests(body) {
+  let status = '';
+  const dl = dataList({
+    columns: [
+      { label: t('dreq.col_kind'), render: (x) => h('span', { class: 'chip' }, t(x.kind === 'deletion' ? 'dreq.kind_deletion' : 'dreq.kind_export')) },
+      { label: t('dreq.col_user'), render: (x) => h('span', { class: 'id' }, String(x.user_id || '-').slice(0, 8)) },
+      { label: t('common.status'), render: (x) => badge(x.status) },
+      { label: t('dreq.col_note'), render: (x) => h('span', { class: 'muted', style: { fontSize: '12px' } }, x.note || '-') },
+      { label: t('common.date'), render: (x) => fmtDateTime(x.created_at) },
+      { label: '', mobileLabel: false, render: (x) => (x.status === 'pending' ? h('button', { class: 'btn primary sm', type: 'button', 'data-testid': 'complete-dreq', onclick: () => complete(x) }, t('dreq.complete')) : h('span', { class: 'dash' }, '-')) },
+    ],
+    load: (page, size) => get('/admin/data-requests', { page, page_size: size, status }), label: t('users.tab_data_requests'),
+    empty: stateView('empty', { title: t('dreq.empty'), text: t('dreq.empty_text') }),
+  });
+  async function complete(x) { const r = await confirmDialog({ title: t('dreq.complete_title'), message: t(x.kind === 'deletion' ? 'dreq.complete_deletion_text' : 'dreq.complete_export_text'), danger: x.kind === 'deletion', confirmLabel: t('dreq.complete'), onConfirm: () => post('/admin/data-requests/' + x.id + '/complete', {}) }); if (r.ok) { toast(t('dreq.completed_ok')); dl.reload(); } }
+  const sel = select([['', t('common.all')], ...['pending', 'completed'].map((s) => [s, enumLabel('status', s)])], '', { 'aria-label': t('common.status'), onchange: (e) => { status = e.target.value; dl.reload(1); } });
+  body.append(banner(t('dreq.banner'), '', 'privacy'), h('section', { class: 'glass card' }, h('div', { class: 'toolbar' }, sel), dl.el)); dl.reload(1);
 }

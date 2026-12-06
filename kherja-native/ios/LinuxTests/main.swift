@@ -308,5 +308,49 @@ check(AppFlavor.current.accepts(serverRole: "rider") && !AppFlavor.current.accep
 check(AppFlavor.current.headerValue == "passenger", "X-Bubu-App: passenger")
 #endif
 
+// MARK: Backend v3 — capabilities / women-driver / consent / outbox (Models/BubuV3.swift)
+let capJSON = """
+{"version":3,"privacy_policy_version":"2026-12-05",
+ "features":{"women_driver_option":true,"offline_sms_intake":false,"mesh_sync":true,
+             "food_ordering":false,"driver_withdrawals":"request_only","bubu_ai":false,
+             "bubu_assistant":true,"tester_mode":true}}
+"""
+let caps = try! JSONDecoder().decode(AppCapabilities.self, from: Data(capJSON.utf8))
+check(caps.version == 3 && caps.privacyPolicyVersion == "2026-12-05", "capabilities version + policy version")
+check(caps.womenOptionAvailable && caps.meshAvailable, "capability true -> available")
+check(!caps.smsIntakeAvailable && !caps.foodAvailable, "capability false -> hidden")
+check(caps.withdrawalsAvailable, "string 'request_only' is a real (available) feature")
+check(!caps.assistantAvailable, "assistant hidden when bubu_ai=false even though bubu_assistant=true")
+check(caps.testerMode, "tester_mode flag read")
+check(caps.isAvailable(.goodsEstimate), "absent flag -> available (nothing hidden)")
+check(AppCapabilities.allAvailable.isAvailable(.womenDriverOption), "default caps hide nothing")
+
+check(WomenDriver.showPreferenceToggle(gender: .female, capabilityOn: true), "women toggle shown for female + capability on")
+check(!WomenDriver.showPreferenceToggle(gender: .male, capabilityOn: true), "women toggle hidden for male")
+check(!WomenDriver.showPreferenceToggle(gender: .female, capabilityOn: false), "women toggle hidden when capability off")
+check(!WomenDriver.showPreferenceToggle(gender: nil, capabilityOn: true), "women toggle hidden when gender unknown")
+check(WomenDriver.sendPreferFemale(toggleOn: true, gender: .female), "prefer_female sent for female + toggle on")
+check(!WomenDriver.sendPreferFemale(toggleOn: true, gender: .male), "prefer_female never sent for non-female profile")
+check(WomenDriver.isRefusal(code: "WOMEN_DRIVER_NOT_ALLOWED") && WomenDriver.isRefusal(code: "WOMEN_ONLY_REQUEST"),
+      "women refusal codes recognised")
+check(!WomenDriver.isRefusal(code: "RATE_LIMITED") && !WomenDriver.isRefusal(code: nil), "non-women codes not a refusal")
+
+check(ConsentPolicy.needsConsent(acceptedVersion: nil, currentVersion: "v2"), "no stored consent -> needs consent")
+check(ConsentPolicy.needsConsent(acceptedVersion: "v1", currentVersion: "v2"), "stale consent -> needs consent")
+check(!ConsentPolicy.needsConsent(acceptedVersion: "v2", currentVersion: "v2"), "matching consent -> no prompt")
+check(!ConsentPolicy.needsConsent(acceptedVersion: nil, currentVersion: nil), "no current version -> no prompt")
+let privDoc = try! JSONDecoder().decode(LegalPrivacyDoc.self,
+    from: Data(#"{"lang":"en","version":"2026-12-05","status":"DRAFT","body":"...","title":"Privacy"}"#.utf8))
+check(privDoc.isDraft && privDoc.version == "2026-12-05", "privacy doc decode + draft honesty")
+
+check(OutboxRules.isStale(.ride, ageSeconds: 601) && !OutboxRules.isStale(.ride, ageSeconds: 599), "ride stale after 10 min")
+check(!OutboxRules.isStale(.goods, ageSeconds: 601) && OutboxRules.isStale(.parcel, ageSeconds: 3601), "delivery stale after 60 min")
+check(OutboxRules.shouldReplay(httpStatus: nil) && OutboxRules.shouldReplay(httpStatus: 503), "replay on transport error / 5xx")
+check(!OutboxRules.shouldReplay(httpStatus: 403) && !OutboxRules.shouldReplay(httpStatus: 400), "never replay a 4xx-refused create")
+check(OutboxRules.isValid(clientEventId: OutboxRules.newClientEventId()), "generated client_event_id is 8-64 chars")
+check(!OutboxRules.isValid(clientEventId: "short"), "too-short client_event_id rejected")
+
+runAITests()
+
 print("\nRESULT: \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

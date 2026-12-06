@@ -15,6 +15,8 @@ final class RideRepository: ObservableObject {
     /// Server message from the last rejected booking (4xx), if any — the
     /// ViewModel surfaces it instead of showing the ride as pending.
     @Published var lastBookError: String?
+    /// Server error `code` from the last rejected booking (e.g. WOMEN_DRIVER_NOT_ALLOWED), for code-specific UI.
+    @Published var lastBookErrorCode: String?
 
     /// `referenceFareDZD` is the board starting fare for the picked tier
     /// (Economy 320 / Comfort 470 / Moto 250). Offline only: the fallback
@@ -47,9 +49,10 @@ final class RideRepository: ObservableObject {
                 let confirmed = try await api.createRide(
                     pickup: ride.pickup, destination: ride.destination,
                     vehicleType: ride.vehicleType, paymentMethod: ride.paymentMethod,
-                    proposedFare: ride.proposedFare, idempotencyKey: ride.idempotencyKey)
+                    proposedFare: ride.proposedFare, preferFemaleDriver: ride.preferFemaleDriver,
+                    idempotencyKey: ride.idempotencyKey)
                 context.insert(StoredRide(ride: confirmed)); try? context.save()
-                lastBookError = nil
+                lastBookError = nil; lastBookErrorCode = nil
                 return confirmed
             } catch let error as APIError {
                 // Hard server rejection (4xx / unauthorised): do not queue
@@ -58,14 +61,15 @@ final class RideRepository: ObservableObject {
                 // to the queue below.
                 let hardRejection: Bool
                 switch error {
-                case .api(_, _, let status): hardRejection = (400..<500).contains(status)
+                case .api(_, _, let status, _): hardRejection = (400..<500).contains(status)
                 case .unauthorized: hardRejection = true
                 default: hardRejection = false
                 }
                 if hardRejection {
                     lastBookError = error.localizedDescription
+                    lastBookErrorCode = error.code
+                    // A 4xx-refused request must never be written to history or queued (women refusal included).
                     pending.syncState = .syncFailed
-                    context.insert(StoredRide(ride: pending)); try? context.save()
                     return pending
                 }
             } catch {
@@ -74,7 +78,7 @@ final class RideRepository: ObservableObject {
         }
         // Offline (or the direct call failed transiently): store locally and
         // queue for sync with the SAME key — never enqueue AND send live (I3).
-        lastBookError = nil
+        lastBookError = nil; lastBookErrorCode = nil
         pending.syncState = .pendingSync
         _ = sync.enqueue(operation: .createRide, payload: pending,
                          idempotencyKey: ride.idempotencyKey, context: context)

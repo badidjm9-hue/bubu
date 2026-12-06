@@ -14,6 +14,8 @@ struct ProfileContent: View {
     let ratingsCount: Int
     let unreadNotifications: Int
     let onSignOut: () -> Void
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @State private var showSignOut = false
 
     var body: some View {
@@ -36,6 +38,16 @@ struct ProfileContent: View {
                 menuLink("wallet", L("wallet.title")) { WalletView() }
                 menuLink("payment", L("payment.methods_title")) { PaymentMethodsView() }
                 menuLink("favorites", L("places.title")) { SavedPlacesView() }
+                // BUBU AI account rows: absent when the deployment turns the feature off (not greyed out).
+                if capabilities.capabilities.scheduledRidesVisible {
+                    menuLink("schedule", L("ai.menu_scheduled")) { ScheduledRidesView(onAsk: { appState.openBubuChat = true }) }
+                }
+                if capabilities.capabilities.routinesVisible {
+                    menuLink("history", L("ai.menu_routines")) { RoutinesView(onAsk: { appState.openBubuChat = true }) }
+                }
+                if capabilities.capabilities.aiEnabled {
+                    menuLink("auto_awesome", L("ai.menu_memory")) { AIMemoryView() }
+                }
                 menuLink("bluetooth_searching", L("mesh.hub.title")) { PassengerMeshHubView() }
                 menuLink("sos", L("sos.title")) { SOSView() }
                 menuLink("contacts", L("sos.contacts.title")) { EmergencyContactsScreen() }
@@ -92,6 +104,7 @@ struct ProfileView: View {
 
 struct EditProfileView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var email = ""
@@ -116,6 +129,13 @@ struct EditProfileView: View {
                         Text(appState.currentUser?.phone ?? "").bubuText(.body, color: BubuColor.textSecondary)
                         Spacer()
                     }
+                }
+            }
+            // Women-driver option (backend v3): optional self-declared gender. Shown only when the
+            // deployment offers it; sent only once the user answers.
+            if capabilities.capabilities.womenOptionAvailable {
+                GenderPickerCard(selected: appState.currentUser?.gender) { chosen in
+                    Task { await saveGender(chosen) }
                 }
             }
             if let errorMessage = errorMessage {
@@ -150,6 +170,13 @@ struct EditProfileView: View {
                 errorMessage = error.localizedDescription
             }
             isSaving = false
+        }
+    }
+
+    private func saveGender(_ gender: Gender) async {
+        guard appState.currentUser?.gender != gender else { return }
+        if let updated = try? await APIClient.shared.updateGender(gender) {
+            appState.currentUser = updated
         }
     }
 }

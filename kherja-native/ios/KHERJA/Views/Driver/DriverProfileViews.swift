@@ -57,6 +57,7 @@ struct DriverTripsView: View {
 struct DriverProfileView: View {
     @EnvironmentObject private var vm: DriverViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @State private var route: Route?
     @State private var showLogout = false
 
@@ -76,9 +77,20 @@ struct DriverProfileView: View {
                     if let rating = vm.driver?.user.rating, rating > 0 {
                         StatusBadge(String(format: "%.1f \u{2605}", rating), status: .info)
                     }
+                    if vm.driver?.womenDriverEligible == true { WomanDriverBadge(driverSide: true) }
                 }
             }
             .frame(maxWidth: .infinity)
+            // Women-driver option (backend v3): self-declared gender + the honest eligibility truth.
+            if capabilities.capabilities.womenOptionAvailable {
+                GenderPickerCard(selected: vm.driver?.gender, driverSide: true,
+                                 eligible: vm.driver?.womenDriverEligible ?? false,
+                                 verified: vm.driver?.genderVerified ?? false) { chosen in
+                    Task {
+                        if (try? await APIClient.shared.updateDriverGender(chosen)) != nil { await vm.refresh() }
+                    }
+                }
+            }
             GlassListRow(title: L("driver.profile.vehicle"), subtitle: vm.driver?.vehicle.map { "\($0.displayName) \u{2022} \($0.plateNumber)" } ?? L("driver.no_vehicle"),
                          icon: vm.driver?.vehicle?.type == .motorcycle ? "two_wheeler" : "directions_car", showChevron: true,
                          onTap: { route = .vehicle })
@@ -86,10 +98,16 @@ struct DriverProfileView: View {
                          showChevron: true, onTap: { route = .documents })
             GlassListRow(title: L("driver.dash.my_balance"), subtitle: L("driver.dash.settlements"), icon: "sell",
                          showChevron: true, onTap: { route = .commission })
-            GlassListRow(title: L("withdrawal.title"), icon: "account_balance_wallet", showChevron: true,
-                         onTap: { route = .withdrawal })
-            GlassListRow(title: L("mesh.driver.title"), subtitle: L("mesh.entry_sub"), icon: "bluetooth_searching",
-                         showChevron: true, onTap: { route = .mesh })
+            // Withdraw hidden when the deployment does not offer driver withdrawals (backend v3).
+            if capabilities.capabilities.withdrawalsAvailable {
+                GlassListRow(title: L("withdrawal.title"), icon: "account_balance_wallet", showChevron: true,
+                             onTap: { route = .withdrawal })
+            }
+            // Offline mesh hidden when the deployment reports mesh_sync off.
+            if capabilities.capabilities.meshAvailable {
+                GlassListRow(title: L("mesh.driver.title"), subtitle: L("mesh.entry_sub"), icon: "bluetooth_searching",
+                             showChevron: true, onTap: { route = .mesh })
+            }
             GlassListRow(title: L("sos.title"), subtitle: L("sos.entry_sub"), icon: "sos", showChevron: true, onTap: { route = .sos })
             GlassListRow(title: L("sos.contacts.title"), icon: "contacts", showChevron: true, onTap: { route = .contacts })
             GlassListRow(title: L("notifications.title"), icon: "notifications", showChevron: true, onTap: { route = .notifications })
@@ -112,7 +130,7 @@ struct DriverProfileView: View {
             case .notifications: NotificationsView()
             case .support: SupportView()
             case .settings: SettingsView()
-            case .privacy: PrivacyPolicyView()
+            case .privacy: PrivacyConsentView(requireAcceptance: false)
             case .terms: TermsView()
             case .delete: DeleteAccountView()
             case .ratings: DriverRatingsView()

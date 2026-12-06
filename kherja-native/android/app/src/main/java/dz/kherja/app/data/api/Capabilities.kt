@@ -21,6 +21,8 @@ class Capabilities(private val raw: JsonObject = JsonObject(emptyMap())) {
         val f = raw["features"] as? JsonObject
         return bool(f?.get(key)) ?: bool(f?.get(key + "_enabled")) ?: bool(raw[key]) ?: bool(raw[key + "_enabled"]) ?: true
     }
+    /** true ONLY when the backend explicitly says [key] is on (BUBU AI: an unreachable/old backend must never show an AI entry). */
+    fun isEnabled(key: String): Boolean = bool((raw["features"] as? JsonObject)?.get(key)) ?: bool(raw[key]) ?: false
     companion object { const val BUBU_AI = "bubu_ai" }
 }
 

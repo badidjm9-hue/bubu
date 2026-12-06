@@ -62,7 +62,7 @@ final class DriverCommissionViewModel: ObservableObject {
             await load()
             return true
         } catch let error as APIError {
-            if case .api(_, let message, _) = error { submitError = message } else { submitError = L("driver.commission.submit_failed") }
+            if case .api(_, let message, _, _) = error { submitError = message } else { submitError = L("driver.commission.submit_failed") }
             return false
         } catch {
             submitError = L("driver.commission.submit_failed")

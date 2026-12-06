@@ -63,7 +63,7 @@
     <string name="rq_parcel_price_error">Impossible d\'obtenir le prix. Vérifiez les adresses et réessayez.</string>
     <string name="rq_parcel_price_hint">Renseignez De et Vers pour voir le prix.</string>
     <string name="rq_goods_request">Demander la livraison</string>
-    <string name="rq_goods_price_note">BUBU fixe le prix selon la distance et l\'affiche juste après votre demande. Paiement en espèces. Vous recevez un code PIN à 6 chiffres à donner au destinataire.</string>
+    <string name="rq_goods_price_note">BUBU fixe le prix selon la distance. Paiement en espèces. Vous recevez un code PIN à 6 chiffres à donner au destinataire.</string>
     <string name="rq_fee_loading">Calcul des frais de livraison…</string>
     <string name="rq_fee_after_address">Choisissez une adresse pour voir les frais de livraison.</string>
     <string name="rq_delivery_pin_note">Après la commande vous recevez un code PIN à 6 chiffres. Donnez-le au coursier à son arrivée.</string>

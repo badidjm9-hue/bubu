@@ -141,3 +141,6 @@ Separate app `dz.bubu.driver` ("BUBU Driver", aqua logo + steering-wheel badge).
 * **Motion:** Go Online dot/label transition, 18 s countdown ring on incoming requests, earnings counter, queue/history `animateItem`, route draw-in, NavHost pageIn — see motion_android.md (frames only where pinnable; rest unit-tested / NOT VERIFIED on device).
 * **Mesh:** `MeshEntry.register` wired in the driver NavHost; entry Profile ▸ Offline Mesh (DRIVER_HUB).
 * **Not verified:** live backend for the v2 endpoints; device/keystore behaviour (JVM cannot run AndroidKeyStore — signing code is compile-checked only).
+
+## 2026-12-06 — night dispatch + driver notifications
+Tomorrow's rides / My accepted rides / driver notifications with deep links, hidden when `night_dispatch` is false. Details, tests and NOT-verified list: `design/status/ai_driver_android.md`.

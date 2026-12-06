@@ -1,6 +1,6 @@
 # Privacy Policy — BUBU
-version: 2026-12-05-draft1
-updated: 2026-12-05
+version: 2026-12-06-draft2
+updated: 2026-12-06
 
 > DRAFT: needs legal review before launch. This text describes what the BUBU software actually does today. It has not been reviewed by a lawyer or by the Algerian data protection authority (ANPDP). Items marked [TO CONFIRM] need a legal or business decision.
 
@@ -64,3 +64,12 @@ When this policy changes we raise its version and ask you to accept the new vers
 
 ## 11. Contact
 Privacy questions and requests: [TO CONFIRM: privacy contact email], in-app support tickets, or phone +21323000000.
+
+## 12. BUBU AI assistant (optional)
+- Only after you accept this section in the app (separate consent, withdrawable at any time) can you use the BUBU AI chat/voice assistant. The rest of BUBU works without it.
+- What is sent to the AI model (Google Gemini, called only by our server): the text of your message (voice is converted to text on your phone; no audio reaches our server), the recent messages of that conversation, and, only when needed to answer, the places and bookings you ask about. We do not send your phone number, identity or driver documents, and we remove phone numbers and e-mail addresses typed inside a message before sending. Google processes this data under its own terms [TO CONFIRM: processor agreement, data location and cross-border transfer basis under Law 18-07].
+- The assistant cannot book, change or cancel anything by itself: every new booking is shown to you first and happens only after you confirm. Prices come from BUBU's own server estimate, never from the AI. The assistant never tells you a driver accepted unless BUBU's system recorded it.
+- Memory: preferences (for example home/work places, preferred vehicle) are stored only if you turn memory on. You can see, edit and delete each item, or all of them, in the app. We do not infer sensitive information (health, religion, politics, etc.).
+- Conversations are kept for 30 days then deleted automatically; you can delete one conversation or all of them at any time. A technical log of which assistant function ran (no message text, no addresses) is kept for 90 days for security.
+- Recurring rides ("BUBU ROUTINE") and next-day rides: when you approve a routine, BUBU creates your future rides automatically. Drivers see only the pickup/drop-off places, time and estimated fare of a future ride, not your phone number.
+- Notifications: BUBU can remind you about upcoming rides and tell you about driver changes. Quiet hours (default 22:00-07:00) and an off switch for non-urgent messages are in the app settings.

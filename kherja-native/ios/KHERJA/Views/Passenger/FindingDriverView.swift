@@ -26,6 +26,8 @@ struct FindingDriverState {
     var agreedFare: Int? = nil
     var errorMessage: String? = nil
     var canPropose: Bool = false
+    /// Women-driver option: badge the waiting / offers screen when the request asked for a woman driver.
+    var preferFemale: Bool = false
 }
 
 struct FindingDriverActions {
@@ -62,6 +64,9 @@ struct FindingDriverContent: View {
         BubuScreen(title: title, showsBack: false, trailingIcon: "close", trailingLabel: L("common.close"),
                    onTrailing: actions.onClose) {
             OfflineBanner()
+            if state.preferFemale, state.phase == .searching || state.phase == .offers {
+                HStack { WomanDriverBadge(); Spacer() }
+            }
             if let error = state.errorMessage {
                 BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
             }
@@ -232,7 +237,8 @@ struct FindingDriverView: View {
             driver: ride?.driver,
             agreedFare: vm.agreedFare ?? ride?.fareDZD,
             errorMessage: vm.errorMessage,
-            canPropose: ride?.status.isNegotiating ?? false)
+            canPropose: ride?.status.isNegotiating ?? false,
+            preferFemale: ride?.preferFemaleDriver ?? vm.preferFemaleDriver)
     }
 
     var body: some View {

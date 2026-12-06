@@ -289,6 +289,7 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
                 PriceCard(state, estimate, actions)
                 if (state.womenOption) WomenDriverCard(state.preferWomen, actions.onPreferWomen, state.womenNotAllowed)
                 PaymentRow()
+                Spacer(Modifier.height(24.dp)) // the last card (women option / cash) never sits under the footer gradient
             }
         }
     }

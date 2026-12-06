@@ -79,6 +79,9 @@ struct BookRideContent: View {
     @Binding var fare: Int
     @Binding var payment: Payment.Method
     let actions: BookRideActions
+    /// Women-driver option (backend v3): shown only for a female profile when the capability is on.
+    var showWomenToggle: Bool = false
+    var womenPreference: Binding<Bool> = .constant(false)
 
     private var canContinueFromRoute: Bool {
         return !pickupText.trimmingCharacters(in: .whitespaces).isEmpty
@@ -235,6 +238,9 @@ struct BookRideContent: View {
                     .bubuText(.caption)
             }
         }
+        if showWomenToggle {
+            WomenPreferenceCard(isOn: womenPreference)
+        }
         if let error = state.errorMessage {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
         }
@@ -368,6 +374,7 @@ struct RideTierCard: View {
 struct BookRideView: View {
     @EnvironmentObject private var vm: PassengerViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var capabilities: CapabilitiesStore
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
@@ -435,6 +442,10 @@ struct BookRideView: View {
                                      isBooking: isBooking, errorMessage: vm.errorMessage),
                 step: $step, pickupText: pickupText, destinationText: destinationText,
                 fare: $vm.proposedFare, payment: $vm.paymentMethod,
+                showWomenToggle: WomenDriver.showPreferenceToggle(
+                    gender: appState.currentUser?.gender,
+                    capabilityOn: capabilities.capabilities.womenOptionAvailable),
+                womenPreference: $vm.preferFemaleDriver,
                 actions: BookRideActions(
                     onClose: { dismiss() },
                     onUseGPS: useGPS,

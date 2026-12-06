@@ -130,7 +130,7 @@ final class DriverRepository: ObservableObject {
                                               idempotencyKey: key)
             return true
         } catch let error as APIError {
-            if case .api(_, _, let status) = error, status == 403 { return false }
+            if case .api(_, _, let status, _) = error, status == 403 { return false }
             if error == .unauthorized { return false }
             _ = sync.enqueue(operation: .updateDriverStatus, payload: ["online": online],
                              idempotencyKey: key)

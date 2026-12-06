@@ -100,3 +100,6 @@ Details: `offline_passenger.md` (offline), this section (rest). No device was av
 **Fixed:** parcel price error had no retry (`onRetryEstimate` was never wired); parcel/goods kept a 4xx-refused create in the outbox and retried it; failed outbox records were re-sent on every reconnect; refused ride was written to the trip history as an active ride.
 
 **Not verified:** anything on a device (animations, real WorkManager replay, TalkBack, GPS, Maps). Goods price estimate (`POST /goods-deliveries/estimate` now exists on the backend, `goods_estimate: true`) is still NOT used by the app (backend v3 confirmed the contract): the goods screen still says the price appears after requesting. Offer ETA (`eta_minutes`, backend v3) is shown on the offer card when the server sends it.
+
+## BUBU AI addendum (2026-12-06)
+AI chat (consent, confirm card, voice), scheduled rides, routines, memory & preferences and the new notification types are built in `ui/screens/passenger/ai/`; the old "X01 BUBU chat" (rule-based `/bubu/chat`) is no longer reachable. Entries show only when `bubu_ai` is true. Status, tests, renders and the NOT-verified list: `design/status/ai_android.md`; edits outside the package: `design/status/ai_android_requests.md`.

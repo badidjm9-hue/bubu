@@ -14,5 +14,8 @@ class PassengerFeatures(private val caps: Capabilities = Capabilities(), private
     val mesh: Boolean get() = caps.isAvailable("mesh_sync")
     val food: Boolean get() = caps.isAvailable("food_ordering")
     val womenDriver: Boolean get() = caps.isAvailable("women_driver_option")
-    val assistant: Boolean get() = caps.isAvailable(Capabilities.BUBU_AI)
+    /** BUBU AI entry points exist only when the server says `bubu_ai: true` (strict; never on unknown/offline capabilities). */
+    val assistant: Boolean get() = caps.isEnabled(Capabilities.BUBU_AI)
+    val routines: Boolean get() = caps.isEnabled("routines")
+    val scheduledRides: Boolean get() = caps.isEnabled("scheduled_rides")
 }

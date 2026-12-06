@@ -129,6 +129,8 @@ data class RideSearchUiState(
     val estimateDzd: Double? = null, val counterFor: OfferItem? = null, val counterDzd: Double = 0.0,
     /** The request asked for a woman driver: badge on the request and on the offers list. */
     val womenPreferred: Boolean = false,
+    /** The server refused the women-driver option (live or on replay from the outbox): say that instead of the generic failure. */
+    val womenRefused: Boolean = false,
 )
 data class RideSearchActions(
     val onBack: () -> Unit = {}, val onCancel: () -> Unit = {}, val onOpenOffer: (OfferItem) -> Unit = {}, val onAccept: (OfferItem) -> Unit = {},
@@ -148,7 +150,7 @@ fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
         RideStepsBar(2)
         OfflineStrip(state.offline)
         when (state.phase) {
-            SearchPhase.SYNC_FAILED -> ErrorState(stringResource(R.string.gp_request_failed), body = stringResource(R.string.gp_request_failed_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+            SearchPhase.SYNC_FAILED -> ErrorState(stringResource(R.string.gp_request_failed), body = stringResource(if (state.womenRefused) R.string.wd_not_allowed else R.string.gp_request_failed_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
             SearchPhase.NO_DRIVER -> ErrorState(stringResource(R.string.gp_no_driver), body = stringResource(R.string.gp_no_driver_body), retryText = stringResource(R.string.gp_try_again), onRetry = actions.onRetry)
             else -> {
                 val hasOffers = state.phase == SearchPhase.OFFERS || state.phase == SearchPhase.ACCEPTING

@@ -53,9 +53,12 @@ struct Parcel: Identifiable, Codable, Equatable {
     var deliveredAt: Date?
     /// Contract v2 §1: 6 for new orders, 4 for legacy rows. nil when the server omits it (→ 6).
     var pinLength: Int? = nil
+    /// Women-driver option (echoed by the server). true = only verified women drivers see/accept it.
+    var preferFemaleDriver: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case pinLength = "pin_length"
+        case preferFemaleDriver = "prefer_female_driver"
         case id, size, status
         case senderId = "sender_id"
         case driverId = "driver_id"
@@ -169,6 +172,8 @@ extension Parcel {
         syncState = try c.decodeIfPresent(SyncState.self, forKey: .syncState) ?? .confirmedOnline
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         deliveredAt = try c.decodeIfPresent(Date.self, forKey: .deliveredAt)
+        pinLength = try? c.decodeIfPresent(Int.self, forKey: .pinLength)
+        preferFemaleDriver = (try? c.decodeIfPresent(Bool.self, forKey: .preferFemaleDriver)) ?? false
     }
 }
 

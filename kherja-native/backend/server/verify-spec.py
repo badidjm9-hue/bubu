@@ -10,7 +10,13 @@ import yaml
 server_path = sys.argv[1] if len(sys.argv) > 1 else 'server.js'
 spec_path = sys.argv[2] if len(sys.argv) > 2 else '../openapi.yaml'
 
+import os
 srv = open(server_path).read()
+# BUBU AI modules (sched.js, ai.js) register routes with the same route() helper (indented inside install()).
+for extra in ('sched.js', 'ai.js'):
+    ep = os.path.join(os.path.dirname(server_path) or '.', extra)
+    if os.path.exists(ep):
+        srv += '\n' + re.sub(r'^\s+route\(', 'route(', open(ep).read(), flags=re.M)
 server_ops = set()
 for m, pat in re.findall(r"^route\('([A-Z]+)',\s*'([^']+)'", srv, re.M):
     spec_pat = re.sub(r':([^/]+)', r'{\1}', pat)

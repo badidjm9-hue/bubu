@@ -200,7 +200,7 @@ fun NotificationsContent(state: NotificationsUiState, actions: NotificationsActi
               state.loading && state.items.isEmpty() -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
               state.items.isEmpty() -> EmptyState(stringResource(R.string.gs_notifications_empty), body = stringResource(R.string.gs_notifications_empty_body), actionText = stringResource(R.string.gp_refresh), onAction = actions.onRefresh, illustration = "empty_box")
               else -> state.items.forEach { n ->
-                  GlassListRow(n.title, subtitle = n.body, icon = n.icon, onClick = { if (!n.read) actions.onRead(n.id) }, trailing = { if (!n.read) BubuBadge(1) })
+                  GlassListRow(n.title, subtitle = n.body, icon = n.icon, onClick = { actions.onRead(n.id) }, trailing = { if (!n.read) BubuBadge(1) })
               }
           }
         }
@@ -214,6 +214,8 @@ data class ProfileActions(
     val onSettings: () -> Unit = {}, val onSupport: () -> Unit = {}, val onBell: () -> Unit = {}, val onSignOut: () -> Unit = {},
     val onEmergencyContacts: (() -> Unit)? = null,
     val onMesh: (() -> Unit)? = null,
+    /** BUBU AI account entries; null = hidden (server reports bubu_ai off). */
+    val onScheduled: (() -> Unit)? = null, val onRoutines: (() -> Unit)? = null, val onMemory: (() -> Unit)? = null,
 )
 
 @Composable
@@ -237,6 +239,9 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
                 MenuRow("payments", stringResource(R.string.gs_payment_methods), actions.onPayments)
                 actions.onEmergencyContacts?.let { MenuRow("contacts", stringResource(R.string.v2_ec_title), it) }
                 actions.onMesh?.let { MenuRow("bluetooth_searching", stringResource(R.string.mesh_hub_title), it) }
+                actions.onScheduled?.let { MenuRow("schedule", stringResource(R.string.ai_menu_scheduled), it) }
+                actions.onRoutines?.let { MenuRow("sync", stringResource(R.string.ai_menu_routines), it) }
+                actions.onMemory?.let { MenuRow("auto_awesome", stringResource(R.string.ai_menu_memory), it) }
                 MenuRow("settings", stringResource(R.string.gs_settings_title), actions.onSettings)
                 MenuRow("help", stringResource(R.string.gs_help_support), actions.onSupport)
             }
@@ -329,7 +334,7 @@ fun SavedPlacesContent(state: SavedPlacesUiState, actions: SavedPlacesActions) {
 // ============================================================================ P61 / X12 — help & support (tickets)
 data class TicketItem(val id: String, val subject: String, val categoryText: String, val statusText: String, val status: BubuStatus)
 data class SupportUiState(val loading: Boolean = false, val error: Boolean = false, val tickets: List<TicketItem> = emptyList(), val offline: Boolean = false)
-data class SupportActions(val onBack: () -> Unit = {}, val onNew: () -> Unit = {}, val onOpen: (String) -> Unit = {}, val onRetry: () -> Unit = {}, val onBubu: () -> Unit = {})
+data class SupportActions(val onBack: () -> Unit = {}, val onNew: () -> Unit = {}, val onOpen: (String) -> Unit = {}, val onRetry: () -> Unit = {}, val onBubu: (() -> Unit)? = {})
 
 @Composable
 fun SupportContent(state: SupportUiState, actions: SupportActions) {
@@ -341,7 +346,7 @@ fun SupportContent(state: SupportUiState, actions: SupportActions) {
             Text(stringResource(R.string.gs_help_how), style = BubuType.heading, modifier = Modifier.padding(top = 12.dp))
             Text(stringResource(R.string.gs_help_how_sub), style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 4.dp))
         }
-        GlassListRow(stringResource(R.string.gs_ask_bubu), subtitle = stringResource(R.string.gs_ask_bubu_sub), icon = "chat", onClick = actions.onBubu, showChevron = true)
+        actions.onBubu?.let { GlassListRow(stringResource(R.string.gs_ask_bubu), subtitle = stringResource(R.string.gs_ask_bubu_sub), icon = "chat", onClick = it, showChevron = true) }
         SectionHeader(stringResource(R.string.gs_my_tickets))
         Reveal(state.loading) {
           when {

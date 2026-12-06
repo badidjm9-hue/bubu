@@ -22,6 +22,9 @@ final class PassengerViewModel: ObservableObject {
     /// server estimate replaces it when one is available.
     @Published var proposedFare: Int = 320
     @Published var paymentMethod: Payment.Method = .cash
+    /// Women-driver option (backend v3). Set from the confirm screen's toggle; only ever sent for a
+    /// female profile (the UI hides the toggle otherwise, and the server rejects it with 403 anyway).
+    @Published var preferFemaleDriver = false
     @Published var phase: BookingPhase = .idle
     @Published var currentRide: Ride?
     @Published var offers: [RideOffer] = []
@@ -59,7 +62,8 @@ final class PassengerViewModel: ObservableObject {
                         distanceKm: nil, durationMinutes: nil, etaMinutes: nil,
                         paymentMethod: paymentMethod, status: .searching,
                         syncState: .confirmedOnline, trip: nil,
-                        createdAt: Date(), completedAt: nil)
+                        createdAt: Date(), completedAt: nil,
+                        preferFemaleDriver: preferFemaleDriver)
         currentRide = await repository.book(ride, context: context)
         offers = []
         threads = []
@@ -70,7 +74,13 @@ final class PassengerViewModel: ObservableObject {
         // Server-rejected (syncFailed): surface the server error so the
         // user can fix it and retry, instead of failing silently.
         if currentRide?.syncState == .syncFailed {
-            errorMessage = repository.lastBookError ?? L("ride.sync_failed")
+            // Women-driver refusal (403): switch the option off and say why; a plain retry sends a normal request.
+            if WomenDriver.isRefusal(code: repository.lastBookErrorCode) {
+                preferFemaleDriver = false
+                errorMessage = L("women.refused")
+            } else {
+                errorMessage = repository.lastBookError ?? L("ride.sync_failed")
+            }
         } else {
             errorMessage = nil
         }
@@ -105,7 +115,7 @@ final class PassengerViewModel: ObservableObject {
     }
 
     private func threadError(_ error: Error) {
-        if let api = error as? APIError, case .api(let code, _, let status) = api {
+        if let api = error as? APIError, case .api(let code, _, let status, _) = api {
             if status == 409 || code == "OFFER_EXPIRED" || status == 410 {
                 threadMessage = L("negotiation.thread_closed")
             } else {

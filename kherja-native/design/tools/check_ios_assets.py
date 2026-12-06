@@ -27,6 +27,8 @@ menu_re = re.compile(r'(?:menuLink|navRow|link|row|summaryRow)\(\s*"([a-z0-9_]+)
 art_re = re.compile(r'(?:art|photoPanel|hubCard\(photo:|PageInfo\(art:)\(?\s*"([a-z0-9_]+)"')
 direct = re.compile(r'"(BubuIc_[A-Za-z0-9]+|BubuIll_[A-Za-z0-9]+)"')
 l_re = re.compile(r'\bL\("([^"\\]+)"\)')
+# BUBU AI keys are also passed around as plain literals (failure / voice-problem / row keys resolved with L(key) in the UI).
+ai_lit = re.compile(r'"((?:ai|sr|rt|mem|sd)\.[a-z0-9_]+)"')
 ldyn = re.compile(r'\bL\("([^"\\]*)\\\(')
 kinds = {'ic': 'BubuIc_', 'ill': 'BubuIll_'}
 for f in swift:
@@ -50,6 +52,10 @@ for f in swift:
     for m in direct.finditer(t):
         if m.group(1) not in assets: missing_assets.add((m.group(1), base))
     for m in l_re.finditer(t):
+        k = m.group(1)
+        v = cat.get(k, {}).get('localizations', {})
+        if not all(l in v and v[l].get('stringUnit', {}).get('value') for l in ('en', 'ar', 'fr')): missing_keys.add((k, base))
+    for m in ai_lit.finditer(t):
         k = m.group(1)
         v = cat.get(k, {}).get('localizations', {})
         if not all(l in v and v[l].get('stringUnit', {}).get('value') for l in ('en', 'ar', 'fr')): missing_keys.add((k, base))

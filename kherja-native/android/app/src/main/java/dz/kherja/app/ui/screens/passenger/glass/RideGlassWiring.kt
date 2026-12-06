@@ -93,7 +93,7 @@ fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationView
     val key = when { threadMsg == "bounds" -> "bounds"; threadMsg == "stale" -> null; threadMsg != null -> "failed"; message == "failed" -> "failed"; else -> null }
     BubuTheme {
         RideSearchContent(
-            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, proposed, items, !online, key, counterFor = counterItem, counterDzd = counterDzd, womenPreferred = r?.preferFemaleDriver == true),
+            RideSearchUiState(phase, summary, r?.vehicleType ?: VehicleType.CAR, proposed, items, !online, key, counterFor = counterItem, counterDzd = counterDzd, womenPreferred = r?.preferFemaleDriver == true, womenRefused = WomenDriver.isNotAllowed(r?.errorCode)),
             RideSearchActions(
                 onBack = { goHome() },
                 onCancel = { nav.navigate(Routes.RIDE_CANCEL) },
