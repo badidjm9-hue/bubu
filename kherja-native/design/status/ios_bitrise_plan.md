@@ -20,3 +20,14 @@ Nothing here has been run on Bitrise: no build was triggered, the Bitrise app co
 
 ## Loop after the first build
 Read `errors-BUBU.txt` / `errors-BUBU_Driver.txt` from the build artifacts (I can fetch them through the API), fix the Swift errors on Linux (syntax/logic checks only), push, re-run. The iOS agent expected type/actor-isolation errors in the new SwiftUI views on a first real compile.
+
+## RESULTS (2026-12-06, Bitrise app f4f1713c..., stack osx-xcode-27.2.x, workflow ios_simulator_all)
+| Build | Commit | Result |
+|---|---|---|
+| #7 | edc0e89 | project file OK in Xcode (`plutil -lint`), 12 compile errors in the iOS Swift code (first Xcode compile ever) |
+| #8 | fe33d60 | 1 compile error left (`DriverRatingsView()` missing `targetId`) |
+| #9 | cdad46a | **BUBU and BUBU Driver both `BUILD SUCCEEDED`** (simulator, unsigned; 65 / 57 warnings, 0 errors); step failed only because `LinuxTests/run.sh` looked for the Linux swiftc path |
+| #10 | 1d65772 | **all steps green**: project lint + verifier + asset check + logic tests (345) + both simulator builds |
+What this proves: the code COMPILES and LINKS for the iOS 27.2 simulator SDK for both apps, and the project file is valid for Xcode.
+What it does NOT prove: that the apps launch, render correctly, or work on a real device; no simulator run, no UI test, no signing, no IPA, no TestFlight. Signed archives (`archive_passenger`, `archive_driver`) were NOT run: they need your Apple service connection / team / App Store Connect records.
+Side effects: three duplicate Bitrise apps had their `push` trigger removed (backups in `bitrise_other_apps_BEFORE/`), the iOS app config was replaced (backup in `bitrise_ios_app_config_BEFORE.yml`).
