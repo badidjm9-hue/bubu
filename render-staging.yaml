@@ -2,9 +2,11 @@
 # NOT APPLIED. Nothing here has been sent to Render. The existing production service "bubu-api" is NOT defined here and is not
 # touched by this file (a Blueprint only manages the services it lists). Read design/status/render_staging_plan.md before using it.
 #
-# How to use (owner only): Render dashboard > New > Blueprint > pick the repo + branch redesign/bubu-premium >
-# "Blueprint file path" = render-staging.yaml  (the default name render.yaml does not exist, on purpose).
-# Render then PROMPTS for every `sync: false` value (DATABASE_URL, TESTER_OTP): type them there; they are never stored in git.
+# How to use (owner only): Render dashboard > New > Blueprint > pick the repo + branch redesign/bubu-premium.
+# The same content now also exists at the repo-root path Render looks for by default (render.yaml), so no custom path is needed.
+# If you prefer this dedicated file, type "render-staging.yaml" in the "Blueprint Path" field instead. Keep the two files identical
+# (design/tools/validate_render_blueprint.py checks it). Render then PROMPTS (only at creation) for every `sync: false` value
+# (DATABASE_URL, TESTER_OTP): type them there; they are never stored in git.
 #
 # NODE_ENV=production is deliberate on staging: it switches ON the fail-closed guards we must prove before launch
 # (DB_DRIVER must be postgres, remote DB needs TLS, TOKEN_SECRET >= 32, PIN_ENC_KEY required and different, DEMO_OTP=true refused,
@@ -30,7 +32,8 @@ services:
     healthCheckPath: /health     # GET /health -> 200 {"status":"ok","service":"bubu-api",...} (server.js)
     envVars:
       - key: NODE_VERSION
-        value: "24"              # package.json engines: node >= 24. Verify Render offers it; the suites here ran on 22.23 with an experimental-SQLite warning.
+        value: "24.22.1"         # Render's documented default for new Node services; package.json engines is ">=24" (unbounded, so pin it).
+                                 # The exact start command was rehearsed on this version against a local Postgres 16 (production mode).
       - key: NODE_ENV
         value: production
       - key: DB_DRIVER

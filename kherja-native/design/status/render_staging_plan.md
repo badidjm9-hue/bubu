@@ -19,7 +19,7 @@ Date 2026-12-06. **Nothing was created, applied or contacted.** The Blueprint `r
 ## 2. Click-by-click (Render dashboard)
 1. Dashboard > **New +** > **Blueprint**.
 2. Connect/choose repository `badidjm9-hue/bubu` (the Render GitHub app must be allowed on it). Branch: `redesign/bubu-premium`.
-3. **Blueprint file path**: `render-staging.yaml`. Name it `bubu-staging` (a Blueprint group; not the service name).
+3. **Blueprint path**: leave the default (`render.yaml` now exists at the repo root and defines ONLY the staging service). If Render says it cannot find it, check that you picked branch `redesign/bubu-premium` and that you pushed it; or type `render-staging.yaml` in the *Blueprint Path* field (identical content). Name the Blueprint `bubu-staging` (a Blueprint group; not the service name). Render shows the planned changes before you click *Deploy Blueprint*: it must list exactly ONE new web service `bubu-api-staging` and nothing else (no database, no disk, no change to `bubu-api`). If it lists anything else, stop.
 4. Render shows the plan: exactly **one** web service `bubu-api-staging` (free, Frankfurt). If it lists anything else (especially `bubu-api`), **stop** and do not apply.
 5. It prompts for the `sync: false` values:
    - `DATABASE_URL` = the **session pooler** URL of the **new** `bubu-staging` project, with `?sslmode=verify-full`.
@@ -48,6 +48,13 @@ Date 2026-12-06. **Nothing was created, applied or contacted.** The Blueprint `r
 | Egress/build minutes | negligible | zero npm dependencies. |
 
 ## 5. Local rehearsal that backs this plan (real results, not Render)
-- `render-staging.yaml` parses; one service, `autoDeployTrigger: off`, health path `/health` (real route in `server.js`), no `DEMO_OTP`.
+- `render.yaml` (root) and `render-staging.yaml` parse and are identical (`python3 kherja-native/design/tools/validate_render_blueprint.py`: 49 checks pass); the start command was rehearsed on Node 24.22.1 in production mode against a local Postgres 16 (health 200, staging smoke 36 pass / 0 fail / 5 skipped); one service, `autoDeployTrigger: off`, health path `/health` (real route in `server.js`), no `DEMO_OTP`.
 - The exact start command (`node seed-testers.js && node server.js`) with the exact env (`NODE_ENV=production`, `DB_DRIVER=postgres`, generated-style `TOKEN_SECRET`/`PIN_ENC_KEY`, `TRUST_PROXY=true`, `TESTER_MODE=true`, `TESTER_OTP=1357`) ran against a **local scratch PostgreSQL 16** (no TLS, loopback is allowed): it booted and `staging-smoke.js` gave PASS 36 / FAIL 0 / SKIPPED 5 (the 5 skips need admin/SMS/Gemini: stated by the script).
 - Not rehearsed: Render itself, the Secret File mount, Node 24 on Render, Supabase.
+
+
+## Added 2026-12-06 (Blueprint path fix)
+- **Why Render could not find the file:** Render looks for `render.yaml` at the repo root by default; the staging file was named `render-staging.yaml`. Fixed by adding `/render.yaml` (staging only, identical content). Neither file touches the production service `bubu-api`.
+- **The first deploy happens automatically once, at Blueprint creation** (`autoDeployTrigger: off` only stops later automatic deploys). That first boot, if `DATABASE_URL` is a real Supabase URL, **creates the BUBU schema in that staging database** (pgReconcile) and seeds the 4 tester accounts. This is the intended migration of the NEW staging project only; run `supabase-preflight.js` (without `--apply`) from your machine first if you want to see what it will do. Never use the production or the legacy `kherja-test` project here.
+- **Order that avoids a noisy failed first boot:** (1) create Supabase `bubu-staging` in the Frankfurt region (eu-central-1) so it matches `region: frankfurt`; (2) push the branch; (3) create the Blueprint and type `DATABASE_URL` + `TESTER_OTP`; (4) the first boot will fail closed on the missing CA file (`/etc/secrets/supabase-ca.crt`): add that Secret File and use *Manual Deploy > Deploy latest commit* (manual deploys are the only ones that run).
+- `sync: false` values are asked **only at creation**; to change them later use *Environment* in the dashboard, not the Blueprint.
