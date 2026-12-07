@@ -31,3 +31,4 @@ Read `errors-BUBU.txt` / `errors-BUBU_Driver.txt` from the build artifacts (I ca
 What this proves: the code COMPILES and LINKS for the iOS 27.2 simulator SDK for both apps, and the project file is valid for Xcode.
 What it does NOT prove: that the apps launch, render correctly, or work on a real device; no simulator run, no UI test, no signing, no IPA, no TestFlight. Signed archives (`archive_passenger`, `archive_driver`) were NOT run: they need your Apple service connection / team / App Store Connect records.
 Side effects: three duplicate Bitrise apps had their `push` trigger removed (backups in `bitrise_other_apps_BEFORE/`), the iOS app config was replaced (backup in `bitrise_ios_app_config_BEFORE.yml`).
+| #11 | 7b79693 | **all steps green** with the commission payment v2 views (0 compile errors, both schemes `BUILD SUCCEEDED`; errors-*.txt empty) |
