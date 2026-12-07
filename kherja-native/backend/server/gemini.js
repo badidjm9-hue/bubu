@@ -64,7 +64,7 @@ function createDoubleClient() {
     provider: 'double',
     async generate({ system, contents, tools }) {
       const script = JSON.parse(fs.readFileSync(process.env.AI_DOUBLE_SCRIPT, 'utf8'));
-      if (process.env.AI_DOUBLE_LOG) fs.appendFileSync(process.env.AI_DOUBLE_LOG, JSON.stringify({ system, contents, tools: (tools || []).map((t) => t.name) }) + '\n');
+      if (process.env.AI_DOUBLE_LOG) fs.appendFileSync(process.env.AI_DOUBLE_LOG, JSON.stringify({ system, contents, tools: (tools || []).map((t) => t.name), tool_required: Object.fromEntries((tools || []).map((t) => [t.name, (t.parameters && t.parameters.required) || []])) }) + '\n');
       if (script.fail) throw new UpstreamError('double failure ' + script.fail);
       const last = contents[contents.length - 1];
       const fr = last && last.parts.filter((p) => p.functionResponse).map((p) => p.functionResponse);

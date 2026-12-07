@@ -6,6 +6,10 @@ const path = require('node:path');
 const { startServer, makeApi, tmpDb, cleanup, openRead, IS_PG } = require('./test-util-v3');
 const { tz } = require('./sched');
 
+// ONE injected clock for the whole suite: AI_TEST_NOW (ISO, default = real now) is passed to every server it starts (honoured only with AI_TEST_CLOCK=true),
+// so results do not depend on the hour the suite is run at. nowMs() advances in real time like the server's clock.
+const NOW0 = process.env.AI_TEST_NOW && Number.isFinite(Date.parse(process.env.AI_TEST_NOW)) ? Date.parse(process.env.AI_TEST_NOW) : Date.now(), T0 = Date.now();
+const nowMs = () => NOW0 + (Date.now() - T0);
 let pass = 0, fail = 0;
 const check = (n, c, d) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300) : '')); c ? pass++ : fail++; return !!c; };
 const rnd = () => '+2135' + String(Math.floor(10000000 + Math.random() * 89999999));
@@ -16,7 +20,7 @@ async function boot(tag, env) {
   const scriptFile = path.join(dir, 'script.json'), logFile = path.join(dir, 'requests.jsonl');
   fs.writeFileSync(scriptFile, JSON.stringify({ rules: [], default: { text: '' } })); fs.writeFileSync(logFile, '');
   const db = tmpDb('ai-' + tag);
-  const s = await startServer({ DEMO_OTP: 'true', AI_PROVIDER: 'double', AI_DOUBLE_SCRIPT: scriptFile, AI_DOUBLE_LOG: logFile, AI_TEST_CLOCK: 'true', AI_MSG_PER_MIN: '1000', ...(env || {}) }, db);
+  const s = await startServer({ DEMO_OTP: 'true', AI_PROVIDER: 'double', AI_DOUBLE_SCRIPT: scriptFile, AI_DOUBLE_LOG: logFile, AI_TEST_CLOCK: 'true', AI_TEST_NOW: new Date(NOW0 + (Date.now() - T0)).toISOString(), AI_MSG_PER_MIN: '1000', ...(env || {}) }, db);
   if (s.exited !== undefined) throw new Error('server did not start: ' + s.log());
   const req = makeApi(s.base);
   const T = {
@@ -31,7 +35,9 @@ async function boot(tag, env) {
   T.open = () => openRead(db); // SQLite file or its Postgres twin: same prepare().get/all/run API
   T.isolate = async () => { const d = T.open(); d.prepare("UPDATE driver_profiles SET approval_status = 'suspended' WHERE user_id IN (SELECT id FROM users WHERE phone = '+213555987654')").run(); d.close(); };
   T.consent = async (token) => { const v = (await req('GET', '/ai/consent', null, token)).json.required_version; return req('POST', '/ai/consent', { version: v }, token); };
-  T.user = async () => { const u = await T.login(); await T.consent(u.token); return u; };
+  // quiet hours are covered by their own test: switch them off so notification checks do not depend on the hour
+  T.noQuiet = (token) => req('PUT', '/ai/prefs/quiet_hours', { value: { start: '00:00', end: '00:00' } }, token);
+  T.user = async () => { const u = await T.login(); await T.consent(u.token); await T.noQuiet(u.token); return u; };
   T.driver = async (o) => {
     o = o || {}; const a = await T.login();
     const reg = await req('POST', '/drivers/register', { vehicle: { type: o.type || 'car', make: 'Toyota', model: 'Corolla', plate_number: 'N-' + Math.floor(Math.random() * 99999) }, city: 'Algiers', wilaya: o.wilaya || 'Alger' }, a.token);
@@ -40,6 +46,7 @@ async function boot(tag, env) {
     await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, T.admin);
     const tk = (await T.login(a.phone)).token;
     if (o.online !== false) await req('POST', '/drivers/online', { latitude: o.lat ?? 36.75, longitude: o.lng ?? 3.05 }, tk);
+    await T.noQuiet(tk);
     return { token: tk, pid: reg.json.id, uid: a.id, phone: a.phone };
   };
   T.conv = async (token, lang) => (await req('POST', '/ai/conversations', lang ? { lang } : {}, token)).json.id;
@@ -50,8 +57,8 @@ async function boot(tag, env) {
 }
 // Local (Algiers) wall clock -> instants
 const algiers = (date, time) => tz.zonedToUtcMs(date, time, 'Africa/Algiers');
-const today = (now) => tz.localParts(now || Date.now(), 'Africa/Algiers').date;
+const today = (now) => tz.localParts(now || nowMs(), 'Africa/Algiers').date;
 const plusDays = (n, now) => tz.addDays(today(now), n);
 const PLACE_A = { address_text: 'Hydra, Alger', latitude: 36.7442, longitude: 3.0412 }, PLACE_B = { address_text: 'Grande Poste, Alger', latitude: 36.7753, longitude: 3.0601 };
 const finish = (name) => { console.log('\n' + name + ': ' + pass + ' passed, ' + fail + ' failed' + (fail ? '' : ' — ALL PASS')); process.exit(fail ? 1 : 0); };
-module.exports = { IS_PG, boot, check, rnd, algiers, today, plusDays, PLACE_A, PLACE_B, finish, tz, counts: () => ({ pass, fail }) };
+module.exports = { nowMs, IS_PG, boot, check, rnd, algiers, today, plusDays, PLACE_A, PLACE_B, finish, tz, counts: () => ({ pass, fail }) };

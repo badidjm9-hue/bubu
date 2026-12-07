@@ -1,7 +1,7 @@
 // BUBU ROUTINE tests: weekly / monthly / daily, exceptions, pause / resume, edit, delete, window, no duplicates, time zones and DST.
 // `node test-ai-routine.js` (own server + scratch DB, deterministic Gemini double)
 'use strict';
-const { boot, check, algiers, plusDays, today, PLACE_A, PLACE_B, finish, tz } = require('./test-ai-util');
+const { nowMs: clockNow, boot, check, algiers, plusDays, today, PLACE_A, PLACE_B, finish, tz } = require('./test-ai-util');
 
 (async () => {
   // ---- pure time-zone / recurrence logic
@@ -18,7 +18,7 @@ const { boot, check, algiers, plusDays, today, PLACE_A, PLACE_B, finish, tz } = 
 
   const T = await boot('routine'); const { req } = T; await T.isolate();
   const U = await T.user(), V = await T.user();
-  const nowMs = Date.now(), tm = plusDays(1);
+  const nowMs = clockNow(), tm = plusDays(1);
   const base = { name: 'Work', pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', payment_method: 'cash', time: '07:30', start_date: today() };
   const dow = (d) => tz.isoDow(d);
   const mine = async (rid, token) => ((await req('GET', '/scheduled-rides?page_size=100', null, token || U.token)).json.data || []).filter((s) => s.routine_id === rid);
@@ -102,7 +102,7 @@ const { boot, check, algiers, plusDays, today, PLACE_A, PLACE_B, finish, tz } = 
   const pp = (await req('GET', '/drivers/scheduled-proposals', null, d1.token)).json.data;
   check('preferred driver: a direct proposal per occurrence (and a notification), nothing assigned without his accept', r.status === 201 && pp.length > 0 && pp.every((p) => p.kind === 'direct' || p.kind === 'replacement') && (await T.notes(d1.token, 'scheduled_direct_request')).length > 0 && (await mine(r.json.id, V.token)).every((s) => s.driver === null));
   const conv = await T.conv(U.token, 'fr');
-  T.script({ rules: [{ when: { text: 'routine' }, reply: { calls: [{ name: 'create_routine', args: { name: 'Bureau', pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', frequency: 'weekly', weekdays: [7, 1, 2, 3, 4], time: '07:45', start_date: today() } }] } }], default: { text: 'ok' } });
+  T.script({ rules: [{ when: { text: 'routine' }, reply: { calls: [{ name: 'create_routine', args: { name: 'Bureau', pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', frequency: 'weekly', weekdays: [7, 1, 2, 3, 4], time: '07:45', start_date: today(), time_is_pickup: true } }] } }], default: { text: 'ok' } });
   r = await T.say(U.token, conv, 'fais-moi une routine du dimanche au jeudi à 7h45');
   check('AI routine: pending action with the plan and a "planned automatically" warning; no routine yet', r.json.pending_action && r.json.pending_action.function === 'create_routine' && /automatiquement/.test(r.json.assistant_message.content) && r.json.pending_action.summary.next_dates.length > 0 && (await req('GET', '/routines', null, U.token)).json.data.every((x) => x.name !== 'Bureau'));
   const c = await req('POST', '/ai/pending-actions/' + r.json.pending_action.id + '/confirm', {}, U.token);

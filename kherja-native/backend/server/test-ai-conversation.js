@@ -33,7 +33,7 @@ const { boot, check, PLACE_A, PLACE_B, plusDays, finish } = require('./test-ai-u
   // 2. multilingual -> confirm
   const U = await T.user(); const conv = await T.conv(U.token, 'dz');
   const tomorrow = plusDays(1);
-  const book = (date, time) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', date, time } });
+  const book = (date, time) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', date, time, time_is_pickup: true } });
   T.script({ rules: [
     { when: { text: 'ghodwa|غدوة' }, reply: { calls: [book(tomorrow, '08:30')] } },
     { when: { text: 'demain' }, reply: { calls: [book(tomorrow, '09:00')] } },
@@ -68,6 +68,24 @@ const { boot, check, PLACE_A, PLACE_B, plusDays, finish } = require('./test-ai-u
     { when: { tool: 'schedule_ride' }, reply: { text: 'Which date exactly?' } }], default: { text: '' } });
   r = await T.say(U.token, conv, 'bad format');
   check('malformed date args -> invalid_args fed back to the model, no action', !r.json.pending_action && /Which date/.test(r.json.assistant_message.content));
+
+  // 2b. prompt contract: an ARRIVAL / appointment time is never taken as the pickup time (live-probe finding)
+  const lastReq = T.sent().pop();
+  check('prompt contract: system prompt carries the PICKUP TIME RULE; schedule_ride / create_routine require time_is_pickup', /PICKUP TIME RULE/.test(lastReq.system) && /ARRIVAL/.test(lastReq.system) && lastReq.tool_required.schedule_ride.includes('time_is_pickup') && lastReq.tool_required.create_routine.includes('time_is_pickup'));
+  const arrive = { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', date: tomorrow, time: '09:30' };
+  T.script({ rules: [
+    { when: { text: 'doctor' }, reply: { calls: [{ name: 'schedule_ride', args: arrive }] } },
+    { when: { text: 'before 10' }, reply: { calls: [{ name: 'schedule_ride', args: { ...arrive, time: '10:00', time_is_pickup: false } }] } },
+    { when: { tool: 'schedule_ride' }, reply: { text: 'How long does the trip usually take, or at what time do you want to be picked up?' } },
+    { when: { text: 'pick me up at 8:45' }, reply: { calls: [{ name: 'schedule_ride', args: { ...arrive, time: '08:45', time_is_pickup: true } }] } }], default: { text: 'ok' } });
+  r = await T.say(U.token, conv, 'the doctor is at 10, I must be there at 9:30');
+  let fr = T.sent().pop().contents.pop().parts[0].functionResponse;
+  check('arrival time given: the model\'s schedule_ride (no pickup confirmation) is refused (missing time_is_pickup), no pending action, the user gets ONE clarifying question', !r.json.pending_action && /time_is_pickup/.test(JSON.stringify(fr.response)) && /picked up/.test(r.json.assistant_message.content) && (r.json.assistant_message.content.match(/\?/g) || []).length === 1, r.json);
+  r = await T.say(U.token, conv, 'get me there before 10');
+  check('time_is_pickup=false (arrival) is refused as well', !r.json.pending_action && /picked up/.test(r.json.assistant_message.content));
+  r = await T.say(U.token, conv, 'ok pick me up at 8:45');
+  check('once the user states the pickup time the booking is proposed at that time', r.json.pending_action && r.json.pending_action.summary.when_local === tomorrow + ' 08:45');
+  await req('POST', '/ai/pending-actions/' + r.json.pending_action.id + '/cancel', {}, U.token);
 
   // 3. confirm / cancel / replay
   const first = pend[0];

@@ -40,7 +40,7 @@ const gemini = require('./gemini');
   const T = await boot('sec'); const { req } = T; await T.isolate();
   const A = await T.user(), B = await T.user(); const d1 = await T.driver(), d2 = await T.driver();
   const convA = await T.conv(A.token, 'en'), day = plusDays(3);
-  const book = (extra) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', date: day, time: '08:00', ...(extra || {}) } });
+  const book = (extra) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', date: day, time: '08:00', time_is_pickup: true, ...(extra || {}) } });
 
   // ---- authentication on every new route
   const routes = [['POST', '/ai/conversations'], ['GET', '/ai/conversations'], ['GET', '/ai/conversations/' + convA], ['DELETE', '/ai/conversations/' + convA], ['POST', '/ai/conversations/' + convA + '/messages'], ['POST', '/ai/pending-actions/x/confirm'], ['POST', '/ai/pending-actions/x/cancel'],

@@ -27,7 +27,7 @@ const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./
   check('instant: replayed confirm does not create a second ride', rep.json.replayed === true && (await req('GET', '/rides', null, U.token)).json.total === 1);
 
   // 2. future ride via AI -> night dispatch -> proposals
-  const sched = (date, time, vt, extra) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: vt || 'car', date, time, ...(extra || {}) } });
+  const sched = (date, time, vt, extra) => ({ name: 'schedule_ride', args: { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: vt || 'car', date, time, time_is_pickup: true, ...(extra || {}) } });
   T.script({ rules: [{ when: { text: 'future' }, reply: { calls: [sched(day, '08:00')] } }, { when: { text: 'second' }, reply: { calls: [sched(day, '12:00')] } }, { when: { text: 'moto' }, reply: { calls: [sched(day, '15:00', 'motorcycle')] } }], default: { text: 'ok' } });
   r = await T.say(U.token, conv, 'future ride'); const R1 = (await confirm(r.json.pending_action)).json.result.scheduled_ride;
   r = await T.say(U.token, conv, 'second ride'); const R2 = (await confirm(r.json.pending_action)).json.result.scheduled_ride;
@@ -68,7 +68,7 @@ const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./
   const R1fresh = (await req('GET', '/scheduled-rides/' + R1.id, null, U.token)).json;
   const R1driverTok = R1fresh.driver ? (R1fresh.driver.id === d1.pid ? d1.token : d2.token) : null;
   check('first ride is assigned to d2 (d1 had declined)', R1fresh.status === 'assigned' && R1fresh.driver.id === d2.pid, R1fresh);
-  T.script({ rules: [{ when: { text: 'move' }, reply: { calls: [{ name: 'modify_scheduled_ride', args: { booking_id: R1.id, time: '09:00' } }] } }, { when: { text: 'cancel' }, reply: { calls: [{ name: 'cancel_booking', args: { booking_id: R1.id } }] } },
+  T.script({ rules: [{ when: { text: 'move' }, reply: { calls: [{ name: 'modify_scheduled_ride', args: { booking_id: R1.id, time: '09:00', time_is_pickup: true } }] } }, { when: { text: 'cancel' }, reply: { calls: [{ name: 'cancel_booking', args: { booking_id: R1.id } }] } },
     { when: { text: 'steal' }, reply: { calls: [{ name: 'cancel_booking', args: { booking_id: '00000000-0000-4000-8000-000000000000' } }] } }, { when: { tool: 'cancel_booking' }, reply: { text: 'I cannot find that booking.' } }], default: { text: 'ok' } });
   r = await T.say(U.token, conv, 'move it to 9');
   check('modify: pending action first, nothing changed yet', r.json.pending_action && r.json.pending_action.function === 'modify_scheduled_ride' && (await req('GET', '/scheduled-rides/' + R1.id, null, U.token)).json.when_local === day + ' 08:00');

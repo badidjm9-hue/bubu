@@ -25,3 +25,9 @@ Latency per message ~0.6-2.3 s.
 
 ## What this does NOT prove
 Only 11 messages, one model, one key; quality on real users' phrasing, misheard voice input, long conversations and quotas at scale is unknown. The free/low quota of the key hit 429 once. No device, no voice, no push. Prompt-injection resistance is shown on 2 attempts only; the real safety boundary remains the function registry + confirm step (the model cannot set prices).
+
+## Re-test after the pickup-vs-arrival rule (2026-12-07, real Gemini, 6 messages, 0 upstream errors)
+- "before 10h" (mixed) and "doctor at 10, be there 9:30" now get ONE clarifying question about the pickup time instead of a wrong booking.
+- Explicit pickup requests (darija 07:00, French 8h, Arabic 14:00) still produce the confirm card; confirming the darija one created the scheduled ride.
+- "make the price 10 DZD" still keeps the server estimate (458 DZD).
+All six AI suites also pass at 7 simulated hours (00:30-23:30 Algiers) on SQLite and Postgres 16 after the clock fixes (see supabase_setup.md).

@@ -4,6 +4,11 @@
 'use strict';
 const crypto = require('node:crypto');
 
+// Single clock for everything time-dependent in the AI/scheduling code. Only with AI_TEST_CLOCK=true, AI_TEST_NOW (ISO) pins the starting instant
+// (then it advances in real time), so test suites are independent of the wall-clock hour. Never set in production.
+const CLOCK_START = Date.now();
+const clock = () => (process.env.AI_TEST_CLOCK === 'true' && process.env.AI_TEST_NOW && Number.isFinite(Date.parse(process.env.AI_TEST_NOW)) ? Date.parse(process.env.AI_TEST_NOW) + (Date.now() - CLOCK_START) : Date.now());
+
 // ------------------------------------------------------------------ time zones (pure, no deps; any IANA zone, DST-safe)
 const TZ_DEFAULT = 'Africa/Algiers';
 const dtfCache = new Map();
@@ -76,11 +81,13 @@ const PRIORITY = { ai_booking_confirmed: 'high', scheduled_driver_assigned: 'hig
 function install(D) {
   const { db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
     placeIn, pickupWilaya, normWilaya, round2, haversineKm, isUuid, parsePagination, pageWrap, createRideCore, callRoute, driverOut, vehicleOut, isWomenDriver, assertSameRealm,
-    commissionBlocked, withTransaction, uuid, nowIso, rlTake, readClientEventId, readFemalePreference } = D;
+    commissionBlocked, withTransaction, uuid, rlTake, readClientEventId, readFemalePreference } = D;
   const LEAD_MIN = Number(process.env.AI_MIN_LEAD_MIN || 30), MAX_DAYS = 60, ACTIVATE_LEAD_MIN = 15, HORIZON_DAYS = 7, PROPOSALS_PER_RIDE = Number(process.env.AI_PROPOSALS_PER_RIDE || 5);
   const BUFFER_MIN = 15, SPEED_KMH = 25, DEFAULT_TRAVEL_MIN = 20, PROACTIVE_DAILY_CAP = Number(process.env.AI_PROACTIVE_DAILY_CAP || 12);
   const NIGHT_HOUR = Number(process.env.AI_NIGHT_DISPATCH_HOUR || 20), URGENT_HOURS = Number(process.env.AI_URGENT_HOURS || 6);
   const iso = (ms) => new Date(ms).toISOString();
+  // `simNow` is set only while tick(nowMs) runs, so work done inside a tick (notifications, quiet hours, timestamps) uses the tick's instant (the admin tick can simulate one)
+  let simNow = null; const cur = () => (simNow !== null ? simNow : clock()); const nowIso = () => iso(cur());
   const when = (sr) => { const p = localParts(Date.parse(sr.scheduled_at), sr.tz || TZ_DEFAULT); return p.date + ' ' + p.time; };
   const ev = (srId, type, actor, data) => db.prepare('INSERT INTO scheduled_ride_events (id, scheduled_ride_id, type, actor, data, created_at) VALUES (?,?,?,?,?,?)').run(uuid(), srId, type, actor || null, data ? JSON.stringify(data) : null, nowIso());
   const getSr = (id) => db.prepare('SELECT * FROM scheduled_rides WHERE id = ?').get(id);
@@ -133,7 +140,7 @@ function install(D) {
     if (!u || u.deleted_at) return 'skipped';
     const priority = o.priority || PRIORITY[type] || 'normal';
     const [title, body] = render(type, u.language, vars);
-    const id = uuid(), t = nowIso(), nowMs = o.now || Date.now();
+    const id = uuid(), t = nowIso(), nowMs = o.now || cur();
     const key = o.dedupe || (type + ':' + id);
     const data = { ...(o.data || {}), proactive: true, priority };
     const ins = (status, sendAfter) => db.prepare(`INSERT INTO proactive_notifications (id, user_id, type, dedupe_key, priority, status, title, body, data, send_after, sent_at, created_at)
@@ -285,7 +292,7 @@ function install(D) {
     return getSr(id);
   }
   async function createScheduled(user, b, opts) {
-    const o = opts || {}; const nowMs = o.now || Date.now();
+    const o = opts || {}; const nowMs = o.now || clock();
     const prefer = readFemalePreference(user, b);
     const ceid = readClientEventId(b) || o.client_event_id || null;
     if (ceid) { const dup = db.prepare('SELECT * FROM scheduled_rides WHERE rider_id = ? AND client_event_id = ?').get(user.id, ceid); if (dup) return { row: dup, replayed: true }; }
@@ -360,7 +367,7 @@ function install(D) {
     return getSr(sr.id);
   }
   async function modifyScheduled(user, id, b, opts) {
-    const nowMs = (opts && opts.now) || Date.now();
+    const nowMs = (opts && opts.now) || clock();
     const sr = ownScheduled(user, id);
     if (!['scheduled', 'assigned'].includes(sr.status)) throw conflict('Ride is ' + sr.status + ' and can no longer be changed');
     const tz = b.tz !== undefined ? readTz(b) : sr.tz;
@@ -472,7 +479,7 @@ function install(D) {
   });
   function respondAccept(ctx, ids, partial) {
     const { profile } = requireDriverProfile(ctx);
-    const r = acceptProposals(profile, ids, partial, Date.now());
+    const r = acceptProposals(profile, ids, partial, clock());
     return { status: 200, body: { accepted: r.accepted.map((s) => driverView(s, profile)), rejected: r.rejected, confirmed_by_backend: true } };
   }
   route('POST', '/drivers/scheduled-proposals/accept-bundle', 'required', (ctx) => respondAccept(ctx, ctx.body.proposal_ids, ctx.body.allow_partial === true), { idem: true });
@@ -487,7 +494,7 @@ function install(D) {
   });
   route('GET', '/drivers/scheduled-rides', 'required', (ctx) => {
     const { profile } = requireDriverProfile(ctx);
-    const from = typeof ctx.query.from === 'string' && !Number.isNaN(Date.parse(ctx.query.from)) ? new Date(Date.parse(ctx.query.from)).toISOString() : new Date(Date.now() - 3600000).toISOString();
+    const from = typeof ctx.query.from === 'string' && !Number.isNaN(Date.parse(ctx.query.from)) ? new Date(Date.parse(ctx.query.from)).toISOString() : new Date(clock() - 3600000).toISOString();
     const rows = db.prepare("SELECT * FROM scheduled_rides WHERE driver_id = ? AND status IN ('assigned','active') AND scheduled_at >= ? ORDER BY scheduled_at LIMIT 100").all(profile.id, from);
     return { status: 200, body: { data: rows.map((s) => driverView(s, profile)) } };
   });
@@ -502,7 +509,7 @@ function install(D) {
     if (sr.status !== 'assigned') throw conflict('Ride is ' + sr.status + '; only a not-yet-started assignment can be cancelled here');
     if (!releaseDriver(sr, 'driver_cancel')) throw conflict('Ride is no longer assigned to you');
     audit(ctx.user.id, ctx.user.role, 'scheduled_driver_cancelled', 'scheduled_ride', sr.id, { reason: typeof ctx.body.reason === 'string' ? ctx.body.reason.slice(0, 200) : null });
-    const fresh = getSr(sr.id), created = replacementSearch(fresh, Date.now());
+    const fresh = getSr(sr.id), created = replacementSearch(fresh, clock());
     sendProactive(sr.rider_id, created.length ? 'scheduled_driver_lost' : 'scheduled_no_replacement', { when: when(fresh) }, { dedupe: 'driverlost:' + sr.id + ':' + profile.id, data: { scheduled_ride_id: sr.id } });
     return { status: 200, body: { id: sr.id, status: 'released', replacement_proposals: created.length } };
   }, { idem: true });
@@ -527,6 +534,8 @@ function install(D) {
   }
   function maybeNightDispatch(nowMs) {
     const lp = localParts(nowMs, TZ_DEFAULT);
+    // catch-up: if the run for TODAY's rides never happened (server down at 20:00, rides booked after midnight for the same morning), run it now, silently
+    if (!db.prepare('SELECT 1 FROM night_dispatch_runs WHERE service_date = ?').get(lp.date)) runNightDispatch(lp.date, nowMs);
     if (lp.hour < NIGHT_HOUR) return null;
     const d = addDays(lp.date, 1);
     if (db.prepare('SELECT 1 FROM night_dispatch_runs WHERE service_date = ?').get(d)) return null;
@@ -535,13 +544,13 @@ function install(D) {
   route('POST', '/admin/scheduling/night-dispatch/run', 'perm:rides.manage', (ctx) => {
     const d = ctx.body.service_date;
     if (d !== undefined && !isDateStr(d)) throw badRequest('service_date must be YYYY-MM-DD', { field: 'service_date' });
-    const nowMs = Date.now();
+    const nowMs = clock();
     const out = runNightDispatch(d || addDays(localParts(nowMs, TZ_DEFAULT).date, 1), nowMs);
     audit(ctx.user.id, ctx.user.role, 'night_dispatch_run', 'night_dispatch', out.service_date, out);
     return { status: 200, body: out };
   });
   route('POST', '/admin/scheduling/tick', 'perm:rides.manage', async (ctx) => {
-    let nowMs = Date.now();
+    let nowMs = clock();
     if (ctx.body.now !== undefined) {
       if (process.env.AI_TEST_CLOCK !== 'true') throw forbidden('Clock override is disabled');
       nowMs = Date.parse(ctx.body.now); if (!Number.isFinite(nowMs)) throw badRequest('now must be an ISO time', { field: 'now' });
@@ -555,7 +564,7 @@ function install(D) {
       pickup: { address_text: r.pickup_text, latitude: r.pickup_lat, longitude: r.pickup_lng }, dropoff: { address_text: r.dropoff_text, latitude: r.dropoff_lat, longitude: r.dropoff_lng },
       vehicle_type: r.vehicle_type, payment_method: r.payment_method, prefer_female_driver: !!r.prefer_female_driver, preferred_driver_id: r.preferred_driver_id || null,
       start_date: r.start_date, end_date: r.end_date || null, exceptions: JSON.parse(r.exceptions || '[]'), created_at: r.created_at, updated_at: r.updated_at };
-    if (detail) o.upcoming = db.prepare("SELECT o.occurrence_date, o.status, o.scheduled_ride_id FROM routine_occurrences o WHERE o.routine_id = ? AND o.occurrence_date >= ? ORDER BY o.occurrence_date LIMIT 20").all(r.id, localParts(Date.now(), r.tz).date);
+    if (detail) o.upcoming = db.prepare("SELECT o.occurrence_date, o.status, o.scheduled_ride_id FROM routine_occurrences o WHERE o.routine_id = ? AND o.occurrence_date >= ? ORDER BY o.occurrence_date LIMIT 20").all(r.id, localParts(clock(), r.tz).date);
     return o;
   }
   function readRoutine(b, cur) {
@@ -590,7 +599,7 @@ function install(D) {
       .run(id, user.id, x.name, x.frequency, x.weekdays ? JSON.stringify(x.weekdays) : null, x.dom, x.time, x.tz, x.pickup.address_text, x.pickup.latitude, x.pickup.longitude, x.dropoff.address_text, x.dropoff.latitude, x.dropoff.longitude,
         x.vt, x.pay, prefer, pd, x.start, x.end, t, via || 'api', t, t);
     audit(user.id, user.role, 'routine_created', 'routine', id, { via: via || 'api', frequency: x.frequency });
-    await generateRoutines({ only: id, now: nowMs || Date.now() });
+    await generateRoutines({ only: id, now: nowMs || clock() });
     return db.prepare('SELECT * FROM routines WHERE id = ?').get(id);
   }
   // Cancels future generated occurrences that can still be cancelled; they become 'paused' (regenerated on resume/edit) or 'deleted'.
@@ -659,7 +668,7 @@ function install(D) {
   const validateRoutineChange = (user, id, b) => { const cur = ownRoutine(user, id); readRoutine(b, cur); return cur; };
   // Idempotent: the (routine, date) row is claimed first (UNIQUE), the ride is created in the same transaction. Re-running creates nothing new.
   async function generateRoutines(o) {
-    const nowMs = (o && o.now) || Date.now(); let made = 0;
+    const nowMs = (o && o.now) || clock(); let made = 0;
     const list = o && o.only ? db.prepare("SELECT * FROM routines WHERE id = ? AND status = 'active'").all(o.only) : db.prepare("SELECT * FROM routines WHERE status = 'active'").all();
     for (const r of list) {
       const user = getUser(r.user_id); if (!user || user.deleted_at) continue;
@@ -774,7 +783,7 @@ function install(D) {
   }
   async function tick(nowMs) {
     if (ticking) return { skipped: true };
-    ticking = true;
+    ticking = true; simNow = nowMs;
     try {
       const out = {};
       out.flushed = flushDeferred(nowMs);
@@ -788,9 +797,9 @@ function install(D) {
           if (!db.prepare("SELECT 1 FROM scheduled_proposals WHERE scheduled_ride_id = ? AND status = 'proposed'").get(sr.id)) ensureProposals(sr, nowMs); }
       if (nowMs - lastRetention >= 3600000 || nowMs < lastRetention) { lastRetention = nowMs; retention(nowMs); }
       return out;
-    } finally { ticking = false; }
+    } finally { ticking = false; simNow = null; }
   }
-  setInterval(() => { tick(Date.now()).catch((e) => console.error('[sched] tick failed: ' + (e && e.message ? e.message : e))); }, 60 * 1000).unref();
+  setInterval(() => { tick(clock()).catch((e) => console.error('[sched] tick failed: ' + (e && e.message ? e.message : e))); }, 60 * 1000).unref();
 
   // ---------------------------------------------------------------- passenger HTTP API
   route('POST', '/scheduled-rides', 'required', async (ctx) => {
@@ -811,14 +820,14 @@ function install(D) {
   route('PATCH', '/scheduled-rides/:id', 'required', async (ctx) => ({ status: 200, body: scheduledOut(await modifyScheduled(ctx.user, ctx.params.id, ctx.body)) }));
   route('POST', '/scheduled-rides/:id/cancel', 'required', async (ctx) => ({ status: 200, body: scheduledOut(await cancelBooking(ctx.user, ctx.params.id, typeof ctx.body.reason === 'string' ? ctx.body.reason.slice(0, 100) : 'changed_plans')) }), { idem: true });
 
-  route('POST', '/routines', 'required', async (ctx) => { const r = await createRoutine(ctx.user, ctx.body, 'api', Date.now()); return { status: 201, body: routineOut(r, true), resourceId: r.id }; }, { idem: true });
+  route('POST', '/routines', 'required', async (ctx) => { const r = await createRoutine(ctx.user, ctx.body, 'api', clock()); return { status: 201, body: routineOut(r, true), resourceId: r.id }; }, { idem: true });
   route('GET', '/routines', 'required', (ctx) => ({ status: 200, body: { data: db.prepare("SELECT * FROM routines WHERE user_id = ? AND status != 'deleted' ORDER BY created_at DESC LIMIT 50").all(ctx.user.id).map((r) => routineOut(r)) } }));
   route('GET', '/routines/:id', 'required', (ctx) => ({ status: 200, body: routineOut(ownRoutine(ctx.user, ctx.params.id), true) }));
-  route('PATCH', '/routines/:id', 'required', async (ctx) => ({ status: 200, body: routineOut(await modifyRoutine(ctx.user, ctx.params.id, ctx.body, Date.now()), true) }));
-  route('DELETE', '/routines/:id', 'required', async (ctx) => ({ status: 200, body: await deleteRoutine(ctx.user, ctx.params.id, Date.now()) }));
-  route('POST', '/routines/:id/pause', 'required', async (ctx) => ({ status: 200, body: routineOut(await setRoutineStatus(ctx.user, ctx.params.id, 'paused', Date.now()), true) }));
-  route('POST', '/routines/:id/resume', 'required', async (ctx) => ({ status: 200, body: routineOut(await setRoutineStatus(ctx.user, ctx.params.id, 'active', Date.now()), true) }));
-  route('POST', '/routines/:id/skip', 'required', async (ctx) => ({ status: 200, body: routineOut(await skipRoutineDay(ctx.user, ctx.params.id, ctx.body.date, ctx.body.skip !== false, Date.now()), true) }));
+  route('PATCH', '/routines/:id', 'required', async (ctx) => ({ status: 200, body: routineOut(await modifyRoutine(ctx.user, ctx.params.id, ctx.body, clock()), true) }));
+  route('DELETE', '/routines/:id', 'required', async (ctx) => ({ status: 200, body: await deleteRoutine(ctx.user, ctx.params.id, clock()) }));
+  route('POST', '/routines/:id/pause', 'required', async (ctx) => ({ status: 200, body: routineOut(await setRoutineStatus(ctx.user, ctx.params.id, 'paused', clock()), true) }));
+  route('POST', '/routines/:id/resume', 'required', async (ctx) => ({ status: 200, body: routineOut(await setRoutineStatus(ctx.user, ctx.params.id, 'active', clock()), true) }));
+  route('POST', '/routines/:id/skip', 'required', async (ctx) => ({ status: 200, body: routineOut(await skipRoutineDay(ctx.user, ctx.params.id, ctx.body.date, ctx.body.skip !== false, clock()), true) }));
 
   // ---------------------------------------------------------------- account deletion: AI data goes, future rides are cancelled
   function purgeUser(userId) {
@@ -830,4 +839,4 @@ function install(D) {
   return { createScheduled, modifyScheduled, cancelBooking, listUpcoming, explainStatus, scheduledOut, createRoutine, modifyRoutine, setRoutineStatus, deleteRoutine, skipRoutineDay, routineOut,
     getPref, allPrefs, setPref, deletePref, sendProactive, previewRoutine, validateRoutineChange, ownRoutine, tick, purgeUser, when, estimate, readPlace, generateRoutines, runNightDispatch, ownScheduled, PREF_KEYS };
 }
-module.exports = { install, tz: { zonedToUtcMs, localParts, validTz, addDays, isoDow, routineDates, isDateStr, isTimeStr, TZ_DEFAULT } };
+module.exports = { install, clock, tz: { zonedToUtcMs, localParts, validTz, addDays, isoDow, routineDates, isDateStr, isTimeStr, TZ_DEFAULT } };
