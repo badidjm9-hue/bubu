@@ -25,11 +25,11 @@
     <string name="dv_vehicle_save_failed">تعذّر حفظ المركبة. حاول مجددًا.</string>
     <string name="dv_vehicle_art">رسم المركبة</string>
     <string name="dv_overdue_why_title">لماذا أنا موقوف؟</string>
-    <string name="dv_overdue_why_body">لم تُسدَّد عمولة BUBU الأسبوعية في موعدها. إلى أن تُسدَّد تبقى الطلبات الجديدة متوقفة.</string>
+    <string name="dv_overdue_why_body">لم تُسدَّد عمولة BUBU الأسبوعية في موعدها، لذلك أوقفت BUBU الطلبات الجديدة. حسابك ووثائقك سليمة.</string>
     <string name="dv_overdue_steps_title">كيف تسدّد</string>
-    <string name="dv_overdue_step1">اضغط «سدّد الرصيد الآن» ثم اختر بريدي موب أو شارجيلي أو فليكسي.</string>
-    <string name="dv_overdue_step2">أرسل المبلغ ثم أرفق صورة الوصل.</string>
-    <string name="dv_overdue_step3">تتحقق BUBU منه. بعد الموافقة يمكنك العمل من جديد.</string>
+    <string name="dv_overdue_step1">ادفع خارج التطبيق: شحن فليكسي أو تحويل بريدي موب. اكتب رمز المرجع في ملاحظة التحويل.</string>
+    <string name="dv_overdue_step2">عد إلى هنا: أدخل رقم الوصل وأضف صورة أو لقطة شاشة للوصل.</string>
+    <string name="dv_overdue_step3">تراجعها BUBU عادةً خلال 24 ساعة. عند الموافقة يُرفع الحظر عنك تلقائياً ويمكنك العمل من جديد.</string>
     <string name="dv_earnings_estimated">العمولة مقدّرة بنسبة %1$d%% من أجرة رحلاتك.</string>
     <string name="dv_go_online_failed_network">تعذّر الوصول إلى BUBU. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="dv_paid_in_app">تم الدفع داخل التطبيق. لا تقبض نقدًا.</string>

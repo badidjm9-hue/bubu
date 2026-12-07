@@ -566,6 +566,13 @@ CREATE TABLE IF NOT EXISTS proactive_notifications (
   UNIQUE (user_id, dedupe_key)
 );
 CREATE INDEX IF NOT EXISTS idx_proactive_deferred ON proactive_notifications(status, send_after);
+-- Commission payments V2 (2026-12-07, design/COMMISSION_PAYMENTS_V2.md): the review thread of one payment (driver-visible and staff-only rows).
+-- (no FK on payment_id: on Postgres this DDL runs before pgReconcile creates commission_payments)
+CREATE TABLE IF NOT EXISTS commission_payment_events (
+  id TEXT PRIMARY KEY, payment_id TEXT NOT NULL, kind TEXT NOT NULL,
+  actor TEXT NOT NULL, actor_user_id TEXT, visibility TEXT NOT NULL DEFAULT 'driver', message TEXT, data TEXT, created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comm_events_payment ON commission_payment_events(payment_id, created_at);
 `;
 // Columns added to existing tables by contracts v2 (SQLite migrate() step 14 and pgMigrate).
 // Legacy delivery-PIN rows keep pin_length = 4 via the column DEFAULT; new rows are written with 6.
@@ -597,6 +604,12 @@ const V2_COLUMNS = [
   ['goods_deliveries', 'prefer_female_driver', 'INTEGER NOT NULL DEFAULT 0'],
   ['rides', 'client_event_id', 'TEXT'], ['parcels', 'client_event_id', 'TEXT'], ['goods_deliveries', 'client_event_id', 'TEXT'],
   ['offline_requests', 'client_event_id', 'TEXT'],
+  // Commission payments V2 (2026-12-07). needs_info is stored as status='pending' + review_state='needs_info' (the status CHECK cannot be widened without a table rebuild).
+  ['commission_payments', 'reference_norm', 'TEXT'], ['commission_payments', 'proof_hash', 'TEXT'],
+  ['commission_payments', 'proof_mime', 'TEXT'], ['commission_payments', 'proof_size', 'INTEGER'],
+  ['commission_payments', 'flags', 'TEXT'], ['commission_payments', 'review_state', 'TEXT'],
+  ['commission_payments', 'info_requested_at', 'TEXT'], ['commission_payments', 'info_question', 'TEXT'],
+  ['commission_payments', 'rejection_code', 'TEXT'],
 ];
 // Indexes that depend on V2_COLUMNS (created after the columns exist, both engines).
 const V2_INDEXES = [
@@ -604,6 +617,10 @@ const V2_INDEXES = [
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_parcels_client_event ON parcels(sender_id, client_event_id) WHERE client_event_id IS NOT NULL',
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_goods_client_event ON goods_deliveries(sender_id, client_event_id) WHERE client_event_id IS NOT NULL',
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_offline_client_event ON offline_requests(phone, client_event_id) WHERE client_event_id IS NOT NULL',
+  'CREATE INDEX IF NOT EXISTS idx_comm_pay_ref ON commission_payments(method, reference_norm)',
+  'CREATE INDEX IF NOT EXISTS idx_comm_pay_hash ON commission_payments(proof_hash)',
+  // One live payment per receipt number per driver + method (a rejected one frees the number). Legacy rows have reference_norm NULL and are not affected.
+  "CREATE UNIQUE INDEX IF NOT EXISTS uq_comm_pay_driver_ref ON commission_payments(driver_id, method, reference_norm) WHERE reference_norm IS NOT NULL AND status IN ('pending','approved')",
 ];
 
 function openDb() {
@@ -863,10 +880,12 @@ function pgMigrate(db) {
   }
   // Contracts v2 (2026-12-03): new tables + additive columns (same lists as the SQLite path).
   db.exec(V2_DDL);
+  // Tables that pgReconcile creates later (commission_*) are skipped here: it creates them with every V2 column and index.
+  const pgHas = (t) => !!db.prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?").get(t);
   for (const [table, col, type] of V2_COLUMNS) {
-    db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
+    if (pgHas(table)) db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
   }
-  for (const ix of V2_INDEXES) db.exec(ix);
+  for (const ix of V2_INDEXES) { const m = / ON (\w+)\(/.exec(ix); if (!m || pgHas(m[1])) db.exec(ix); }
   // Same promotion as sqlite migrate() step 5.
   const promoted = db.prepare("UPDATE users SET role = 'super_admin' WHERE phone = '+213555000000' AND role = 'admin'").run();
   if (promoted.changes > 0) console.log('[kherja] migrated +213555000000 admin -> super_admin (postgres)');

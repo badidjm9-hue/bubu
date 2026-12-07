@@ -71,17 +71,18 @@ const TPL = {
   scheduled_direct_request: T(['Ride request for you', 'A passenger asked for you on {when}. Estimated fare {fare} DA.'], ['Demande pour vous', 'Un passager vous demande le {when}. Tarif estimé {fare} DA.'], ['طلب موجّه إليك', 'طلب منك راكب رحلة بتاريخ {when}. السعر التقديري {fare} دج.']),
   scheduled_proposal_lost: T(['Ride taken', 'The ride on {when} was taken by another driver.'], ['Course prise', 'La course du {when} a été prise par un autre chauffeur.'], ['أُخذت الرحلة', 'أخذ سائق آخر رحلة {when}.']),
 };
+Object.assign(TPL, require('./commission-payments').NOTIFY_TPL); // commission payment notifications (V2) share this service: dedupe, quiet hours, languages
 function fmt(s, v) { return s.replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? String(v[k]) : '')); }
 const PRIORITY = { ai_booking_confirmed: 'high', scheduled_driver_assigned: 'high', scheduled_driver_lost: 'high', scheduled_no_replacement: 'high', scheduled_no_driver: 'high',
   scheduled_passenger_cancelled: 'high', scheduled_rescheduled: 'high', scheduled_assignment_lost: 'high', scheduled_ready_check: 'high', scheduled_replacement_needed: 'high',
   scheduled_searching: 'normal', scheduled_ride_reminder: 'high', night_dispatch_available: 'normal', scheduled_programme_accepted: 'normal', scheduled_direct_request: 'normal',
-  scheduled_proposal_lost: 'low', routine_generated: 'low' };
+  scheduled_proposal_lost: 'low', routine_generated: 'low', ...require('./commission-payments').NOTIFY_PRIORITY };
 
 // ------------------------------------------------------------------ install
 function install(D) {
   const { db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
     placeIn, pickupWilaya, normWilaya, round2, haversineKm, isUuid, parsePagination, pageWrap, createRideCore, callRoute, driverOut, vehicleOut, isWomenDriver, assertSameRealm,
-    commissionBlocked, withTransaction, uuid, rlTake, readClientEventId, readFemalePreference } = D;
+    commissionBlocked, withTransaction, uuid, rlTake, readClientEventId, readFemalePreference, commissionTick } = D;
   const LEAD_MIN = Number(process.env.AI_MIN_LEAD_MIN || 30), MAX_DAYS = 60, ACTIVATE_LEAD_MIN = 15, HORIZON_DAYS = 7, PROPOSALS_PER_RIDE = Number(process.env.AI_PROPOSALS_PER_RIDE || 5);
   const BUFFER_MIN = 15, SPEED_KMH = 25, DEFAULT_TRAVEL_MIN = 20, PROACTIVE_DAILY_CAP = Number(process.env.AI_PROACTIVE_DAILY_CAP || 12);
   const NIGHT_HOUR = Number(process.env.AI_NIGHT_DISPATCH_HOUR || 20), URGENT_HOURS = Number(process.env.AI_URGENT_HOURS || 6);
@@ -792,6 +793,7 @@ function install(D) {
       out.expired = expireProposals(nowMs);
       out.activated = await activateDue(nowMs);
       syncActive(nowMs); reminders(nowMs);
+      if (commissionTick) { try { out.commission = commissionTick(nowMs); } catch (e) { console.error('[commission] tick failed: ' + (e && e.message ? e.message : e)); } }
       if (nowMs - lastSweep >= 15 * 60000 || nowMs < lastSweep) { lastSweep = nowMs; // urgent rides that have no open proposal get fresh candidates
         for (const sr of db.prepare("SELECT * FROM scheduled_rides WHERE status = 'scheduled' AND driver_id IS NULL AND scheduled_at > ? AND scheduled_at <= ?").all(iso(nowMs), iso(nowMs + URGENT_HOURS * 3600000)))
           if (!db.prepare("SELECT 1 FROM scheduled_proposals WHERE scheduled_ride_id = ? AND status = 'proposed'").get(sr.id)) ensureProposals(sr, nowMs); }

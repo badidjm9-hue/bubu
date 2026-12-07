@@ -612,6 +612,28 @@ interface ApiService {
         @Part proof: MultipartBody.Part?
     ): CommissionPayment
 
+    // Commission payments V2 (design/COMMISSION_PAYMENTS_V2.md section 3)
+    @GET("drivers/commission/settlements/{id}/payment-instructions")
+    suspend fun getCommissionInstructions(@Path("id") id: String): PaymentInstructions
+
+    @GET("drivers/commission/payments/{id}")
+    suspend fun getCommissionPayment(@Path("id") id: String): CommissionPayment
+
+    @GET("drivers/commission/payments/{id}/receipt")
+    suspend fun getCommissionPaymentReceipt(@Path("id") id: String): PaymentReceipt
+
+    @GET("drivers/commission/settlements/{id}/receipt")
+    suspend fun getCommissionSettlementReceipt(@Path("id") id: String): SettlementReceipt
+
+    @Multipart
+    @POST("drivers/commission/payments/{id}/respond")
+    suspend fun respondCommissionPayment(
+        @Path("id") id: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part("message") message: okhttp3.RequestBody?,
+        @Part proof: MultipartBody.Part?
+    ): CommissionPayment
+
     @GET("drivers/history")
     suspend fun getDriverHistory(@Query("kind") kind: String = "all", @Query("page") page: Int = 1): PagedList<DriverHistoryItem>
 

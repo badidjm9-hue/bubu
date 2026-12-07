@@ -209,7 +209,8 @@ final class APIClient {
                 // `details.retry_after_seconds` (BUBU: seconds until the
                 // 20/min window frees a slot). Int or Double in the body.
                 var retryAfter: Int?
-                if let value = body.details?["retry_after_seconds"] {
+                // Commission V2 sends `retry_after_sec`; the older endpoints `retry_after_seconds`.
+                if let value = body.details?["retry_after_seconds"] ?? body.details?["retry_after_sec"] {
                     switch value {
                     case .int(let n): retryAfter = n
                     case .double(let d): retryAfter = Int(d)
@@ -514,33 +515,38 @@ final class APIClient {
     }
 
     /// Submit a weekly-commission payment (`POST /drivers/commission/settlements/{id}/payments`) as
-    /// multipart: `method`, `amount_dzd`, optional `reference`, optional `proof` image.
-    /// Idempotency-Key is passed so a retry never double-submits.
+    /// multipart: `method`, `amount_dzd`, `reference`, `proof` file (V2: reference and proof are required for
+    /// flexy / baridimob, the caller validates first). `idempotencyKey` is generated once per ATTEMPT by the caller
+    /// (CommissionAttempt) and re-sent on a retry so a retry never double-submits.
     func submitCommissionPayment(settlementId: String, method: String, amountDZD: Int, reference: String?,
                                  proof: Data?, proofFileName: String, proofContentType: String,
                                  idempotencyKey: String) async throws -> CommissionPayment {
+        var fields: [(name: String, value: String)] = [("method", method), ("amount_dzd", String(amountDZD))]
+        if let reference, !reference.isEmpty { fields.append(("reference", reference)) }
+        let file = proof.map { (field: "proof", fileName: proofFileName, mime: proofContentType, data: $0) }
+        return try await sendMultipart("drivers/commission/settlements/\(settlementId)/payments",
+                                       fields: fields, file: file, idempotencyKey: idempotencyKey)
+    }
+
+    /// `POST /drivers/commission/payments/{id}/respond` (needs_info answer): a message and/or a new proof, same payment id.
+    func respondToCommissionPayment(id: String, message: String, proof: Data?, proofFileName: String,
+                                    proofContentType: String, idempotencyKey: String) async throws -> CommissionPayment {
+        var fields: [(name: String, value: String)] = []
+        if !message.isEmpty { fields.append(("message", message)) }
+        let file = proof.map { (field: "proof", fileName: proofFileName, mime: proofContentType, data: $0) }
+        return try await sendMultipart("drivers/commission/payments/\(id)/respond",
+                                       fields: fields, file: file, idempotencyKey: idempotencyKey)
+    }
+
+    /// Shared multipart POST (offline guard, bearer, app header, Idempotency-Key, flat server errors).
+    func sendMultipart<T: Decodable>(_ path: String, fields: [(name: String, value: String)],
+                                     file: (field: String, fileName: String, mime: String, data: Data)?,
+                                     idempotencyKey: String) async throws -> T {
         let online = await MainActor.run { NetworkMonitor.shared.isOnline }
         guard online else { throw APIError.offline }
         let boundary = "KHERJA-\(UUID().uuidString)"
-        var body = Data()
-        func append(_ string: String) { body.append(Data(string.utf8)) }
-        func field(_ name: String, _ value: String) {
-            append("--\(boundary)\r\n")
-            append("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n")
-            append("\(value)\r\n")
-        }
-        field("method", method)
-        field("amount_dzd", String(amountDZD))
-        if let reference, !reference.isEmpty { field("reference", reference) }
-        if let proof {
-            append("--\(boundary)\r\n")
-            append("Content-Disposition: form-data; name=\"proof\"; filename=\"\(proofFileName)\"\r\n")
-            append("Content-Type: \(proofContentType)\r\n\r\n")
-            body.append(proof)
-            append("\r\n")
-        }
-        append("--\(boundary)--\r\n")
-        var req = URLRequest(url: baseURL.appendingPathComponent("drivers/commission/settlements/\(settlementId)/payments"))
+        let body = CommissionMultipart.body(boundary: boundary, fields: fields, file: file)
+        var req = URLRequest(url: baseURL.appendingPathComponent(path))
         req.httpMethod = "POST"
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         req.setValue(AppFlavor.current.headerValue, forHTTPHeaderField: "X-Bubu-App")
@@ -551,7 +557,7 @@ final class APIClient {
         guard (200..<300).contains(http.statusCode) else {
             throw Self.apiError(status: http.statusCode, data: responseData)
         }
-        return try decoder.decode(CommissionPayment.self, from: responseData)
+        return try decoder.decode(T.self, from: responseData)
     }
 
     // MARK: - Parcels (`/parcels/...`)

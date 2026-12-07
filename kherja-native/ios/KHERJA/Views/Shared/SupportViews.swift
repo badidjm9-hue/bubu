@@ -169,7 +169,8 @@ struct NotificationsView: View {
                 // BUBU AI types (AI_CONTRACT_V1 section 8) get their own icon; a tap marks read and OPENS the related list.
                 // A notification never books or accepts anything.
                 GlassListRow(title: notification.title, subtitle: notification.body,
-                             icon: AINotifications.isAIType(notification.type) ? AINotifications.icon(notification.type) : "notifications",
+                             icon: AINotifications.isAIType(notification.type) ? AINotifications.icon(notification.type)
+                                : (CommissionNotifications.isCommissionType(notification.type) ? CommissionNotifications.icon(notification.type) : "notifications"),
                              onTap: {
                                  Task { await vm.markRead(notification) }
                                  open(notification)
@@ -183,11 +184,16 @@ struct NotificationsView: View {
 
     /// Routes an AI notification to its list through the same deep-link path the tab views already handle.
     private func open(_ n: AppNotification) {
-        guard AINotifications.isAIType(n.type) else { return }
         var ids: [String: String] = [:]
         for (key, value) in n.data ?? [:] {
             if case .string(let s) = value { ids[key] = s }
         }
+        // Commission payments (driver app): opens the payment / pay screen; never pays or approves anything.
+        if CommissionNotifications.isCommissionType(n.type) {
+            if AppFlavor.current == .driver { appState.pendingDeepLink = CommissionNotifications.deepLink(type: n.type, data: ids) }
+            return
+        }
+        guard AINotifications.isAIType(n.type) else { return }
         switch AINotifications.route(type: n.type, data: ids, driver: AppFlavor.current == .driver) {
         case .scheduledRide(let id): appState.pendingDeepLink = .scheduled(id)
         case .routine: appState.pendingDeepLink = .routines

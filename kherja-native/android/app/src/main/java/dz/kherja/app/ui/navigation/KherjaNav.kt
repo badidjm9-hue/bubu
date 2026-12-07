@@ -179,6 +179,8 @@ object Routes {
 sealed class DeepLink {
     data class Ride(val id: String) : DeepLink()
     data class Parcel(val id: String) : DeepLink()
+    /** kherja://commission/payment/<id> or /settlement/<id> (driver commission payments). */
+    data class Commission(val kind: String, val id: String) : DeepLink()
     data object Bubu : DeepLink()
 
     companion object {
@@ -187,6 +189,7 @@ sealed class DeepLink {
             return when (uri.host) {
                 "ride" -> uri.pathSegments.firstOrNull()?.let { Ride(it) }
                 "parcel" -> uri.pathSegments.firstOrNull()?.let { Parcel(it) }
+                "commission" -> uri.pathSegments.takeIf { it.size >= 2 && it[0] in setOf("payment", "settlement") }?.let { Commission(it[0], it[1]) }
                 "bubu" -> Bubu
                 else -> null
             }

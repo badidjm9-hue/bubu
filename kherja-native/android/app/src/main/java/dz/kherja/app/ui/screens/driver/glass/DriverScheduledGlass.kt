@@ -195,7 +195,15 @@ private fun CancelSheet(busy: Boolean, a: SchedActions) {
 }
 
 // ============================================================================ driver notifications (deep links)
-enum class NotifTarget { PROPOSALS, MINE, NONE }
+enum class NotifTarget { PROPOSALS, MINE, COMMISSION, NONE }
+
+/** Where a commission notification opens. */
+sealed class NotifDest {
+    data class Payment(val id: String) : NotifDest()
+    data class Pay(val settlementId: String?) : NotifDest()
+    object Overdue : NotifDest()
+    object Commission : NotifDest()
+}
 
 /** Where a driver notification type leads. The notification is information only: nothing is accepted from it. */
 object DriverNotifRoute {
@@ -203,17 +211,45 @@ object DriverNotifRoute {
         NotificationType.NIGHT_DISPATCH_AVAILABLE, NotificationType.SCHEDULED_DIRECT_REQUEST, NotificationType.SCHEDULED_REPLACEMENT_NEEDED, NotificationType.SCHEDULED_PROPOSAL_LOST -> NotifTarget.PROPOSALS
         NotificationType.SCHEDULED_PROGRAMME_ACCEPTED, NotificationType.SCHEDULED_RIDE_REMINDER, NotificationType.SCHEDULED_READY_CHECK, NotificationType.SCHEDULED_PASSENGER_CANCELLED,
         NotificationType.SCHEDULED_RESCHEDULED, NotificationType.SCHEDULED_ASSIGNMENT_LOST -> NotifTarget.MINE
-        else -> NotifTarget.NONE
+        else -> if (isCommission(type)) NotifTarget.COMMISSION else NotifTarget.NONE
+    }
+    fun isCommission(type: NotificationType) = type.name.startsWith("COMMISSION_")
+
+    private fun str(data: kotlinx.serialization.json.JsonObject?, key: String) = (data?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+
+    /** Payment events open that payment; reminders open the pay flow of the week; the overdue notice opens the "why blocked + 3 steps" screen. */
+    fun commissionDest(type: NotificationType, data: kotlinx.serialization.json.JsonObject?): NotifDest {
+        val payment = str(data, "payment_id"); val settlement = str(data, "settlement_id")
+        return when (type) {
+            NotificationType.COMMISSION_PAYMENT_SUBMITTED, NotificationType.COMMISSION_PAYMENT_APPROVED, NotificationType.COMMISSION_PAYMENT_REJECTED, NotificationType.COMMISSION_PAYMENT_NEEDS_INFO ->
+                payment?.let { NotifDest.Payment(it) } ?: NotifDest.Commission
+            NotificationType.COMMISSION_REMINDER_DUE_SOON, NotificationType.COMMISSION_REMINDER_DUE_TODAY -> NotifDest.Pay(settlement)
+            NotificationType.COMMISSION_OVERDUE -> NotifDest.Overdue
+            else -> NotifDest.Commission
+        }
+    }
+
+    /** Server copy is already localised; this is only the fallback title when a notification arrives without one. */
+    fun fallbackTitle(type: NotificationType): Int? = when (type) {
+        NotificationType.COMMISSION_PAYMENT_SUBMITTED -> R.string.cp_n_submitted; NotificationType.COMMISSION_PAYMENT_APPROVED -> R.string.cp_n_approved
+        NotificationType.COMMISSION_UNBLOCKED -> R.string.cp_n_unblocked; NotificationType.COMMISSION_PAYMENT_REJECTED -> R.string.cp_n_rejected
+        NotificationType.COMMISSION_PAYMENT_NEEDS_INFO -> R.string.cp_n_needs_info; NotificationType.COMMISSION_REMINDER_DUE_SOON -> R.string.cp_n_due_soon
+        NotificationType.COMMISSION_REMINDER_DUE_TODAY -> R.string.cp_n_due_today; NotificationType.COMMISSION_OVERDUE -> R.string.cp_n_overdue
+        else -> null
     }
     fun icon(type: NotificationType): String = when (type) {
         NotificationType.SCHEDULED_READY_CHECK -> "check_circle"; NotificationType.SCHEDULED_PASSENGER_CANCELLED, NotificationType.SCHEDULED_ASSIGNMENT_LOST -> "cancel"
         NotificationType.SCHEDULED_RESCHEDULED, NotificationType.SCHEDULED_RIDE_REMINDER -> "schedule"; NotificationType.SCHEDULED_REPLACEMENT_NEEDED, NotificationType.SCHEDULED_PROPOSAL_LOST -> "directions_car"
         NotificationType.NIGHT_DISPATCH_AVAILABLE, NotificationType.SCHEDULED_DIRECT_REQUEST, NotificationType.SCHEDULED_PROGRAMME_ACCEPTED -> "event"
-        NotificationType.PAYMENT -> "payment"; else -> "notifications"
+        NotificationType.PAYMENT -> "payment"
+        NotificationType.COMMISSION_PAYMENT_SUBMITTED -> "upload_file"; NotificationType.COMMISSION_PAYMENT_APPROVED, NotificationType.COMMISSION_UNBLOCKED -> "check_circle"
+        NotificationType.COMMISSION_PAYMENT_REJECTED -> "error"; NotificationType.COMMISSION_PAYMENT_NEEDS_INFO -> "help"
+        NotificationType.COMMISSION_REMINDER_DUE_SOON, NotificationType.COMMISSION_REMINDER_DUE_TODAY -> "schedule"; NotificationType.COMMISSION_OVERDUE -> "warning"
+        else -> "notifications"
     }
 }
 
-data class DriverNotifItem(val id: String, val title: String, val body: String, val read: Boolean, val type: NotificationType)
+data class DriverNotifItem(val id: String, val title: String, val body: String, val read: Boolean, val type: NotificationType, val data: kotlinx.serialization.json.JsonObject? = null)
 data class DriverNotifState(val items: List<DriverNotifItem> = emptyList(), val loading: Boolean = false, val offline: Boolean = false, val scheduledOn: Boolean = true)
 data class DriverNotifActions(val onBack: () -> Unit = {}, val onOpen: (DriverNotifItem) -> Unit = {}, val onRefresh: () -> Unit = {})
 
@@ -226,10 +262,11 @@ fun DriverNotificationsContent(s: DriverNotifState, a: DriverNotifActions) {
                 s.items.isEmpty() -> EmptyState(stringResource(R.string.gs_notifications_empty), body = stringResource(R.string.gs_notifications_empty_body), actionText = stringResource(R.string.gd_retry), onAction = a.onRefresh)
                 else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     s.items.forEachIndexed { i, n ->
-                        val link = s.scheduledOn && DriverNotifRoute.target(n.type) != NotifTarget.NONE
+                        val tgt = DriverNotifRoute.target(n.type); val link = tgt == NotifTarget.COMMISSION || (s.scheduledOn && tgt != NotifTarget.NONE)
                         BubuEnterItem(i) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                GlassListRow(n.title, subtitle = n.body, icon = DriverNotifRoute.icon(n.type), onClick = { a.onOpen(n) }, trailing = { if (!n.read) BubuBadge(1) })
+                                GlassListRow(n.title.ifBlank { DriverNotifRoute.fallbackTitle(n.type)?.let { stringResource(it) } ?: "" }, subtitle = n.body, icon = DriverNotifRoute.icon(n.type), onClick = { a.onOpen(n) }, trailing = { if (!n.read) BubuBadge(1) })
+                                if (n.type == NotificationType.COMMISSION_PAYMENT_NEEDS_INFO) DriverChip(stringResource(R.string.cp_status_needs_info), bg = BubuColor.LightBurgundy, fg = BubuColor.Burgundy)
                                 // Only a "View" action: it opens the app screen; nothing is accepted from a notification.
                                 if (link) DriverTextButton(stringResource(R.string.sd_notif_view), { a.onOpen(n) })
                             }

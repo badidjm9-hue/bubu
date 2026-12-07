@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.util.UUID
@@ -58,7 +59,7 @@ class DriverWorkRepository(
     private val context: Context?,
     private val api: ApiService,
     private val network: NetworkMonitor?,
-) {
+) : CommissionPort {
     private val json = Json { ignoreUnknownKeys = true }
     private fun online() = network?.isOnline?.value != false
 
@@ -86,22 +87,20 @@ class DriverWorkRepository(
     suspend fun getParcel(id: String) = call { api.getParcel(id) }
     suspend fun foodQueue() = call { api.listFoodOrders(scope = "queue").data }
 
-    suspend fun submitCommissionPayment(settlementId: String, method: String, amountDzd: Double, reference: String?, proof: Uri?): DResult<CommissionPayment> {
-        val text = "text/plain".toMediaTypeOrNull()
-        val part = try {
-            proof?.let { uri ->
-                val bytes = context?.contentResolver?.openInputStream(uri)?.use { it.readBytes() }
-                val mime = context?.contentResolver?.getType(uri) ?: "image/jpeg"
-                bytes?.let { MultipartBody.Part.createFormData("proof", "proof", it.toRequestBody(mime.toMediaTypeOrNull())) }
-            }
-        } catch (e: Exception) { null }
-        return call {
-            api.submitCommissionPayment(
-                settlementId, UUID.randomUUID().toString(), method.toRequestBody(text),
-                amountDzd.toString().removeSuffix(".0").toRequestBody(text), reference?.takeIf { it.isNotBlank() }?.toRequestBody(text), part
-            )
-        }
-    }
+    suspend fun instructions(settlementId: String) = call { api.getCommissionInstructions(settlementId) }
+    suspend fun commissionPayment(id: String) = call { api.getCommissionPayment(id) }
+    suspend fun paymentReceipt(id: String) = call { api.getCommissionPaymentReceipt(id) }
+    suspend fun settlementReceipt(id: String) = call { api.getCommissionSettlementReceipt(id) }
+
+    private val text = "text/plain".toMediaTypeOrNull()
+    private fun part(p: ProofFile?) = p?.let { MultipartBody.Part.createFormData("proof", it.name, java.io.File(it.path).asRequestBody(it.mime.toMediaTypeOrNull())) }
+
+    // CommissionPort: the idempotency key is chosen by the caller (once per attempt) so a retry re-sends the SAME key.
+    override fun isOnline() = online()
+    override suspend fun submit(settlementId: String, idemKey: String, method: String, amount: Double, reference: String, proof: ProofFile?): DResult<CommissionPayment> =
+        call { api.submitCommissionPayment(settlementId, idemKey, method.toRequestBody(text), CommissionPay.amountField(amount).toRequestBody(text), reference.trim().toRequestBody(text), part(proof)) }
+    override suspend fun respond(paymentId: String, idemKey: String, message: String, proof: ProofFile?): DResult<CommissionPayment> =
+        call { api.respondCommissionPayment(paymentId, idemKey, message.trim().takeIf { it.isNotEmpty() }?.toRequestBody(text), part(proof)) }
 
     suspend fun acceptAny(req: DriverRequest): DResult<AcceptedWork> = call {
         val raw = api.acceptRequestAny(req.id, UUID.randomUUID().toString())

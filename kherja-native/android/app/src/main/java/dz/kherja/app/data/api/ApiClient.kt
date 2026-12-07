@@ -327,6 +327,8 @@ object ApiClient {
         ignoreUnknownKeys = true
         encodeDefaults = true
         isLenient = true
+        // A notification type this build does not know yet becomes SYSTEM instead of failing the whole list.
+        coerceInputValues = true
     }
 
     /**

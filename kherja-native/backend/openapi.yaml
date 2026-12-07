@@ -3071,7 +3071,7 @@ paths:
     post:
       operationId: submitDriverCommissionPayment
       tags: [Drivers]
-      summary: 'Submit a commission payment (flexy | baridimob | chargily). Proof (multipart file `proof` or `proof_url`) is required for flexy/baridimob; Chargily needs a reference or proof. Amount may not exceed the outstanding balance (pending payments reserve it). Idempotent.'
+      summary: 'Submit a commission payment (flexy | baridimob | chargily). V2 rules for flexy/baridimob: multipart proof file required (production refuses proof_url), receipt `reference` required and unique per driver+method, content-hash duplicate detection, partial payments allowed, max pending per settlement, rate limited, Idempotency-Key honoured. Chargily is unchanged (reference or proof). Amount may not exceed the outstanding balance (pending payments reserve it). Idempotent.'
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -3083,6 +3083,83 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/settlements/{id}/payment-instructions:
+    get:
+      operationId: getDriverCommissionPaymentInstructions
+      tags: [Drivers]
+      summary: 'Per-method destination (Flexy number / BaridiMob RIP + holder), one copyable string per method, the per-settlement reference code to write in the transfer note, and the payable amount. Own settlement only (404 otherwise). See design/COMMISSION_PAYMENTS_V2.md.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/settlements/{id}/receipt:
+    get:
+      operationId: getDriverCommissionSettlementReceipt
+      tags: [Drivers]
+      summary: 'Settlement receipt (approved payments, fully_paid). 409 receipt_not_available until a payment is approved; 404 for another driver.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/payments/{id}:
+    get:
+      operationId: getDriverCommissionPayment
+      tags: [Drivers]
+      summary: 'One payment with its driver-visible thread (submitted, info_requested, info_provided, approved, rejected, expired). 404 for another driver; staff notes and duplicate flags are never included.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/payments/{id}/receipt:
+    get:
+      operationId: getDriverCommissionPaymentReceipt
+      tags: [Drivers]
+      summary: 'Receipt of an APPROVED payment (ids, week, amounts, method, reference, reviewed_at, reviewer role, Algiers time, no personal data). 409 receipt_not_available otherwise.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/commission/payments/{id}/respond:
+    post:
+      operationId: respondDriverCommissionPayment
+      tags: [Drivers]
+      summary: 'Answer a staff question (payment status needs_info): message and/or a new proof (multipart). Same payment, back to pending. Idempotent; 409 not_needs_info otherwise.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
           description: OK
           content:
             application/json:
@@ -3115,7 +3192,7 @@ paths:
     patch:
       operationId: updateAdminCommissionPaymentInfo
       tags: [Admin]
-      summary: 'Update the payment instructions. Requires commissions.manage.'
+      summary: 'Update the payment instructions. Flexy number must be an Algerian mobile (0[567]XXXXXXXX), BaridiMob RIP exactly 20 digits (shape only, no checksum). Requires commissions.manage.'
       requestBody:
         required: true
         content:
@@ -3170,7 +3247,112 @@ paths:
     get:
       operationId: listAdminCommissionPayments
       tags: [Admin]
-      summary: 'Commission payments to verify (filter by status=pending). Requires commissions.view.'
+      summary: 'Commission payments queue. Filters: status (pending|needs_info|approved|rejected), method, driver_id, settlement_id, age_bucket (fresh|aging|stale), driver_overdue, flagged, from/to (Algiers dates), order=oldest|newest. Rows carry SLA/age fields, flags and a summary block. Requires commissions.view.'
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: method, in: query, required: false, schema: { type: string } }
+        - { name: driver_id, in: query, required: false, schema: { type: string } }
+        - { name: age_bucket, in: query, required: false, schema: { type: string } }
+        - { name: driver_overdue, in: query, required: false, schema: { type: string } }
+        - { name: flagged, in: query, required: false, schema: { type: string } }
+        - { name: order, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments.csv:
+    get:
+      operationId: exportAdminCommissionPaymentsCsv
+      tags: [Admin]
+      summary: 'CSV export of commission payments for an Algiers date range (from/to) or settlement week; optional status and method. Formula-injection safe, audited. Requires commissions.view.'
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string } }
+        - { name: to, in: query, required: false, schema: { type: string } }
+        - { name: week, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: method, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            text/csv:
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments/{id}:
+    get:
+      operationId: getAdminCommissionPayment
+      tags: [Admin]
+      summary: 'Payment detail: driver, proof download URL, full thread incl. internal notes, SLA fields, duplicate flags and the other drivers that used the same reference or proof. Requires commissions.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments/{id}/request-info:
+    post:
+      operationId: requestInfoAdminCommissionPayment
+      tags: [Admin]
+      summary: 'Ask the driver a question about a pending payment (status becomes needs_info; auto-rejected after COMMISSION_NEEDS_INFO_EXPIRY_DAYS without an answer). Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/payments/{id}/notes:
+    post:
+      operationId: addNoteAdminCommissionPayment
+      tags: [Admin]
+      summary: 'Add an internal staff note to a payment (never shown to the driver). Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/consistency:
+    get:
+      operationId: getAdminCommissionConsistency
+      tags: [Admin]
+      summary: 'Read-only consistency report: ledger accruals vs settlement due, approved payments vs settlement paid, status and reservation mismatches, unrolled accruals. Requires commissions.view.'
+      parameters:
+        - { name: week, in: query, required: false, schema: { type: string } }
+        - { name: driver_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/commissions/run-reminders:
+    post:
+      operationId: runAdminCommissionReminders
+      tags: [Admin]
+      summary: 'Run the roll-up, needs_info expiry and payment reminders once (the scheduler does this every minute). Requires commissions.manage.'
       responses:
         '200':
           description: OK
@@ -3196,7 +3378,7 @@ paths:
     post:
       operationId: rejectAdminCommissionPayment
       tags: [Admin]
-      summary: 'Reject a commission payment (reason required). Requires commissions.review.'
+      summary: 'Reject a commission payment (pending or needs_info). Body reason_code (proof_unreadable, amount_mismatch, reference_not_found, wrong_recipient, duplicate_proof, suspected_fraud, other) and/or reason text; at least one is required. Requires commissions.review.'
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       requestBody:

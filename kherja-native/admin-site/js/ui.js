@@ -53,7 +53,7 @@ export function avatar(name, cls) { return h('span', { class: 'avatar ' + (cls |
 export function person(name, sub, cls) { return h('div', { class: 'person' }, avatar(name, cls), h('div', { style: { minWidth: 0 } }, h('div', { class: 'nm' }, name || '-'), sub ? h('div', { class: 'sub' }, sub) : null)); }
 const TONE = {
   ok: ['active', 'approved', 'completed', 'delivered', 'paid', 'confirmed', 'resolved', 'accepted', 'online', 'accrued', 'true'],
-  warn: ['pending', 'pending_documents', 'under_review', 'searching', 'offered', 'counter_offered', 'due', 'partially_paid', 'placed', 'preparing', 'ready', 'created', 'in_progress', 'open', 'pending_sms', 'requested', 'processing', 'matched', 'driver_en_route', 'arrived', 'picked_up', 'in_transit', 'out_for_delivery', 'dispatched'],
+  warn: ['pending', 'needs_info', 'pending_documents', 'under_review', 'searching', 'offered', 'counter_offered', 'due', 'partially_paid', 'placed', 'preparing', 'ready', 'created', 'in_progress', 'open', 'pending_sms', 'requested', 'processing', 'matched', 'driver_en_route', 'arrived', 'picked_up', 'in_transit', 'out_for_delivery', 'dispatched'],
   bad: ['rejected', 'cancelled', 'suspended', 'banned', 'overdue', 'failed', 'no_driver_found', 'expired', 'conflict', 'reversed', 'locked'],
   neutral: ['waived', 'closed', 'offline', 'refunded'],
 };

@@ -90,6 +90,17 @@
                 android:value="androidx.startup" />
         </provider>
 
+        <!-- Commission payment proof: the camera writes the receipt photo into cache/proof_capture through this provider. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.proofs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/proof_paths" />
+        </provider>
+
         <!-- FCM token refresh (Phase 5). Inactive until google-services.json
              is added (see README.md "Push notifications"): with no Firebase
              project there is no token and this service never fires. -->

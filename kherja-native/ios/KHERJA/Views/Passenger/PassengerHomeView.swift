@@ -92,7 +92,7 @@ struct PassengerTabView: View {
         case .bubu: appState.openBubuChat = true
         case .scheduled(let id): aiRoute = .scheduled(id)
         case .routines: aiRoute = .routines
-        case .driverTomorrow, .driverAccepted: break   // driver-app links: nothing to do in the passenger app
+        case .driverTomorrow, .driverAccepted, .driverCommission: break   // driver-app links: nothing to do in the passenger app
         }
         appState.pendingDeepLink = nil
     }

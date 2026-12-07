@@ -146,15 +146,8 @@ class DriverGlassScreenshotTest {
         snap("d54_commission_settled") { CommissionDashboardContent(c.copy(state = CommissionState.SETTLED, outstandingDzd = 0.0), CommissionActions()) }
         snap("d54_commission_loading") { CommissionDashboardContent(CommissionUi(loading = true), CommissionActions()) }
         snap("d54_commission_error") { CommissionDashboardContent(CommissionUi(error = "Network problem. Please try again.", offline = true), CommissionActions()) }
-        snap("d55_pay_method") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("chargily", true), MethodOption("flexy", true)), "baridimob"), {}, {}, {}) }
-        snap("d55_pay_method_unavailable") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("chargily", false), MethodOption("flexy", true)), "flexy"), {}, {}, {}) }
-        val i = PayInstructionsUi("baridimob", "00799999 0012345678 12", "BUBU SARL", "2100", 2100.0)
-        snap("d56_pay_instructions") { CommissionInstructionsContent(i, PayInstructionsActions()) }
-        snap("d57_pay_proof_attached") { CommissionInstructionsContent(i.copy(proofAttached = true, reference = "BM-9104"), PayInstructionsActions()) }
-        snap("d57_pay_amount_invalid") { CommissionInstructionsContent(i.copy(amountText = "9000", amountInvalid = true), PayInstructionsActions()) }
-        snap("d58_pay_pending") { CommissionResultContent(false, 2100.0, "baridimob", onDone = {}, onHistory = {}) }
-        snap("d59_pay_confirmed") { CommissionResultContent(true, 2100.0, "baridimob", onDone = {}, onHistory = {}) }
-        snap("d59_pay_rejected") { CommissionResultContent(false, 2100.0, "baridimob", rejected = true, reason = "Blurry receipt", onDone = {}, onHistory = {}) }
+        snap("d55_pay_method") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("flexy", true)), "baridimob"), {}, {}, {}) }
+        snap("d55_pay_method_unavailable") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("flexy", false)), "flexy"), {}, {}, {}) }
         snap("d60_unpaid_commission_warning") { CommissionOverdueContent(OverdueUi(2100.0, "2026-11-27"), {}, {}, {}) }
         snap("d61_settlement_history") { SettlementHistoryContent(DriverSamples.settlements, {}, {}, {}) }
         snap("d61_settlement_weeks") { SettlementHistoryContent(DriverSamples.settlements.copy(tab = 1), {}, {}, {}) }
@@ -221,8 +214,7 @@ class DriverGlassArabicScreenshotTest {
         snap("ar_d26_counter") { DriverCounterContent(DriverSamples.counter.copy(passengerCounterDzd = 700.0), DriverCounterActions()) }
         snap("ar_d27_waiting") { DriverCounterStatusContent(DriverSamples.counter.copy(phase = CounterUiPhase.WAITING, secondsLeft = 90), DriverCounterActions()) }
         snap("ar_d54_commission") { CommissionDashboardContent(DriverSamples.commission, CommissionActions()) }
-        snap("ar_d55_pay_method") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("chargily", true), MethodOption("flexy", true)), "baridimob"), {}, {}, {}) }
-        snap("ar_d56_pay_instructions") { CommissionInstructionsContent(PayInstructionsUi("baridimob", "00799999 0012345678 12", "BUBU", "2100", 2100.0), PayInstructionsActions()) }
+        snap("ar_d55_pay_method") { CommissionMethodContent(PayMethodUi(2100.0, listOf(MethodOption("baridimob", true), MethodOption("flexy", true)), "baridimob"), {}, {}, {}) }
         snap("ar_d60_overdue") { CommissionOverdueContent(OverdueUi(2100.0, "2026-11-27"), {}, {}, {}) }
         tab("ar_d51_earnings", "earnings") { DriverEarningsContent(DriverSamples.earnings, DriverEarningsActions()) }
         snap("ar_d49_pin") { DriverPinContent(DriverPinUi(RequestKind.PARCEL, "PR-0832", "Amine K.", "El Biar", "4829"), DriverPinActions()) }
@@ -271,7 +263,7 @@ object DriverSamples {
     )
     val settlements = SettlementHistoryUi(
         listOf(
-            PaymentRowUi("1", "baridimob", 2100.0, "pending", "2026-12-01", "BM-9104", null), PaymentRowUi("2", "chargily", 2450.0, "approved", "2026-11-24", "CH-4412", null),
+            PaymentRowUi("1", "baridimob", 2100.0, "pending", "2026-12-01", "BM-9104", null), PaymentRowUi("2", "flexy", 2450.0, "approved", "2026-11-24", "FX-4412", null),
             PaymentRowUi("3", "flexy", 1900.0, "approved", "2026-11-17", "FX-1098", null), PaymentRowUi("4", "baridimob", 1850.0, "rejected", "2026-11-10", null, "Blurry receipt"),
         ),
         listOf(SettlementRowUi("w1", "11/26 – 12/02", 2100.0, 2100.0, "due"), SettlementRowUi("w2", "11/19 – 11/25", 2450.0, 0.0, "paid"), SettlementRowUi("w3", "11/12 – 11/18", 1900.0, 900.0, "overdue")),

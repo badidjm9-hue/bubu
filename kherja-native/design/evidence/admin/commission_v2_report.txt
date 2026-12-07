@@ -1,0 +1,16 @@
+Commission V2 e2e  2026-12-07T08:09:01.428Z
+PASS  setup: approved driver with a back-dated accrual and an overdue settlement (blocked)
+PASS  partial payment: driver submits half (multipart + Idempotency-Key replay returns the same payment); overpay refused
+PASS  queue UI: row shows age badge, settlement code; filters (status/method/age) and sort work; detail shows proof image, code vs reference, partial banner
+PASS  needs_info round trip: staff asks via UI, driver replies through the API (same payment id), back to pending with thread
+PASS  internal note via UI: staff thread shows it, driver thread never does
+PASS  REJECT with reason CODE + free text (both required in the UI); driver still blocked; driver sees the code
+PASS  approve half -> settlement partially paid, driver STILL blocked; approve the rest -> unblocked and online
+PASS  CSV export from the UI honours the filters (week + status), downloads with BOM and formula-safe cells
+PASS  consistency report: UI shows 7 check rows and an OK/mismatch summary equal to the API; our driver is consistent
+PASS  permission split: view-only staff reads (queue, detail, CSV, consistency) but UI hides every review/note/reminder control and the API 403s
+PASS  permission split: review (without manage) gets approve/reject/info/note but NOT run-reminders/run-settlement; manage gets run-reminders (UI + API)
+PASS  no console errors / no horizontal scroll at 390, 768, 1440 on queue, detail and consistency (EN, AR, FR)
+PASS  no console errors on the admin session page
+
+RESULT: all commission v2 steps passed

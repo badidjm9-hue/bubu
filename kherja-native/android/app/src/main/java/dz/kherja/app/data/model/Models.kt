@@ -590,7 +590,16 @@ enum class NotificationType {
     @SerialName("scheduled_rescheduled") SCHEDULED_RESCHEDULED,
     @SerialName("scheduled_assignment_lost") SCHEDULED_ASSIGNMENT_LOST,
     @SerialName("scheduled_replacement_needed") SCHEDULED_REPLACEMENT_NEEDED,
-    @SerialName("scheduled_proposal_lost") SCHEDULED_PROPOSAL_LOST
+    @SerialName("scheduled_proposal_lost") SCHEDULED_PROPOSAL_LOST,
+    // Commission payments V2 (design/COMMISSION_PAYMENTS_V2.md section 5)
+    @SerialName("commission_payment_submitted") COMMISSION_PAYMENT_SUBMITTED,
+    @SerialName("commission_payment_approved") COMMISSION_PAYMENT_APPROVED,
+    @SerialName("commission_unblocked") COMMISSION_UNBLOCKED,
+    @SerialName("commission_payment_rejected") COMMISSION_PAYMENT_REJECTED,
+    @SerialName("commission_payment_needs_info") COMMISSION_PAYMENT_NEEDS_INFO,
+    @SerialName("commission_reminder_due_soon") COMMISSION_REMINDER_DUE_SOON,
+    @SerialName("commission_reminder_due_today") COMMISSION_REMINDER_DUE_TODAY,
+    @SerialName("commission_overdue") COMMISSION_OVERDUE
 }
 
 @Serializable

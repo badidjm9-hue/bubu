@@ -35,14 +35,6 @@ class DriverGlassLogicTest {
         assertTrue(CommissionLogic.validateAmount(1500.0, 1500.0)); assertFalse(CommissionLogic.validateAmount(1500.01 + 0.01, 1500.0)); assertFalse(CommissionLogic.validateAmount(null, 10.0)); assertFalse(CommissionLogic.validateAmount(0.0, 10.0))
     }
 
-    @Test fun submitRules_proofForFlexyAndBaridimob_chargilyAcceptsReference() {
-        val flexy = CommissionPaymentMethodInfo("flexy", true, "0555", requiresProof = true)
-        val chargily = CommissionPaymentMethodInfo("chargily", true)
-        assertFalse(CommissionLogic.canSubmit(flexy, false, "REF", true)); assertTrue(CommissionLogic.canSubmit(flexy, true, "", true))
-        assertTrue(CommissionLogic.canSubmit(chargily, false, "CH-1", true)); assertFalse(CommissionLogic.canSubmit(chargily, false, "", true))
-        assertFalse(CommissionLogic.canSubmit(flexy.copy(enabled = false), true, "", true)); assertFalse(CommissionLogic.canSubmit(null, true, "x", true))
-    }
-
     @Test fun commissionSummaryParsesServerShape() {
         val s = json.decodeFromString(CommissionSummary.serializer(), """{"rate":0.15,"current_week":{"week_start":"2026-11-26","jobs":4,"gross_dzd":1000,"accrued_commission_dzd":150},"outstanding_dzd":2100,"overdue_dzd":0,"blocked":false,"next_due_date":"2026-12-03","payment_methods":[{"method":"baridimob","enabled":true,"rip":"0079999900123","holder":"BUBU","requires_proof":true}]}""")
         assertEquals(15, s.ratePercent); assertEquals(150.0, s.currentWeek!!.accruedCommissionDzd, 0.0); assertEquals("0079999900123", s.paymentMethods[0].account)

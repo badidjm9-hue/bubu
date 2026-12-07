@@ -31,11 +31,11 @@
     <string name="dv_vehicle_art">Vehicle illustration</string>
     <!-- overdue commission: why + how -->
     <string name="dv_overdue_why_title">Why am I blocked?</string>
-    <string name="dv_overdue_why_body">Your weekly BUBU commission was not paid by the due date. Until it is paid, new requests are paused.</string>
+    <string name="dv_overdue_why_body">Your weekly BUBU commission was not paid by the due date, so BUBU paused new requests. Your account and documents are fine.</string>
     <string name="dv_overdue_steps_title">How to pay</string>
-    <string name="dv_overdue_step1">Tap “Settle Balance Now”, then pick BaridiMob, Chargily or Flexy.</string>
-    <string name="dv_overdue_step2">Send the amount, then attach a photo of the receipt.</string>
-    <string name="dv_overdue_step3">BUBU checks it. When it is approved you can go online again.</string>
+    <string name="dv_overdue_step1">Pay outside the app: a Flexy top-up or a BaridiMob transfer. Write your reference code in the transfer note.</string>
+    <string name="dv_overdue_step2">Come back here: enter the receipt number and add a photo or screenshot of the receipt.</string>
+    <string name="dv_overdue_step3">BUBU reviews it, usually within 24 hours. When it is approved you are unblocked automatically and can go online again.</string>
     <!-- earnings -->
     <string name="dv_earnings_estimated">Commission is estimated at %1$d%% of your fares.</string>
     <string name="dv_go_online_failed_network">Could not reach BUBU. Check your connection and try again.</string>

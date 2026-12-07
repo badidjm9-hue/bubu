@@ -109,8 +109,6 @@ class DriverGlassViewModel(
     private val _completed = MutableStateFlow<ActiveJob?>(null); val completed: StateFlow<ActiveJob?> = _completed.asStateFlow()
     private val _counter = MutableStateFlow(CounterPhase.NONE); val counter: StateFlow<CounterPhase> = _counter.asStateFlow()
     private val _counterFare = MutableStateFlow<Double?>(null); val counterFare: StateFlow<Double?> = _counterFare.asStateFlow()
-    private val _submitted = MutableStateFlow<CommissionPayment?>(null); val submitted: StateFlow<CommissionPayment?> = _submitted.asStateFlow()
-    private val _submitError = MutableStateFlow<String?>(null); val submitError: StateFlow<String?> = _submitError.asStateFlow()
     private val _today = MutableStateFlow(Load<EarningsSummary>(loading = true)); val today: StateFlow<Load<EarningsSummary>> = _today.asStateFlow()
     private val _week = MutableStateFlow(Load<EarningsSummary>(loading = true)); val week: StateFlow<Load<EarningsSummary>> = _week.asStateFlow()
     private val _unread = MutableStateFlow(0); val unread: StateFlow<Int> = _unread.asStateFlow()
@@ -191,7 +189,6 @@ class DriverGlassViewModel(
     fun loadEarnings(period: String) = viewModelScope.launch { _earnings.value = Load(loading = true); _earnings.set(repo.earnings(period)) }
     fun loadWithdrawals() = viewModelScope.launch { _withdrawals.start(); _withdrawals.set(repo.withdrawals()) }
     fun clearError() { _error.value = null; _pinError.value = null }
-    fun clearSubmit() { _submitted.value = null; _submitError.value = null }
     fun clearCompleted() { _completed.value = null }
 
     private suspend fun <T> guarded(r: DResult<T>, onOk: (T) -> Unit) {
@@ -325,16 +322,6 @@ class DriverGlassViewModel(
         }
     }
     fun resetCounter() { _counter.value = CounterPhase.NONE; _counterFare.value = null }
-
-    // ---- commission payment (D55–D58)
-    fun submitPayment(settlementId: String, method: String, amount: Double, reference: String?, proof: Uri?) = viewModelScope.launch {
-        _busy.value = true; _submitError.value = null
-        when (val r = repo.submitCommissionPayment(settlementId, method, amount, reference, proof)) {
-            is DResult.Ok -> { _submitted.value = r.value; loadAllCommission() }
-            is DResult.Err -> _submitError.value = when (val e = r.error) { is DriverApiError.Http -> e.message ?: "error"; DriverApiError.Offline -> "offline"; else -> "network" }
-        }
-        _busy.value = false
-    }
 
     fun requestWithdrawal(amount: Double, method: String, ref: String?, onDone: (Boolean) -> Unit) = viewModelScope.launch {
         _busy.value = true

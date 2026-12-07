@@ -63,6 +63,18 @@ extension APIClient {
         return page.data
     }
 
+    // MARK: Commission payments V2 (design/COMMISSION_PAYMENTS_V2.md section 3)
+
+    func commissionPaymentInstructions(settlementId: String) async throws -> CommissionPaymentInstructions {
+        try await request("drivers/commission/settlements/\(settlementId)/payment-instructions")
+    }
+    func commissionPaymentDetail(id: String) async throws -> CommissionPaymentDetail {
+        try await request("drivers/commission/payments/\(id)")
+    }
+    func commissionPaymentReceipt(id: String) async throws -> CommissionReceipt {
+        try await request("drivers/commission/payments/\(id)/receipt")
+    }
+
     // MARK: History
 
     func driverHistory(kind: String = "all") async throws -> [DriverHistoryItem] {

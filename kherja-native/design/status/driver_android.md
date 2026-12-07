@@ -7,6 +7,14 @@ Tests: `app/src/test/java/dz/kherja/app/glass/DriverGlassScreenshotTest.kt` (+ `
 PNGs: `app/src/test/snapshots/images/dz.kherja.app.glass_DriverGlass*ScreenshotTest_<group>_<name>.png` (137 files).
 Build: `:app:assembleDebug` GREEN. Unit + Paparazzi tests green.
 
+## 2026-12-07 — manual commission payments V2 (Flexy / BaridiMob + proof) (read this first)
+Contract: `design/COMMISSION_PAYMENTS_V2.md`. Full detail, what works and what is NOT verified: `design/status/commission_payments_android.md`.
+* Commission flow rebuilt on the V2 endpoints: method -> **instructions** (holder, number / RIP, COPY buttons, per-week reference code to write in the transfer note) -> **form** (amount, partial allowed, no overpay; receipt number; camera / file proof) -> **payment status** (timeline, SLA age, needs_info reply, rejection reason, receipt) -> **receipt** (share / copy). Settlement history shows paid / remaining per week and every payment.
+* `needs_info` is an ACTION REQUIRED state everywhere: dashboard banner, Home banner, payment chip, overdue screen, notification chip. Unknown future statuses render as a neutral "Updated" state, never as pending or approved.
+* Overdue screen: plain-words why + the 3 steps (pay outside the app, send proof, wait for review) + "a partial payment does not lift the block". 8 new `commission_*` notification types (icons, fallback titles EN/AR/FR, deep link to the payment / week / overdue screen); `ApiClient.json` now has `coerceInputValues` so a future notification type is `SYSTEM` instead of failing the whole list.
+* Removed: the Chargily option and its text from the driver commission UI (online gateway, not part of the manual flow), the old result screen D58/D59 (replaced by the real payment status screen), `CommissionLogic.canSubmit`, the old `submitPayment` in `DriverGlassViewModel`.
+* Tests: `CommissionPaymentsV2Test` (31 JVM tests), `CommissionPaymentsScreenshotTest` (Paparazzi EN / FR / AR-RTL, EN / FR / AR at font scale 1.3). `check_strings.py` clean.
+
 ## 2026-12-05 — shared helpers, women-driver support, offline rules, backend v3 (read this first)
 No device or emulator: everything below is compile + JVM unit test + Paparazzi render + the local-backend probe `design/tools/driver_v3_probe.js` (own port, scratch DB). Offline detail: `design/status/offline_driver.md`.
 * **Shared helpers adopted** (`ui/glass/BubuCurve.kt`, `motion`): `DriverCurvedPage` = `AquaCurveHeader` + logo + staggered `BubuEnterItem` cascade on welcome/role (D02) and registration vehicle form (D03/D10/D11); cascade on document upload + verification; `BubuSheetSlideUp` on every map-sheet screen (incoming request/offer, trip, delivery: `DriverMapSheetScreen`); `bubuDeblur` on skeleton -> content reveals (earnings hero, history, request queue, dashboard today figure, documents list).

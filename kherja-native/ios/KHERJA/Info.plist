@@ -47,6 +47,8 @@
 	<string>BUBU uses the microphone only while you talk to BUBU AI.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BUBU needs photo access so drivers can upload their documents.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BUBU uses the camera only when you choose to take a photo.</string>
 	<!-- Contracts v2 (mesh + SOS). Bluetooth: offline BLE mesh relay (foreground-first; background modes below only
 	     keep the radio alive with iOS's throttling — see design/status/ios_v2.md). -->
 	<key>NSBluetoothAlwaysUsageDescription</key>

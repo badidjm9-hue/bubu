@@ -214,6 +214,9 @@ private fun RootScreen(
                 // The passenger flow opens the chat (consumes the link) when bubu_ai is on; otherwise the link is dropped.
                 if (bubuAiAvailable) navController.navigate(Routes.PASSENGER_HOME) { launchSingleTop = true } else appState.consumeDeepLink()
             }
+            is DeepLink.Commission -> {
+                if (appState.role == UserRole.DRIVER && dz.kherja.app.AppFlavor.accepts(appState.role)) navController.navigate(Routes.DRIVER_DASHBOARD) { launchSingleTop = true } else appState.consumeDeepLink()
+            }
             is DeepLink.Ride, is DeepLink.Parcel -> {
                 if (!dz.kherja.app.AppFlavor.accepts(appState.role)) {
                     navController.navigate(Routes.WRONG_APP) { launchSingleTop = true }

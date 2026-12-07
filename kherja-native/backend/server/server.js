@@ -37,6 +37,8 @@ function requireStorage() {
 }
 
 const commissionEngine = require('./commission');
+const cp = require('./commission-payments'); // manual payment flow V2 (design/COMMISSION_PAYMENTS_V2.md)
+const { clock: schedClock } = require('./sched');
 const PORT = Number(process.env.PORT || 8080);
 // B6: DEMO_OTP defaults to FALSE. Only an explicit DEMO_OTP=true enables the
 // demo path (fixed code 1234 returned in the response) for local dev.
@@ -3547,19 +3549,48 @@ function userBrief(id) {
   const u = id ? getUser(id) : null;
   return u ? { id: u.id, full_name: u.full_name, phone: u.phone, status: u.status } : null;
 }
-function paymentWithProof(p) {
-  const out = commissionEngine.paymentOut(p);
-  out.proof_download_url = null;
-  if (p.proof_storage_key && storageClient) { try { out.proof_download_url = storageClient.presignedGetUrl(p.proof_storage_key, 900); } catch (_) { /* keep null */ } }
-  else if (p.proof_url) out.proof_download_url = p.proof_url;
-  return out;
+function proofDownloadUrl(p) {
+  if (p.proof_storage_key && storageClient) { try { return storageClient.presignedGetUrl(p.proof_storage_key, 900); } catch (_) { return null; } }
+  return p.proof_url || null;
 }
+function paymentWithProof(p) { return { ...commissionEngine.paymentView(db, p, { staff: true }), proof_download_url: proofDownloadUrl(p) }; }
 function settlementWithDriver(s) {
   return { ...commissionEngine.settlementOut(s), driver: driverBrief(s.driver_id) };
 }
 function notifyDriverUser(profileId, type, title, body, data) {
   const p = getDriverProfile(profileId);
   if (p) notify(p.user_id, type, title, body, data);
+}
+// Commission payment notifications go through the proactive-notification service (localized, deduped, priority + quiet hours).
+function commissionNotify(profileId, type, vars, dedupe, data, now) {
+  const p = getDriverProfile(profileId);
+  if (!p) return 'skipped';
+  return schedApi.sendProactive(p.user_id, type, vars, { dedupe, data, ...(now ? { now } : {}) });
+}
+function rejectReasonText(pay) {
+  const p = getDriverProfile(pay.driver_id);
+  const lang = (p && (getUser(p.user_id) || {}).language) || 'ar';
+  const label = commissionEngine.reasonLabel(pay.rejection_code, lang);
+  const text = pay.rejection_reason || '';
+  if (!pay.rejection_code || pay.rejection_code === 'other') return text || label;
+  return text && text !== commissionEngine.reasonLabel(pay.rejection_code, 'en') ? label + ' - ' + text : label;
+}
+const payData = (pay, extra) => ({ settlement_id: pay.settlement_id, payment_id: pay.id, ...(extra || {}) });
+// Scheduler hook (sched.js tick, every minute) and POST /admin/commissions/run-reminders: roll-up, needs_info expiry, due / overdue reminders.
+// The weekly roll-up itself stays on its existing hourly / request-driven cadence (maybeRollSettlements); only the explicit admin run forces it.
+function commissionTick(nowMs, force) {
+  const out = { rolled: false, expired: 0, reminders_sent: 0 };
+  if (force) { commissionEngine.rollSettlements(db, nowMs); out.rolled = true; }
+  for (const e of cp.expireNeedsInfo(db, nowMs)) {
+    audit(null, 'system', 'commission_payment_expired', 'commission_payment', e.payment.id, { settlement_id: e.payment.settlement_id, reason_code: 'info_timeout' });
+    commissionNotify(e.payment.driver_id, 'commission_payment_rejected', { reason: rejectReasonText(e.payment) }, 'cpay:' + e.eventId, payData(e.payment, { reason_code: 'info_timeout' }), nowMs);
+    out.expired++;
+  }
+  for (const r of cp.collectReminders(db, nowMs)) {
+    const res = commissionNotify(r.driverId, r.type, r.vars, r.dedupe, { settlement_id: r.settlementId, reference_code: r.vars.code }, nowMs);
+    if (res === 'sent' || res === 'deferred') out.reminders_sent++;
+  }
+  return out;
 }
 
 setInterval(() => maybeRollSettlements(true), 60 * 60 * 1000).unref();
@@ -3581,38 +3612,102 @@ route('GET', '/drivers/commission/settlements/:id', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   const d = commissionEngine.settlementDetail(db, ctx.params.id);
   if (!d || d.driver_id !== profile.id) throw notFound('Settlement');
+  d.payments = db.prepare('SELECT * FROM commission_payments WHERE settlement_id = ? ORDER BY created_at DESC').all(d.id).map((p) => commissionEngine.paymentView(db, p));
   return { status: 200, body: d };
+});
+route('GET', '/drivers/commission/settlements/:id/payment-instructions', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  maybeRollSettlements();
+  return { status: 200, body: cm(() => cp.instructionsFor(db, { settlementId: ctx.params.id, driverProfileId: profile.id })) };
+});
+route('GET', '/drivers/commission/settlements/:id/receipt', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: cm(() => cp.settlementReceipt(db, { settlementId: ctx.params.id, driverProfileId: profile.id })) };
 });
 route('GET', '/drivers/commission/payments', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   const p = parsePagination(ctx.query);
-  const total = db.prepare('SELECT COUNT(*) AS c FROM commission_payments WHERE driver_id = ?').get(profile.id).c;
-  const rows = db.prepare('SELECT * FROM commission_payments WHERE driver_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?').all(profile.id, p.page_size, p.offset);
-  return { status: 200, body: { data: rows.map(commissionEngine.paymentOut), page: p.page, page_size: p.page_size, total } };
+  const r = cm(() => cp.queuePayments(db, { status: ctx.query.status || '', settlement_id: ctx.query.settlement_id || '', driver_id: profile.id }, { limit: p.page_size, offset: p.offset }));
+  return { status: 200, body: { data: r.rows.map((x) => commissionEngine.paymentView(db, x)), page: p.page, page_size: p.page_size, total: r.total } };
 });
+route('GET', '/drivers/commission/payments/:id', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const pay = db.prepare('SELECT * FROM commission_payments WHERE id = ?').get(ctx.params.id);
+  if (!pay || pay.driver_id !== profile.id) throw notFound('Payment');
+  return { status: 200, body: { ...commissionEngine.paymentView(db, pay), thread: cp.driverThread(db, pay.id) } };
+});
+route('GET', '/drivers/commission/payments/:id/receipt', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: cm(() => cp.paymentReceipt(db, { paymentId: ctx.params.id, driverProfileId: profile.id })) };
+});
+// A proof is a multipart file (type/size/magic bytes checked by the storage layer, SHA-256 kept for duplicate detection). `proof_url` links are for
+// development only: production refuses them (same rule as driver documents).
+function readCommissionProof(ctx, b) {
+  const file = ctx.multipart && ctx.multipart.file && ctx.multipart.file.size > 0 ? ctx.multipart.file : null;
+  if (file) {
+    const validated = storage.validateUpload(file.data, file.content_type);
+    return { file, validated, proof: { hash: crypto.createHash('sha256').update(file.data).digest('hex'), mime: validated.mime, size: file.data.length } };
+  }
+  if (b.proof_url) {
+    if (NODE_ENV === 'production') throw new ApiError(400, 'UPLOAD_REQUIRED', 'Upload the proof file (multipart); external proof_url links are not accepted in production', { field: 'proof_url' });
+    if (!/^https?:\/\/\S+$/.test(String(b.proof_url))) throw badRequest('proof_url must be a valid http(s) URL', { field: 'proof_url' });
+    return { file: null, validated: null, proof: { url: String(b.proof_url) } };
+  }
+  return { file: null, validated: null, proof: null };
+}
+async function storeCommissionProof(profile, rp) {
+  const client = requireStorage();
+  const key = storage.buildObjectKey(profile.id, 'commission_proof', rp.validated.ext);
+  await client.put(key, rp.file.data, rp.validated.mime);
+  rp.proof.storageKey = key; rp.proof.url = client.presignedGetUrl(key, 900);
+}
 route('POST', '/drivers/commission/settlements/:id/payments', 'required', async (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   const b = ctx.multipart ? ctx.multipart.fields : (ctx.body || {});
-  let proof = null;
-  if (ctx.multipart && ctx.multipart.file && ctx.multipart.file.size > 0) {
-    const client = requireStorage();
-    const validated = storage.validateUpload(ctx.multipart.file.data, ctx.multipart.file.content_type);
-    const key = storage.buildObjectKey(profile.id, 'commission_proof', validated.ext);
-    await client.put(key, ctx.multipart.file.data, validated.mime);
-    proof = { url: client.presignedGetUrl(key, 900), storageKey: key };
-  } else if (b.proof_url) {
-    if (!/^https?:\/\/\S+$/.test(String(b.proof_url))) throw badRequest('proof_url must be a valid http(s) URL', { field: 'proof_url' });
-    proof = { url: String(b.proof_url) };
+  const method = String(b.method || '');
+  if (!commissionEngine.MANUAL_METHODS.includes(method)) { // chargily (online gateway, untouched) and unknown methods keep the original rules
+    let proof = null;
+    if (ctx.multipart && ctx.multipart.file && ctx.multipart.file.size > 0) {
+      const client = requireStorage();
+      const validated = storage.validateUpload(ctx.multipart.file.data, ctx.multipart.file.content_type);
+      const key = storage.buildObjectKey(profile.id, 'commission_proof', validated.ext);
+      await client.put(key, ctx.multipart.file.data, validated.mime);
+      proof = { url: client.presignedGetUrl(key, 900), storageKey: key };
+    } else if (b.proof_url) {
+      if (!/^https?:\/\/\S+$/.test(String(b.proof_url))) throw badRequest('proof_url must be a valid http(s) URL', { field: 'proof_url' });
+      proof = { url: String(b.proof_url) };
+    }
+    const pay = cm(() => commissionEngine.submitPayment(db, {
+      settlementId: ctx.params.id, driverProfileId: profile.id, method, amountDzd: Number(b.amount_dzd),
+      reference: b.reference ? String(b.reference) : null, proof }));
+    audit(ctx.user.id, ctx.user.role, 'commission_payment_submitted', 'commission_payment', pay.id, { method: pay.method, amount_dzd: pay.amount_dzd });
+    return { status: 201, body: commissionEngine.paymentView(db, pay), resourceId: pay.id };
   }
-  const pay = cm(() => commissionEngine.submitPayment(db, {
-    settlementId: ctx.params.id, driverProfileId: profile.id, method: String(b.method || ''), amountDzd: Number(b.amount_dzd),
-    reference: b.reference ? String(b.reference) : null, proof }));
-  audit(ctx.user.id, ctx.user.role, 'commission_payment_submitted', 'commission_payment', pay.id, { method: pay.method, amount_dzd: pay.amount_dzd });
-  return { status: 201, body: commissionEngine.paymentOut(pay), resourceId: pay.id };
+  rateLimit('commission-submit:' + profile.id, commissionEngine.policy().submit_per_hour, 60 * 60 * 1000, 'payment submissions');
+  const rp = readCommissionProof(ctx, b);
+  const args = { settlementId: ctx.params.id, driverProfileId: profile.id, method, amountDzd: Number(b.amount_dzd), reference: b.reference, proof: rp.proof };
+  cm(() => cp.checkSubmission(db, args)); // every rule BEFORE the file is stored: a refused payment leaves no blob behind
+  if (rp.file) await storeCommissionProof(profile, rp);
+  const r = cm(() => cp.submitPayment(db, args));
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_submitted', 'commission_payment', r.payment.id, { method: r.payment.method, amount_dzd: r.payment.amount_dzd });
+  commissionNotify(profile.id, 'commission_payment_submitted', { amount: r.payment.amount_dzd, method: r.payment.method === 'flexy' ? 'Flexy' : 'BaridiMob', reference: r.payment.reference }, 'cpay:' + r.eventId, payData(r.payment));
+  return { status: 201, body: commissionEngine.paymentView(db, r.payment), resourceId: r.payment.id };
+}, { idem: true });
+route('POST', '/drivers/commission/payments/:id/respond', 'required', async (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const b = ctx.multipart ? ctx.multipart.fields : (ctx.body || {});
+  rateLimit('commission-submit:' + profile.id, commissionEngine.policy().submit_per_hour, 60 * 60 * 1000, 'payment submissions');
+  const rp = readCommissionProof(ctx, b);
+  const args = { paymentId: ctx.params.id, driverProfileId: profile.id, message: b.message, reference: b.reference, proof: rp.proof };
+  cm(() => cp.checkRespond(db, args));
+  if (rp.file) await storeCommissionProof(profile, rp);
+  const r = cm(() => cp.respondToInfo(db, args));
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_info_provided', 'commission_payment', r.payment.id, { new_proof: !!rp.proof });
+  return { status: 200, body: { ...commissionEngine.paymentView(db, r.payment), thread: cp.driverThread(db, r.payment.id) } };
 }, { idem: true });
 
 // ---- admin side
-route('GET', '/admin/commissions/overview', 'perm:commissions.view', () => ({ status: 200, body: commissionEngine.adminOverview(db) }));
+route('GET', '/admin/commissions/overview', 'perm:commissions.view', () => ({ status: 200, body: { ...commissionEngine.adminOverview(db), policy: commissionEngine.publicPolicy(), queue: cp.queueSummary(db) } }));
 route('GET', '/admin/commissions/payment-info', 'perm:commissions.view', () => ({ status: 200, body: commissionEngine.globalConfig(db).payment_info }));
 route('PATCH', '/admin/commissions/payment-info', 'perm:commissions.manage', (ctx) => {
   const b = ctx.body || {};
@@ -3623,6 +3718,9 @@ route('PATCH', '/admin/commissions/payment-info', 'perm:commissions.manage', (ct
     baridimob: { rip: str(b.baridimob && b.baridimob.rip, 'baridimob.rip', 40) ?? (cur.baridimob || {}).rip ?? '', holder: str(b.baridimob && b.baridimob.holder, 'baridimob.holder', 80) ?? (cur.baridimob || {}).holder ?? '' },
     chargily: { enabled: b.chargily && b.chargily.enabled !== undefined ? !!b.chargily.enabled : !!(cur.chargily || {}).enabled },
   };
+  // shapes only (Algerian mobile / 20-digit RIP); an empty value clears the method. No checksum is verified.
+  if (b.flexy && b.flexy.number !== undefined && next.flexy.number) next.flexy.number = cm(() => cp.normalizeFlexy(next.flexy.number));
+  if (b.baridimob && b.baridimob.rip !== undefined && next.baridimob.rip) next.baridimob.rip = cm(() => cp.normalizeRip(next.baridimob.rip));
   db.prepare('UPDATE platform_config SET commission_payment_info = ?, updated_at = ?, updated_by = ? WHERE id = 1').run(JSON.stringify(next), nowIso(), ctx.user.id);
   audit(ctx.user.id, ctx.user.role, 'commission_payment_info_updated', 'platform_config', '1', { methods: Object.keys(next) });
   return { status: 200, body: next };
@@ -3654,30 +3752,61 @@ route('GET', '/admin/commissions/unpaid', 'perm:commissions.view', () => {
 });
 route('GET', '/admin/commissions/payments', 'perm:commissions.view', (ctx) => {
   const p = parsePagination(ctx.query);
-  const where = ctx.query.status ? 'WHERE status = ?' : '';
-  const args = ctx.query.status ? [ctx.query.status] : [];
-  const total = db.prepare('SELECT COUNT(*) AS c FROM commission_payments ' + where).get(...args).c;
-  const rows = db.prepare('SELECT * FROM commission_payments ' + where + ' ORDER BY created_at DESC LIMIT ? OFFSET ?').all(...args, p.page_size, p.offset);
-  return { status: 200, body: { data: rows.map((x) => ({ ...paymentWithProof(x), driver: driverBrief(x.driver_id) })), page: p.page, page_size: p.page_size, total } };
+  const nowMs = Date.now();
+  const r = cm(() => cp.queuePayments(db, ctx.query, { limit: p.page_size, offset: p.offset }, nowMs));
+  const data = r.rows.map((x) => ({ ...cp.decorateQueueRow(db, x, nowMs), proof_download_url: proofDownloadUrl(x), driver: driverBrief(x.driver_id) }));
+  return { status: 200, body: { data, page: p.page, page_size: p.page_size, total: r.total, summary: cp.queueSummary(db, nowMs) } };
+});
+route('GET', '/admin/commissions/payments.csv', 'perm:commissions.view', (ctx) => {
+  const r = cm(() => cp.paymentsCsv(db, ctx.query, (id) => (driverBrief(id) || {}).full_name));
+  audit(ctx.user.id, ctx.user.role, 'commission_export', 'commission_payment', null, { rows: r.rows, from: ctx.query.from || null, to: ctx.query.to || null, week: ctx.query.week || null, status: ctx.query.status || null });
+  return { status: 200, body: Buffer.from(r.csv, 'utf8'), contentType: 'text/csv; charset=utf-8', headers: { 'Content-Disposition': 'attachment; filename="commission-payments.csv"', 'Cache-Control': 'no-store' } };
+});
+route('GET', '/admin/commissions/payments/:id', 'perm:commissions.view', (ctx) => {
+  const pay = db.prepare('SELECT * FROM commission_payments WHERE id = ?').get(ctx.params.id);
+  if (!pay) throw notFound('Payment');
+  const nowMs = Date.now();
+  return { status: 200, body: { ...cp.decorateQueueRow(db, pay, nowMs), proof_download_url: proofDownloadUrl(pay), driver: driverBrief(pay.driver_id), ...cp.paymentDetailStaff(db, pay, driverBrief) } };
+});
+route('GET', '/admin/commissions/consistency', 'perm:commissions.view', (ctx) => {
+  return { status: 200, body: cm(() => cp.consistencyReport(db, { week: ctx.query.week || null, driverId: ctx.query.driver_id || null })) };
+});
+route('POST', '/admin/commissions/run-reminders', 'perm:commissions.manage', (ctx) => {
+  const r = commissionTick(schedClock(), true);
+  audit(ctx.user.id, ctx.user.role, 'commission_reminders_run', 'commission_settlement', null, r);
+  return { status: 200, body: r };
 });
 function reviewCommissionPayment(ctx, approve) {
-  const r = cm(() => commissionEngine.reviewPayment(db, { paymentId: ctx.params.id, reviewerId: ctx.user.id, approve, reason: (ctx.body || {}).reason }));
+  const body = ctx.body || {};
+  const r = cm(() => commissionEngine.reviewPayment(db, { paymentId: ctx.params.id, reviewerId: ctx.user.id, approve, reason: body.reason, reasonCode: body.reason_code, note: body.note }));
   audit(ctx.user.id, ctx.user.role, approve ? 'commission_payment_approved' : 'commission_payment_rejected', 'commission_payment', r.payment.id,
-    { amount_dzd: r.payment.amount_dzd, settlement_id: r.payment.settlement_id, reason: approve ? undefined : r.payment.rejection_reason });
+    { amount_dzd: r.payment.amount_dzd, settlement_id: r.payment.settlement_id, reason: approve ? undefined : r.payment.rejection_reason, reason_code: approve ? undefined : r.payment.rejection_code });
+  const d = r.payment.driver_id;
   if (approve) {
-    notifyDriverUser(r.payment.driver_id, 'commission_payment_approved', 'Payment confirmed', r.payment.amount_dzd + ' DZD commission payment confirmed.', { settlement_id: r.payment.settlement_id });
-    if (r.unblocked) notifyDriverUser(r.payment.driver_id, 'commission_unblocked', 'Account reactivated', 'Your commission is settled — you can receive requests again.', {});
+    commissionNotify(d, 'commission_payment_approved', { amount: r.payment.amount_dzd, remaining: commissionEngine.outstandingOf(r.settlement) }, 'cpay:' + r.eventId, payData(r.payment));
+    if (r.unblocked) commissionNotify(d, 'commission_unblocked', {}, 'cunblock:' + r.payment.id, { settlement_id: r.payment.settlement_id });
   } else {
-    notifyDriverUser(r.payment.driver_id, 'commission_payment_rejected', 'Payment rejected', 'Reason: ' + r.payment.rejection_reason, { settlement_id: r.payment.settlement_id });
+    commissionNotify(d, 'commission_payment_rejected', { reason: rejectReasonText(r.payment) }, 'cpay:' + r.eventId, payData(r.payment, { reason_code: r.payment.rejection_code }));
   }
   return { status: 200, body: { payment: paymentWithProof(r.payment), settlement: commissionEngine.settlementOut(r.settlement), driver_unblocked: r.unblocked } };
 }
+route('POST', '/admin/commissions/payments/:id/request-info', 'perm:commissions.review', (ctx) => {
+  const r = cm(() => cp.requestInfo(db, { paymentId: ctx.params.id, reviewerId: ctx.user.id, question: (ctx.body || {}).question }));
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_info_requested', 'commission_payment', r.payment.id, { settlement_id: r.payment.settlement_id });
+  commissionNotify(r.payment.driver_id, 'commission_payment_needs_info', { question: r.question, days: commissionEngine.policy().needs_info_expiry_days }, 'cpay:' + r.eventId, payData(r.payment, { question: r.question }));
+  return { status: 200, body: { payment: paymentWithProof(r.payment) } };
+}, { idem: true });
+route('POST', '/admin/commissions/payments/:id/notes', 'perm:commissions.review', (ctx) => {
+  const id = cm(() => cp.addNote(db, { paymentId: ctx.params.id, userId: ctx.user.id, note: (ctx.body || {}).note }));
+  audit(ctx.user.id, ctx.user.role, 'commission_payment_note_added', 'commission_payment', ctx.params.id, { event_id: id });
+  return { status: 201, body: { id, payment_id: ctx.params.id, kind: 'note', visibility: 'staff' } };
+});
 route('POST', '/admin/commissions/payments/:id/approve', 'perm:commissions.review', (ctx) => reviewCommissionPayment(ctx, true), { idem: true });
 route('POST', '/admin/commissions/payments/:id/reject', 'perm:commissions.review', (ctx) => reviewCommissionPayment(ctx, false), { idem: true });
 route('POST', '/admin/commissions/settlements/:id/waive', 'perm:commissions.manage', (ctx) => {
   const r = cm(() => commissionEngine.waiveSettlement(db, { settlementId: ctx.params.id, by: ctx.user.id, reason: (ctx.body || {}).reason }));
   audit(ctx.user.id, ctx.user.role, 'commission_settlement_waived', 'commission_settlement', r.settlement.id, { reason: r.settlement.waived_reason, due_dzd: r.settlement.due_dzd });
-  if (r.unblocked) notifyDriverUser(r.settlement.driver_id, 'commission_unblocked', 'Account reactivated', 'Your commission is settled — you can receive requests again.', {});
+  if (r.unblocked) commissionNotify(r.settlement.driver_id, 'commission_unblocked', {}, 'cunblock:w:' + r.settlement.id, { settlement_id: r.settlement.id });
   return { status: 200, body: { settlement: commissionEngine.settlementOut(r.settlement), driver_unblocked: r.unblocked } };
 });
 route('POST', '/admin/commissions/run-settlement', 'perm:commissions.manage', (ctx) => {
@@ -5068,7 +5197,7 @@ async function callRoute(user, method, pathname, body) {
   if (!found) throw notFound('Route ' + method + ' ' + pathname);
   return found.route.handler({ req: { headers: {} }, params: found.params, user, body: body || {}, query: {}, internal: true });
 }
-const aiDeps = { db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
+const aiDeps = { commissionTick, db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
   placeIn, pickupWilaya, normWilaya, round2, haversineKm, isUuid, parsePagination, pageWrap, createRideCore, callRoute, driverOut, vehicleOut, isWomenDriver, assertSameRealm,
   commissionBlocked: (p) => { maybeRollSettlements(); return commissionEngine.blockState(db, p.id).blocked; }, withTransaction, uuid, nowIso, rlTake, rateLimit, readClientEventId, readFemalePreference, legal };
 const schedApi = require('./sched').install(aiDeps);

@@ -35,6 +35,9 @@ import dz.kherja.app.R
 import dz.kherja.app.data.model.*
 import dz.kherja.app.data.repository.DResult
 import dz.kherja.app.data.repository.DriverWorkRepository
+import dz.kherja.app.data.repository.ProofPrep
+import dz.kherja.app.data.repository.SubmitState
+import dz.kherja.app.ui.viewmodel.CommissionPayViewModel
 import dz.kherja.app.ui.glass.*
 import dz.kherja.app.ui.navigation.AppState
 import dz.kherja.app.ui.navigation.DeepLink
@@ -52,9 +55,10 @@ private object DR {
     const val QUEUE = "gd_queue/{mode}"; const val REQ = "gd_req"; const val NEGO = "gd_nego/{rideId}"
     const val TRIP = "gd_trip"; const val DONE = "gd_done"; const val SUMMARY = "gd_summary"
     const val DELIV = "gd_deliv"; const val PIN = "gd_pin"; const val DELIVDONE = "gd_delivdone"
-    const val COMM = "gd_comm"; const val OVERDUE = "gd_overdue"; const val PAYM = "gd_paym"; const val PAYI = "gd_payi"; const val PAYR = "gd_payr"; const val SETTLE = "gd_settle"
+    const val COMM = "gd_comm"; const val OVERDUE = "gd_overdue"; const val PAYM = "gd_paym"; const val PAYI = "gd_payi"; const val PAYF = "gd_payf"; const val PAYD = "gd_payd/{id}"; const val RCPT = "gd_rcpt/{kind}/{id}"; const val SETTLE = "gd_settle"
     const val SCHED = "gd_sched/{tab}"; const val NOTIFS = "gd_notifs"; fun sched(tab: Int) = "gd_sched/$tab"
     const val WITHDRAW = "gd_withdraw"; const val VEHICLE = "gd_vehicle"; const val VEHEDIT = "gd_vehedit"; const val SUPPORT = "gd_support"; const val SECURITY = "gd_security"
+    fun payd(id: String) = "gd_payd/$id"; fun rcpt(kind: String, id: String) = "gd_rcpt/$kind/$id"
     fun queue(mode: String) = "gd_queue/$mode"
     fun nego(rideId: String) = "gd_nego/$rideId"
     val tabs = setOf(HOME, TRIPS, EARN, PROFILE)
@@ -67,14 +71,14 @@ private class FlowState {
     var completed by mutableStateOf<DriverCompletedUi?>(null)
     var summary by mutableStateOf<DriverCompletedUi?>(null)
     var payMethod by mutableStateOf<String?>(null)
-    var proof by mutableStateOf<Uri?>(null)
-    var result by mutableStateOf<PaymentRowUi?>(null)
+    /** Week being paid; null = the oldest week that still has something payable. */
+    var paySettlementId by mutableStateOf<String?>(null)
     var doneAmount by mutableStateOf<Double?>(null)
 }
 
 private class Ctx(
     val appState: AppState, val driverVm: DriverViewModel, val gvm: DriverGlassViewModel, val settingsVm: SettingsViewModel,
-    val outer: NavController, val nav: NavController, val st: FlowState, val online: Boolean, val toggle: () -> Unit, val work: DriverWorkRepository,
+    val outer: NavController, val nav: NavController, val st: FlowState, val pvm: CommissionPayViewModel, val online: Boolean, val toggle: () -> Unit, val work: DriverWorkRepository,
     val caps: dz.kherja.app.data.api.Capabilities = dz.kherja.app.data.api.Capabilities(),
 )
 
@@ -88,6 +92,9 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     val work = remember { DriverWorkRepository(context.applicationContext, container.api, container.networkMonitor) }
     driverVm.work = work
     val gvm: DriverGlassViewModel = viewModel(factory = viewModelFactory { DriverGlassViewModel(work, container.pinRepository, dz.kherja.app.ui.viewmodel.ActiveJobStore(context.applicationContext.getSharedPreferences("bubu_driver_job", android.content.Context.MODE_PRIVATE))) })
+    val pvm: CommissionPayViewModel = viewModel(factory = viewModelFactory {
+        CommissionPayViewModel(work, FormDraftStore(PrefsDraftStorage(context.applicationContext.getSharedPreferences("bubu_commission_drafts", android.content.Context.MODE_PRIVATE))), { u -> ProofPrep.fromUri(context.applicationContext, u) })
+    })
     val nav = rememberNavController()
     val st = remember { FlowState() }
     val online by container.networkMonitor.isOnline.collectAsState()
@@ -104,7 +111,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
         else if (isOnline || has) driverVm.toggleOnline() else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     val caps by container.capabilities.capabilities.collectAsState()
-    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, online, toggle, work, caps)
+    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, pvm, online, toggle, work, caps)
 
     LaunchedEffect(Unit) { driverVm.refresh(); gvm.loadDashboard(); driverVm.restoreActiveTrip(); gvm.restoreActiveJob(); gvm.warmUpOffline() }
     // Connection drops while online -> "connection lost" state; reconnect -> newest buffered position is sent and the server state re-read.
@@ -114,6 +121,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
         when (pendingLink) {
             is DeepLink.Ride -> { appState.consumeDeepLink(); nav.navigate(DR.TRIP) { launchSingleTop = true } }
             is DeepLink.Parcel -> { appState.consumeDeepLink(); nav.navigate(DR.queue("deliveries")) { launchSingleTop = true } }
+            is DeepLink.Commission -> { appState.consumeDeepLink(); nav.navigate(if (pendingLink.kind == "settlement") DR.rcpt("settlement", pendingLink.id) else DR.payd(pendingLink.id)) { launchSingleTop = true } }
             else -> Unit
         }
     }
@@ -148,7 +156,9 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
             composable(DR.OVERDUE) { OverdueRoute(c) }
             composable(DR.PAYM) { PayMethodRoute(c) }
             composable(DR.PAYI) { PayInstructionsRoute(c) }
-            composable(DR.PAYR) { PayResultRoute(c) }
+            composable(DR.PAYF) { PayFormRoute(c) }
+            composable(DR.PAYD, arguments = listOf(navArgument("id") { type = NavType.StringType })) { PaymentDetailRoute(c, it.arguments?.getString("id") ?: "") }
+            composable(DR.RCPT, arguments = listOf(navArgument("kind") { type = NavType.StringType }, navArgument("id") { type = NavType.StringType })) { ReceiptRoute(c, it.arguments?.getString("kind") ?: "payment", it.arguments?.getString("id") ?: "") }
             composable(DR.SETTLE) { SettlementRoute(c) }
             composable(DR.WITHDRAW) { WithdrawRoute(c) }
             composable(DR.VEHICLE) { VehicleRoute(c) }
@@ -234,13 +244,14 @@ private fun HomeRoute(c: Ctx) {
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
         offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
         scheduledEntry = c.caps.isAvailable("night_dispatch"), docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
+        commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0,
     )
     DriverDashboardContent(
         state,
         DriverDashboardActions(
             onToggleOnline = c.toggle, onBell = { c.nav.navigate(DR.NOTIFS) }, onRequests = { c.nav.navigate(DR.queue("rides")) }, onDeliveries = { c.nav.navigate(DR.queue("deliveries")) },
             onBalance = { c.nav.navigate(DR.COMM) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.OVERDUE) },
-            onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
+            onCommissionAction = { c.nav.navigate(DR.COMM) }, onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
             onRetryStats = { c.gvm.loadDashboard() }, onResume = { c.nav.navigate(if (trip != null) DR.TRIP else DR.DELIV) },
         )
     )
@@ -631,93 +642,174 @@ private fun WithdrawRoute(c: Ctx) {
     )
 }
 
-// ------------------------------------------------------------------------------------------------ D54–D61 weekly commission
-private fun paymentRows(l: List<CommissionPayment>) = l.sortedByDescending { it.createdAt ?: "" }.map { PaymentRowUi(it.id, it.method, it.amountDzd, it.status, isoDate(it.createdAt), it.reference, it.rejectionReason) }
+// ------------------------------------------------------------------------------------------------ D54–D61 weekly commission + manual payments V2
+private fun paymentRows(l: List<CommissionPayment>) = l.sortedByDescending { it.createdAt ?: it.createdAtLocal ?: "" }
+    .map { PaymentRowUi(it.id, it.method, it.amountDzd, it.status, isoDate(it.createdAtLocal ?: it.createdAt), it.reference, it.rejectionReason, it.settlementId) }
 
-private fun commissionUi(s: CommissionSummary?, pays: List<CommissionPayment>, loading: Boolean, error: String?, offline: Boolean): CommissionUi {
+private fun commissionUi(s: CommissionSummary?, pays: List<CommissionPayment>, sets: List<CommissionSettlement>?, loading: Boolean, error: String?, offline: Boolean): CommissionUi {
     val state = if (s != null) CommissionLogic.stateOf(s, pays) else CommissionState.NONE
-    val lastRejected = pays.filter { it.status == "rejected" }.maxByOrNull { it.createdAt ?: "" }?.rejectionReason
+    val lastRejected = pays.filter { it.payStatus == PayStatus.REJECTED }.maxByOrNull { it.createdAt ?: "" }?.rejectionReason
+    val needs = pays.filter { it.actionRequired }
+    val due = payTarget(sets)?.dueDateLocal ?: s?.nextDueDate // local date of the oldest unpaid week
     return CommissionUi(
         state, s?.ratePercent, s?.outstandingDzd ?: 0.0, s?.totalDueDzd ?: 0.0, s?.totalPaidDzd ?: 0.0, s?.pendingReviewDzd ?: 0.0, s?.overdueDzd ?: 0.0,
-        s?.nextDueDate?.let { isoDate(it) }, lastRejected, paymentRows(pays), loading, error, offline,
+        due?.let { isoDate(it) }, lastRejected, paymentRows(pays), loading, error, offline,
+        payableDzd = s?.let { CommissionLogic.payableNow(it, pays) } ?: 0.0, needsInfoCount = maxOf(s?.needsInfoCount ?: 0, needs.size), needsInfoPaymentId = needs.firstOrNull()?.id,
     )
 }
 
+/** Oldest week that still has something the driver can pay now (an amount fully reserved by payments under review is not payable). */
 private fun payTarget(l: List<CommissionSettlement>?): CommissionSettlement? =
-    l.orEmpty().filter { it.status != "paid" && it.status != "waived" && it.outstandingDzd > 0.005 }.minByOrNull { it.weekStart ?: it.dueDate ?: "" }
+    l.orEmpty().filter { it.status != "paid" && it.status != "waived" && CommissionLogic.payable(it) > 0.005 }.minByOrNull { it.weekStart ?: it.dueDate ?: "" }
+
+private fun startPay(c: Ctx, settlementId: String?) { c.st.paySettlementId = settlementId; c.nav.navigate(DR.PAYM) }
+
+private fun copyToClipboard(context: android.content.Context, text: String) {
+    try {
+        (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("BUBU", text))
+        android.widget.Toast.makeText(context, context.getString(R.string.cp_copied), android.widget.Toast.LENGTH_SHORT).show()
+    } catch (_: Exception) { }
+}
+
+/** Camera (full-size photo through the FileProvider) + file picker (images and PDF). Both hand the Uri to [onPicked]. */
+@Composable
+private fun rememberProofPickers(onPicked: (Uri) -> Unit): Pair<() -> Unit, () -> Unit> {
+    val ctx = LocalContext.current
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) onPicked(u) }
+    var captured by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) captured?.let(onPicked) }
+    val openCamera = {
+        try {
+            val dir = java.io.File(ctx.cacheDir, "proof_capture").apply { mkdirs() }
+            val u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".proofs", java.io.File(dir, "cap_${java.util.UUID.randomUUID()}.jpg"))
+            captured = u; camera.launch(u)
+        } catch (_: Exception) { }
+    }
+    return Pair(openCamera, { gallery.launch(arrayOf("image/*", "application/pdf")) })
+}
 
 @Composable
 private fun CommissionRoute(c: Ctx) {
-    val comm by c.gvm.commission.collectAsState(); val pays by c.gvm.payments.collectAsState()
+    val comm by c.gvm.commission.collectAsState(); val pays by c.gvm.payments.collectAsState(); val sets by c.gvm.settlements.collectAsState()
     LaunchedEffect(Unit) { c.gvm.loadAllCommission() }
-    val ui = commissionUi(comm.value, pays.value.orEmpty(), comm.loading && comm.value == null, if (comm.value == null) comm.error?.let { errText(it) } else null, !c.online)
-    CommissionDashboardContent(ui, CommissionActions(onBack = { c.nav.popBackStack() }, onPay = { c.nav.navigate(if (ui.state == CommissionState.OVERDUE) DR.OVERDUE else DR.PAYM) }, onHistory = { c.nav.navigate(DR.SETTLE) }, onRetry = { c.gvm.loadAllCommission() }, onOverdue = { c.nav.navigate(DR.OVERDUE) }))
+    val ui = commissionUi(comm.value, pays.value.orEmpty(), sets.value, comm.loading && comm.value == null, if (comm.value == null) comm.error?.let { errText(it) } else null, !c.online)
+    CommissionDashboardContent(ui, CommissionActions(
+        onBack = { c.nav.popBackStack() }, onPay = { if (ui.state == CommissionState.OVERDUE) c.nav.navigate(DR.OVERDUE) else startPay(c, null) },
+        onHistory = { c.nav.navigate(DR.SETTLE) }, onRetry = { c.gvm.loadAllCommission() }, onOverdue = { c.nav.navigate(DR.OVERDUE) },
+        onPayment = { c.nav.navigate(DR.payd(it.id)) }, onAnswer = { ui.needsInfoPaymentId?.let { id -> c.nav.navigate(DR.payd(id)) } ?: c.nav.navigate(DR.SETTLE) },
+    ))
 }
 
 @Composable
 private fun OverdueRoute(c: Ctx) {
-    val comm by c.gvm.commission.collectAsState(); val queue by c.gvm.queue.collectAsState(); val overdue by c.driverVm.commissionOverdue.collectAsState()
-    LaunchedEffect(Unit) { c.gvm.loadCommission() }
+    val comm by c.gvm.commission.collectAsState(); val queue by c.gvm.queue.collectAsState(); val overdue by c.driverVm.commissionOverdue.collectAsState(); val pays by c.gvm.payments.collectAsState()
+    LaunchedEffect(Unit) { c.gvm.loadCommission(); c.gvm.loadPayments() }
     val amt = overdue ?: comm.value?.overdueDzd?.takeIf { it > 0 } ?: queue.value?.overdueDzd ?: 0.0
     val deadline = (comm.value?.blockedSince ?: queue.value?.oldestDueDate ?: comm.value?.nextDueDate)?.let { isoDate(it) }
-    CommissionOverdueContent(OverdueUi(amt, deadline, !c.online), onSettle = { c.nav.navigate(DR.PAYM) }, onHistory = { c.nav.navigate(DR.SETTLE) }, onBack = { c.nav.popBackStack() })
+    val needs = pays.value.orEmpty().firstOrNull { it.actionRequired }
+    val s = comm.value
+    CommissionOverdueContent(
+        OverdueUi(amt, deadline, !c.online, payableDzd = s?.let { CommissionLogic.payableNow(it, pays.value.orEmpty()) }, underReviewDzd = s?.pendingReviewDzd ?: 0.0, needsInfo = needs != null || (s?.needsInfoCount ?: 0) > 0, slaHours = s?.policy?.reviewSlaHours ?: 24),
+        onSettle = { startPay(c, null) }, onHistory = { c.nav.navigate(DR.SETTLE) }, onBack = { c.nav.popBackStack() },
+        onAnswer = { needs?.let { c.nav.navigate(DR.payd(it.id)) } ?: c.nav.navigate(DR.SETTLE) },
+    )
 }
 
 @Composable
 private fun PayMethodRoute(c: Ctx) {
     val comm by c.gvm.commission.collectAsState(); val sets by c.gvm.settlements.collectAsState()
     LaunchedEffect(Unit) { c.gvm.loadCommission(); c.gvm.loadSettlements() }
-    val target = payTarget(sets.value)
-    val methods = comm.value?.paymentMethods.orEmpty().filter { it.enabled }.map { MethodOption(it.method, true) } // unavailable methods are not listed
-    val sel = c.st.payMethod ?: methods.firstOrNull { it.enabled }?.key
+    val target = c.st.paySettlementId?.let { id -> sets.value.orEmpty().firstOrNull { it.id == id } } ?: payTarget(sets.value)
+    val methods = comm.value?.paymentMethods.orEmpty().filter { it.enabled && (it.method == "flexy" || it.method == "baridimob") }.map { MethodOption(it.method, true) } // unavailable / online-gateway methods are not listed
+    val sel = c.st.payMethod?.takeIf { m -> methods.any { it.key == m } } ?: methods.firstOrNull()?.key
     val amount = target?.let { CommissionLogic.payable(it) } ?: comm.value?.outstandingDzd ?: 0.0
     // Only one way to pay? Do not make the driver "choose" it: straight to the instructions.
-    val enabledMethods = methods.filter { it.enabled }
-    LaunchedEffect(enabledMethods.size, target?.id) { if (enabledMethods.size == 1 && target != null) { c.st.payMethod = enabledMethods[0].key; c.st.proof = null; c.gvm.clearSubmit(); c.nav.navigate(DR.PAYI) { popUpTo(DR.PAYM) { inclusive = true } } } }
+    LaunchedEffect(methods.size, target?.id) { if (methods.size == 1 && target != null) { c.st.payMethod = methods[0].key; c.st.paySettlementId = target.id; c.nav.navigate(DR.PAYI) { popUpTo(DR.PAYM) { inclusive = true } } } }
     CommissionMethodContent(
         PayMethodUi(amount, methods, sel, (comm.loading || sets.loading) && comm.value == null, if (comm.value == null) comm.error?.let { errText(it) } else null, noTarget = target == null && !sets.loading),
-        onSelect = { c.st.payMethod = it }, onNext = { c.st.proof = null; c.gvm.clearSubmit(); c.nav.navigate(DR.PAYI) }, onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadCommission(); c.gvm.loadSettlements() },
+        onSelect = { c.st.payMethod = it }, onNext = { c.st.payMethod = sel; c.st.paySettlementId = target?.id; c.nav.navigate(DR.PAYI) }, onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadCommission(); c.gvm.loadSettlements() },
     )
 }
 
 @Composable
 private fun PayInstructionsRoute(c: Ctx) {
-    val comm by c.gvm.commission.collectAsState(); val sets by c.gvm.settlements.collectAsState(); val busy by c.gvm.busy.collectAsState()
-    val submitted by c.gvm.submitted.collectAsState(); val subErr by c.gvm.submitError.collectAsState()
-    val target = payTarget(sets.value); val payable = target?.let { CommissionLogic.payable(it) } ?: 0.0
-    val info = comm.value?.paymentMethods.orEmpty().firstOrNull { it.method == c.st.payMethod }
-    var amountText by remember(payable) { mutableStateOf(if (payable > 0) Math.round(payable).toString() else "") }
-    var reference by remember { mutableStateOf("") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u -> c.st.proof = u }
-    val errOffline = stringResource(R.string.gd_err_offline); val errNet = stringResource(R.string.gd_err_network)
-    LaunchedEffect(submitted) {
-        submitted?.let { p ->
-            c.st.result = PaymentRowUi(p.id, p.method, p.amountDzd, p.status, isoDate(p.createdAt), p.reference, p.rejectionReason)
-            c.nav.navigate(DR.PAYR) { popUpTo(DR.COMM) }
-        }
-    }
-    val amount = amountText.toDoubleOrNull()
-    val invalid = amountText.isNotBlank() && !CommissionLogic.validateAmount(amount, payable)
+    val context = LocalContext.current
+    val sets by c.gvm.settlements.collectAsState(); val ins by c.pvm.instructions.collectAsState()
+    LaunchedEffect(Unit) { if (sets.value == null) c.gvm.loadSettlements() }
+    val settlementId = c.st.paySettlementId ?: payTarget(sets.value)?.id
+    LaunchedEffect(settlementId) { settlementId?.let { c.pvm.loadInstructions(it, force = true) } }
+    val v = ins.value?.takeIf { it.settlementId == settlementId }
+    val methods = v?.usable.orEmpty().map { InstrMethodUi(it.method, it.holder, it.account, it.toCopy, it.copyText) }
+    val sel = c.st.payMethod?.takeIf { m -> methods.any { it.method == m } } ?: methods.firstOrNull()?.method
     CommissionInstructionsContent(
-        PayInstructionsUi(
-            c.st.payMethod ?: "baridimob", info?.account, info?.holder, amountText, payable, invalid, reference, c.st.proof != null, info?.requiresProof ?: true, busy,
-            when (subErr) { null -> null; "offline" -> errOffline; "network" -> errNet; else -> subErr }, !c.online,
-        ),
+        PayInstructionsUi(methods, sel, v?.referenceCode.orEmpty(), v?.payableDzd ?: 0.0, v?.payByLocalDate, loading = (ins.loading || (settlementId == null && sets.loading)) && v == null,
+            error = if (v == null) ins.error?.let { errText(it) } else null, offline = !c.online),
         PayInstructionsActions(
-            onAmount = { amountText = it.filter { ch -> ch.isDigit() } }, onReference = { reference = it }, onPickProof = { picker.launch("image/*") }, onClearProof = { c.st.proof = null },
-            onSubmit = { if (target != null && amount != null) c.gvm.submitPayment(target.id, c.st.payMethod ?: "baridimob", amount, reference.ifBlank { null }, c.st.proof) },
-            onBack = { c.nav.popBackStack() },
+            onSelect = { c.st.payMethod = it }, onCopy = { _, value -> copyToClipboard(context, value) }, onBack = { c.nav.popBackStack() }, onRetry = { settlementId?.let { c.pvm.loadInstructions(it, force = true) } },
+            onContinue = { if (settlementId != null && v != null) { c.pvm.openPay(settlementId, sel); c.pvm.prefillAmount(v.payableDzd); c.nav.navigate(DR.PAYF) } },
         )
     )
 }
 
 @Composable
-private fun PayResultRoute(c: Ctx) {
-    val r = c.st.result
-    CommissionResultContent(
-        confirmed = r?.status == "approved", amountDzd = r?.amountDzd ?: 0.0, method = r?.method ?: "baridimob", rejected = r?.status == "rejected", reason = r?.reason,
-        onDone = { c.nav.goTab(DR.HOME) }, onHistory = { c.nav.navigate(DR.SETTLE) }
+private fun PayFormRoute(c: Ctx) {
+    val form by c.pvm.form.collectAsState(); val st by c.pvm.submit.collectAsState(); val proofBusy by c.pvm.proofBusy.collectAsState(); val problem by c.pvm.proofError.collectAsState()
+    val ins by c.pvm.instructions.collectAsState(); val done by c.pvm.justSubmitted.collectAsState()
+    val settlementId = form.key.removePrefix("pay:")
+    val payable = ins.value?.takeIf { it.settlementId == settlementId }?.payableDzd ?: 0.0
+    var showErrors by remember { mutableStateOf(false) }
+    val (camera, gallery) = rememberProofPickers { c.pvm.attachProof(it) }
+    LaunchedEffect(done) { done?.let { c.gvm.loadAllCommission(); c.nav.navigate(DR.payd(it.id)) { popUpTo(DR.PAYI) { inclusive = true } } } }
+    CommissionFormContent(
+        PayFormUi(form.method.ifBlank { c.st.payMethod ?: "baridimob" }, payable, form.amountText, form.reference, form.proofName, proofBusy, problem, st is SubmitState.Uploading, (st as? SubmitState.Failed)?.error, showErrors, !c.online),
+        PayFormActions(
+            onAmount = { c.pvm.setAmount(it) }, onFullAmount = { c.pvm.setAmount(CommissionPay.prefill(payable)) }, onReference = { c.pvm.setReference(it) },
+            onCamera = camera, onGallery = gallery, onClearProof = { c.pvm.clearProof() }, onSubmit = { showErrors = true; c.pvm.pay(payable) }, onBack = { c.nav.popBackStack() },
+        )
     )
+}
+
+@Composable
+private fun PaymentDetailRoute(c: Ctx, id: String) {
+    val pay by c.pvm.payment.collectAsState(); val reply by c.pvm.reply.collectAsState(); val st by c.pvm.submit.collectAsState()
+    val proofBusy by c.pvm.proofBusy.collectAsState(); val problem by c.pvm.proofError.collectAsState(); val comm by c.gvm.commission.collectAsState()
+    LaunchedEffect(id) { c.pvm.loadPayment(id); if (comm.value == null) c.gvm.loadCommission() }
+    // Status moves on the server (staff review): re-read while it is not final.
+    LaunchedEffect(id) { while (true) { delay(30_000); val s = c.pvm.payment.value.value?.payStatus; if (c.online && (s == null || !s.isFinal)) c.pvm.loadPayment(id) } }
+    val (camera, gallery) = rememberProofPickers { c.pvm.attachReplyProof(it) }
+    val p = pay.value?.takeIf { it.id == id }
+    PaymentDetailContent(
+        PaymentDetailUi(p, pay.loading && p == null, pay.error?.let { errText(it) }, !c.online, System.currentTimeMillis(), comm.value?.policy?.reviewSlaHours ?: 24,
+            ReplyUi(reply.message, reply.proofName, proofBusy, problem, st is SubmitState.Uploading, (st as? SubmitState.Failed)?.error)),
+        PaymentDetailActions(
+            onBack = { c.nav.popBackStack() }, onRetry = { c.pvm.loadPayment(id) }, onReplyMessage = { c.pvm.setReplyMessage(it) }, onReplyCamera = camera, onReplyGallery = gallery,
+            onReplyClearProof = { c.pvm.clearReplyProof() }, onSendReply = { c.pvm.sendReply() }, onReceipt = { c.nav.navigate(DR.rcpt("payment", id)) },
+            onResubmit = { p?.let { r -> c.st.payMethod = r.method; c.st.paySettlementId = r.settlementId; c.pvm.openPay(r.settlementId ?: "", r.method); c.pvm.prefillFrom(r); c.nav.navigate(DR.PAYI) } },
+        )
+    )
+}
+
+@Composable
+private fun ReceiptRoute(c: Ctx, kind: String, id: String) {
+    val context = LocalContext.current
+    val pr by c.pvm.receipt.collectAsState(); val sr by c.pvm.settlementReceipt.collectAsState()
+    LaunchedEffect(kind, id) { if (kind == "settlement") c.pvm.loadSettlementReceipt(id) else c.pvm.loadReceipt(id) }
+    fun range(a: String?, b: String?) = listOf(isoDate(a), isoDate(b)).filter { it.isNotBlank() }.joinToString(" – ")
+    fun row(r: PaymentReceipt) = ReceiptRowUi(r.method, r.amountDzd, r.reference, r.reviewedAtLocal, r.receiptNo)
+    val noReceipt = stringResource(R.string.cp_receipt_none)
+    val load = if (kind == "settlement") sr else null
+    val ui = if (kind == "settlement") sr.value?.let { r ->
+        ReceiptUi(r.receiptNo, range(r.weekStartLocal, r.weekEndLocal), r.payments.map(::row), r.dueDzd, r.paidDzd, r.outstandingDzd, r.fullyPaid, offline = !c.online)
+    } else pr.value?.let { r -> ReceiptUi(r.receiptNo, range(r.weekStartLocal, r.weekEndLocal), listOf(row(r)), r.settlementDueDzd, r.settlementPaidDzd, r.settlementOutstandingDzd, r.settlementStatus == "paid", offline = !c.online) }
+    val err = (load ?: pr).let { l -> l.error?.let { e -> if (e is DriverApiError.Http && e.status == 409) noReceipt else errText(e) } }
+    val shown = ui ?: ReceiptUi(loading = (load ?: pr).loading, error = err, offline = !c.online)
+    val methodNames = shown.rows.map { paymentTitle(it.method) }.distinct().joinToString()
+    val text = if (shown.rows.isEmpty()) "" else stringResource(R.string.cp_receipt_text, shown.receiptNo, shown.week, money(shown.rows.sumOf { it.amountDzd }), methodNames, shown.receiptNo, shown.rows.mapNotNull { it.reference }.joinToString())
+    ReceiptContent(shown, ReceiptActions(
+        onBack = { c.nav.popBackStack() }, onRetry = { if (kind == "settlement") c.pvm.loadSettlementReceipt(id) else c.pvm.loadReceipt(id) },
+        onShare = { try { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } },
+        onCopy = { copyToClipboard(context, shown.receiptNo) },
+    ))
 }
 
 @Composable
@@ -725,11 +817,19 @@ private fun SettlementRoute(c: Ctx) {
     val pays by c.gvm.payments.collectAsState(); val sets by c.gvm.settlements.collectAsState()
     var tab by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { c.gvm.loadSettlements(); c.gvm.loadPayments() }
-    val rows = sets.value.orEmpty().map { SettlementRowUi(it.id, listOfNotNull(isoShort(it.weekStart).ifBlank { null }, isoShort(it.weekEnd).ifBlank { null }).joinToString(" – "), it.dueDzd, it.outstandingDzd, it.status) }
+    val byWeek = pays.value.orEmpty().groupBy { it.settlementId }
+    val rows = sets.value.orEmpty().map {
+        val own = byWeek[it.id] ?: it.payments
+        SettlementRowUi(
+            it.id, listOfNotNull(isoShort(it.weekStartLocal ?: it.weekStart).ifBlank { null }, isoShort(it.weekEndLocal ?: it.weekEnd).ifBlank { null }).joinToString(" – "), it.dueDzd, it.outstandingDzd, it.status,
+            paidDzd = it.paidDzd, referenceCode = it.referenceCode, payableDzd = if (it.status == "paid" || it.status == "waived") 0.0 else CommissionLogic.payable(it),
+            payments = paymentRows(own), hasApproved = own.any { p -> p.payStatus == PayStatus.APPROVED } || it.paidDzd > 0.005,
+        )
+    }
     SettlementHistoryContent(
         SettlementHistoryUi(paymentRows(pays.value.orEmpty()), rows, tab, (pays.loading || sets.loading) && pays.value == null, if (pays.value == null) pays.error?.let { errText(it) } else null, !c.online),
         onTab = { tab = it }, onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadSettlements(); c.gvm.loadPayments() },
-        onPayment = { p -> c.st.result = p; c.nav.navigate(DR.PAYR) }
+        onPayment = { p -> c.nav.navigate(DR.payd(p.id)) }, onPay = { id -> startPay(c, id) }, onReceipt = { id -> c.nav.navigate(DR.rcpt("settlement", id)) },
     )
 }
 
@@ -855,7 +955,7 @@ private fun DriverNotifsRoute(c: Ctx) {
         try {
             val r = container.api.listNotifications().data
             container.database.notificationDao().insertAll(r.map { dz.kherja.app.data.local.StoredNotification(it.id, it.type.name, it.title, it.body, it.isRead, System.currentTimeMillis()) })
-            items = r.map { DriverNotifItem(it.id, it.title, it.body, it.isRead, it.type) }
+            items = r.map { DriverNotifItem(it.id, it.title, it.body, it.isRead, it.type, it.data) }
         } catch (_: Exception) { }
         loading = false
     }
@@ -865,7 +965,15 @@ private fun DriverNotifsRoute(c: Ctx) {
             onBack = { c.nav.popBackStack() }, onRefresh = { reload++ },
             onOpen = { n ->
                 scope.launch { try { container.api.markNotificationRead(n.id) } catch (_: Exception) { }; container.database.notificationDao().markRead(n.id) }
-                if (on) when (DriverNotifRoute.target(n.type)) { NotifTarget.PROPOSALS -> c.nav.navigate(DR.sched(0)); NotifTarget.MINE -> c.nav.navigate(DR.sched(1)); NotifTarget.NONE -> Unit }
+                when (DriverNotifRoute.target(n.type)) {
+                    NotifTarget.COMMISSION -> when (val d = DriverNotifRoute.commissionDest(n.type, n.data)) {
+                        is NotifDest.Payment -> c.nav.navigate(DR.payd(d.id)); is NotifDest.Pay -> startPay(c, d.settlementId)
+                        NotifDest.Overdue -> c.nav.navigate(DR.OVERDUE); NotifDest.Commission -> c.nav.navigate(DR.COMM)
+                    }
+                    NotifTarget.PROPOSALS -> if (on) c.nav.navigate(DR.sched(0))
+                    NotifTarget.MINE -> if (on) c.nav.navigate(DR.sched(1))
+                    NotifTarget.NONE -> Unit
+                }
             }))
     }
 }

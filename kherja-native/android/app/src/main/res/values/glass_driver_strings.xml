@@ -259,7 +259,7 @@
     <string name="gd_overdue_body">New ride and delivery requests are paused until your outstanding balance is settled.</string>
     <string name="gd_outstanding_balance">Outstanding Balance</string>
     <string name="gd_account_restricted">Account Restricted</string>
-    <string name="gd_overdue_hint">Deadline passed: %1$s. Settle via BaridiMob, Chargily, or an authorized Flexy agent to restore online status.</string>
+    <string name="gd_overdue_hint">Deadline passed: %1$s. Pay by Flexy or BaridiMob and send the proof to go online again.</string>
     <string name="gd_settle_now">Settle Balance Now</string>
     <string name="gd_view_history">View Settlement History</string>
     <string name="gd_pay_commission">Pay Commission</string>

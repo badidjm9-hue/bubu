@@ -14,6 +14,7 @@ Owner: **coordinator** = can be done in this workspace; **user** = needs your ac
 | Negotiation (multi-driver, passenger-only confirm, race) | `test-negotiation.js` 33/33 | VERIFIED-here (not re-run) | coordinator |
 | 6-digit delivery PIN (hash, expiry, lockout, single use, offline signed sync) | `test-pin.js` 47/47 | VERIFIED-here (not re-run) | coordinator |
 | Commission engine, weekly settlement, overdue block, proofs | `test-commission-engine.js` 46/46, `test-commission.js` 65/65 | VERIFIED-here (not re-run) | coordinator |
+| Commission manual payment flow V2 (instructions + reference code, partial pay, duplicate detection, needs_info loop + expiry, reminders, CSV, consistency report, receipts) | `test-commission-payments-v2.js` 160/160 on SQLite and on Postgres; contract `design/COMMISSION_PAYMENTS_V2.md`; security addendum `security_backend_v3.md` section 6 | VERIFIED-here (backend only; no real Flexy/BaridiMob account, no device, production `proof_url` refusal not HTTP-tested) | coordinator |
 | Pricing 90/60 DZD/km server-side, regions | `test-pricing.js` 57/57, `test-pricing-v2.js` 42/42 | VERIFIED-here (not re-run) | coordinator |
 | SOS + emergency contacts (SMS honestly `not_configured`) | `test-sos.js` 37/37 | VERIFIED-here (not re-run) | coordinator |
 | Mesh sync endpoint (signature, replay, TTL, consent) | `test-mesh.js` 34/34 | VERIFIED-here (server side only) | coordinator |

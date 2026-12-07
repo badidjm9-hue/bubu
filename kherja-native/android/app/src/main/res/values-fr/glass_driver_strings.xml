@@ -259,7 +259,7 @@
     <string name="gd_overdue_body">Les nouvelles demandes de course et de livraison sont suspendues jusqu\'au règlement de votre solde.</string>
     <string name="gd_outstanding_balance">Solde dû</string>
     <string name="gd_account_restricted">Compte restreint</string>
-    <string name="gd_overdue_hint">Échéance dépassée : %1$s. Réglez via BaridiMob, Chargily ou un agent Flexy agréé pour revenir en ligne.</string>
+    <string name="gd_overdue_hint">Échéance dépassée : %1$s. Payez par Flexy ou BaridiMob et envoyez la preuve pour revenir en ligne.</string>
     <string name="gd_settle_now">Régler le solde maintenant</string>
     <string name="gd_view_history">Voir l\'historique des règlements</string>
     <string name="gd_pay_commission">Payer la commission</string>

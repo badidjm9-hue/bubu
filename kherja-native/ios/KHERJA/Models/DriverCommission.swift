@@ -5,18 +5,7 @@ import Foundation
 // and GET /drivers/history in backend/server/server.js. Everything is decoded leniently so
 // a missing optional field never fails a whole screen. NOT VERIFIED against a live server here.
 
-extension KeyedDecodingContainer {
-    /// Number that tolerates Int/Double/String JSON values (server mixes them).
-    func bubuNumber(_ key: Key) -> Double {
-        if let d = try? decodeIfPresent(Double.self, forKey: key) { return d }
-        if let s = try? decodeIfPresent(String.self, forKey: key), let d = Double(s) { return d }
-        return 0
-    }
-    func bubuString(_ key: Key) -> String? {
-        if let s = try? decodeIfPresent(String.self, forKey: key) { return s }
-        return nil
-    }
-}
+// `bubuNumber` / `bubuString` live in CommissionPaymentV2.swift (pure file, shared with LinuxTests).
 
 /// Date helper for the ISO strings the commission endpoints return (kept as strings).
 enum BubuServerDate {
@@ -120,9 +109,13 @@ struct DriverCommissionSummary: Decodable, Equatable {
     var blockedSince: String?
     var graceDays: Int
     var paymentMethods: [CommissionPaymentMethod]
+    var policy: CommissionPolicy
+    /// Payments waiting for the driver's answer (status needs_info).
+    var needsInfoCount: Int
 
     enum CodingKeys: String, CodingKey {
-        case rate, blocked
+        case rate, blocked, policy
+        case needsInfoCount = "needs_info_count"
         case rateIsOverride = "rate_is_override", currentWeek = "current_week"
         case totalDueDZD = "total_due_dzd", totalPaidDZD = "total_paid_dzd"
         case outstandingDZD = "outstanding_dzd", pendingReviewDZD = "pending_review_dzd"
@@ -146,6 +139,8 @@ struct DriverCommissionSummary: Decodable, Equatable {
         blockedSince = c.bubuString(.blockedSince)
         graceDays = Int(c.bubuNumber(.graceDays))
         paymentMethods = (try? c.decodeIfPresent([CommissionPaymentMethod].self, forKey: .paymentMethods)) ?? []
+        policy = (try? c.decodeIfPresent(CommissionPolicy.self, forKey: .policy)) ?? .fallback
+        needsInfoCount = Int(c.bubuNumber(.needsInfoCount))
     }
 
     /// The single commission state the D54-D61 screens branch on (real data only).
@@ -169,6 +164,12 @@ struct CommissionSettlement: Identifiable, Decodable, Equatable {
     var status: String
     var dueDate: String?
     var waivedReason: String?
+    var referenceCode: String?
+    /// Max amount accepted now (outstanding minus pending reservations); nil on older servers.
+    var payableDZD: Double?
+    var dueDateLocal: String?
+    var weekStartLocal: String?
+    var weekEndLocal: String?
     var accruals: [CommissionAccrual]
     var payments: [CommissionPayment]
 
@@ -177,6 +178,8 @@ struct CommissionSettlement: Identifiable, Decodable, Equatable {
         case weekStart = "week_start", weekEnd = "week_end"
         case dueDZD = "due_dzd", paidDZD = "paid_dzd", outstandingDZD = "outstanding_dzd"
         case dueDate = "due_date", waivedReason = "waived_reason"
+        case referenceCode = "reference_code", payableDZD = "payable_dzd", dueDateLocal = "due_date_local"
+        case weekStartLocal = "week_start_local", weekEndLocal = "week_end_local"
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -189,10 +192,19 @@ struct CommissionSettlement: Identifiable, Decodable, Equatable {
         status = c.bubuString(.status) ?? "due"
         dueDate = c.bubuString(.dueDate)
         waivedReason = c.bubuString(.waivedReason)
+        referenceCode = c.bubuString(.referenceCode)
+        payableDZD = try? c.decodeIfPresent(Double.self, forKey: .payableDZD)
+        dueDateLocal = c.bubuString(.dueDateLocal)
+        weekStartLocal = c.bubuString(.weekStartLocal)
+        weekEndLocal = c.bubuString(.weekEndLocal)
         accruals = (try? c.decodeIfPresent([CommissionAccrual].self, forKey: .accruals)) ?? []
         payments = (try? c.decodeIfPresent([CommissionPayment].self, forKey: .payments)) ?? []
     }
     var isOpen: Bool { status != "paid" && status != "waived" }
+    /// What the driver may still pay now: server `payable_dzd` when present, else the outstanding balance.
+    var payableNowDZD: Int { Int((payableDZD ?? outstandingDZD).rounded()) }
+    /// Partial payments exist and money is still due.
+    var isPartiallyPaid: Bool { paidDZD > 0.5 && outstandingDZD > 0.5 && isOpen }
 }
 
 struct CommissionAccrual: Identifiable, Decodable, Equatable {
@@ -218,37 +230,7 @@ struct CommissionAccrual: Identifiable, Decodable, Equatable {
     }
 }
 
-/// `paymentOut`. `status`: pending | approved | rejected.
-struct CommissionPayment: Identifiable, Decodable, Equatable {
-    var id: String
-    var settlementId: String?
-    var method: String
-    var amountDZD: Double
-    var reference: String?
-    var proofURL: String?
-    var status: String
-    var rejectionReason: String?
-    var reviewedAt: String?
-    var createdAt: String?
-    enum CodingKeys: String, CodingKey {
-        case id, method, reference, status
-        case settlementId = "settlement_id", amountDZD = "amount_dzd", proofURL = "proof_url"
-        case rejectionReason = "rejection_reason", reviewedAt = "reviewed_at", createdAt = "created_at"
-    }
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.bubuString(.id) ?? UUID().uuidString
-        settlementId = c.bubuString(.settlementId)
-        method = c.bubuString(.method) ?? ""
-        amountDZD = c.bubuNumber(.amountDZD)
-        reference = c.bubuString(.reference)
-        proofURL = c.bubuString(.proofURL)
-        status = c.bubuString(.status) ?? "pending"
-        rejectionReason = c.bubuString(.rejectionReason)
-        reviewedAt = c.bubuString(.reviewedAt)
-        createdAt = c.bubuString(.createdAt)
-    }
-}
+// `CommissionPayment` (paymentOut, V2 fields) lives in CommissionPaymentV2.swift.
 
 struct CommissionListResponse<T: Decodable>: Decodable { var data: [T] }
 

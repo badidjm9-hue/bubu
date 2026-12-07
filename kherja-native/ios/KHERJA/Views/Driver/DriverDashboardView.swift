@@ -17,6 +17,8 @@ struct DriverTabView: View {
     @EnvironmentObject private var capabilities: CapabilitiesStore
     /// 0 = Tomorrow's rides, 1 = My accepted rides (from a notification / deep link; opens a LIST, never accepts).
     @State private var schedTab: Int?
+    /// Commission notification / deep link target (opens a screen only; it never pays or approves anything).
+    @State private var commissionTarget: CommissionRoute?
     @StateObject private var driverVM = DriverViewModel()
     @State private var selectedTab = "home"
 
@@ -46,6 +48,11 @@ struct DriverTabView: View {
                     .environmentObject(appState)
                     .environmentObject(capabilities)
             }
+            .sheet(isPresented: Binding(get: { commissionTarget != nil }, set: { if !$0 { commissionTarget = nil } })) {
+                NavigationStack { DriverCommissionDashboardView(initialRoute: commissionTarget) }
+                    .environmentObject(driverVM)
+                    .environmentObject(appState)
+            }
     }
 
     /// Deep links: ride / parcel go to My Trips, bubu opens the chat sheet.
@@ -57,6 +64,11 @@ struct DriverTabView: View {
             if capabilities.capabilities.nightDispatchVisible { schedTab = 0 }
         case .driverAccepted:
             if capabilities.capabilities.nightDispatchVisible { schedTab = 1 }
+        case .driverCommission(let paymentId, let settlementId, let pay):
+            if let paymentId { commissionTarget = .payment(paymentId) }
+            else if pay { commissionTarget = .pay(settlementId) }
+            else if let settlementId { commissionTarget = .settlement(settlementId) }
+            else { commissionTarget = .history }
         }
         appState.pendingDeepLink = nil
     }

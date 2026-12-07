@@ -259,7 +259,7 @@
     <string name="gd_overdue_body">الطلبات الجديدة متوقفة حتى تسديد رصيدك المستحق.</string>
     <string name="gd_outstanding_balance">الرصيد المستحق</string>
     <string name="gd_account_restricted">الحساب مقيّد</string>
-    <string name="gd_overdue_hint">انتهى الموعد: %1$s. سدّد عبر بريدي موب أو شارجيلي أو وكيل فليكسي معتمد لاستعادة العمل.</string>
+    <string name="gd_overdue_hint">انتهى الموعد: %1$s. ادفع عبر فليكسي أو بريدي موب وأرسل الإثبات لتعود إلى العمل.</string>
     <string name="gd_settle_now">سدّد الرصيد الآن</string>
     <string name="gd_view_history">عرض سجل التسويات</string>
     <string name="gd_pay_commission">دفع العمولة</string>

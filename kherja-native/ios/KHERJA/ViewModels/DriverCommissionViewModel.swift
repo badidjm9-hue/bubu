@@ -9,10 +9,6 @@ final class DriverCommissionViewModel: ObservableObject {
     @Published var payments: [CommissionPayment] = []
     @Published var isLoading = false
     @Published var loadFailed = false
-    @Published var isSubmitting = false
-    @Published var submitError: String?
-    /// Set after a successful submit so the UI can show the "pending review" screen.
-    @Published var submitted: CommissionPayment?
 
     func load() async {
         guard NetworkMonitor.shared.isOnline else { loadFailed = summary == nil; return }
@@ -28,9 +24,10 @@ final class DriverCommissionViewModel: ObservableObject {
         if let paymentsResult { payments = paymentsResult }
     }
 
-    /// The open settlement a payment should be applied to (oldest overdue first, then oldest due).
+    /// The open settlement a payment should be applied to (oldest overdue first, then oldest due). Only settlements with
+    /// something payable NOW: an outstanding balance fully reserved by payments under review is not payable again.
     var payableSettlement: CommissionSettlement? {
-        let open = settlements.filter { $0.isOpen && $0.outstandingDZD > 0.5 }
+        let open = settlements.filter { $0.isOpen && $0.outstandingDZD > 0.5 && $0.payableNowDZD > 0 }
         return open.sorted { a, b in
             let ao = a.status == "overdue", bo = b.status == "overdue"
             if ao != bo { return ao }
@@ -41,34 +38,14 @@ final class DriverCommissionViewModel: ObservableObject {
     /// The latest payment the admin rejected (with reason), if it has not been superseded.
     var latestRejected: CommissionPayment? {
         guard let last = payments.first else { return nil }
-        return last.status == "rejected" ? last : nil
+        return last.statusKind == .rejected ? last : nil
     }
 
-    var latestPending: CommissionPayment? { payments.first(where: { $0.status == "pending" }) }
-    var latestApproved: CommissionPayment? { payments.first(where: { $0.status == "approved" }) }
-
-    func submit(settlement: CommissionSettlement, method: String, amountDZD: Int, reference: String,
-                proof: Data?, proofFileName: String, proofContentType: String) async -> Bool {
-        submitError = nil
-        isSubmitting = true
-        defer { isSubmitting = false }
-        do {
-            let payment = try await APIClient.shared.submitCommissionPayment(
-                settlementId: settlement.id, method: method, amountDZD: amountDZD,
-                reference: reference.trimmingCharacters(in: .whitespaces).isEmpty ? nil : reference,
-                proof: proof, proofFileName: proofFileName, proofContentType: proofContentType,
-                idempotencyKey: UUID().uuidString)
-            submitted = payment
-            await load()
-            return true
-        } catch let error as APIError {
-            if case .api(_, let message, _, _) = error { submitError = message } else { submitError = L("driver.commission.submit_failed") }
-            return false
-        } catch {
-            submitError = L("driver.commission.submit_failed")
-            return false
-        }
-    }
+    /// Payments still waiting (pending / needs_info / unknown): they reserve their amount.
+    var latestPending: CommissionPayment? { payments.first(where: { $0.statusKind.reservesAmount }) }
+    var latestApproved: CommissionPayment? { payments.first(where: { $0.statusKind == .approved }) }
+    /// Staff asked the driver a question: ACTION REQUIRED, shown first.
+    var needsInfoPayment: CommissionPayment? { payments.first(where: { $0.isActionRequired }) }
 }
 
 /// Driver history (D69-D71): `GET /drivers/history?kind=`.

@@ -66,12 +66,14 @@ data class DriverDashboardState(
     val activeJob: Int = 0,
     /** night_dispatch is on: show the Tomorrow's rides entry. */
     val scheduledEntry: Boolean = false,
+    /** A commission payment waits for the driver's answer (needs_info): ACTION REQUIRED. */
+    val commissionActionRequired: Boolean = false,
 )
 
 data class DriverDashboardActions(
     val onToggleOnline: () -> Unit = {}, val onBell: () -> Unit = {}, val onRequests: () -> Unit = {}, val onDeliveries: () -> Unit = {},
     val onBalance: () -> Unit = {}, val onProfile: () -> Unit = {}, val onPayCommission: () -> Unit = {}, val onDocuments: () -> Unit = {},
-    val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {},
+    val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {},
 )
 
 private val HeaderBrush = Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue))
@@ -213,13 +215,14 @@ private fun GoPill(s: DriverDashboardState, a: DriverDashboardActions, blocked: 
 
 @Composable
 private fun Notices(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean) {
-    val any = s.scheduledEntry || s.activeJob != 0 || s.offline || blocked || s.approval != DriverApprovalStatus.APPROVED || s.onlineRefused || s.online
+    val any = s.commissionActionRequired || s.scheduledEntry || s.activeJob != 0 || s.offline || blocked || s.approval != DriverApprovalStatus.APPROVED || s.onlineRefused || s.online
     if (!any) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (s.scheduledEntry) BubuNoticeBanner(stringResource(R.string.sd_home_banner), BubuStatus.Info, icon = "event", actionText = stringResource(R.string.dv_view), onAction = a.onScheduled)
         if (s.activeJob != 0) BubuNoticeBanner(stringResource(R.string.gd_active_job_banner), BubuStatus.Info, icon = "directions_car", actionText = stringResource(R.string.gd_resume), onAction = a.onResume)
         // Marked online but the phone has no connection: say plainly that no requests can arrive (never keep showing "You are online").
         if (s.offline && s.online) BubuNoticeBanner(stringResource(R.string.dv_connection_lost), BubuStatus.Danger, icon = "wifi_off") else DriverOfflineStrip(s.offline)
+        if (s.commissionActionRequired) BubuNoticeBanner(stringResource(R.string.cp_home_needs_info), BubuStatus.Burgundy, icon = "error", actionText = stringResource(R.string.cp_answer), onAction = a.onCommissionAction)
         if (blocked) BubuNoticeBanner(
             stringResource(R.string.gd_blocked_banner, money(s.commissionBlockedDzd ?: 0.0)), BubuStatus.Danger, icon = "warning",
             actionText = stringResource(R.string.gd_pay_now), onAction = a.onPayCommission

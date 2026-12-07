@@ -1,18 +1,16 @@
 import SwiftUI
-import PhotosUI
-import UniformTypeIdentifiers
 
-// D54 Commission dashboard · D55-D57 pay + instructions + proof · D58 pending · D59 confirmed/rejected ·
-// D60 overdue (blocked) · D61 settlement history (+ detail). Real endpoints only:
-// GET /drivers/commission, /drivers/commission/settlements(+/:id), POST .../settlements/:id/payments (multipart proof).
-// Nothing is invented: amounts, rate, due dates and methods come from the server. NOT VERIFIED (needs macOS).
+// D54 Commission dashboard · D58 pending · D59 confirmed/rejected · D60 overdue (blocked) · D61 settlement history (+ detail).
+// The pay flow, payment status / reply and receipt screens are in DriverCommissionPaymentViews.swift (V2, manual
+// Flexy / BaridiMob + proof; contract design/COMMISSION_PAYMENTS_V2.md). Real endpoints only; nothing is invented:
+// amounts, rate, due dates and methods come from the server. NOT VERIFIED (needs macOS).
 
-private func settlementTitle(_ s: CommissionSettlement) -> String {
+func settlementTitle(_ s: CommissionSettlement) -> String {
     let a = BubuServerDate.short(s.weekStart), b = BubuServerDate.short(s.weekEnd)
     return b.isEmpty ? a : "\(a) \u{2013} \(b)"
 }
 
-private func settlementStatus(_ status: String) -> (String, BubuStatus) {
+func settlementStatus(_ status: String) -> (String, BubuStatus) {
     switch status {
     case "paid": return (L("driver.commission.status.paid"), .success)
     case "waived": return (L("driver.commission.status.waived"), .neutral)
@@ -22,15 +20,23 @@ private func settlementStatus(_ status: String) -> (String, BubuStatus) {
     }
 }
 
-private func paymentStatus(_ status: String) -> (String, BubuStatus) {
-    switch status {
-    case "approved": return (L("driver.commission.payment.approved"), .success)
-    case "rejected": return (L("driver.commission.payment.rejected"), .danger)
-    default: return (L("driver.commission.payment.pending"), .warning)
+func bubuStatus(_ tone: CommissionTone) -> BubuStatus {
+    switch tone {
+    case .success: return .success
+    case .warning: return .warning
+    case .danger: return .danger
+    case .info: return .info
+    case .neutral: return .neutral
     }
 }
 
-enum CommissionRoute: Hashable { case pay, history, settlement(String) }
+/// Unknown server statuses read as a neutral "In progress" badge, never as paid or rejected.
+func paymentStatus(_ status: String) -> (String, BubuStatus) {
+    let kind = CommissionStatus(raw: status)
+    return (L(kind.labelKey), bubuStatus(kind.tone))
+}
+
+enum CommissionRoute: Hashable { case pay(String?), history, settlement(String), payment(String) }
 
 // MARK: - D54 / D60 dashboard
 
@@ -38,12 +44,15 @@ struct DriverCommissionDashboardView: View {
     @StateObject private var cvm = DriverCommissionViewModel()
     @EnvironmentObject private var driverVM: DriverViewModel
     @State private var route: CommissionRoute?
+    /// Deep link / notification target (opened once the screen appears).
+    var initialRoute: CommissionRoute? = nil
 
     var body: some View {
         Group {
             if let summary = cvm.summary, summary.state == .overdueBlocked {
-                DriverCommissionOverdueContent(summary: summary,
-                                               onPay: { route = .pay }, onHistory: { route = .history })
+                DriverCommissionOverdueContent(summary: summary, actionPayment: cvm.needsInfoPayment,
+                                               onPay: { route = .pay(nil) }, onHistory: { route = .history },
+                                               onOpenPayment: { if let id = cvm.needsInfoPayment?.id { route = .payment(id) } })
             } else {
                 BubuScreen(title: L("driver.commission.title"),
                            trailingLabel: nil) {
@@ -58,26 +67,34 @@ struct DriverCommissionDashboardView: View {
                     }
                 }
                 .bubuFooter {
-                    if let settlement = cvm.payableSettlement, cvm.latestPending == nil {
-                        BubuButton(String(format: L("driver.commission.pay_amount"), formatDZD(settlement.outstandingDZD)),
-                                   leadingIcon: "payments") { route = .pay }
+                    if let settlement = cvm.payableSettlement {
+                        BubuButton(String(format: L("driver.commission.pay_amount"), formatDZD(settlement.payableNowDZD)),
+                                   leadingIcon: "payments") { route = .pay(settlement.id) }
                     }
                 }
             }
         }
         .refreshable { await cvm.load() }
-        .task { await cvm.load() }
+        .task {
+            if route == nil, let initialRoute { route = initialRoute }
+            await cvm.load()
+        }
+        .onChange(of: route) { _, new in if new == nil { Task { await cvm.load() } } }   // refresh after a pushed screen closes
         .onChange(of: cvm.summary?.blocked) { _, _ in Task { await driverVM.refreshCommission() } }
         .navigationDestination(item: $route) { destination in
             switch destination {
-            case .pay: DriverCommissionPayView()
+            case .pay(let settlementId): DriverCommissionPayView(settlementId: settlementId)
             case .history: DriverSettlementHistoryView()
             case .settlement(let id): DriverSettlementDetailView(settlementId: id)
+            case .payment(let id): CommissionPaymentDetailView(paymentId: id)
             }
         }
     }
 
     @ViewBuilder private func content(_ summary: DriverCommissionSummary) -> some View {
+        if let action = cvm.needsInfoPayment {
+            CommissionActionRequiredCard(payment: action) { route = .payment(action.id) }
+        }
         HStack {
             Spacer()
             BubuChip(text: String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
@@ -108,7 +125,8 @@ struct DriverCommissionDashboardView: View {
         }
         if let rejected = cvm.latestRejected {
             BubuNoticeBanner(text: [L("driver.commission.payment.rejected"), rejected.rejectionReason]
-                                .compactMap { $0 }.joined(separator: ": "), status: .danger, icon: "error_circle")
+                                .compactMap { $0 }.joined(separator: ": "), status: .danger, icon: "error_circle",
+                             actionTitle: L("driver.commission.view_status")) { route = .payment(rejected.id) }
         }
         if let week = summary.currentWeek {
             GlassCard {
@@ -130,7 +148,7 @@ struct DriverCommissionDashboardView: View {
             GlassListRow(title: payment.method.capitalized,
                          subtitle: [BubuServerDate.short(payment.createdAt), payment.reference.map { "Ref #\($0)" }]
                             .compactMap { $0 }.joined(separator: " \u{2022} "),
-                         icon: "payments") {
+                         icon: "payments", showChevron: true, onTap: { route = .payment(payment.id) }) {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(formatDZD(payment.amountDZD)).bubuText(.priceSm, color: BubuColor.success)
                     StatusBadge(status.0, status: status.1)
@@ -143,8 +161,10 @@ struct DriverCommissionDashboardView: View {
 /// D60: weekly commission overdue, requests paused (full-screen state, burgundy CTA).
 struct DriverCommissionOverdueContent: View {
     let summary: DriverCommissionSummary
+    var actionPayment: CommissionPayment? = nil
     let onPay: () -> Void
     let onHistory: () -> Void
+    var onOpenPayment: (() -> Void)? = nil
 
     var body: some View {
         BubuScreen(title: nil, showsBack: true) {
@@ -174,134 +194,31 @@ struct DriverCommissionOverdueContent: View {
                         .bubuText(.body, color: BubuColor.textSecondary)
                 }
             }
+            if let action = actionPayment, let open = onOpenPayment {
+                CommissionActionRequiredCard(payment: action, onOpen: open)
+            } else if summary.pendingReviewCount > 0 {
+                BubuNoticeBanner(text: L("driver.commission.blocked_pending"), status: .info, icon: "pending_actions")
+            }
+            // What to do, in 3 plain steps (a blocked driver must know exactly how to get back online).
+            GlassCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("driver.commission.blocked_steps_title")).bubuText(.label)
+                    BubuTimeline(steps: [
+                        TimelineStep(title: L("driver.commission.blocked_step1_title"),
+                                     subtitle: L("driver.commission.blocked_step1_body"), current: true),
+                        TimelineStep(title: L("driver.commission.blocked_step2_title"),
+                                     subtitle: L("driver.commission.blocked_step2_body")),
+                        TimelineStep(title: L("driver.commission.blocked_step3_title"),
+                                     subtitle: L("driver.commission.blocked_step3_body")),
+                    ])
+                }
+            }
         }
         .bubuFooter {
             VStack(spacing: 10) {
                 BubuButton(L("driver.commission.settle_now"), style: .burgundy, action: onPay)
                 BubuButton(L("driver.commission.view_history"), style: .glass, action: onHistory)
             }
-        }
-    }
-}
-
-// MARK: - D55-D59 pay (method -> instructions -> proof -> pending / failed)
-
-struct DriverCommissionPayView: View {
-    @StateObject private var cvm = DriverCommissionViewModel()
-    @Environment(\.dismiss) private var dismiss
-    @State private var method: String = ""
-    @State private var reference = ""
-    @State private var amountText = ""
-    @State private var pickedItem: PhotosPickerItem?
-    @State private var proofData: Data?
-    @State private var proofName = "proof.jpg"
-    @State private var proofType = "image/jpeg"
-    @State private var showPicker = false
-    @State private var validation: String?
-
-    private var enabledMethods: [CommissionPaymentMethod] { (cvm.summary?.paymentMethods ?? []).filter { $0.enabled } }
-    private var selectedMethod: CommissionPaymentMethod? { enabledMethods.first(where: { $0.method == method }) }
-
-    private func title(_ m: String) -> String {
-        switch m.lowercased() {
-        case "flexy": return "Flexy"
-        case "baridimob": return "BaridiMob"
-        case "chargily": return "Chargily"
-        default: return m.capitalized
-        }
-    }
-
-    var body: some View {
-        BubuScreen(title: L("driver.commission.pay_title")) {
-            OfflineBanner()
-            if let sent = cvm.submitted {
-                // D58 payment pending (admin review)
-                SuccessState(title: L("driver.commission.submitted_title"),
-                             message: String(format: L("driver.commission.submitted_body"), formatDZD(sent.amountDZD)),
-                             actionTitle: L("common.done")) { dismiss() }
-            } else if cvm.isLoading && cvm.summary == nil {
-                SkeletonList(count: 3)
-            } else if let settlement = cvm.payableSettlement {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(L("driver.commission.outstanding")).bubuText(.body, color: BubuColor.textSecondary)
-                        Text(formatDZD(settlement.outstandingDZD)).bubuText(.display, color: BubuColor.blue)
-                        Text(settlementTitle(settlement)).bubuText(.bodySm, color: BubuColor.textSecondary)
-                    }
-                }
-                if let rejected = cvm.latestRejected {
-                    BubuNoticeBanner(text: [L("driver.commission.payment.rejected"), rejected.rejectionReason]
-                                        .compactMap { $0 }.joined(separator: ": "), status: .danger, icon: "error_circle")
-                }
-                SectionHeader(L("driver.commission.method"))
-                if enabledMethods.isEmpty {
-                    BubuNoticeBanner(text: L("driver.commission.no_methods"), status: .warning, icon: "info")
-                }
-                ForEach(enabledMethods) { m in
-                    BubuOptionCard(icon: "payments", title: title(m.method), selected: method == m.method) {
-                        method = m.method
-                        if amountText.isEmpty { amountText = String(Int(settlement.outstandingDZD.rounded())) }
-                    }
-                }
-                if let m = selectedMethod {
-                    // D56 instructions (server-provided account details)
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L("driver.commission.instructions")).bubuText(.label)
-                            if let number = m.number, !number.isEmpty {
-                                BubuKeyValueRow(label: L("driver.commission.account_number"), value: number)
-                            }
-                            if let rip = m.rip, !rip.isEmpty { BubuKeyValueRow(label: "RIP", value: rip) }
-                            if let holder = m.holder, !holder.isEmpty {
-                                BubuKeyValueRow(label: L("driver.commission.account_holder"), value: holder)
-                            }
-                        }
-                    }
-                    // D57 proof
-                    BubuTextField("0", text: $amountText, label: L("driver.commission.amount"), leadingIcon: "payments",
-                                  keyboard: .numberPad)
-                    BubuTextField(L("driver.commission.reference"), text: $reference,
-                                  label: L("driver.commission.reference"), leadingIcon: "pin", noAutocapitalization: true)
-                    BubuUploadZone(title: proofData == nil ? L("driver.commission.upload_proof") : L("driver.commission.proof_added"),
-                                   hint: m.requiresProof ? L("driver.commission.proof_required") : L("driver.commission.proof_optional"),
-                                   state: proofData == nil ? .missing : .pending) { showPicker = true }
-                    if let validation = validation { Text(validation).bubuText(.bodySm, color: BubuColor.burgundy) }
-                    if let error = cvm.submitError { Text(error).bubuText(.bodySm, color: BubuColor.burgundy) }
-                }
-            } else if cvm.latestPending != nil {
-                SuccessState(title: L("driver.commission.pending_title"), message: L("driver.commission.pending_banner"))
-            } else {
-                EmptyState(title: L("driver.commission.nothing_due"))
-            }
-        }
-        .bubuFooter {
-            if cvm.submitted == nil, let settlement = cvm.payableSettlement, selectedMethod != nil {
-                BubuButton(L("driver.commission.submit"), enabled: NetworkMonitor.shared.isOnline,
-                           loading: cvm.isSubmitting) { submit(settlement) }
-            }
-        }
-        .photosPicker(isPresented: $showPicker, selection: $pickedItem, matching: .images)
-        .onChange(of: pickedItem) { _, item in
-            Task {
-                guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
-                proofData = data
-                let type = item.supportedContentTypes.first
-                if type == .png { proofName = "proof.png"; proofType = "image/png" }
-                else if type == .heic { proofName = "proof.heic"; proofType = "image/heic" }
-                else { proofName = "proof.jpg"; proofType = "image/jpeg" }
-            }
-        }
-        .task { await cvm.load() }
-    }
-
-    private func submit(_ settlement: CommissionSettlement) {
-        validation = nil
-        guard let m = selectedMethod else { return }
-        guard let amount = Int(amountText), amount > 0 else { validation = L("withdrawal.invalid_amount"); return }
-        if m.requiresProof && proofData == nil { validation = L("driver.commission.proof_required"); return }
-        Task {
-            _ = await cvm.submit(settlement: settlement, method: m.method, amountDZD: amount, reference: reference,
-                                 proof: proofData, proofFileName: proofName, proofContentType: proofType)
         }
     }
 }
@@ -327,7 +244,9 @@ struct DriverSettlementHistoryView: View {
                 ForEach(cvm.settlements) { settlement in
                     let status = settlementStatus(settlement.status)
                     GlassListRow(title: settlementTitle(settlement),
-                                 subtitle: String(format: L("driver.commission.due_on"), BubuServerDate.short(settlement.dueDate)),
+                                 subtitle: settlement.isPartiallyPaid
+                                    ? String(format: L("driver.commission.paid_of"), formatDZD(settlement.paidDZD), formatDZD(settlement.dueDZD))
+                                    : String(format: L("driver.commission.due_on"), BubuServerDate.short(settlement.dueDate)),
                                  icon: "receipt_long", showChevron: true,
                                  onTap: { route = .settlement(settlement.id) }) {
                         VStack(alignment: .trailing, spacing: 4) {
@@ -350,6 +269,7 @@ struct DriverSettlementDetailView: View {
     let settlementId: String
     @State private var settlement: CommissionSettlement?
     @State private var failed = false
+    @State private var route: CommissionRoute?
 
     var body: some View {
         BubuScreen(title: settlement.map { settlementTitle($0) } ?? L("driver.commission.settlement")) {
@@ -368,6 +288,13 @@ struct DriverSettlementDetailView: View {
                     }
                 }
                 if let reason = s.waivedReason { BubuNoticeBanner(text: reason, status: .info, icon: "info") }
+                if s.isPartiallyPaid {
+                    BubuNoticeBanner(text: String(format: L("driver.commission.partial_note"), formatDZD(s.paidDZD),
+                                                  formatDZD(s.outstandingDZD)), status: .info, icon: "info")
+                }
+                if let code = s.referenceCode, !code.isEmpty {
+                    CommissionCopyRow(label: L("driver.commission.ref_code_title"), value: code, mono: true)
+                }
                 if !s.accruals.isEmpty {
                     SectionHeader(L("driver.commission.accruals"))
                     ForEach(s.accruals) { accrual in
@@ -382,8 +309,9 @@ struct DriverSettlementDetailView: View {
                     SectionHeader(L("driver.commission.payments"))
                     ForEach(s.payments) { payment in
                         let ps = paymentStatus(payment.status)
-                        GlassListRow(title: payment.method.capitalized, subtitle: BubuServerDate.dateTime(payment.createdAt),
-                                     icon: "payments") {
+                        GlassListRow(title: payment.method.capitalized,
+                                     subtitle: CommissionTime.displayDateTime(local: payment.createdAtLocal ?? payment.createdAt),
+                                     icon: "payments", showChevron: true, onTap: { route = .payment(payment.id) }) {
                             VStack(alignment: .trailing, spacing: 4) {
                                 Text(formatDZD(payment.amountDZD)).bubuText(.priceSm)
                                 StatusBadge(ps.0, status: ps.1)
@@ -398,6 +326,9 @@ struct DriverSettlementDetailView: View {
             }
         }
         .task { await load() }
+        .navigationDestination(item: $route) { destination in
+            if case .payment(let id) = destination { CommissionPaymentDetailView(paymentId: id) }
+        }
     }
 
     private func load() async {

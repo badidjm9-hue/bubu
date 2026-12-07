@@ -6,17 +6,20 @@ import { get, post, patch } from '../api.js';
 import { can } from '../state.js';
 import { go, setQuery } from '../router.js';
 import { short } from '../data.js';
+import { paymentsTab, paymentDialog, consistencyTab, runReminders } from './commission_review.js';
 
 const METHODS = ['flexy', 'baridimob', 'chargily'];
 export default async function (ctx) {
   if (ctx.params.a === 'driver' && ctx.params.b) { const el = h('div', { class: 'stack', style: { gap: 'var(--bubu-s-xxl)' } }); ctx.el.append(pageHead({ crumbs: [{ href: '#/commissions', label: t('commissions.title') }, { label: t('commissions.driver') }], title: t('commissions.driver_title') }), el); return driverCommissionPanel(el, ctx.params.b); }
   const tab = ctx.query.tab || 'overview';
-  const items = [{ id: 'overview', label: t('commissions.tab_overview'), icon: 'commissions' }, { id: 'unpaid', label: t('commissions.tab_unpaid'), icon: 'payment_due' }, { id: 'settlements', label: t('commissions.tab_settlements'), icon: 'weekly_settlement' }, { id: 'payments', label: t('commissions.tab_payments'), icon: 'receipt' }, { id: 'instructions', label: t('commissions.tab_instructions'), icon: 'wallet' }, { id: 'history', label: t('commissions.tab_history'), icon: 'history' }];
+  const items = [{ id: 'overview', label: t('commissions.tab_overview'), icon: 'commissions' }, { id: 'unpaid', label: t('commissions.tab_unpaid'), icon: 'payment_due' }, { id: 'settlements', label: t('commissions.tab_settlements'), icon: 'weekly_settlement' }, { id: 'payments', label: t('commissions.tab_payments'), icon: 'receipt' }, { id: 'consistency', label: t('commissions.tab_consistency'), icon: 'verified' }, { id: 'instructions', label: t('commissions.tab_instructions'), icon: 'wallet' }, { id: 'history', label: t('commissions.tab_history'), icon: 'history' }];
   const body = h('div', { class: 'stack', style: { gap: 'var(--bubu-s-xxl)' } });
   const run = can('commissions.manage') ? h('button', { class: 'btn primary', type: 'button', 'data-testid': 'run-settlement', onclick: runSettlement }, icon('weekly_settlement', 'sm white'), t('commissions.run')) : null;
-  ctx.el.append(pageHead({ title: t('commissions.title'), sub: t('commissions.sub'), actions: run }), tabs(items, tab, (id) => setQuery({ tab: id }), t('commissions.title')), body);
+  const rem = can('commissions.manage') ? h('button', { class: 'btn glass-btn', type: 'button', 'data-testid': 'run-reminders', onclick: async () => { if (await runReminders()) { window.dispatchEvent(new Event('bubu:refresh-badges')); window.dispatchEvent(new HashChangeEvent('hashchange')); } } }, icon('notifications', 'sm'), t('commissions.rem')) : null;
+  ctx.el.append(pageHead({ title: t('commissions.title'), sub: t('commissions.sub'), actions: [rem, run] }), tabs(items, tab, (id) => setQuery({ tab: id }), t('commissions.title')), body);
   async function runSettlement() { const r = await confirmDialog({ title: t('commissions.run_title'), message: t('commissions.run_text'), confirmLabel: t('commissions.run'), onConfirm: async () => { const res = await post('/admin/commissions/run-settlement', {}); toast(t('commissions.run_done', { n: fmtNum(res.settlements_created || 0), b: fmtNum(res.drivers_blocked || 0) })); } }); if (r.ok) { window.dispatchEvent(new Event('bubu:refresh-badges')); window.dispatchEvent(new HashChangeEvent('hashchange')); } }
-  ({ overview, unpaid, settlements, payments, instructions, history })[tab] ? await ({ overview, unpaid, settlements, payments, instructions, history })[tab](body) : null;
+  const tabs_ = { overview, unpaid, settlements, payments: paymentsTab, consistency: (b) => consistencyTab(b, { openSettlement: settlementDialog }), instructions, history };
+  if (tabs_[tab]) await tabs_[tab](body);
 }
 
 const SETTLEMENT_ST = ['due', 'partially_paid', 'paid', 'overdue', 'waived'];
@@ -72,36 +75,6 @@ async function settlementDialog(id, done) {
     actions: [h('button', { class: 'btn glass-btn', type: 'button', onclick: () => dlg.close() }, t('common.close')), may && waivable ? h('button', { class: 'btn danger', type: 'button', 'data-testid': 'waive', onclick: async () => { const r = await confirmDialog({ title: t('commissions.waive_title'), message: t('commissions.waive_text'), danger: true, confirmLabel: t('commissions.waive'), reason: { label: t('commissions.waive_reason'), required: true, min: 3 }, onConfirm: (reason) => post('/admin/commissions/settlements/' + id + '/waive', { reason }) }); if (r.ok) { toast(t('commissions.waived_ok')); dlg.close(); done(); } } }, t('commissions.waive')) : null] });
 }
 
-/* ---------- A39 payment verification ---------- */
-async function payments(body) {
-  let status = 'pending';
-  const dl = dataList({
-    columns: [
-      { label: t('rides.col_driver'), render: (p) => person((p.driver && p.driver.full_name) || '-', p.driver && p.driver.phone) }, { label: t('commissions.method'), render: (p) => h('span', { class: 'row', style: { gap: '8px', flexWrap: 'nowrap' } }, icon(p.method === 'flexy' ? 'flexy' : p.method === 'baridimob' ? 'baridimob' : 'chargily', 'sm'), enumLabel('method', p.method)) },
-      { label: t('commissions.amount'), cls: 'right', render: (p) => amount(p.amount_dzd) }, { label: t('commissions.reference'), render: (p) => p.reference || '-' }, { label: t('commissions.proof'), render: (p) => (p.proof_download_url ? badge('ok', t('commissions.proof_yes'), 'ok') : badge('none', t('commissions.proof_no'), 'neutral')) },
-      { label: t('common.status'), render: (p) => badge(p.status) }, { label: t('common.date'), render: (p) => fmtRel(p.created_at) },
-    ],
-    load: (page, size) => get('/admin/commissions/payments', { page, page_size: size, status }), onRow: (p) => paymentDialog(p, () => { dl.reload(); window.dispatchEvent(new Event('bubu:refresh-badges')); }), label: t('commissions.tab_payments'),
-    empty: stateView('empty', { title: t('commissions.no_payments_title'), text: t('commissions.no_payments_text') }),
-  });
-  const sel = select([['', t('common.all_statuses')], ...['pending', 'approved', 'rejected'].map((s) => [s, enumLabel('status', s)])], status, { 'aria-label': t('common.status'), 'data-testid': 'payment-status', onchange: (e) => { status = e.target.value; dl.reload(1); } });
-  const kp = h('div', { class: 'kpi-grid k3', 'data-testid': 'pay-kpis' });
-  Promise.all([get('/admin/commissions/overview'), get('/admin/commissions/payments', { status: 'approved', page_size: 1 }), get('/admin/commissions/payments', { status: 'rejected', page_size: 1 })]).then(([o, ap, rj]) => {
-    kp.append(kpi({ label: t('commissions.kpi_pending'), value: fmtNum(o.pending_payments), unit: t('commissions.receipts'), icon: 'payment_due', tile: 'amber', note: t('commissions.kpi_pending_note', { amt: fmtDzd(o.pending_payments_dzd) }) }),
-      kpi({ label: t('commissions.kpi_verified'), value: fmtNum(ap.total), unit: t('commissions.receipts'), icon: 'verified', tile: 'green', tone2: 'ok', note: t('commissions.kpi_verified_note', { amt: fmtDzd(o.total_paid_dzd) }) }),
-      kpi({ label: t('commissions.kpi_rejected'), value: fmtNum(rj.total), unit: t('commissions.receipts'), icon: 'receipt', tile: 'burgundy', tone2: 'burgundy', note: t('commissions.kpi_rejected_note') }));
-  }).catch(() => {});
-  body.append(kp, banner(t('commissions.verify_note')), h('section', { class: 'glass card' }, h('div', { class: 'toolbar' }, sel), dl.el)); dl.reload(1);
-}
-export function paymentDialog(p, done) {
-  const may = can('commissions.review') && p.status === 'pending'; const url = p.proof_download_url; const same = url && (url.startsWith('/') || url.startsWith(location.origin));
-  const proof = h('div', { class: 'stack' }, h('h3', null, t('commissions.proof')), same ? h('div', { class: 'doc-thumb' }, h('img', { src: url, alt: t('commissions.proof'), onerror: (e) => e.target.replaceWith(h('p', { class: 'muted' }, t('commissions.proof_unviewable'))) })) : null,
-    url ? h('a', { class: 'btn glass-btn', href: url, target: '_blank', rel: 'noopener noreferrer', 'data-testid': 'view-proof' }, icon('export', 'sm'), t('commissions.view_proof')) : banner(t('commissions.no_proof_text'), 'warn', 'warning'), url && !same ? h('p', { class: 'card-sub' }, t('commissions.external_proof')) : null);
-  const dlg = openDialog({ title: t('commissions.verify_title'), lead: ((p.driver && p.driver.full_name) || '-') + ' · ' + enumLabel('method', p.method), size: 'wide', body: h('div', { class: 'grid g2' }, h('div', { class: 'stack' }, h('div', { class: 'kpi-grid', style: { gridTemplateColumns: '1fr 1fr' } }, kpi({ label: t('commissions.amount'), value: fmtNum(p.amount_dzd), unit: t('cur.dzd'), icon: 'earnings', tile: 'green' }), kpi({ label: t('common.status'), value: enumLabel('status', p.status), icon: 'pending_review', tile: 'amber' })), kv([[t('commissions.reference'), p.reference], [t('common.date'), fmtDateTime(p.created_at)], [t('commissions.reviewed_at'), p.reviewed_at ? fmtDateTime(p.reviewed_at) : null], [t('commissions.reject_reason'), p.rejection_reason]]), !can('commissions.review') ? banner(t('commissions.no_review_perm'), 'warn', 'lock') : null), proof),
-    actions: [h('button', { class: 'btn glass-btn', type: 'button', onclick: () => dlg.close() }, t('common.close')),
-      may ? h('button', { class: 'btn danger', type: 'button', 'data-testid': 'reject-payment', onclick: async () => { const r = await confirmDialog({ title: t('commissions.reject_title'), message: t('commissions.reject_text'), danger: true, confirmLabel: t('common.reject'), reason: { label: t('commissions.reject_reason'), required: true, min: 3 }, onConfirm: (reason) => post('/admin/commissions/payments/' + p.id + '/reject', { reason }) }); if (r.ok) { toast(t('commissions.rejected_ok')); dlg.close(); done(); } } }, icon('reject', 'sm'), t('common.reject')) : null,
-      may ? h('button', { class: 'btn primary', type: 'button', 'data-testid': 'approve-payment', onclick: async () => { const r = await confirmDialog({ title: t('commissions.approve_title'), message: t('commissions.approve_text', { amt: fmtDzd(p.amount_dzd) }), confirmLabel: t('common.approve'), onConfirm: () => post('/admin/commissions/payments/' + p.id + '/approve', {}) }); if (r.ok) { toast(t('commissions.approved_ok')); dlg.close(); done(); } } }, icon('check', 'sm white'), t('common.approve')) : null] });
-}
 
 /* ---------- payment instructions ---------- */
 async function instructions(body) {

@@ -21,7 +21,11 @@ SRC=(
   "$IOS/KHERJA/AI/AIModels.swift"
   "$IOS/KHERJA/AI/AILogic.swift"
   "$IOS/KHERJA/AI/AISchedLogic.swift"
+  "$IOS/KHERJA/Models/CommissionPaymentV2.swift"
+  "$IOS/KHERJA/Services/CommissionPaymentLogic.swift"
+  "$IOS/KHERJA/Services/CommissionDraftStore.swift"
   "$IOS/LinuxTests/AITests.swift"
+  "$IOS/LinuxTests/CommissionTests.swift"
   "$IOS/LinuxTests/main.swift"
 )
 for f in "${SRC[@]}"; do

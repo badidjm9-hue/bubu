@@ -25,11 +25,11 @@
     <string name="dv_vehicle_save_failed">Impossible d\'enregistrer le véhicule. Veuillez réessayer.</string>
     <string name="dv_vehicle_art">Illustration du véhicule</string>
     <string name="dv_overdue_why_title">Pourquoi suis-je bloqué ?</string>
-    <string name="dv_overdue_why_body">Votre commission hebdomadaire BUBU n\'a pas été payée à l\'échéance. Tant qu\'elle n\'est pas réglée, les nouvelles demandes sont suspendues.</string>
+    <string name="dv_overdue_why_body">Votre commission hebdomadaire BUBU n\'a pas été payée à l\'échéance, donc BUBU a suspendu les nouvelles demandes. Votre compte et vos documents sont en règle.</string>
     <string name="dv_overdue_steps_title">Comment payer</string>
-    <string name="dv_overdue_step1">Touchez « Régler le solde maintenant » puis choisissez BaridiMob, Chargily ou Flexy.</string>
-    <string name="dv_overdue_step2">Envoyez le montant, puis joignez une photo du reçu.</string>
-    <string name="dv_overdue_step3">BUBU vérifie. Une fois approuvé, vous pouvez repasser en ligne.</string>
+    <string name="dv_overdue_step1">Payez hors de l\'application : recharge Flexy ou virement BaridiMob. Écrivez votre code de référence dans le motif du virement.</string>
+    <string name="dv_overdue_step2">Revenez ici : saisissez le numéro du reçu et ajoutez une photo ou une capture du reçu.</string>
+    <string name="dv_overdue_step3">BUBU vérifie, en général sous 24 heures. Une fois approuvé, vous êtes débloqué automatiquement et pouvez repasser en ligne.</string>
     <string name="dv_earnings_estimated">La commission est estimée à %1$d %% de vos courses.</string>
     <string name="dv_go_online_failed_network">Impossible de joindre BUBU. Vérifiez votre connexion et réessayez.</string>
     <string name="dv_paid_in_app">Payé dans l\'application. N\'encaissez pas d\'espèces.</string>

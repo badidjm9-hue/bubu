@@ -5017,6 +5017,138 @@
         }
       }
     },
+    "driver.commission.action_required": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجراء مطلوب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACTION REQUIRED"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACTION REQUISE"
+          }
+        }
+      }
+    },
+    "driver.commission.age.days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d أيام"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d days"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d jours"
+          }
+        }
+      }
+    },
+    "driver.commission.age.hours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ساعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d h"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d h"
+          }
+        }
+      }
+    },
+    "driver.commission.age.minutes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d دقيقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d min"
+          }
+        }
+      }
+    },
+    "driver.commission.age.now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقل من دقيقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "less than a minute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moins d'une minute"
+          }
+        }
+      }
+    },
+    "driver.commission.all_reserved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل المستحق مغطّى بدفعات قيد المراجعة. ستصلك رسالة عند قرار BUBU."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything due is already covered by payments waiting for review. You will be told when BUBU decides."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qui est dû est déjà couvert par des paiements en attente d'examen. Vous serez prévenu dès la décision de BUBU."
+          }
+        }
+      }
+    },
     "driver.commission.amount": {
       "localizations": {
         "ar": {
@@ -5035,6 +5167,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "Montant payé (DZD)"
+          }
+        }
+      }
+    },
+    "driver.commission.amount_hint": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحد الأقصى الآن %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most %@ right now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum %@ pour le moment"
+          }
+        }
+      }
+    },
+    "driver.commission.answer_by": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أجب قبل %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer by %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondez avant le %@"
+          }
+        }
+      }
+    },
+    "driver.commission.answer_now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أجب الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondre maintenant"
+          }
+        }
+      }
+    },
+    "driver.commission.approved_at": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الموافقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approuvé le"
+          }
+        }
+      }
+    },
+    "driver.commission.approved_on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الموافقة في %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved on %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approuvé le %@."
+          }
+        }
+      }
+    },
+    "driver.commission.back_to_instructions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العودة إلى تعليمات الدفع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to payment instructions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour aux instructions de paiement"
           }
         }
       }
@@ -5083,6 +5347,380 @@
         }
       }
     },
+    "driver.commission.blocked_pending": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك دفعة قيد المراجعة. سيُرفع الحظر بمجرد موافقة BUBU عليها وعدم وجود متأخرات أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A payment is waiting for review. You will be unblocked as soon as BUBU approves it and nothing else is overdue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un paiement est en attente d'examen. Vous serez débloqué dès que BUBU l'approuve et que rien d'autre n'est en retard."
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step1_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل المبلغ عبر فليكسي أو بريدي موب خارج التطبيق. اكتب رمز المرجع في ملاحظة التحويل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the amount by Flexy or BaridiMob, outside the app. Write your reference code in the transfer note."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyez le montant par Flexy ou BaridiMob, hors de l'application. Écrivez votre code de référence dans la note du transfert."
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step1_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سدّد العمولة المتأخرة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay your overdue commission"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payez votre commission en retard"
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step2_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل رقم الإيصال وأرفق لقطة شاشة أو صورة للإيصال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the receipt number and attach a screenshot or a photo of the receipt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le numéro du reçu et joignez une capture d'écran ou une photo du reçu."
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step2_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل الإثبات في التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the proof in the app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyez la preuve dans l'application"
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step3_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد الموافقة تُفتح الطلبات من جديد ويصلك إشعار."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once approved, requests open again and you get a notification."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après l'approbation, les demandes se rouvrent et vous recevez une notification."
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_step3_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتظر مراجعة BUBU"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait for BUBU's review"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendez l'examen de BUBU"
+          }
+        }
+      }
+    },
+    "driver.commission.blocked_steps_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف تعود للعمل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to go back online"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment revenir en ligne"
+          }
+        }
+      }
+    },
+    "driver.commission.choose_file": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر ملفاً (PDF أو صورة)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file (PDF or image)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un fichier (PDF ou image)"
+          }
+        }
+      }
+    },
+    "driver.commission.copied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النسخ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        }
+      }
+    },
+    "driver.commission.copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
+    "driver.commission.copy_all": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ كل تفاصيل الدفع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy all payment details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier tous les détails du paiement"
+          }
+        }
+      }
+    },
+    "driver.commission.copy_code": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ الرمز"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le code"
+          }
+        }
+      }
+    },
+    "driver.commission.discard_draft": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "driver.commission.draft_restored": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت استعادة المسودة من هذا الهاتف. لم تُرسل بعد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft restored from this phone. It has not been sent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brouillon restauré depuis ce téléphone. Il n'a pas été envoyé."
+          }
+        }
+      }
+    },
+    "driver.commission.draft_saved_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنت غير متصل، لذلك لم يُرسل شيء ولا تعلم BUBU بهذه الدفعة بعد. افتح هذه الشاشة مجدداً عند توفر الاتصال وأرسلها."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are offline, so nothing was sent and BUBU does not know about this payment yet. Open this screen again when you are online and send it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous êtes hors ligne : rien n'a été envoyé et BUBU ne connaît pas encore ce paiement. Rouvrez cet écran une fois en ligne pour l'envoyer."
+          }
+        }
+      }
+    },
+    "driver.commission.draft_saved_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حُفظ على هذا الهاتف ولم يُرسل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this phone, NOT sent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré sur ce téléphone, NON envoyé"
+          }
+        }
+      }
+    },
     "driver.commission.due_banner": {
       "localizations": {
         "ar": {
@@ -5127,6 +5765,600 @@
         }
       }
     },
+    "driver.commission.err.already_settled": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الأسبوع مسدَّد بالكامل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week is already fully paid."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette semaine est déjà entièrement payée."
+          }
+        }
+      }
+    },
+    "driver.commission.err.amount_empty": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل المبلغ الذي دفعته."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the amount you paid."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le montant payé."
+          }
+        }
+      }
+    },
+    "driver.commission.err.amount_invalid": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل دنانير كاملة فقط (أرقام)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter whole dinars only (digits)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez des dinars entiers uniquement (chiffres)."
+          }
+        }
+      }
+    },
+    "driver.commission.err.amount_too_high": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا المبلغ أكبر مما يمكنك دفعه الآن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That amount is more than you can pay now."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce montant dépasse ce que vous pouvez payer maintenant."
+          }
+        }
+      }
+    },
+    "driver.commission.err.amount_too_high_local": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك دفع %@ كحد أقصى الآن. الباقي قيد المراجعة بالفعل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can pay at most %@ right now. The rest is already waiting for review."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez payer au maximum %@ maintenant. Le reste est déjà en attente d'examen."
+          }
+        }
+      }
+    },
+    "driver.commission.err.bad_amount": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل مبلغاً صحيحاً."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid amount."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un montant valide."
+          }
+        }
+      }
+    },
+    "driver.commission.err.bad_proof_file": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن استخدام هذا الملف. أرسل ملف JPEG أو PNG أو WebP أو PDF أقل من 10 ميغابايت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file cannot be used. Send a JPEG, PNG, WebP or PDF file under 10 MB."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier est inutilisable. Envoyez un fichier JPEG, PNG, WebP ou PDF de moins de 10 Mo."
+          }
+        }
+      }
+    },
+    "driver.commission.err.bad_reference": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم الإيصال غير صحيح. استخدم من 4 إلى 40 حرفاً أو رقماً أو مسافة أو . _ / -"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt number looks wrong. Use 4 to 40 letters, digits, spaces or . _ / -"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le numéro du reçu semble incorrect. Utilisez 4 à 40 lettres, chiffres, espaces ou . _ / -"
+          }
+        }
+      }
+    },
+    "driver.commission.err.duplicate_proof": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسلت هذا الملف نفسه من قبل. أرفق إيصال هذه الدفعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already sent this exact file. Attach the receipt for this payment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez déjà envoyé ce fichier. Joignez le reçu de ce paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.err.duplicate_reference": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدمت رقم الإيصال هذا من قبل. راجع مدفوعاتك أو أدخل الرقم الصحيح."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already used this receipt number. Check your payments or enter the right one."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez déjà utilisé ce numéro de reçu. Vérifiez vos paiements ou saisissez le bon."
+          }
+        }
+      }
+    },
+    "driver.commission.err.generic": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدث خطأ. حاول مجدداً."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un problème est survenu. Réessayez."
+          }
+        }
+      }
+    },
+    "driver.commission.err.message_required": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب رسالة أو أرفق إثباتاً جديداً."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a message or attach a new proof."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez un message ou joignez une nouvelle preuve."
+          }
+        }
+      }
+    },
+    "driver.commission.err.message_too_long": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرسالة طويلة جداً (500 حرف كحد أقصى)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The message is too long (500 characters maximum)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le message est trop long (500 caractères maximum)."
+          }
+        }
+      }
+    },
+    "driver.commission.err.not_found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على هذا العنصر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item was not found."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élément introuvable."
+          }
+        }
+      }
+    },
+    "driver.commission.err.not_needs_info": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد BUBU تنتظر ردّاً على هذه الدفعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU is no longer waiting for an answer on this payment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU n'attend plus de réponse pour ce paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.err.nothing_payable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن دفع أي مبلغ الآن. دفعاتك السابقة قيد المراجعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing can be paid right now. Your earlier payments are waiting for review."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne peut être payé pour le moment. Vos paiements précédents sont en attente d'examen."
+          }
+        }
+      }
+    },
+    "driver.commission.err.offline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد اتصال. لم يُرسل شيء. حاول مجدداً عند عودة الاتصال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection. Nothing was sent. Try again when you are back online."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de connexion. Rien n'a été envoyé. Réessayez une fois en ligne."
+          }
+        }
+      }
+    },
+    "driver.commission.err.proof_required": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرفق لقطة شاشة أو صورة للإيصال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach a screenshot or a photo of the receipt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joignez une capture d'écran ou une photo du reçu."
+          }
+        }
+      }
+    },
+    "driver.commission.err.proof_too_large": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف كبير جداً (10 ميغابايت كحد أقصى)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large (10 MB maximum)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est trop volumineux (10 Mo maximum)."
+          }
+        }
+      }
+    },
+    "driver.commission.err.rate_limited": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many submissions. Wait a little and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop d'envois. Patientez un peu puis réessayez."
+          }
+        }
+      }
+    },
+    "driver.commission.err.receipt_not_available": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإيصال متاح فقط بعد الموافقة على الدفعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt is available only after the payment is approved."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le reçu n'est disponible qu'après l'approbation du paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.err.reference_required": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل رقم إيصال فليكسي أو بريدي موب."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the receipt number from Flexy or BaridiMob."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le numéro du reçu Flexy ou BaridiMob."
+          }
+        }
+      }
+    },
+    "driver.commission.err.server": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدثت مشكلة لدى BUBU. قد لا يكون دفعك قد وصل: حاول مجدداً (لن يُرسل مرتين) أو تحقق من حالته."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU had a problem. Your payment may not have been received: try again (it will not be sent twice) or check its status."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU a rencontré un problème. Votre paiement n'a peut-être pas été reçu : réessayez (il ne sera pas envoyé deux fois) ou vérifiez son statut."
+          }
+        }
+      }
+    },
+    "driver.commission.err.storage_unavailable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفع الملفات غير متاح حالياً. حاول لاحقاً."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File upload is unavailable right now. Try again later."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'envoi de fichiers est indisponible pour le moment. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "driver.commission.err.too_many_pending": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك عدة دفعات لهذا الأسبوع قيد المراجعة. انتظر القرار قبل إرسال دفعة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several payments for this week are already waiting for review. Wait for a decision before sending another."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plusieurs paiements de cette semaine sont déjà en attente d'examen. Attendez une décision avant d'en envoyer un autre."
+          }
+        }
+      }
+    },
+    "driver.commission.err.unauthorized": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت جلستك. سجّل الدخول من جديد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your session expired. Sign in again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre session a expiré. Reconnectez-vous."
+          }
+        }
+      }
+    },
+    "driver.commission.err.upload_required": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرفق الإثبات كملف (الروابط غير مقبولة)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach the proof as a file (links are not accepted)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joignez la preuve sous forme de fichier (les liens ne sont pas acceptés)."
+          }
+        }
+      }
+    },
     "driver.commission.history": {
       "localizations": {
         "ar": {
@@ -5167,6 +6399,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun règlement pour l'instant"
+          }
+        }
+      }
+    },
+    "driver.commission.how_it_works": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف تعمل العملية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it works"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment ça marche"
+          }
+        }
+      }
+    },
+    "driver.commission.i_paid": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دفعت، تابع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I paid, continue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'ai payé, continuer"
           }
         }
       }
@@ -5237,6 +6513,50 @@
         }
       }
     },
+    "driver.commission.needs_info_closed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يعد هذا السؤال مفتوحاً. تحقق من حالة الدفعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This question is no longer open. Check the payment status."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette question n'est plus ouverte. Vérifiez le statut du paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.needs_info_default": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتاج BUBU إلى معلومات إضافية عن هذه الدفعة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU needs more information about this payment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU a besoin d'informations supplémentaires sur ce paiement."
+          }
+        }
+      }
+    },
     "driver.commission.no_methods": {
       "localizations": {
         "ar": {
@@ -5299,6 +6619,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien à payer pour le moment"
+          }
+        }
+      }
+    },
+    "driver.commission.offline_draft_note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنت غير متصل. الزر يحفظ مسودة على هذا الهاتف. لا يُرسل شيء حتى يعود الاتصال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are offline. The button saves a draft on this phone. Nothing is sent until you are online."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous êtes hors ligne. Le bouton enregistre un brouillon sur ce téléphone. Rien n'est envoyé tant que vous n'êtes pas en ligne."
           }
         }
       }
@@ -5413,6 +6755,72 @@
         }
       }
     },
+    "driver.commission.paid_of": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدفوع %1$@ من %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid %1$@ of %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé %1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "driver.commission.partial_note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دفع جزئي: تمت الموافقة على %1$@ ويتبقى %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partly paid: %1$@ approved, %2$@ still to pay."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement partiel : %1$@ approuvé, %2$@ restant à payer."
+          }
+        }
+      }
+    },
+    "driver.commission.pay_again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادفع من جديد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay again"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payer à nouveau"
+          }
+        }
+      }
+    },
     "driver.commission.pay_amount": {
       "localizations": {
         "ar": {
@@ -5431,6 +6839,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payer la commission · %@"
+          }
+        }
+      }
+    },
+    "driver.commission.pay_by": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادفع قبل %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay by %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À payer avant le %@"
+          }
+        }
+      }
+    },
+    "driver.commission.pay_full": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دفع المبلغ كاملاً"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay the full amount"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payer la totalité"
           }
         }
       }
@@ -5475,6 +6927,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payer la commission"
+          }
+        }
+      }
+    },
+    "driver.commission.payable_now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك الدفع الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can pay now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez payer maintenant"
           }
         }
       }
@@ -5541,6 +7015,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refusé"
+          }
+        }
+      }
+    },
+    "driver.commission.payment_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدفعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement"
           }
         }
       }
@@ -5633,6 +7129,28 @@
         }
       }
     },
+    "driver.commission.progress": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقدّم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avancement"
+          }
+        }
+      }
+    },
     "driver.commission.proof_added": {
       "localizations": {
         "ar": {
@@ -5699,6 +7217,94 @@
         }
       }
     },
+    "driver.commission.proof_size_kb": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ك.ب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d KB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Ko"
+          }
+        }
+      }
+    },
+    "driver.commission.receipt_amount": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المبلغ المستلم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount received"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montant reçu"
+          }
+        }
+      }
+    },
+    "driver.commission.receipt_note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يحتوي هذا الإيصال على بيانات شخصية. احتفظ به كإثبات للدفع."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This receipt contains no personal data. Keep it as proof of payment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce reçu ne contient aucune donnée personnelle. Conservez-le comme preuve de paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.receipt_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإيصال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reçu"
+          }
+        }
+      }
+    },
     "driver.commission.recent": {
       "localizations": {
         "ar": {
@@ -5721,24 +7327,442 @@
         }
       }
     },
-    "driver.commission.reference": {
+    "driver.commission.ref_code_hint": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المرجع (اختياري)"
+            "value": "اكتب هذا الرمز في ملاحظة التحويل (رسالة فليكسي أو سبب بريدي موب) لتتعرّف BUBU على دفعتك."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reference (optional)"
+            "value": "Write this code in the transfer note (Flexy message or BaridiMob reason) so BUBU can match your payment."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Référence (facultatif)"
+            "value": "Écrivez ce code dans la note du transfert (message Flexy ou motif BaridiMob) pour que BUBU retrouve votre paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.ref_code_title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز المرجع الخاص بك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your reference code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre code de référence"
+          }
+        }
+      }
+    },
+    "driver.commission.reference": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم الإيصال / العملية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt / transaction number"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numéro du reçu / de l'opération"
+          }
+        }
+      }
+    },
+    "driver.commission.reference_help": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا رقم إيصال أو عملية المشغّل، وليس رمز المرجع أعلاه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the operator's receipt or transaction number, not the reference code above."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'est le numéro de reçu ou d'opération de l'opérateur, pas le code de référence ci-dessus."
+          }
+        }
+      }
+    },
+    "driver.commission.reference_placeholder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مثال: FX 889977"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. FX 889977"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ex. FX 889977"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.amount_mismatch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المبلغ غير مطابق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The amount does not match"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le montant ne correspond pas"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.duplicate_proof": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استخدام هذا الإثبات من قبل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This proof was already used"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette preuve a déjà été utilisée"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.info_timeout": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يصل ردّ في الوقت المحدد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer received in time"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune réponse reçue à temps"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.other": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سبب آخر"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other reason"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre raison"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.proof_unreadable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإثبات غير مقروء"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proof is not readable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La preuve est illisible"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.reference_not_found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم الإيصال غير موجود"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt number not found"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numéro de reçu introuvable"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.suspected_fraud": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر التحقق من الدفعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The payment could not be verified"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le paiement n'a pas pu être vérifié"
+          }
+        }
+      }
+    },
+    "driver.commission.reject.wrong_recipient": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الدفع إلى حساب خاطئ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid to the wrong account"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé sur le mauvais compte"
+          }
+        }
+      }
+    },
+    "driver.commission.remove_proof": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة الإثبات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove proof"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la preuve"
+          }
+        }
+      }
+    },
+    "driver.commission.reply_label": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ردّك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre réponse"
+          }
+        }
+      }
+    },
+    "driver.commission.reply_needs_connection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتاج إلى اتصال لإرسال ردّك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You need a connection to send your answer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une connexion est nécessaire pour envoyer votre réponse."
+          }
+        }
+      }
+    },
+    "driver.commission.reply_placeholder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب ردّك لـ BUBU"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your answer for BUBU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez votre réponse pour BUBU"
+          }
+        }
+      }
+    },
+    "driver.commission.reply_proof_hint": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرفق لقطة شاشة جديدة إذا طُلب منك (اختياري)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach a new screenshot if asked (optional)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joignez une nouvelle capture si demandé (facultatif)"
+          }
+        }
+      }
+    },
+    "driver.commission.reply_sent": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إرسال ردّك. تراجع BUBU الدفعة من جديد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer was sent. BUBU is reviewing the payment again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre réponse a été envoyée. BUBU réexamine le paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.reserved_note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ قيد المراجعة بالفعل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is already waiting for review."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est déjà en attente d'examen."
           }
         }
       }
@@ -5761,6 +7785,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compte restreint"
+          }
+        }
+      }
+    },
+    "driver.commission.retry_after": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاول مجدداً بعد %d دقيقة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again in %d min."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayez dans %d min."
+          }
+        }
+      }
+    },
+    "driver.commission.review_slow": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستغرق الأمر وقتاً أطول من المعتاد. سيرد فريق BUBU، ولا حاجة لإعادة الإرسال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is taking longer than usual. BUBU staff will answer: you do not need to send it again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela prend plus de temps que d'habitude. L'équipe BUBU répondra : inutile de le renvoyer."
+          }
+        }
+      }
+    },
+    "driver.commission.save_draft": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ مسودة على هذا الهاتف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save draft on this phone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le brouillon sur ce téléphone"
+          }
+        }
+      }
+    },
+    "driver.commission.send_reply": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرسال الرد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send answer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer la réponse"
           }
         }
       }
@@ -5963,6 +8075,28 @@
         }
       }
     },
+    "driver.commission.status.needs_info": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجراء مطلوب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action required"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action requise"
+          }
+        }
+      }
+    },
     "driver.commission.status.overdue": {
       "localizations": {
         "ar": {
@@ -6029,6 +8163,28 @@
         }
       }
     },
+    "driver.commission.status.unknown": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد المعالجة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours"
+          }
+        }
+      }
+    },
     "driver.commission.status.waived": {
       "localizations": {
         "ar": {
@@ -6047,6 +8203,314 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annulée"
+          }
+        }
+      }
+    },
+    "driver.commission.step.approved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الموافقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approuvé"
+          }
+        }
+      }
+    },
+    "driver.commission.step.decision": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قرار BUBU"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU's decision"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décision de BUBU"
+          }
+        }
+      }
+    },
+    "driver.commission.step.needs_info": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ردّك مطلوب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer is needed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre réponse est nécessaire"
+          }
+        }
+      }
+    },
+    "driver.commission.step.rejected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرفوض"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refusé"
+          }
+        }
+      }
+    },
+    "driver.commission.step.submitted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إرسال الدفعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment sent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement envoyé"
+          }
+        }
+      }
+    },
+    "driver.commission.step.under_review": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد المراجعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under review"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours d'examen"
+          }
+        }
+      }
+    },
+    "driver.commission.step_note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب رمز المرجع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the reference code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez le code de référence"
+          }
+        }
+      }
+    },
+    "driver.commission.step_note_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضعه في ملاحظة التحويل لتجد BUBU دفعتك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put it in the transfer note so BUBU can find your payment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez-le dans la note du transfert pour que BUBU retrouve votre paiement."
+          }
+        }
+      }
+    },
+    "driver.commission.step_pay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادفع خارج التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay outside the app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payez hors de l'application"
+          }
+        }
+      }
+    },
+    "driver.commission.step_pay_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم فليكسي أو بريدي موب بالتفاصيل أعلاه. لا تقبل BUBU أي دفع داخل التطبيق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Flexy or BaridiMob with the details above. BUBU takes no payment in the app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez Flexy ou BaridiMob avec les détails ci-dessus. BUBU ne prélève rien dans l'application."
+          }
+        }
+      }
+    },
+    "driver.commission.step_proof": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل الإثبات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the proof"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyez la preuve"
+          }
+        }
+      }
+    },
+    "driver.commission.step_proof_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل رقم الإيصال وأرفق لقطة شاشة أو صورة للإيصال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the receipt number and attach a screenshot or photo of the receipt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le numéro du reçu et joignez une capture ou une photo du reçu."
+          }
+        }
+      }
+    },
+    "driver.commission.step_wait": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتظر مراجعة BUBU"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait for BUBU's review"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendez l'examen de BUBU"
+          }
+        }
+      }
+    },
+    "driver.commission.step_wait_body": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يصلك إشعار عند الموافقة أو إذا كان لدى BUBU سؤال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You get a notification when it is approved or if BUBU has a question."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous recevez une notification à l'approbation ou si BUBU a une question."
           }
         }
       }
@@ -6095,6 +8559,28 @@
         }
       }
     },
+    "driver.commission.submitted_at": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ الإرسال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé"
+          }
+        }
+      }
+    },
     "driver.commission.submitted_body": {
       "localizations": {
         "ar": {
@@ -6139,6 +8625,28 @@
         }
       }
     },
+    "driver.commission.take_photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقاط صورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une photo"
+          }
+        }
+      }
+    },
     "driver.commission.this_week": {
       "localizations": {
         "ar": {
@@ -6157,6 +8665,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cette semaine"
+          }
+        }
+      }
+    },
+    "driver.commission.thread": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرسائل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.approved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الموافقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approuvé"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.expired": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت مهلة السؤال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The question expired"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La question a expiré"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.info_provided": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أجبتَ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You answered"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez répondu"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.info_requested": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلبت BUBU توضيحاً"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU asked"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUBU a demandé"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.rejected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرفوض"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refusé"
+          }
+        }
+      }
+    },
+    "driver.commission.thread.submitted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسلت الدفعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You sent the payment"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez envoyé le paiement"
           }
         }
       }
@@ -6289,6 +8951,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voir l'historique des règlements"
+          }
+        }
+      }
+    },
+    "driver.commission.view_receipt": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الإيصال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View receipt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le reçu"
+          }
+        }
+      }
+    },
+    "driver.commission.view_status": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الحالة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View status"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le statut"
+          }
+        }
+      }
+    },
+    "driver.commission.waiting_for": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد المراجعة منذ %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In review for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours d'examen depuis %@"
+          }
+        }
+      }
+    },
+    "driver.commission.week": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأسبوع"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaine"
           }
         }
       }

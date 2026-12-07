@@ -351,6 +351,7 @@ check(OutboxRules.isValid(clientEventId: OutboxRules.newClientEventId()), "gener
 check(!OutboxRules.isValid(clientEventId: "short"), "too-short client_event_id rejected")
 
 runAITests()
+runCommissionTests()
 
 print("\nRESULT: \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

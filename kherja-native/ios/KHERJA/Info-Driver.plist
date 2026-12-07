@@ -42,6 +42,8 @@
 	<string>BUBU Driver needs your location to share your position with the passenger while a trip is in progress.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BUBU Driver needs photo access so you can upload your documents and commission payment proof.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BUBU Driver uses the camera so you can photograph your documents and your commission payment receipt.</string>
 	<!-- Contracts v2 (mesh + SOS). Bluetooth: offline BLE mesh relay (foreground-first; background modes below only
 	     keep the radio alive with iOS's throttling — see design/status/ios_v2.md). -->
 	<key>NSBluetoothAlwaysUsageDescription</key>
