@@ -907,6 +907,7 @@
 		9AE03123B9D6BBD36DF0B2E9 = {isa = PBXBuildFile; fileRef = 94466E33BDEAA5494B854FA2; };
 		494EC2E4C746143AEFF690C1 = {isa = PBXBuildFile; fileRef = 9CAC2D9800308D9177EDCB3A; };
 		AA53C8007395EA971E8B1616 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				7C1E5A09B3D24F6A8E0C1D52,
 				0743495F52E4969DB4A7761C,
 				B0A43EC5ABADCE3AAD30B733,
 				02B0F5C69FDDA4AF67E2F9DF,
@@ -1142,6 +1143,7 @@
 			); buildRules = (); dependencies = (); name = "BUBU Driver"; productName = BUBUDriver; productReference = 8CF98CCC76837B2860848F52; productType = "com.apple.product-type.application"; };
 		3AA47611651F5A10831AA7C9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bubu3DIcons.swift; sourceTree = "<group>"; };
 		9D745B06E4F3F2689EA076FE = {isa = PBXBuildFile; fileRef = 3AA47611651F5A10831AA7C9; };
+		7C1E5A09B3D24F6A8E0C1D52 = {isa = PBXBuildFile; fileRef = 3AA47611651F5A10831AA7C9; };
 	};
 	rootObject = D77154C4BBC75804B6FF23EF;
 }
