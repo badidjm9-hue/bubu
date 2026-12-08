@@ -154,7 +154,7 @@ private fun Bubble(fromUser: Boolean, text: String, id: String?, a: AiChatAction
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
         Column(Modifier.fillMaxWidth(0.84f), horizontalAlignment = if (fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val shape = if (fromUser) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-            val bg = if (fromUser) Modifier.background(BubuColor.Blue) else Modifier.background(BubuColor.Card.copy(alpha = 0.94f)).border(1.dp, Color.White, shape)
+            val bg = if (fromUser) Modifier.background(BubuColor.Blue) else Modifier.background(BubuColor.Card.copy(alpha = 0.94f)).border(1.dp, BubuColor.Hairline, shape)
             Box(Modifier.clip(shape).then(bg).alpha(if (send == SendState.SENDING) 0.7f else 1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(text, style = BubuType.bodyLg.copy(color = if (fromUser) Color.White else BubuColor.TextPrimary, textDirection = TextDirection.Content))
             }

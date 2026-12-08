@@ -268,7 +268,7 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
         RideStepsBar(1)
         OfflineStrip(state.offline)
         // Compact route map (schematic unless a Maps key is configured) — comprehension, not decoration.
-        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(BubuRadius.Card)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Card))) {
+        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(BubuRadius.Card)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Card))) {
             BubuMapView(Modifier.fillMaxWidth().height(120.dp), previewChip = chip, liveMap = liveMap)
         }
         GlassCard(Modifier.fillMaxWidth(), contentPadding = 8.dp) {

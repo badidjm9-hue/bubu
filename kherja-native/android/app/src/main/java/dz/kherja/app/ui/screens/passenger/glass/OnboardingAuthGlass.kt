@@ -88,7 +88,7 @@ data class LoginActions(
 
 @Composable
 fun BubuWordPill() {
-    Row(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp, vertical = 4.dp)) {
         Text("BU", style = BubuType.label.copy(color = BubuColor.Blue)); Text("BU", style = BubuType.label.copy(color = BubuColor.Burgundy))
     }
 }

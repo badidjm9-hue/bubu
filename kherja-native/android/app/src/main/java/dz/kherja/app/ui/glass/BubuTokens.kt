@@ -60,6 +60,7 @@ object BubuColor {
     val SecondaryContainer: Color get() = if (BubuThemeMode.night) Color(0xFF1B2A24) else Color(0xFFBAE7F7)
     val OnPrimary: Color get() = if (BubuThemeMode.night) Color(0xFF04170F) else Color(0xFFFFFFFF)
     val Card: Color get() = if (BubuThemeMode.night) Color(0xFF151B18) else Color(0xFFFFFFFF)
+    val Hairline: Color get() = if (BubuThemeMode.night) Color(0xFF2A3732) else Color(0xFFFFFFFF)
 }
 
 object BubuAlpha {

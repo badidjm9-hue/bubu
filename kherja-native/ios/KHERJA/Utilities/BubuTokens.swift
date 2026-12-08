@@ -62,6 +62,7 @@ enum BubuColor {
     static var secondaryContainer: Color { BubuThemeMode.night ? Color(bubuHex: 0x1B2A24) : Color(bubuHex: 0xBAE7F7) }
     static var onPrimary: Color { BubuThemeMode.night ? Color(bubuHex: 0x04170F) : Color(bubuHex: 0xFFFFFF) }
     static var card: Color { BubuThemeMode.night ? Color(bubuHex: 0x151B18) : Color(bubuHex: 0xFFFFFF) }
+    static var hairline: Color { BubuThemeMode.night ? Color(bubuHex: 0x2A3732) : Color(bubuHex: 0xFFFFFF) }
 }
 
 enum BubuAlpha {

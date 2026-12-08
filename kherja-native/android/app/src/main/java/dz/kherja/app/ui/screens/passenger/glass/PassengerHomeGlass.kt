@@ -23,10 +23,12 @@ import dz.kherja.app.ui.glass.bubuShadow
 import dz.kherja.app.ui.glass.pressScale
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -95,6 +97,7 @@ object QuickPlaces {
 
 @Composable
 fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp = 112.dp) {
+    if (dz.kherja.app.ui.glass.BubuThemeMode.night) { PassengerHomeNight(state, actions, bottomInset); return }
     BubuBackground {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
@@ -170,7 +173,7 @@ fun WhereToCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun QuickPlaceRow(q: QuickPlaceUi, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, shape)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, BubuColor.Hairline, shape)
             .pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -197,3 +200,93 @@ private fun ActiveRideBanner(r: ActiveRideUi, onOpen: () -> Unit, modifier: Modi
         BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = Color.White)
     }
 }
+
+
+// ============================================================================ Night layout (Stitch "BUBU Night Green")
+/**
+ * Map-first home for the Night theme: a dark map backdrop with a glass greeting card on top and a glass bottom sheet holding the same actions
+ * as the Aqua home (Where to, quick places, services, BUBU AI, open ride). The backdrop is decoration only (no route, no price is drawn:
+ * real fares exist only after a destination is chosen).
+ */
+@Composable
+private fun PassengerHomeNight(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
+        NightMapBackdrop(Modifier.fillMaxWidth().fillMaxHeight(0.62f))
+        // greeting card
+        val cardShape = RoundedCornerShape(22.dp)
+        Row(
+            Modifier.padding(horizontal = 16.dp).padding(top = 56.dp).fillMaxWidth().heightIn(min = 68.dp)
+                .clip(cardShape).background(BubuColor.Card.copy(alpha = 0.78f)).border(1.dp, BubuColor.OutlineVariant, cardShape)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                Text(state.greeting.uppercase(), style = BubuType.labelSm.copy(color = BubuColor.TextTertiary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(state.userName, style = BubuType.section, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.size(44.dp).clip(CircleShape).pressScale(actions.onBell), contentAlignment = Alignment.Center) {
+                val bell3d = dz.kherja.app.ui.glass.Bubu3D.id("notifications")
+                if (bell3d != null) dz.kherja.app.ui.glass.Bubu3DImage(bell3d, 40.dp) else BubuIcon("notifications", size = 24.dp)
+                if (state.unreadNotifications > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(BubuColor.Blue))
+            }
+        }
+        // bottom sheet
+        val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        androidx.compose.foundation.layout.Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(sheetShape).background(BubuColor.Card.copy(alpha = 0.94f))
+                .border(1.dp, BubuColor.OutlineVariant, sheetShape)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 10.dp, bottom = bottomInset).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(BubuColor.OutlineVariant))
+            if (state.activeRide != null) ActiveRideBanner(state.activeRide, actions.onOpenRide)
+            WhereToCard(actions.onWhereTo)
+            if (state.quickPlaces.isNotEmpty()) {
+                state.quickPlaces.forEach { q -> QuickPlaceRow(q) { actions.onQuickPlace(q.id) } }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                NightService(stringResource(R.string.glass_service_rides), "trips", actions.onRides)
+                NightService(stringResource(R.string.glass_service_delivery), "food", actions.onDelivery)
+                NightService(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels)
+            }
+            if (state.showAssistant) {
+                BubuAiEntryCard(
+                    stringResource(R.string.pax_assist_title), stringResource(R.string.pax_assist_caption), stringResource(R.string.glass_open), actions.onAi
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NightService(label: String, icon: String, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.clip(RoundedCornerShape(20.dp)).pressScale(onClick).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        dz.kherja.app.ui.glass.GlassIconTile(icon, size = 64.dp)
+        Text(label, style = BubuType.label, maxLines = 1)
+    }
+}
+
+/** Decorative dark map: faint street grid and a soft green glow. Draws no route and no marker positions (those need real data). */
+@Composable
+private fun NightMapBackdrop(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(BubuColor.BackgroundTop, BubuColor.Background)))
+        val road = BubuColor.OutlineVariant.copy(alpha = 0.55f)
+        val sw = 7.dp.toPx()
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float = sw) =
+            drawLine(road, androidx.compose.ui.geometry.Offset(x1, y1), androidx.compose.ui.geometry.Offset(x2, y2), strokeWidth = width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        line(0f, h * 0.30f, w, h * 0.22f); line(0f, h * 0.62f, w, h * 0.70f, sw * 0.7f); line(w * 0.22f, 0f, w * 0.30f, h, sw * 0.8f)
+        line(w * 0.68f, 0f, w * 0.60f, h, sw); line(0f, h * 0.9f, w, h * 0.82f, sw * 0.6f)
+        drawCircle(
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(BubuColor.Blue.copy(alpha = 0.30f), androidx.compose.ui.graphics.Color.Transparent), androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f), w * 0.5f),
+            radius = w * 0.5f, center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f)
+        )
+        drawCircle(BubuColor.Blue, radius = 7.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f))
+        drawCircle(androidx.compose.ui.graphics.Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f))
+    }
+}
+

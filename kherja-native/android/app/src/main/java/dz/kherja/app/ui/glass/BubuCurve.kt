@@ -43,14 +43,15 @@ object AquaHeader {
         close()
     }
 
-    fun brush(h: Float) = Brush.verticalGradient(listOf(BubuColor.Blue, BubuColor.BlueSoft), 0f, h)
+    fun brush(h: Float) = if (BubuThemeMode.night) Brush.verticalGradient(listOf(BubuColor.BlueDeep, BubuColor.BackgroundTop), 0f, h)
+        else Brush.verticalGradient(listOf(BubuColor.Blue, BubuColor.BlueSoft), 0f, h)
 }
 
 /** Draws the header shape of height [h] px (gradient + two soft white wave highlights). */
 fun DrawScope.drawAquaHeader(h: Float) {
     drawPath(AquaHeader.path(size.width, h), AquaHeader.brush(h))
-    drawPath(AquaHeader.path(size.width, h * 0.86f), Color.White.copy(alpha = 0.10f))
-    drawPath(AquaHeader.path(size.width, h * 0.62f), Color.White.copy(alpha = 0.08f))
+    drawPath(AquaHeader.path(size.width, h * 0.86f), Color.White.copy(alpha = if (BubuThemeMode.night) 0.04f else 0.10f))
+    drawPath(AquaHeader.path(size.width, h * 0.62f), Color.White.copy(alpha = if (BubuThemeMode.night) 0.03f else 0.08f))
 }
 
 @Composable

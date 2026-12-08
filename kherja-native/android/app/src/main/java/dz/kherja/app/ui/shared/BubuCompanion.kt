@@ -65,7 +65,7 @@ fun BubuCompanion(
             Text(
                 stringResource(tipRes), style = BubuType.labelMd,
                 modifier = Modifier.padding(bottom = 8.dp).widthIn(max = 220.dp).bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.14f)
-                    .clip(shape).background(BubuColor.Card).border(1.dp, Color.White, shape).padding(12.dp)
+                    .clip(shape).background(BubuColor.Card).border(1.dp, BubuColor.Hairline, shape).padding(12.dp)
             )
         }
         Box(Modifier.size(72.dp)) {

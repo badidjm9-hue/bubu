@@ -32,7 +32,7 @@ fun BubuAiEntryCard(title: String, caption: String, openText: String, onClick: (
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         modifier.fillMaxWidth().bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.14f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(14.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).pressScale(onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
@@ -59,7 +59,7 @@ fun BubuServiceShortcut(label: String, art: String, onClick: () -> Unit, modifie
     val shape = RoundedCornerShape(BubuRadius.Lg)
     Column(
         modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(10.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, BubuColor.Hairline, shape).pressScale(onClick).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(BubuRadius.Md))) { BubuIllustration(art, Modifier.size(48.dp), ContentScale.Crop) }
@@ -76,7 +76,7 @@ fun BubuServiceCard(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Column(
         modifier.bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.12f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(14.dp)
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).pressScale(onClick).padding(14.dp)
     ) {
         Box(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(BubuRadius.Md))) { BubuIllustration(art, Modifier.fillMaxWidth().height(96.dp), ContentScale.Crop) }
         Spacer(Modifier.height(12.dp))

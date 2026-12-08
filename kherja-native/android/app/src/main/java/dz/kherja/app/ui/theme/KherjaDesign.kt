@@ -106,7 +106,7 @@ fun Modifier.softCardShadow(elevation: Dp = SoftCardShadow): Modifier =
 fun Modifier.liquidGlassBackground(corner: Dp = 16.dp): Modifier =
     this
         .background(BubuColor.Card.copy(alpha = GlassAlpha), RoundedCornerShape(corner))
-        .border(1.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(corner))
+        .border(1.dp, BubuColor.Hairline.copy(alpha = 0.60f), RoundedCornerShape(corner))
 
 /**
  * THE card for every list row, fare, driver, place, parcel, request,

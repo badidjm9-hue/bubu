@@ -78,7 +78,9 @@ data class DriverDashboardActions(
     val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {},
 )
 
-private val HeaderBrush = Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue))
+private val HeaderBrush: Brush get() = if (dz.kherja.app.ui.glass.BubuThemeMode.night)
+    Brush.linearGradient(listOf(BubuColor.BackgroundTop, BubuColor.BlueDeep.copy(alpha = 0.55f)))
+else Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue))
 
 @Composable
 fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = 112.dp) {
@@ -149,7 +151,7 @@ private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions, 
                     if (line.isNotEmpty()) Text(line, style = BubuType.bodySm.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.size(DriverTouchMin).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.15f)).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape).pressScale(a.onBell).semantics { contentDescription = bellDesc; role = Role.Button }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(DriverTouchMin).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.15f)).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), CircleShape).pressScale(a.onBell).semantics { contentDescription = bellDesc; role = Role.Button }, contentAlignment = Alignment.Center) {
                 BubuIcon("notifications", size = 20.dp, tint = Color.White)
                 if (s.unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(BubuColor.Burgundy).border(2.dp, Color.White, CircleShape))
             }
@@ -162,7 +164,7 @@ private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions, 
 @Composable
 private fun EarningsGlass(s: DriverDashboardState, a: DriverDashboardActions) {
     val shape = RoundedCornerShape(BubuRadius.Card)
-    Column(Modifier.fillMaxWidth().clip(shape).background(BubuColor.Navy.copy(alpha = 0.35f)).border(1.dp, Color.White.copy(alpha = 0.25f), shape).pressScale(a.onEarnings).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(BubuColor.Navy.copy(alpha = 0.35f)).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), shape).pressScale(a.onEarnings).padding(20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.gd_today_earnings), style = BubuType.bodySm.copy(color = Color.White.copy(alpha = 0.9f)))
@@ -254,9 +256,11 @@ private fun ShortcutTile(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         modifier.bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(14.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).pressScale(onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val id3d = dz.kherja.app.ui.glass.Bubu3D.id(icon)
+        if (id3d != null) dz.kherja.app.ui.glass.Bubu3DImage(id3d, 44.dp) else
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(iconBg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 20.dp, tint = iconFg) }
         Column(Modifier.weight(1f)) {
             Text(title, style = BubuType.labelMd, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -273,7 +277,7 @@ private fun ShortcutTile(
 private fun ZoneCard(s: DriverDashboardState, onRequests: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape)
+        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape)
             .pressScale(onRequests).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

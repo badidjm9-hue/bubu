@@ -170,7 +170,7 @@ private fun NavBanner(title: String, subtitle: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         Modifier.fillMaxWidth().bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.25f).clip(shape)
-            .background(BubuColor.NavyMid).border(1.dp, Color.White.copy(alpha = 0.1f), shape).pressScale(onClick).padding(12.dp),
+            .background(BubuColor.NavyMid).border(1.dp, BubuColor.Hairline.copy(alpha = 0.1f), shape).pressScale(onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("turn_right", size = 26.dp, tint = Color.White) }

@@ -149,7 +149,7 @@ fun DeliveryPinCard(state: DeliveryPinCardState, onCopy: () -> Unit, onShare: ()
         if (state.title != null) {
             Row(
                 Modifier.fillMaxWidth().bubuShadow(y = 14.dp, blur = 36.dp, shape = shape, color = BubuColor.Aqua, alpha = 0.14f).clip(shape)
-                    .background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, Color.White, shape).padding(20.dp),
+                    .background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, BubuColor.Hairline, shape).padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // TEMPORARY art: photo_parcel_panel until the owner re-exports the reference 3D parcel image.
@@ -165,7 +165,7 @@ fun DeliveryPinCard(state: DeliveryPinCardState, onCopy: () -> Unit, onShare: ()
         }
         Column(
             Modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.NavyMid, alpha = 0.12f).clip(shape)
-                .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, Color.White, shape).padding(24.dp),
+                .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Hairline, shape).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val m = bubuMotion()
@@ -315,7 +315,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
             val card = RoundedCornerShape(BubuRadius.Card)
             Column(
                 Modifier.fillMaxWidth().bubuShadow(y = 14.dp, blur = 34.dp, shape = card, color = BubuColor.Error, alpha = 0.2f).clip(card)
-                    .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, Color.White, card).padding(20.dp),
+                    .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Hairline, card).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (s.eventLabel != null) Text(stringResource(R.string.v2_sos_event, s.eventLabel), style = BubuType.mono.copy(color = BubuColor.TextSecondary))
@@ -356,7 +356,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
             // Actual delivery status
             Column(
                 Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 24.dp, shape = card, color = BubuColor.NavyMid, alpha = 0.08f).clip(card)
-                    .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, Color.White, card).padding(20.dp),
+                    .background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Hairline, card).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(stringResource(R.string.v2_sos_delivery_status), style = BubuType.section)
@@ -439,7 +439,7 @@ fun EmergencyContactsContent(s: EmergencyContactsUiState, a: EmergencyContactsAc
         header = { StitchHeader(a.onBack, stringResource(R.string.v2_back), title = stringResource(R.string.v2_ec_title)) },
     ) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Card)).background(BubuColor.LightBlue.copy(alpha = 0.75f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Card)).padding(16.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Card)).background(BubuColor.LightBlue.copy(alpha = 0.75f)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Card)).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             BubuIcon("privacy_tip", size = 20.dp, tint = BubuColor.OnLightBlue)
@@ -473,7 +473,7 @@ private fun ContactRow(c: EmergencyContact, deleting: Boolean, onDelete: (Emerge
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = BubuColor.NavyMid, alpha = 0.08f).clip(shape)
-            .background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, Color.White, shape).padding(16.dp),
+            .background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, BubuColor.Hairline, shape).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(1f)) {

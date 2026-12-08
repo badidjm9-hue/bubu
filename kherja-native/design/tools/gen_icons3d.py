@@ -15,7 +15,7 @@ ICONS = {
  'mic': ('mic', 'green'), 'send': ('send', 'green'), 'call': ('call', 'green'), 'chat': ('chat', 'green'),
  'settings': ('settings', 'slate'), 'language': ('language', 'slate'), 'payments': ('payments', 'green'), 'support': ('support_agent', 'slate'),
  'logout': ('logout', 'red'), 'history': ('history', 'green'), 'favorite': ('favorite', 'orange'), 'receipt': ('receipt_long', 'green'),
- 'lock': ('lock', 'slate'), 'camera': ('photo_camera', 'green'), 'check': ('check_circle', 'green'), 'women': ('face_3', 'violet'),
+ 'parcel': ('inventory_2', 'amber'), 'food': ('restaurant', 'orange'), 'lock': ('lock', 'slate'), 'camera': ('photo_camera', 'green'), 'check': ('check_circle', 'green'), 'women': ('face_3', 'violet'),
 }
 TONES = {  # top, mid, bottom, rim, glyph_shadow
  'green':  ('#7BF2C0', '#2FCB88', '#0A7A50', '#C9FFE8', '#05402A'),

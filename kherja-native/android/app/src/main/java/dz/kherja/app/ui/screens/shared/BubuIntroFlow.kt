@@ -277,7 +277,7 @@ fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext:
                 val skip = stringResource(R.string.gs_skip)
                 Box(
                     Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f))
-                        .border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
+                        .border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center
                 ) { Text(skip, style = BubuType.labelMd.copy(color = BubuColor.TextSecondary)) }
             }

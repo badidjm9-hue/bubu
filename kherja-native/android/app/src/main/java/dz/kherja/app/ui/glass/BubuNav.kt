@@ -65,7 +65,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
         Row(
             Modifier.fillMaxWidth()
                 .bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.16f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, Color.White, shape)
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Hairline, shape)
                 .drawBehind {
                     if (items.isEmpty()) return@drawBehind
                     val padH = 8.dp.toPx(); val padV = 6.dp.toPx()
@@ -79,7 +79,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) BubuColor.NavyMid else BubuColor.TextSecondary, motion.state(), label = "navTint")
+                val tint by animateColorAsState(if (selected) (if (BubuThemeMode.night) BubuColor.Blue else BubuColor.NavyMid) else BubuColor.TextSecondary, motion.state(), label = "navTint")
                 Column(
                     Modifier.weight(1f).clip(shape).pressScale({ onSelect(item.key) }).padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)

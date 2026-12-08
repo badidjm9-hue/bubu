@@ -251,7 +251,7 @@ fun DriverMeshHubContent(s: DriverHubState, a: DriverHubActions = DriverHubActio
                     SosButton(a.onSos, size = 40.dp)
                 }
                 Row(
-                    Modifier.fillMaxWidth().background(BubuColor.NavyDeep.copy(alpha = 0.4f), CardShape).border(1.dp, Color.White.copy(alpha = 0.25f), CardShape).padding(16.dp),
+                    Modifier.fillMaxWidth().background(BubuColor.NavyDeep.copy(alpha = 0.4f), CardShape).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), CardShape).padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Stat(stringResource(R.string.mesh_stat_peers), s.peers, Modifier.weight(1f))

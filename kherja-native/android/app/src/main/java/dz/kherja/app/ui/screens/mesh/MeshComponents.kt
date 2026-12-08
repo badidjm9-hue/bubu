@@ -106,10 +106,10 @@ internal fun MeshHeader(title: String, onBack: () -> Unit, subtitle: String? = n
 internal fun RoundIcon(icon: String, onClick: () -> Unit, description: String, fill: Color? = null, tint: Color = BubuColor.TextPrimary, mirror: Boolean = false, size: Dp = 44.dp, glassOnDark: Boolean = false) {
     val base = Modifier.size(size)
     val m = when {
-        glassOnDark -> base.background(BubuColor.Card.copy(alpha = 0.15f), CircleShape).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+        glassOnDark -> base.background(BubuColor.Card.copy(alpha = 0.15f), CircleShape).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), CircleShape)
         fill != null -> base.bubuShadow(y = 8.dp, blur = 20.dp, shape = CircleShape, color = fill, alpha = 0.4f).background(fill, CircleShape)
         else -> base.bubuShadow(y = 8.dp, blur = 20.dp, shape = CircleShape, color = BubuColor.ShadowNavy, alpha = 0.12f)
-            .background(BubuColor.Card.copy(alpha = 0.85f), CircleShape).border(1.dp, Color.White, CircleShape)
+            .background(BubuColor.Card.copy(alpha = 0.85f), CircleShape).border(1.dp, BubuColor.Hairline, CircleShape)
     }
     Box(m.pressScale(onClick).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         BubuIcon(icon, size = 20.dp, tint = tint, mirror = mirror)
@@ -134,7 +134,7 @@ internal fun MeshCard(
 ) {
     val m = modifier.fillMaxWidth()
         .bubuShadow(y = 14.dp, blur = 34.dp, shape = CardShape, color = if (aquaShadow) BubuColor.Aqua else BubuColor.ShadowNavy, alpha = if (aquaShadow) 0.14f else 0.08f)
-        .background(BubuColor.Card.copy(alpha = alpha), CardShape).border(1.dp, Color.White, CardShape)
+        .background(BubuColor.Card.copy(alpha = alpha), CardShape).border(1.dp, BubuColor.Hairline, CardShape)
         .let { if (onClick != null) it.pressScale(onClick) else it }
         .padding(padding)
     Column(m, verticalArrangement = Arrangement.spacedBy(gap), content = content)

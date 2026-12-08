@@ -186,7 +186,7 @@ fun DriverMapSheetScreen(
         Column(
             Modifier.fillMaxSize().padding(top = h - 32.dp)
                 .bubuShadow(y = (-16).dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.14f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.97f)).border(1.dp, Color.White, shape).navigationBarsPadding()
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.97f)).border(1.dp, BubuColor.Hairline, shape).navigationBarsPadding()
         ) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(top = 24.dp, bottom = 8.dp),
@@ -337,7 +337,7 @@ fun PartyFareCard(
         modifier.fillMaxWidth().clip(shape).background(tint.copy(alpha = 0.4f)).border(1.dp, border.copy(alpha = 0.2f), shape).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (avatarName != null) Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card).border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        if (avatarName != null) Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card).border(1.dp, BubuColor.Hairline, CircleShape), contentAlignment = Alignment.Center) {
             Text(initialsOf(avatarName), style = BubuType.label.copy(color = BubuColor.Blue))
         }
         Column(Modifier.weight(1f)) {

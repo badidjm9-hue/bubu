@@ -74,7 +74,7 @@ fun BubuHeroCard(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.16f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, shape).padding(20.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, BubuColor.Hairline, shape).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(7f), verticalArrangement = Arrangement.spacedBy(12.dp)) {

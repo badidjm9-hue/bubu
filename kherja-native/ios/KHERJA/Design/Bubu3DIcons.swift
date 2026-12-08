@@ -4,7 +4,7 @@ import SwiftUI
 /// so every caller falls back to the original flat glyph and nothing changes.
 enum Bubu3D {
     private static let known: Set<String> = [
-"ai", "bell", "call", "camera", "chat", "check", "deliveries", "favorite", "history", "home", "language", "lock", "logout", "mic", "moto", "payments", "pin", "profile", "receipt", "settings", "shield", "sos", "star", "support", "trips", "wallet"
+"ai", "bell", "call", "camera", "chat", "check", "deliveries", "favorite", "history", "home", "language", "lock", "logout", "mic", "moto", "payments", "parcel", "food", "pin", "profile", "receipt", "settings", "shield", "sos", "star", "support", "trips", "wallet"
     ]
     private static let alias: [String: String] = [
         "directions_car": "trips",
@@ -12,7 +12,6 @@ enum Bubu3D {
         "ride": "trips",
         "route": "trips",
         "local_shipping": "deliveries",
-        "parcel": "deliveries",
         "person": "profile",
         "account_balance_wallet": "wallet",
         "notifications": "bell",
@@ -25,6 +24,8 @@ enum Bubu3D {
         "auto_awesome": "ai",
         "assistant": "ai",
         "cash": "payments",
+        "restaurant": "food",
+        "inventory_2": "parcel",
         "payment": "payments",
         "support_agent": "support",
         "favorites": "favorite",

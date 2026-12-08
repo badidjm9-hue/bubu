@@ -133,7 +133,7 @@ fun GlassCard(
         .bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.12f)
         .clip(shape)
         .background(BubuColor.Card.copy(alpha = if (strong) BubuAlpha.GlassStrong else 0.90f))
-        .border(1.dp, Color.White, shape)
+        .border(1.dp, BubuColor.Hairline, shape)
     val clickable = if (onClick != null) base.pressScale(onClick) else base
     Column(clickable.padding(contentPadding), content = content)
 }
@@ -211,11 +211,11 @@ fun BubuButton(
     // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val (bg0, fg0, border0) = when (style) {
-        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), Color.White, null)
-        BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), Color.White, null)
+        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
+        BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), BubuColor.OnPrimary, null)
         // visible edge on light glass (white-on-white borders vanished): 1.5 dp aqua-teal @ 45 %
-        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White.copy(alpha = 0.96f)), BubuColor.Navy, BorderStroke(1.5.dp, BubuColor.Blue.copy(alpha = 0.45f)))
-        BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), Color.White, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
+        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Card.copy(alpha = 0.96f)), BubuColor.Navy, BorderStroke(1.5.dp, BubuColor.Blue.copy(alpha = 0.45f)))
+        BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), BubuColor.OnPrimary, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
         BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.Blue, BorderStroke(1.5.dp, BubuColor.Blue))
     }
     val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
@@ -334,7 +334,7 @@ fun BubuSearchBar(
         Row(
             Modifier.weight(1f).height(44.dp)
                 .bubuShadow(y = 8.dp, blur = 24.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).padding(horizontal = 16.dp),
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             BubuIcon("search", size = 20.dp, tint = BubuColor.TextSecondary)
@@ -461,7 +461,7 @@ fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier)
 fun BubuBadge(count: Int, modifier: Modifier = Modifier) {
     Box(
         modifier.defaultMinSize(18.dp, 18.dp).clip(CircleShape).background(BubuColor.Burgundy)
-            .border(1.5.dp, Color.White, CircleShape).padding(horizontal = 4.dp),
+            .border(1.5.dp, BubuColor.Hairline, CircleShape).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) { Text(if (count > 99) "99+" else count.toString(), style = BubuType.status.copy(color = Color.White, fontSize = 10.sp)) }
 }

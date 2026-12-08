@@ -106,7 +106,7 @@ fun BubuChatScreen(vm: BubuChatViewModel, settingsVm: SettingsViewModel, onClose
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.bubu_chat_title), style = BubuType.heading.copy(color = BubuColor.Navy), maxLines = 2)
                     }
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(if (online) BubuColor.Success else BubuColor.TextTertiary).border(1.dp, Color.White, CircleShape))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(if (online) BubuColor.Success else BubuColor.TextTertiary).border(1.dp, BubuColor.Hairline, CircleShape))
                 }
                 if (!online) BubuNoticeBanner(stringResource(R.string.bubu_chat_offline_cached), BubuStatus.Warning, Modifier.padding(horizontal = 16.dp), icon = "cloud_off")
 
@@ -125,7 +125,7 @@ fun BubuChatScreen(vm: BubuChatViewModel, settingsVm: SettingsViewModel, onClose
                     vm.quickChips.forEach { chipRes ->
                         val label = stringResource(chipRes)
                         Box(
-                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(BubuColor.Card.copy(alpha = 0.92f)).border(1.dp, Color.White, RoundedCornerShape(24.dp))
+                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(BubuColor.Card.copy(alpha = 0.92f)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(24.dp))
                                 .pressScale({ if (!isTyping && !isRateLimited) vm.sendChipText(label) }).padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) { Text(label, style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue)) }
@@ -168,7 +168,7 @@ private fun MessageRow(item: BubuChatItem, onActionClick: (dz.kherja.app.data.mo
             // directional corners: the tail sits on the side the bubble comes from (flips under RTL)
             val shape = if (item.isUser) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
             val mod = if (item.isUser) Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.18f).clip(shape).background(BubuColor.Blue)
-            else Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card).border(1.dp, Color.White, shape)
+            else Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card).border(1.dp, BubuColor.Hairline, shape)
             Box(mod.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(text, style = BubuType.bodyLg.copy(color = if (item.isUser) Color.White else BubuColor.TextPrimary))
             }
