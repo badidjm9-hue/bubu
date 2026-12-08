@@ -88,7 +88,7 @@ data class LoginActions(
 
 @Composable
 fun BubuWordPill() {
-    Row(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.9f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp, vertical = 4.dp)) {
         Text("BU", style = BubuType.label.copy(color = BubuColor.Blue)); Text("BU", style = BubuType.label.copy(color = BubuColor.Burgundy))
     }
 }
@@ -199,7 +199,7 @@ fun RegisterContent(state: RegisterUiState, actions: RegisterActions) {
 private fun RoleCard(icon: String, title: String, body: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = if (selected) 0.95f else 0.85f)).border(if (selected) 2.dp else 1.dp, if (selected) BubuColor.Blue else Color.White, shape)
+        Modifier.fillMaxWidth().clip(shape).background(BubuColor.Card.copy(alpha = if (selected) 0.95f else 0.85f)).border(if (selected) 2.dp else 1.dp, if (selected) BubuColor.Blue else Color.White, shape)
             .pressScale(onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

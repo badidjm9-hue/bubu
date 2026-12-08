@@ -47,6 +47,8 @@
   --bubu-dark-surface: #002B36;
   --bubu-secondary: #396472;
   --bubu-secondary-container: #BAE7F7;
+  --bubu-on-primary: #FFFFFF;
+  --bubu-card: #FFFFFF;
   --bubu-glass: rgba(255,255,255,0.8);
   --bubu-glass-strong: rgba(255,255,255,0.9);
   --bubu-glass-soft: rgba(255,255,255,0.6);

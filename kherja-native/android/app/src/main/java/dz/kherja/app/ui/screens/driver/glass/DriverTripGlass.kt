@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -188,7 +189,7 @@ private fun PassengerRow(s: DriverTripUi, a: DriverTripActions) {
         Modifier.fillMaxWidth().clip(shape).background(BubuColor.SurfaceLow).border(1.dp, BubuColor.OutlineVariant.copy(alpha = 0.4f), shape).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Text(initialsOf(s.passengerName), style = BubuType.label.copy(color = BubuColor.Blue)) }
+        Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card), contentAlignment = Alignment.Center) { Text(initialsOf(s.passengerName), style = BubuType.label.copy(color = BubuColor.Blue)) }
         Column(Modifier.weight(1f)) {
             Text(s.passengerName.ifBlank { stringResource(R.string.gd_passenger) }, style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(s.pickup, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -74,7 +74,7 @@ fun BubuHeroCard(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.16f)
-            .clip(shape).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, shape).padding(20.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, shape).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(7f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -133,14 +133,14 @@ fun BubuNavyHeader(modifier: Modifier = Modifier, content: @Composable ColumnSco
 fun BubuEarningsCard(label: String, amount: String, modifier: Modifier = Modifier, icon: String = "analytics") {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.14f)).padding(18.dp),
+        modifier.fillMaxWidth().clip(shape).background(BubuColor.Card.copy(alpha = 0.14f)).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = BubuType.bodyLg.copy(color = Color.White.copy(alpha = 0.9f)))
             Text(amount, style = BubuType.display.copy(color = Color.White))
         }
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
             BubuIcon(icon, size = 28.dp, tint = Color.White)
         }
     }
@@ -194,7 +194,7 @@ fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp
 @Composable
 fun Modifier.shimmer(): Modifier {
     // Reduce Motion: a static soft block (no sweeping highlight).
-    if (dz.kherja.app.ui.glass.motion.LocalReduceMotion.current) return this.background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(BubuRadius.Sm))
+    if (dz.kherja.app.ui.glass.motion.LocalReduceMotion.current) return this.background(BubuColor.Card.copy(alpha = 0.55f), RoundedCornerShape(BubuRadius.Sm))
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
     return this.background(

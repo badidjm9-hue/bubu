@@ -28,7 +28,7 @@ struct BUBUCompanionView: View {
                 HStack(alignment: .top, spacing: 0) {
                     Button { dismissed = true } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary).background(.white, in: Circle())
+                            .foregroundStyle(.secondary).background(BubuColor.card, in: Circle())
                     }
                     .offset(x: 6, y: -6)
                     .accessibilityLabel(L("bubu.dismiss"))

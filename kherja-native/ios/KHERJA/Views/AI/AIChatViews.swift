@@ -207,7 +207,7 @@ struct AIChatBody: View {
                         } label: {
                             Text(L(key)).bubuText(.labelMd, color: BubuColor.onLightBlue)
                                 .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(Capsule().fill(Color.white.opacity(0.92)))
+                                .background(Capsule().fill(BubuColor.card.opacity(0.92)))
                                 .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
                         }
                         .buttonStyle(BubuPressStyle())

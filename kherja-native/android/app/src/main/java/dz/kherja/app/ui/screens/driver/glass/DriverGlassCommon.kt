@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import dz.kherja.app.ui.glass.motion.drawTrimmedPath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ fun DriverMapSheetScreen(
         Column(
             Modifier.fillMaxSize().padding(top = h - 32.dp)
                 .bubuShadow(y = (-16).dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.14f)
-                .clip(shape).background(Color.White.copy(alpha = 0.97f)).border(1.dp, Color.White, shape).navigationBarsPadding()
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.97f)).border(1.dp, Color.White, shape).navigationBarsPadding()
         ) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(top = 24.dp, bottom = 8.dp),
@@ -336,7 +337,7 @@ fun PartyFareCard(
         modifier.fillMaxWidth().clip(shape).background(tint.copy(alpha = 0.4f)).border(1.dp, border.copy(alpha = 0.2f), shape).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (avatarName != null) Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White).border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        if (avatarName != null) Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card).border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
             Text(initialsOf(avatarName), style = BubuType.label.copy(color = BubuColor.Blue))
         }
         Column(Modifier.weight(1f)) {
@@ -412,7 +413,7 @@ fun DriverCurvedPage(
             Modifier.align(Alignment.TopCenter).offset(y = top + AquaHeader.LogoCenterDp.dp - 75.dp).size(150.dp).graphicsLayer { scaleX = AquaHeader.LogoScale; scaleY = AquaHeader.LogoScale },
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(Color.White.copy(alpha = 0.94f)))
+            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(BubuColor.Card.copy(alpha = 0.94f)))
             dz.kherja.app.ui.screens.safety.AppMark(driver = true, size = 120.dp)
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp).height(DriverTouchMin), verticalAlignment = Alignment.CenterVertically) {

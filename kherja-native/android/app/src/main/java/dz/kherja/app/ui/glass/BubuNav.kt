@@ -64,7 +64,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
         Row(
             Modifier.fillMaxWidth()
                 .bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.16f)
-                .clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, Color.White, shape)
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, Color.White, shape)
                 .drawBehind {
                     if (items.isEmpty()) return@drawBehind
                     val padH = 8.dp.toPx(); val padV = 6.dp.toPx()
@@ -142,7 +142,7 @@ fun BubuGreetingHeader(
 fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 14.dp, shape = RoundedCornerShape(BubuRadius.Pill))
-            .clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.7f))
+            .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.7f))
             .border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), RoundedCornerShape(BubuRadius.Pill)).padding(4.dp)
     ) {
         tabs.forEachIndexed { i, label ->

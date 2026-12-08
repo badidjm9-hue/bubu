@@ -235,7 +235,7 @@ fun BubuSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier
         Box(Modifier.size(width = 52.dp, height = 32.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(track).padding(3.dp)) {
             Box(
                 Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(26.dp)
-                    .bubuShadow(y = 2.dp, blur = 6.dp, shape = CircleShape).clip(CircleShape).background(Color.White)
+                    .bubuShadow(y = 2.dp, blur = 6.dp, shape = CircleShape).clip(CircleShape).background(BubuColor.Card)
             )
         }
     }
@@ -472,7 +472,7 @@ fun BubuRouteCard(pickup: String, dropoff: String, modifier: Modifier = Modifier
             Modifier.fillMaxWidth().let { if (onPickup != null) it.pressScale(onPickup) else it }.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.size(14.dp).clip(CircleShape).border(4.dp, BubuColor.Blue, CircleShape).background(Color.White))
+            Box(Modifier.size(14.dp).clip(CircleShape).border(4.dp, BubuColor.Blue, CircleShape).background(BubuColor.Card))
             Column(Modifier.weight(1f)) {
                 if (pickupLabel != null) Text(pickupLabel, style = BubuType.caption)
                 Text(pickup, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)

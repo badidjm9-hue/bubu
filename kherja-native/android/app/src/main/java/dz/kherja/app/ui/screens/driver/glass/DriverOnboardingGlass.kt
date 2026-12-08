@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ fun DriverDocUploadContent(s: DriverDocUploadUi, a: DriverDocUploadActions) {
         val shape = RoundedCornerShape(BubuRadius.Card)
         val stroke = when { s.slot == DocSlot.REJECTED || s.slot == DocSlot.ERROR -> BubuColor.Burgundy; done -> BubuColor.Success; else -> BubuColor.Blue.copy(alpha = 0.4f) }
         BubuEnterItem(1) { Column(
-            Modifier.fillMaxWidth().height(190.dp).clip(shape).background(Color.White.copy(alpha = 0.8f)).dashedBorder(stroke, shape),
+            Modifier.fillMaxWidth().height(190.dp).clip(shape).background(BubuColor.Card.copy(alpha = 0.8f)).dashedBorder(stroke, shape),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(if (done) BubuColor.SuccessSoft else BubuColor.LightBlue), contentAlignment = Alignment.Center) {

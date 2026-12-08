@@ -99,7 +99,7 @@ enum BubuTextStyle {
     var defaultColor: Color {
         switch self {
         case .bodySm, .caption: return BubuColor.textSecondary
-        case .button: return BubuColor.white
+        case .button: return BubuColor.onPrimary
         default: return BubuColor.textPrimary
         }
     }
@@ -132,7 +132,7 @@ extension View {
 
     /// Apply once at the root: BUBU is a light, glass-on-periwinkle design (no dark mode).
     func bubuTheme() -> some View {
-        self.preferredColorScheme(.light).tint(BubuColor.blue)
+        self.preferredColorScheme(BubuThemeMode.night ? .dark : .light).tint(BubuColor.blue)
     }
 }
 

@@ -140,22 +140,27 @@ struct PassengerHomeContent: View {
                                        notifications: state.unreadNotifications,
                                        onBell: actions.onBell, onAvatar: actions.onAvatar)
                         .padding(.bottom, -24)
+                        .bubuHeaderIn()
                     VStack(spacing: 24) {
                         OfflineBanner()
                         BubuSearchLauncher(placeholder: L("glass.search_placeholder"),
                                            onFilter: actions.onFilter, action: actions.onSearch)
+                            .bubuEnter(0)
                         if state.aiAvailable {
                             BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
                                             openTitle: L("glass.open"), action: actions.onAi)
+                                .bubuEnter(1)
                         }
                         BubuHeroCard(title: L("glass.home.hero_title"), subtitle: L("glass.home.hero_sub"),
                                      ctaTitle: L("home.book_ride"), onCta: actions.onBookRide)
+                            .bubuEnter(2)
                         HStack(spacing: 12) {
                             BubuServiceShortcut(label: L("glass.service.rides"), art: "photo_tile_car", action: actions.onRides)
                             BubuServiceShortcut(label: L("glass.service.delivery"), art: "photo_tile_scooter", action: actions.onDelivery)
                             BubuServiceShortcut(label: L("glass.service.parcels"), art: "photo_tile_parcel", action: actions.onParcels)
                             BubuServiceShortcut(label: L("glass.service.business"), art: "photo_tile_bag", action: actions.onBusiness)
                         }
+                        .bubuEnter(3)
                         VStack(spacing: 12) {
                             SectionHeader(L("glass.popular_services"), actionTitle: L("glass.see_all"),
                                           action: actions.onSeeAllServices)

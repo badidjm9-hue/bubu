@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.theme
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -104,7 +105,7 @@ fun Modifier.softCardShadow(elevation: Dp = SoftCardShadow): Modifier =
 @Composable
 fun Modifier.liquidGlassBackground(corner: Dp = 16.dp): Modifier =
     this
-        .background(Color.White.copy(alpha = GlassAlpha), RoundedCornerShape(corner))
+        .background(BubuColor.Card.copy(alpha = GlassAlpha), RoundedCornerShape(corner))
         .border(1.dp, Color.White.copy(alpha = 0.60f), RoundedCornerShape(corner))
 
 /**
@@ -549,7 +550,7 @@ fun BubuCarHeroCard(modifier: Modifier = Modifier) {
                     ambientColor = Color.Black.copy(alpha = 0.10f),
                     spotColor = BubuFur.copy(alpha = 0.35f)
                 )
-                .background(Color.White, shape)
+                .background(BubuColor.Card, shape)
                 .clip(shape)
         )
     }

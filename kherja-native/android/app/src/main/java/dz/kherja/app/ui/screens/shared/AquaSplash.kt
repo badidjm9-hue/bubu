@@ -318,7 +318,7 @@ fun BubuAquaSplash(
             Box(
                 Modifier.size(150.dp).graphicsLayer { alpha = tileAlpha }
                     .bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f)
-                    .clip(RoundedCornerShape(42.dp)).background(Color.White.copy(alpha = 0.94f))
+                    .clip(RoundedCornerShape(42.dp)).background(BubuColor.Card.copy(alpha = 0.94f))
             )
             AppMark(driver = driverApp, size = logoDp)
         }
@@ -351,7 +351,7 @@ fun BubuAquaSplash(
                     Modifier.align(Alignment.TopEnd).padding(top = with(LocalDensity.current) { topInset.toDp() } + 8.dp, end = 12.dp)
                         .graphicsLayer { alpha = skipAlpha }
                         .heightIn(min = 48.dp).widthIn(min = 48.dp)
-                        .clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.85f))
+                        .clip(RoundedCornerShape(24.dp)).background(BubuColor.Card.copy(alpha = 0.85f))
                         .clickable(role = Role.Button, onClickLabel = skipLabel) { doFinish() }
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center

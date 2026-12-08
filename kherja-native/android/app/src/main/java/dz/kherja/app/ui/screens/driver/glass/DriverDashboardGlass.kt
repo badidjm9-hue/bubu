@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,9 +86,9 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
     val approved = state.approval == DriverApprovalStatus.APPROVED
     BubuBackground {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            item { DashboardHeader(state, actions, blocked, approved) }
+            item { BubuEnterItem(0) { DashboardHeader(state, actions, blocked, approved) } }
             item {
-                Column(Modifier.padding(horizontal = 16.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                BubuEnterItem(1) { Column(Modifier.padding(horizontal = 16.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     Notices(state, actions, blocked)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -118,7 +120,7 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
                         }
                     }
                     ZoneCard(state, actions.onRequests)
-                }
+                } }
             }
         }
     }
@@ -135,7 +137,7 @@ private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions, 
         val bellDesc = stringResource(R.string.gd_notifications)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)).border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.18f)).border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape), contentAlignment = Alignment.Center) {
                     Text(initialsOf(s.name), style = BubuType.label.copy(color = Color.White))
                 }
                 Column {
@@ -147,7 +149,7 @@ private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions, 
                     if (line.isNotEmpty()) Text(line, style = BubuType.bodySm.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.size(DriverTouchMin).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape).pressScale(a.onBell).semantics { contentDescription = bellDesc; role = Role.Button }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(DriverTouchMin).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.15f)).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape).pressScale(a.onBell).semantics { contentDescription = bellDesc; role = Role.Button }, contentAlignment = Alignment.Center) {
                 BubuIcon("notifications", size = 20.dp, tint = Color.White)
                 if (s.unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(BubuColor.Burgundy).border(2.dp, Color.White, CircleShape))
             }
@@ -169,11 +171,11 @@ private fun EarningsGlass(s: DriverDashboardState, a: DriverDashboardActions) {
                     else Text(s.todayDzd?.let { money(it) } ?: stringResource(R.string.gd_dash), style = BubuType.display.copy(color = Color.White), modifier = Modifier.padding(top = 2.dp), maxLines = 1)
                 }
             }
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(Color.White.copy(alpha = 0.20f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card.copy(alpha = 0.20f)), contentAlignment = Alignment.Center) {
                 BubuIcon("bar_chart", size = 22.dp, tint = Color.White)
             }
         }
-        Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.20f)))
+        Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(BubuColor.Card.copy(alpha = 0.20f)))
         if (s.statsError) Row(Modifier.padding(top = 12.dp).pressScale(a.onRetryStats), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BubuIcon("refresh", size = 16.dp, tint = Color.White)
             Text(stringResource(R.string.gd_stats_error), style = BubuType.bodySm.copy(color = Color.White))
@@ -205,7 +207,7 @@ private fun GoPill(s: DriverDashboardState, a: DriverDashboardActions, blocked: 
     }
     Row(
         Modifier.fillMaxWidth().bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.28f)
-            .clip(shape).background(Color.White).alpha(if (s.busy) 0.8f else 1f).pressScale({ if (!s.busy) click() }).semantics { role = Role.Button; contentDescription = label }.heightIn(min = DriverPrimaryHeight).padding(horizontal = 24.dp, vertical = 14.dp),
+            .clip(shape).background(BubuColor.Card).alpha(if (s.busy) 0.8f else 1f).pressScale({ if (!s.busy) click() }).semantics { role = Role.Button; contentDescription = label }.heightIn(min = DriverPrimaryHeight).padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
     ) {
         if (s.busy) BubuSpinner(size = 16.dp) else Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
@@ -252,7 +254,7 @@ private fun ShortcutTile(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
         modifier.bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f)
-            .clip(shape).background(Color.White.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(14.dp),
+            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).pressScale(onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(iconBg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 20.dp, tint = iconFg) }
@@ -271,7 +273,7 @@ private fun ShortcutTile(
 private fun ZoneCard(s: DriverDashboardState, onRequests: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(Color.White.copy(alpha = 0.90f)).border(1.dp, Color.White, shape)
+        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape)
             .pressScale(onRequests).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

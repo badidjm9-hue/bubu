@@ -176,7 +176,7 @@ fun BubuStepBar(step: Int, total: Int, label: String, modifier: Modifier = Modif
 @Composable
 fun BubuInfoChip(text: String, icon: String? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.8f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.8f)).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (icon != null) BubuIcon(icon, size = 16.dp)

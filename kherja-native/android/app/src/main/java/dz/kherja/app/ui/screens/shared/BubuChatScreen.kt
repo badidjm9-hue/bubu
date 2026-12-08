@@ -125,7 +125,7 @@ fun BubuChatScreen(vm: BubuChatViewModel, settingsVm: SettingsViewModel, onClose
                     vm.quickChips.forEach { chipRes ->
                         val label = stringResource(chipRes)
                         Box(
-                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.92f)).border(1.dp, Color.White, RoundedCornerShape(24.dp))
+                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(BubuColor.Card.copy(alpha = 0.92f)).border(1.dp, Color.White, RoundedCornerShape(24.dp))
                                 .pressScale({ if (!isTyping && !isRateLimited) vm.sendChipText(label) }).padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) { Text(label, style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue)) }
@@ -137,7 +137,7 @@ fun BubuChatScreen(vm: BubuChatViewModel, settingsVm: SettingsViewModel, onClose
                 val sendLabel = stringResource(R.string.bubu_chat_send)
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp).bubuShadow(y = 8.dp, blur = 24.dp, shape = RoundedCornerShape(28.dp), color = BubuColor.Blue, alpha = 0.12f)
-                        .clip(RoundedCornerShape(28.dp)).background(Color.White).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        .clip(RoundedCornerShape(28.dp)).background(BubuColor.Card).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
@@ -168,7 +168,7 @@ private fun MessageRow(item: BubuChatItem, onActionClick: (dz.kherja.app.data.mo
             // directional corners: the tail sits on the side the bubble comes from (flips under RTL)
             val shape = if (item.isUser) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
             val mod = if (item.isUser) Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.18f).clip(shape).background(BubuColor.Blue)
-            else Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(Color.White).border(1.dp, Color.White, shape)
+            else Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card).border(1.dp, Color.White, shape)
             Box(mod.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(text, style = BubuType.bodyLg.copy(color = if (item.isUser) Color.White else BubuColor.TextPrimary))
             }
@@ -205,7 +205,7 @@ fun TypingDots(settingsVm: SettingsViewModel) {
     val typingLabel = stringResource(R.string.bubu_chat_typing)
     val shape = RoundedCornerShape(20.dp)
     Row(
-        Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(Color.White)
+        Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card)
             .padding(horizontal = 14.dp, vertical = 14.dp).semantics { contentDescription = typingLabel },
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically
     ) { for (a in alphas) Box(Modifier.size(8.dp).clip(CircleShape).background(BubuColor.Blue.copy(alpha = a.value))) }

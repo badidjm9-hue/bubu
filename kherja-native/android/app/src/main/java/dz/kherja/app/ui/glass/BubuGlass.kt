@@ -132,7 +132,7 @@ fun GlassCard(
     val base = modifier
         .bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.12f)
         .clip(shape)
-        .background(Color.White.copy(alpha = if (strong) BubuAlpha.GlassStrong else 0.90f))
+        .background(BubuColor.Card.copy(alpha = if (strong) BubuAlpha.GlassStrong else 0.90f))
         .border(1.dp, Color.White, shape)
     val clickable = if (onClick != null) base.pressScale(onClick) else base
     Column(clickable.padding(contentPadding), content = content)
@@ -269,7 +269,7 @@ fun GlassIconButton(
         Box(
             Modifier.size(size)
                 .bubuShadow(shape = CircleShape, y = 8.dp, blur = 20.dp, color = BubuColor.ShadowNavy, alpha = 0.12f)
-                .clip(CircleShape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), CircleShape),
+                .clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), CircleShape),
             contentAlignment = Alignment.Center
         ) { BubuIcon(icon, size = 20.dp, mirror = mirror) }
         if (badge > 0) BubuBadge(badge, Modifier.align(Alignment.TopEnd))
@@ -296,7 +296,7 @@ fun BubuTextField(
             Modifier.fillMaxWidth().height(minHeight)
                 .bubuShadow(y = 4.dp, blur = 14.dp, shape = shape)
                 .clip(shape)
-                .background(Color.White)
+                .background(BubuColor.Card)
                 .border(1.dp, borderColor, shape)
                 .padding(horizontal = 16.dp).alpha(if (enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically
@@ -334,7 +334,7 @@ fun BubuSearchBar(
         Row(
             Modifier.weight(1f).height(44.dp)
                 .bubuShadow(y = 8.dp, blur = 24.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f)
-                .clip(shape).background(Color.White.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).padding(horizontal = 16.dp),
+                .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, Color.White, shape).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             BubuIcon("search", size = 20.dp, tint = BubuColor.TextSecondary)
@@ -518,7 +518,7 @@ fun AmountPill(text: String, positive: Boolean, modifier: Modifier = Modifier) {
     val c = if (positive) BubuColor.Success else BubuColor.Burgundy
     Box(
         modifier.bubuShadow(y = 3.dp, blur = 10.dp, shape = RoundedCornerShape(BubuRadius.Pill))
-            .clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 9.dp)
+            .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 9.dp)
     ) { Text(text, style = BubuType.priceSm.copy(color = c)) }
 }
 

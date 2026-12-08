@@ -42,7 +42,7 @@ struct DeliveryHomeView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.8))
+            .background(BubuColor.card.opacity(0.8))
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(BubuGlassStyle.border, lineWidth: 1))

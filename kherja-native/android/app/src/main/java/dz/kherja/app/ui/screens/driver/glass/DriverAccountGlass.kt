@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,7 @@ fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInse
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 24.dp, bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             DriverOfflineStrip(s.offline)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(80.dp).bubuShadow(shape = CircleShape).clip(CircleShape).background(Color.White).border(4.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(80.dp).bubuShadow(shape = CircleShape).clip(CircleShape).background(BubuColor.Card).border(4.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
                     Text(initialsOf(s.name), style = BubuType.title.copy(color = BubuColor.Blue))
                 }
                 Text(s.name.ifBlank { stringResource(R.string.gd_dash) }, style = BubuType.title, maxLines = 1)

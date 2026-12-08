@@ -79,7 +79,7 @@ object BubuType {
     val bodySm @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.BodySm, BubuColor.TextSecondary)
     val caption @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Caption, BubuColor.TextSecondary)
     val label @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Label)
-    val button @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Button, BubuColor.White)
+    val button @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Button, BubuColor.OnPrimary)
     val price @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Price)
     val priceSm @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.PriceSm)
     val status @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.Status)
@@ -89,7 +89,7 @@ object BubuType {
     val mono @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.MonoMd)
 }
 
-private val BubuLightScheme = lightColorScheme(
+private fun bubuLightScheme() = lightColorScheme(
     primary = BubuColor.Blue, onPrimary = BubuColor.White,
     primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Navy,
     secondary = BubuColor.Burgundy, onSecondary = BubuColor.White,
@@ -98,6 +98,17 @@ private val BubuLightScheme = lightColorScheme(
     surface = BubuColor.White, onSurface = BubuColor.Navy,
     surfaceVariant = BubuColor.LightBlue, onSurfaceVariant = BubuColor.TextSecondary,
     outline = BubuColor.TextTertiary, error = BubuColor.Burgundy, onError = BubuColor.White,
+)
+
+private fun bubuNightScheme() = androidx.compose.material3.darkColorScheme(
+    primary = BubuColor.Blue, onPrimary = BubuColor.OnPrimary,
+    primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Blue,
+    secondary = BubuColor.Burgundy, onSecondary = BubuColor.OnPrimary,
+    secondaryContainer = BubuColor.LightBurgundy, onSecondaryContainer = BubuColor.Burgundy,
+    background = BubuColor.Background, onBackground = BubuColor.TextPrimary,
+    surface = BubuColor.Card, onSurface = BubuColor.TextPrimary,
+    surfaceVariant = BubuColor.SurfaceContainer, onSurfaceVariant = BubuColor.TextSecondary,
+    outline = BubuColor.TextTertiary, error = BubuColor.Danger, onError = BubuColor.OnPrimary,
 )
 
 private val BubuShapes = Shapes(
@@ -126,6 +137,6 @@ fun BubuTheme(content: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(LocalBubuIsArabic provides ar) {
-        MaterialTheme(colorScheme = BubuLightScheme, typography = typography, shapes = BubuShapes, content = content)
+        MaterialTheme(colorScheme = if (BubuThemeMode.night) bubuNightScheme() else bubuLightScheme(), typography = typography, shapes = BubuShapes, content = content)
     }
 }

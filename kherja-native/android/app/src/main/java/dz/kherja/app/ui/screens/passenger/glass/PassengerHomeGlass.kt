@@ -40,6 +40,7 @@ import dz.kherja.app.ui.glass.BubuGreetingHeader
 import dz.kherja.app.ui.glass.BubuServiceCard
 import dz.kherja.app.ui.glass.BubuServiceShortcut
 import dz.kherja.app.ui.glass.SectionHeader
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 
 /**
  * P13 — Passenger Home. The whole screen is built around ONE question: "Where to?" — a big tappable card, then one-tap
@@ -97,27 +98,29 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
     BubuBackground {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
-                BubuGreetingHeader(state.greeting, state.userName, notifications = state.unreadNotifications, onBell = actions.onBell, onAvatar = actions.onAvatar)
+                BubuEnterItem(0) { BubuGreetingHeader(state.greeting, state.userName, notifications = state.unreadNotifications, onBell = actions.onBell, onAvatar = actions.onAvatar) }
             }
-            if (state.activeRide != null) item { ActiveRideBanner(state.activeRide, actions.onOpenRide, Modifier.padding(horizontal = 16.dp)) }
-            item { WhereToCard(actions.onWhereTo, Modifier.padding(horizontal = 16.dp)) }
+            if (state.activeRide != null) item { BubuEnterItem(1) { ActiveRideBanner(state.activeRide, actions.onOpenRide, Modifier.padding(horizontal = 16.dp)) } }
+            item { BubuEnterItem(2) { WhereToCard(actions.onWhereTo, Modifier.padding(horizontal = 16.dp)) } }
             if (state.quickPlaces.isNotEmpty()) item {
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.quickPlaces.forEach { q -> QuickPlaceRow(q) { actions.onQuickPlace(q.id) } }
+                BubuEnterItem(3) {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.quickPlaces.forEach { q -> QuickPlaceRow(q) { actions.onQuickPlace(q.id) } }
+                    }
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BubuEnterItem(4) { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BubuServiceShortcut(stringResource(R.string.glass_service_rides), "photo_tile_car", actions.onRides, Modifier.weight(1f))
                     BubuServiceShortcut(stringResource(R.string.glass_service_delivery), "photo_tile_scooter", actions.onDelivery, Modifier.weight(1f))
                     BubuServiceShortcut(stringResource(R.string.glass_service_parcels), "photo_tile_parcel", actions.onParcels, Modifier.weight(1f))
-                }
+                } }
             }
             if (state.showAssistant) item {
-                BubuAiEntryCard(
+                BubuEnterItem(5) { BubuAiEntryCard(
                     stringResource(R.string.pax_assist_title), stringResource(R.string.pax_assist_caption), stringResource(R.string.glass_open),
                     actions.onAi, Modifier.padding(horizontal = 16.dp)
-                )
+                ) }
             }
             item {
                 androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,7 +153,7 @@ fun WhereToCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 72.dp)
             .bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.18f)
-            .clip(shape).background(Color.White).border(1.5.dp, BubuColor.Blue.copy(alpha = 0.35f), shape)
+            .clip(shape).background(BubuColor.Card).border(1.5.dp, BubuColor.Blue.copy(alpha = 0.35f), shape)
             .pressScale(onClick).semantics { contentDescription = label }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -167,7 +170,7 @@ fun WhereToCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun QuickPlaceRow(q: QuickPlaceUi, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, shape)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, shape)
             .pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

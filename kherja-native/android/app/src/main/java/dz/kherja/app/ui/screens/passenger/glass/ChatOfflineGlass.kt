@@ -2,6 +2,7 @@
 
 package dz.kherja.app.ui.screens.passenger.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +73,7 @@ private fun ChatBubble(m: ChatMessageUi, onAction: (String) -> Unit) {
         Column(Modifier.fillMaxWidth(0.82f), horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val shape = RoundedCornerShape(20.dp, 20.dp, if (m.fromUser) 6.dp else 20.dp, if (m.fromUser) 20.dp else 6.dp)
             Box(
-                Modifier.clip(shape).let { if (m.fromUser) it.background(BubuGradient.primary()) else it.background(Color.White.copy(alpha = 0.9f)).border(1.dp, GlassBorderBrush, shape) }.padding(horizontal = 14.dp, vertical = 10.dp)
+                Modifier.clip(shape).let { if (m.fromUser) it.background(BubuGradient.primary()) else it.background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, GlassBorderBrush, shape) }.padding(horizontal = 14.dp, vertical = 10.dp)
             ) { Text(m.text, style = BubuType.body.copy(color = if (m.fromUser) Color.White else BubuColor.Navy)) }
             if (m.offlineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption)
             if (m.pending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = BubuColor.Warning))

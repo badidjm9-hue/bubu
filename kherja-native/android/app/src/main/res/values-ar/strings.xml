@@ -584,4 +584,7 @@
     <string name="settings_splash_aqua">أكوا (الافتراضي)</string>
     <string name="settings_splash_classic">فيديو BUBU الكلاسيكي</string>
     <string name="settings_splash_sound">تشغيل صوت البوق (صامت عندما يكون الهاتف صامتًا)</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_theme_aqua">أكوا (الافتراضي، فاتح)</string>
+    <string name="settings_theme_night">ليلي (أخضر داكن)</string>
 </resources>

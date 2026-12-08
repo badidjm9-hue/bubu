@@ -180,7 +180,7 @@ fun BubuLanguageChooser(selected: Language, onSelect: (Language) -> Unit, onCont
         // the splash's curved aqua shape, now the screen header; the logo sits where the splash left it (shared-element hand-off)
         AquaCurveHeader()
         Box(Modifier.align(Alignment.TopCenter).offset(y = top + AquaHeader.LogoCenterDp.dp - 75.dp).size(150.dp).graphicsLayer { scaleX = AquaHeader.LogoScale; scaleY = AquaHeader.LogoScale }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(Color.White.copy(alpha = 0.94f)))
+            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(BubuColor.Card.copy(alpha = 0.94f)))
             AppMark(driver = dz.kherja.app.AppFlavor.IS_DRIVER_APP, size = 120.dp)
         }
         Column(Modifier.fillMaxSize().navigationBarsPadding().padding(top = headerH)) {
@@ -219,7 +219,7 @@ private fun LanguageCard(lang: Language, isSelected: Boolean, onClick: () -> Uni
     Row(
         Modifier.fillMaxWidth().heightIn(min = 84.dp)
             .bubuShadow(y = 10.dp, blur = 26.dp, shape = shape, color = BubuColor.Blue, alpha = if (isSelected) 0.22f else 0.10f)
-            .clip(shape).background(Color.White.copy(alpha = if (isSelected) 1f else 0.92f))
+            .clip(shape).background(BubuColor.Card.copy(alpha = if (isSelected) 1f else 0.92f))
             .border(if (isSelected) 2.5.dp else 1.dp, if (isSelected) BubuColor.Blue else Color.White, shape)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = if (isSelected) "$name, $selectedLabel" else name }
@@ -276,7 +276,7 @@ fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext:
                 }
                 val skip = stringResource(R.string.gs_skip)
                 Box(
-                    Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.9f))
+                    Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f))
                         .border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center
                 ) { Text(skip, style = BubuType.labelMd.copy(color = BubuColor.TextSecondary)) }

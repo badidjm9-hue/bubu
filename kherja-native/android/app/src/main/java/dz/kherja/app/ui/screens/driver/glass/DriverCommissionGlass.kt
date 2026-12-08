@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ private fun BalanceCard(s: CommissionUi) {
             if (s.dueText != null && s.outstandingDzd > 0.005) DriverChip(stringResource(R.string.gd_due_on, s.dueText), bg = BubuColor.WarningSoft, fg = BubuColor.OnWarningSoft)
         }
         Text(money(s.outstandingDzd), style = BubuType.title.copy(color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)), modifier = Modifier.padding(top = 8.dp), maxLines = 1)
-        Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.25f)))
+        Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(BubuColor.Card.copy(alpha = 0.25f)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroStat(stringResource(R.string.gd_total_due), money(s.totalDueDzd), Modifier.weight(1f))
             HeroStat(stringResource(R.string.gd_paid_total), money(s.totalPaidDzd), Modifier.weight(1f))

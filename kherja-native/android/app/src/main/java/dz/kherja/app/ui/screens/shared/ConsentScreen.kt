@@ -59,7 +59,7 @@ fun BubuConsentScreen(onAccept: () -> Unit, policy: ConsentPolicyState = Consent
         centered = false, topPad = 32.dp, bottomPad = 24.dp, gap = 16.dp,
         footer = {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(Color.White).border(1.5.dp, if (checked) BubuColor.Blue else BubuColor.Outline.copy(alpha = 0.5f), RoundedCornerShape(BubuRadius.Md))
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card).border(1.5.dp, if (checked) BubuColor.Blue else BubuColor.Outline.copy(alpha = 0.5f), RoundedCornerShape(BubuRadius.Md))
                     .toggleable(value = checked, role = Role.Checkbox, onValueChange = { checked = it }).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {

@@ -584,4 +584,7 @@
     <string name="settings_splash_aqua">Aqua (par défaut)</string>
     <string name="settings_splash_classic">Vidéo BUBU classique</string>
     <string name="settings_splash_sound">Jouer le klaxon (muet si le téléphone est en silencieux)</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_aqua">Aqua (par défaut, clair)</string>
+    <string name="settings_theme_night">Nuit (vert sombre)</string>
 </resources>

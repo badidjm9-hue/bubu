@@ -141,7 +141,7 @@ fun AquaAuthPage(
                 .graphicsLayer { scaleX = dz.kherja.app.ui.glass.AquaHeader.LogoScale; scaleY = dz.kherja.app.ui.glass.AquaHeader.LogoScale },
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(Color.White.copy(alpha = 0.94f)))
+            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(BubuColor.Card.copy(alpha = 0.94f)))
             dz.kherja.app.ui.screens.safety.AppMark(driver = dz.kherja.app.AppFlavor.IS_DRIVER_APP, size = 120.dp)
         }
         if (onBack != null) Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 8.dp)) {

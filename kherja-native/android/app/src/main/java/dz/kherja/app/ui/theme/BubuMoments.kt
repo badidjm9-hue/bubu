@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.theme
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -239,7 +240,7 @@ fun BubuInkToggle(
             modifier = Modifier
                 .offset(x = 5.dp + knobOffset)
                 .size(36.dp)
-                .background(Color.White, CircleShape),
+                .background(BubuColor.Card, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -651,7 +652,7 @@ fun BubuLeafTabs(
                     .offset(x = leafX)
                     .width(leafWidth)
                     .height(34.dp)
-                    .background(Color.White, RoundedCornerShape(9.dp))
+                    .background(BubuColor.Card, RoundedCornerShape(9.dp))
             )
         }
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -730,7 +731,7 @@ fun BubuBellButton(
     Box(
         modifier = modifier
             .size(40.dp)
-            .background(Color.White, CircleShape)
+            .background(BubuColor.Card, CircleShape)
             .clickable {
                 swingKey++
                 onClick()
@@ -1008,7 +1009,7 @@ fun BubuTideProgress(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Color.White)
+            .background(BubuColor.Card)
             .border(1.dp, CardBorderGray, CircleShape),
         contentAlignment = Alignment.Center
     ) {
@@ -1180,7 +1181,7 @@ fun BubuRadialMenu(
                     }
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(BubuColor.Card)
                     .border(1.dp, CardBorderGray, CircleShape)
                     .clickable {
                         open = false

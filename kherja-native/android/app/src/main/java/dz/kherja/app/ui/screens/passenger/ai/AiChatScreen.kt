@@ -2,6 +2,7 @@
 
 package dz.kherja.app.ui.screens.passenger.ai
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -128,7 +130,9 @@ private fun ColumnScope.ChatBody(state: AiChatState, offline: Boolean, a: AiChat
         if (state.loadingConversation) item { SkeletonCard() }
         if (state.messages.isEmpty() && !state.loadingConversation) item(key = "hello") { Bubble(fromUser = false, text = stringResource(R.string.ai_greeting), id = null, a = a) }
         items(state.messages, key = { it.id }) { m ->
-            if (m.pending != null) PendingCard(m, a) else Bubble(m.fromUser, m.text, m.id, a, send = m.send)
+            val isNewest = m.id == state.messages.lastOrNull()?.id
+            val body: @Composable () -> Unit = { if (m.pending != null) PendingCard(m, a) else Bubble(m.fromUser, m.text, m.id, a, send = m.send) }
+            if (isNewest) BubuEnterItem(0) { body() } else body()
         }
         if (state.sending) item(key = "typing") { TypingBubble() }
     }
@@ -150,7 +154,7 @@ private fun Bubble(fromUser: Boolean, text: String, id: String?, a: AiChatAction
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
         Column(Modifier.fillMaxWidth(0.84f), horizontalAlignment = if (fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val shape = if (fromUser) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-            val bg = if (fromUser) Modifier.background(BubuColor.Blue) else Modifier.background(Color.White.copy(alpha = 0.94f)).border(1.dp, Color.White, shape)
+            val bg = if (fromUser) Modifier.background(BubuColor.Blue) else Modifier.background(BubuColor.Card.copy(alpha = 0.94f)).border(1.dp, Color.White, shape)
             Box(Modifier.clip(shape).then(bg).alpha(if (send == SendState.SENDING) 0.7f else 1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(text, style = BubuType.bodyLg.copy(color = if (fromUser) Color.White else BubuColor.TextPrimary, textDirection = TextDirection.Content))
             }
@@ -171,7 +175,7 @@ private fun TypingBubble() {
     val reduced = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "ai-typing")
     val label = stringResource(R.string.ai_thinking)
-    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.94f)).padding(horizontal = 16.dp, vertical = 14.dp).semantics { contentDescription = label; liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(BubuColor.Card.copy(alpha = 0.94f)).padding(horizontal = 16.dp, vertical = 14.dp).semantics { contentDescription = label; liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         repeat(3) { i ->
             val al = if (reduced) 0.6f else t.animateFloat(0.3f, 1f, infiniteRepeatable(tween(450, delayMillis = i * 150), RepeatMode.Reverse), label = "d$i").value
             Box(Modifier.size(8.dp).clip(CircleShape).background(BubuColor.Blue.copy(alpha = al)))
@@ -230,7 +234,7 @@ fun PendingCard(m: ChatMsg, a: AiChatActions) {
 private fun InputBar(state: AiChatState, a: AiChatActions) {
     val canSend = state.input.isNotBlank() && state.canSend
     val send = stringResource(R.string.ai_send); val mic = stringResource(R.string.ai_mic)
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen, vertical = 10.dp).clip(RoundedCornerShape(28.dp)).background(Color.White).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen, vertical = 10.dp).clip(RoundedCornerShape(28.dp)).background(BubuColor.Card).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
             if (state.input.isEmpty()) Text(stringResource(R.string.ai_placeholder), style = BubuType.body.copy(color = BubuA11y.TextHint))

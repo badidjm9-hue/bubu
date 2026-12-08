@@ -8,6 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @AppStorage("bubu.splashStyle") private var splashStyle = "aqua"
     @AppStorage("bubu.splashSound") private var splashSound = true
+    @AppStorage("bubu.themeStyle") private var themeStyle = "aqua"
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).bubuText(.label) }
@@ -26,6 +27,15 @@ struct SettingsView: View {
                                     settings.language = Language.allCases[index]
                                     Task { await settings.syncToServer() }
                                 }))
+            // Theme: Aqua (default, light) | Night (dark green). Colours are read once at launch, so the change applies after a relaunch.
+            SectionHeader(L("settings.theme"))
+            BubuSegmentedTabs(tabs: [L("settings.theme.aqua"), L("settings.theme.night")],
+                              selected: Binding(
+                                get: { themeStyle == "night" ? 1 : 0 },
+                                set: { themeStyle = $0 == 1 ? "night" : "aqua" }))
+            if (themeStyle == "night") != BubuThemeMode.night {
+                Text(L("settings.theme.restart")).bubuText(.caption)
+            }
             // Splash style: Aqua (default) | the classic BUBU video; the horn follows the phone's silent switch.
             SectionHeader(L("settings.splash.style"))
             BubuSegmentedTabs(tabs: [L("settings.splash.aqua"), L("settings.splash.classic")],

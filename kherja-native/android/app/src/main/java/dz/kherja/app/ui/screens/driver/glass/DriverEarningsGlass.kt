@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +120,7 @@ private fun EarningsHero(s: DriverEarningsUi) {
         // Earnings counter counts to the server value (Reduce Motion → jumps).
         val lang = bubuLang()
         dz.kherja.app.ui.glass.motion.AnimatedCounter(s.grossDzd, { v -> BubuFormat.money(v, lang) }, BubuType.title.copy(color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)))
-        Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.25f)))
+        Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(BubuColor.Card.copy(alpha = 0.25f)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroStat(stringResource(R.string.gd_trips), s.trips.toString(), Modifier.weight(1f))
             HeroStat(stringResource(R.string.gd_commission), money(s.commissionDzd), Modifier.weight(1.3f))

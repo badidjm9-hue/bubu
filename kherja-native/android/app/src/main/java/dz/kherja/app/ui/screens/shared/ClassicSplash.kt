@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.shared
 
+import dz.kherja.app.ui.glass.BubuColor
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
@@ -72,7 +73,7 @@ fun ClassicBubuSplash(withSound: Boolean, onFinished: () -> Unit, onFallback: ()
     }
     Box(Modifier.fillMaxSize().background(Color.Black).clickable { finish() }) {
         if (!video) {
-            Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(BubuColor.Card), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.bubu_logo_bu), contentDescription = null, modifier = Modifier.fillMaxWidth(0.6f))
             }
         } else {

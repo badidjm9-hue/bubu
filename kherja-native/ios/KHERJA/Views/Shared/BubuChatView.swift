@@ -89,7 +89,7 @@ struct BubuChatView: View {
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(item.role == .user ? BubuColor.blue : Color.white.opacity(0.9)))
+                            .fill(item.role == .user ? BubuColor.blue : BubuColor.card.opacity(0.9)))
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(item.role == .user ? Color.clear : Color.white, lineWidth: 1))
                 if item.isOfflineCached {

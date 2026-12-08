@@ -217,7 +217,7 @@ private fun RadarHero(vehicle: VehicleType, active: Boolean) {
             val q = (p + k * 0.5f) % 1f
             Box(Modifier.size((90 + 100 * q).dp).alpha(0.35f * (1f - q)).border(2.dp, BubuColor.Blue, CircleShape))
         }
-        Box(Modifier.size(112.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)).border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(112.dp).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
             BubuIllustration(vehicleIllustration(vehicle), Modifier.size(86.dp).clip(CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
         }
     }
@@ -359,7 +359,7 @@ fun ActiveTripContent(state: ActiveTripUiState, actions: ActiveTripActions, live
                 val live = state.phase != TripPhase.COMPLETED && state.phase != TripPhase.CANCELLED
                 if (actions.onSos != null && live) dz.kherja.app.ui.screens.safety.SosChip(actions.onSos) else Spacer(Modifier.size(44.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, RoundedCornerShape(999.dp)).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, RoundedCornerShape(999.dp)).padding(horizontal = 18.dp, vertical = 10.dp)) {
                         dz.kherja.app.ui.glass.motion.BubuStateContent(title, label = "tripPhase") { t -> Text(t, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
@@ -507,7 +507,7 @@ fun RideRatingContent(state: RatingUiState, actions: RatingActions) {
     StitchPage(
         header = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.pressScale(actions.onSkip).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.85f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Box(Modifier.pressScale(actions.onSkip).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, Color.White, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.gp_skip), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary))
                 }
                 Text(stringResource(R.string.gp_rating_title), style = BubuType.section, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
