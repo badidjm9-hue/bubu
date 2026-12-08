@@ -49,7 +49,7 @@ fun DriverWelcomeContent(role: DriverRoleUi, onRole: (DriverRoleUi) -> Unit, onC
 private fun RoleCard(title: String, sub: String, icon: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (selected) BubuColor.SurfaceLow else Color.White.copy(alpha = 0.9f))
+        Modifier.fillMaxWidth().clip(shape).background(if (selected) BubuColor.SurfaceLow else BubuColor.Card.copy(alpha = 0.9f))
             .border(if (selected) 2.dp else 1.dp, if (selected) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.5f), shape).pressScale(onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {

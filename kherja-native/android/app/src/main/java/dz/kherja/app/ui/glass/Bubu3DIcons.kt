@@ -63,6 +63,7 @@ object Bubu3D {
         "assistant" to "ai",
         "restaurant" to "food",
         "inventory_2" to "parcel",
+        "help" to "support",
         "cash" to "payments",
         "payment" to "payments",
         "support_agent" to "support",

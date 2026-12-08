@@ -138,12 +138,12 @@ fun DriverMapBackdrop(
 ) {
     val live = liveMap != null && !LocalInspectionMode.current
     val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(start to end)
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFF1F5FF), Color(0xFFF4F6FC))))) {
+    Box(modifier.background(if (dz.kherja.app.ui.glass.BubuThemeMode.night) Brush.verticalGradient(listOf(BubuColor.BackgroundTop, BubuColor.Background)) else Brush.verticalGradient(listOf(Color(0xFFF1F5FF), Color(0xFFF4F6FC))))) {
         if (live) { liveMap!!(Modifier.fillMaxSize()); return@Box }
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             // faint street grid
-            val road = Color.White.copy(alpha = 0.55f)
+            val road = if (dz.kherja.app.ui.glass.BubuThemeMode.night) BubuColor.OutlineVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.55f)
             for (i in 1..5) drawLine(road, Offset(0f, h * i / 6f), Offset(w, h * i / 6f), 5.dp.toPx())
             for (i in 1..4) drawLine(road, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 5.dp.toPx())
             if (start != null && end != null) {
@@ -153,7 +153,7 @@ fun DriverMapBackdrop(
                     cubicTo(a.x + (b.x - a.x) * 0.25f, a.y + (b.y - a.y) * 0.45f, a.x + (b.x - a.x) * 0.55f, a.y + (b.y - a.y) * 0.6f, b.x, b.y)
                 }
                 drawTrimmedPath(path, draw, routeColor, 5.dp.toPx())
-                fun dot(c: Offset, col: Color, r: Float) { drawCircle(Color.White, r + 3.dp.toPx(), c); drawCircle(col, r, c) }
+                fun dot(c: Offset, col: Color, r: Float) { drawCircle(if (dz.kherja.app.ui.glass.BubuThemeMode.night) BubuColor.Background else Color.White, r + 3.dp.toPx(), c); drawCircle(col, r, c) }
                 dot(a, startColor, 8.dp.toPx()); dot(b, endColor, 9.dp.toPx())
             }
         }
@@ -218,10 +218,10 @@ fun DriverButton(
 ) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val (bg, fg, border) = when (style) {
-        BubuButtonStyle.Primary -> Triple(BubuColor.Blue, Color.White, null)
-        BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, Color.White, null)
+        BubuButtonStyle.Primary -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
+        BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, BubuColor.OnPrimary, null)
         // Visible edge on the pale glass background (Outline #6D797E on white = 4.7:1; OutlineVariant was ~1.6:1 and the button vanished).
-        BubuButtonStyle.Glass -> Triple(Color.White, BubuColor.Navy, BubuColor.Outline)
+        BubuButtonStyle.Glass -> Triple(BubuColor.Card, BubuColor.Navy, BubuColor.Outline)
         BubuButtonStyle.Destructive -> Triple(BubuColor.LightBurgundy, BubuColor.OnLightBurgundy, BubuColor.Burgundy.copy(alpha = 0.6f))
         BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.Blue, BubuColor.Blue)
     }

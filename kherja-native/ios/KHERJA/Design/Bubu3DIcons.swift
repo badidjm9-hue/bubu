@@ -23,6 +23,7 @@ enum Bubu3D {
         "two_wheeler": "moto",
         "auto_awesome": "ai",
         "assistant": "ai",
+        "help": "support",
         "cash": "payments",
         "restaurant": "food",
         "inventory_2": "parcel",

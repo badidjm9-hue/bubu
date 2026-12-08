@@ -254,7 +254,9 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
 private fun MenuRow(icon: String, title: String, onClick: () -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().pressScale(onClick).padding(horizontal = 14.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            BubuIcon(icon, size = 24.dp, tint = BubuColor.Blue); Text(title, style = BubuType.label.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
+            val id3d = dz.kherja.app.ui.glass.Bubu3D.id(icon)
+            if (id3d != null) dz.kherja.app.ui.glass.Bubu3DImage(id3d, 40.dp) else BubuIcon(icon, size = 24.dp, tint = BubuColor.Blue)
+            Text(title, style = BubuType.label.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
             BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = BubuColor.TextSecondary)
         }
         dz.kherja.app.ui.glass.BubuDivider(Modifier.padding(horizontal = 2.dp))

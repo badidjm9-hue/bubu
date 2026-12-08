@@ -86,7 +86,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
         map = { m ->
             DriverMapBackdrop(
                 m, start = if (deliveryLike) Offset2(0.30f, 0.30f) else Offset2(0.35f, 0.32f), end = if (deliveryLike) Offset2(0.68f, 0.64f) else Offset2(0.63f, 0.64f),
-                routeColor = if (state.kind == RequestKind.PARCEL) BubuColor.Blue else BubuColor.Burgundy,
+                routeColor = if (state.kind == RequestKind.PARCEL || dz.kherja.app.ui.glass.BubuThemeMode.night) BubuColor.Blue else BubuColor.Burgundy,
                 startColor = if (deliveryLike) BubuColor.Burgundy else BubuColor.Blue, endColor = if (deliveryLike) BubuColor.Blue else BubuColor.Burgundy, liveMap = liveMap
             )
         },

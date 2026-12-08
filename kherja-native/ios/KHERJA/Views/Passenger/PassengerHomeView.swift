@@ -133,6 +133,10 @@ struct PassengerHomeContent: View {
     let actions: PassengerHomeActions
 
     var body: some View {
+        if BubuThemeMode.night { nightBody } else { aquaBody }
+    }
+
+    private var aquaBody: some View {
         BubuBackground {
             ScrollView {
                 VStack(spacing: 24) {
@@ -192,6 +196,95 @@ struct PassengerHomeContent: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+// MARK: - Night layout (Stitch "BUBU Night Green")
+extension PassengerHomeContent {
+    /// Map-first home: dark map backdrop (decoration only, no route or price is drawn), glass greeting card and a glass bottom sheet
+    /// with the same actions as the Aqua home.
+    fileprivate var nightBody: some View {
+        ZStack(alignment: .bottom) {
+            BubuColor.background.ignoresSafeArea()
+            NightMapBackdrop().frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(state.greeting.uppercased()).bubuText(.labelSm, color: BubuColor.textTertiary).lineLimit(1)
+                        Text(state.userName).bubuText(.section).lineLimit(1)
+                    }
+                    Spacer()
+                    Button(action: actions.onBell) {
+                        ZStack(alignment: .topTrailing) {
+                            if let asset = Bubu3D.name(for: "notifications") { Bubu3DImage(asset: asset, size: 40) }
+                            if state.unreadNotifications > 0 { Circle().fill(BubuColor.blue).frame(width: 10, height: 10) }
+                        }
+                    }.buttonStyle(.plain)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(BubuColor.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(BubuColor.outlineVariant, lineWidth: 1))
+                .padding(.horizontal, 16).padding(.top, 8)
+                Spacer(minLength: 0)
+            }
+            VStack(spacing: 14) {
+                Capsule().fill(BubuColor.outlineVariant).frame(width: 40, height: 5)
+                OfflineBanner()
+                BubuSearchLauncher(placeholder: L("glass.search_placeholder"), onFilter: actions.onFilter, action: actions.onSearch)
+                ForEach(state.savedPlaces.prefix(3)) { place in
+                    GlassListRow(title: place.name, subtitle: place.address, icon: "pickup_location",
+                                 showChevron: true, onTap: { actions.onSavedPlace(place) })
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    nightService(L("glass.service.rides"), icon: "trips", action: actions.onRides)
+                    nightService(L("glass.service.delivery"), icon: "food", action: actions.onDelivery)
+                    nightService(L("glass.service.parcels"), icon: "parcel", action: actions.onParcels)
+                }
+                if state.aiAvailable {
+                    BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
+                                    openTitle: L("glass.open"), action: actions.onAi)
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
+            .background(BubuColor.card.opacity(0.94), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+            .overlay(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).stroke(BubuColor.outlineVariant, lineWidth: 1))
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func nightService(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                if let asset = Bubu3D.name(for: icon) { Bubu3DImage(asset: asset, size: 64) }
+                Text(label).bubuText(.label).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+        }.buttonStyle(.plain)
+    }
+}
+
+/// Decorative dark map: faint street grid and a soft green glow. Draws no route and no marker positions (those need real data).
+private struct NightMapBackdrop: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height * 0.62
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)),
+                     with: .linearGradient(Gradient(colors: [BubuColor.backgroundTop, BubuColor.background]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+            let road = BubuColor.outlineVariant.opacity(0.55)
+            func line(_ a: CGPoint, _ b: CGPoint, _ width: CGFloat) {
+                var p = Path(); p.move(to: a); p.addLine(to: b)
+                ctx.stroke(p, with: .color(road), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+            line(CGPoint(x: 0, y: h * 0.30), CGPoint(x: w, y: h * 0.22), 7)
+            line(CGPoint(x: 0, y: h * 0.62), CGPoint(x: w, y: h * 0.70), 5)
+            line(CGPoint(x: w * 0.22, y: 0), CGPoint(x: w * 0.30, y: h), 6)
+            line(CGPoint(x: w * 0.68, y: 0), CGPoint(x: w * 0.60, y: h), 7)
+            let c = CGPoint(x: w * 0.45, y: h * 0.55)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - w * 0.5, y: c.y - w * 0.5, width: w, height: w)),
+                     with: .radialGradient(Gradient(colors: [BubuColor.blue.opacity(0.30), .clear]), center: c, startRadius: 0, endRadius: w * 0.5))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14)), with: .color(BubuColor.blue))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3, y: c.y - 3, width: 6, height: 6)), with: .color(.white))
+        }
     }
 }
 

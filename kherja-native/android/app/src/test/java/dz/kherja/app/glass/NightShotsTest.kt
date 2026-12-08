@@ -22,6 +22,15 @@ import dz.kherja.app.ui.screens.passenger.glass.OtpUiState
 import dz.kherja.app.ui.screens.driver.glass.DriverDashboardActions
 import dz.kherja.app.ui.screens.driver.glass.DriverDashboardContent
 import dz.kherja.app.ui.screens.driver.glass.DriverDashboardState
+import dz.kherja.app.ui.screens.driver.glass.DriverRequestActions
+import dz.kherja.app.ui.screens.driver.glass.DriverRequestContent
+import dz.kherja.app.ui.screens.driver.glass.DriverRequestUi
+import dz.kherja.app.ui.screens.passenger.glass.ProfileActions
+import dz.kherja.app.ui.screens.passenger.glass.ProfileContent
+import dz.kherja.app.ui.screens.passenger.glass.ProfileUiState
+import dz.kherja.app.ui.screens.passenger.glass.SettingsActions
+import dz.kherja.app.ui.screens.passenger.glass.SettingsContent
+import dz.kherja.app.ui.screens.passenger.glass.SettingsUiState
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -67,6 +76,36 @@ class NightShotsTest {
         paparazzi.snapshot {
             BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
                 DriverDashboardContent(DriverDashboardState(name = "Karim", rating = 4.9, verified = true, todayDzd = 3450.0, weekDzd = 18450.0, ridesToday = 7, commissionWeekDzd = 1240.0, online = true), DriverDashboardActions())
+            } }
+        }
+    }
+
+    @Test
+    fun night_driver_offer() {
+        paparazzi.snapshot {
+            BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
+                DriverRequestContent(DriverRequestUi(id = "r1", distanceKm = 7.8, durationMin = 22, from = "Bab Ezzouar, Rue 11", to = "Hussein Dey, Rue 27", fromHint = "1.2 km", partyName = "Amine M.", partyRating = "4.9", priceDzd = 450.0, secondsLeft = 12, womenOnly = true, pickupEtaMin = 4, canCounter = true), DriverRequestActions())
+            } }
+        }
+    }
+
+    @Test
+    fun night_profile() {
+        paparazzi.snapshot {
+            BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
+                Box(Modifier) {
+                    ProfileContent(ProfileUiState("Amine M.", "+213 555 010 001", rating = 4.9, ratingsCount = 12), ProfileActions())
+                    BubuBottomBar(passengerNav, "profile", {}, Modifier.align(Alignment.BottomCenter))
+                }
+            } }
+        }
+    }
+
+    @Test
+    fun night_settings() {
+        paparazzi.snapshot {
+            BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
+                SettingsContent(SettingsUiState("English", true, true, true, true, true, true, "1.1.0", themeNight = true), SettingsActions())
             } }
         }
     }

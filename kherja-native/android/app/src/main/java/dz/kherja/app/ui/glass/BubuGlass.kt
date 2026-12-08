@@ -407,7 +407,7 @@ fun GlassTile(
     val shape = RoundedCornerShape(BubuRadius.Tile)
     val fill = when {
         tint != null -> Brush.verticalGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.30f)))
-        else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.55f)))
+        else -> Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.92f), BubuColor.Card.copy(alpha = 0.55f)))
     }
     val base = modifier.size(size)
         .bubuShadow(y = 6.dp, blur = 18.dp, shape = shape)
@@ -448,7 +448,7 @@ fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier)
         BubuStatus.Warning -> BubuColor.WarningSoft to Color(0xFF9A6A00)
         BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.Burgundy
         BubuStatus.Info -> BubuColor.LightBlue to BubuColor.Blue
-        BubuStatus.Neutral -> Color.White.copy(alpha = 0.8f) to BubuColor.TextSecondary
+        BubuStatus.Neutral -> BubuColor.Card.copy(alpha = 0.8f) to BubuColor.TextSecondary
     }
     Box(
         modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).padding(horizontal = 12.dp, vertical = 5.dp),

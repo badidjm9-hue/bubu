@@ -307,7 +307,7 @@ fun BubuBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, conten
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet),
-        containerColor = Color.White.copy(alpha = 0.96f), dragHandle = {
+        containerColor = BubuColor.Card.copy(alpha = 0.96f), dragHandle = {
             Box(Modifier.padding(vertical = 10.dp).width(44.dp).height(5.dp).clip(CircleShape).background(BubuColor.TextTertiary.copy(alpha = 0.5f)))
         }
     ) { Column(modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content) }

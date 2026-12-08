@@ -241,7 +241,7 @@ fun CommissionMethodContent(s: PayMethodUi, onSelect: (String) -> Unit, onNext: 
                 val sel = s.selected == m.key
                 val shape = RoundedCornerShape(BubuRadius.Card)
                 Row(
-                    Modifier.fillMaxWidth().clip(shape).background(if (sel) BubuColor.SurfaceLow else Color.White.copy(alpha = 0.9f))
+                    Modifier.fillMaxWidth().clip(shape).background(if (sel) BubuColor.SurfaceLow else BubuColor.Card.copy(alpha = 0.9f))
                         .border(if (sel) 2.dp else 1.dp, if (sel) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.5f), shape)
                         .pressScale({ if (m.enabled) onSelect(m.key) }).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)

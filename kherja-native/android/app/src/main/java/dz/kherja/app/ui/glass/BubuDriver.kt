@@ -88,7 +88,7 @@ fun BubuQuickTile(label: String, icon: String, onClick: () -> Unit, modifier: Mo
     val shape = RoundedCornerShape(BubuRadius.Card)
     Box(
         modifier.height(118.dp).bubuShadow(shape = shape).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.66f))))
+            .background(Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.92f), BubuColor.Card.copy(alpha = 0.66f))))
             .border(1.dp, GlassBorderBrush, shape).alpha(if (enabled) 1f else 0.6f).pressScale(onClick, enabled = enabled)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center

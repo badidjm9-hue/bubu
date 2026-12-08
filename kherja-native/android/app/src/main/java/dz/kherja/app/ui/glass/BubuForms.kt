@@ -182,7 +182,7 @@ fun BubuPage(
 /** Selectable pill (filters, categories, tip amounts): blue when selected, glass when not. */
 @Composable
 fun BubuChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: String? = null) {
-    val bg by animateColorAsState(if (selected) BubuColor.Blue else Color.White.copy(alpha = 0.78f), label = "chipBg")
+    val bg by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.Card.copy(alpha = 0.78f), label = "chipBg")
     val fg = if (selected) Color.White else BubuColor.Navy
     Row(
         modifier.bubuShadow(y = 3.dp, blur = 10.dp, shape = RoundedCornerShape(BubuRadius.Pill))
@@ -204,7 +204,7 @@ fun GlassOptionCard(
     val shape = RoundedCornerShape(BubuRadius.Card)
     Box(
         modifier.fillMaxWidth().bubuShadow(shape = shape).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.62f))))
+            .background(Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.92f), BubuColor.Card.copy(alpha = 0.62f))))
             .border(if (selected) 2.dp else 1.dp, if (selected) SolidColor(BubuColor.Blue) else SolidColor(BubuColor.Outline.copy(alpha = 0.35f)), shape)
             .pressScale(onClick, enabled = enabled)
     ) {
@@ -455,7 +455,7 @@ fun BubuMapSheetLayout(
         val shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet)
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().bubuShadow(y = (-6).dp, blur = 30.dp, shape = shape, alpha = BubuElevation.FloatAlpha)
-                .clip(shape).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.97f), Color.White.copy(alpha = 0.90f))))
+                .clip(shape).background(Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.97f), BubuColor.Card.copy(alpha = 0.90f))))
                 .border(1.dp, GlassBorderBrush, shape)
                 .navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen).padding(top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = sheet
