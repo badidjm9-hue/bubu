@@ -418,7 +418,12 @@ fun GlassTile(
 
 @Composable
 fun GlassIconTile(icon: String, modifier: Modifier = Modifier, size: Dp = BubuSize.IconTile, tint: Color? = null, onClick: (() -> Unit)? = null) {
-    GlassTile(modifier, size, tint, onClick = onClick) { BubuIcon(icon, size = size * 0.55f) }
+    val id3d = Bubu3D.id(icon)
+    if (id3d != null) {
+        // Night theme: the 3D glass icon IS the tile (no second glass frame behind it).
+        val m = modifier.size(size)
+        Bubu3DImage(id3d, size, if (onClick != null) m.pressScale(onClick) else m)
+    } else GlassTile(modifier, size, tint, onClick = onClick) { BubuIcon(icon, size = size * 0.55f) }
 }
 
 /** Service shortcut (Rides / Delivery / Parcels / Business): 3D art in a tile with a caption below. */

@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -84,7 +85,9 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Box {
-                        BubuIcon(item.icon, size = 22.dp, tint = tint, filled = selected)
+                        val id3d = Bubu3D.id(item.icon)
+                        if (id3d != null) Bubu3DImage(id3d, 30.dp, Modifier.graphicsLayer { alpha = if (selected) 1f else 0.62f })
+                        else BubuIcon(item.icon, size = 22.dp, tint = tint, filled = selected)
                         if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
                     }
                     Text(item.label, style = BubuType.labelSm.copy(color = tint, fontSize = 13.sp), maxLines = 1, textAlign = TextAlign.Center)

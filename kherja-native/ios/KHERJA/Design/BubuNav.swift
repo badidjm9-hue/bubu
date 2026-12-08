@@ -79,8 +79,14 @@ struct BubuBottomBar: View {
                 }) {
                     VStack(spacing: 2) {
                         ZStack(alignment: .topTrailing) {
-                            BubuIcon(item.icon, size: 22, tint: tint, filled: selected)
-                                .scaleEffect(selected && !reduceMotion ? 1.06 : 1)
+                            Group {
+                                if let asset = Bubu3D.name(for: item.icon) {
+                                    Bubu3DImage(asset: asset, size: 30).opacity(selected ? 1 : 0.62)
+                                } else {
+                                    BubuIcon(item.icon, size: 22, tint: tint, filled: selected)
+                                }
+                            }
+                            .scaleEffect(selected && !reduceMotion ? 1.06 : 1)
                             if item.badge > 0 {
                                 BubuBadge(count: item.badge).offset(x: 10, y: -6)
                             }

@@ -3,13 +3,15 @@ package dz.kherja.app.ui.screens.shared
 import android.content.Context
 import dz.kherja.app.ui.glass.BubuThemeMode
 
-/** Which look the app uses. Aqua (light, the original Aqua Splash identity) stays the default; Night is the dark green look. */
+/** Which look the app uses. Night (the new dark green look) is the default on a fresh install; Aqua (light, the original Aqua Splash identity) stays selectable. */
 enum class ThemeStyle(val key: String) {
     AQUA("aqua"), NIGHT("night");
 
     companion object {
         /** Anything unknown / missing (first run, corrupt value) means the default Aqua look. */
-        fun fromKey(key: String?): ThemeStyle = entries.firstOrNull { it.key == key } ?: AQUA
+        fun fromKey(key: String?): ThemeStyle = entries.firstOrNull { it.key == key } ?: DEFAULT
+        /** Default look for a fresh install (no saved choice). Night is the new design; Aqua stays selectable in Settings. */
+        val DEFAULT = NIGHT
     }
 }
 
@@ -17,7 +19,7 @@ enum class ThemeStyle(val key: String) {
 class ThemePrefs(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("bubu_theme", Context.MODE_PRIVATE)
     var style: ThemeStyle
-        get() = try { ThemeStyle.fromKey(sp.getString("style", null)) } catch (e: Exception) { ThemeStyle.AQUA }
+        get() = try { ThemeStyle.fromKey(sp.getString("style", null)) } catch (e: Exception) { ThemeStyle.DEFAULT }
         set(v) { try { sp.edit().putString("style", v.key).apply() } catch (_: Exception) { } }
 
     companion object {

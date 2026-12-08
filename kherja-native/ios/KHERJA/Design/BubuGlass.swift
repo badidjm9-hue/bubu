@@ -435,8 +435,17 @@ struct GlassIconTile: View {
     }
 
     var body: some View {
-        GlassTile(size: size, tint: tint, onTap: onTap) {
-            BubuIcon(icon, size: size * 0.55)
+        if let asset = Bubu3D.name(for: icon) {
+            // Night theme: the 3D glass icon IS the tile (no second glass frame behind it).
+            if let onTap {
+                Button(action: onTap) { Bubu3DImage(asset: asset, size: size) }.buttonStyle(.plain)
+            } else {
+                Bubu3DImage(asset: asset, size: size)
+            }
+        } else {
+            GlassTile(size: size, tint: tint, onTap: onTap) {
+                BubuIcon(icon, size: size * 0.55)
+            }
         }
     }
 }
