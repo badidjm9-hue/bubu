@@ -5271,7 +5271,12 @@ const server = http.createServer(async (req, res) => {
   };
   const send = (status, body, extraHeaders) => {
     const headers = { 'Content-Type': 'application/json', 'X-Request-Id': requestId, ...securityHeaders(false), ...(extraHeaders || {}) };
-    if (status === 204 || body === null || body === undefined) { res.writeHead(status, headers); res.end(); return; }
+    if (status === 204 || body === null || body === undefined) {
+      // A 204 has no body: do not label it JSON. Behind Cloudflare/Render an empty body with Content-Type: application/json is compressed
+      // (content-encoding: br) and clients that fetch over HTTP/1.1 then get a 502 from the edge (found on the live staging by staging-smoke).
+      if (status === 204) delete headers['Content-Type'];
+      res.writeHead(status, headers); res.end(); return;
+    }
     res.writeHead(status, headers);
     res.end(JSON.stringify(body));
   };

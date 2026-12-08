@@ -331,6 +331,7 @@ async function adminLogin() {
   check('old refresh token rejected after rotation', oldRefresh.status === 401, 'HTTP ' + oldRefresh.status);
   const logout = await req('POST', '/auth/logout', { refresh_token: refreshed.json.refresh_token }, refreshed.json.access_token);
   check('logout with refresh_token -> 204', logout.status === 204, 'HTTP ' + logout.status);
+  check('204 has no Content-Type (an empty body labelled JSON got a 502 from the Cloudflare/Render edge on staging)', logout.status === 204 && !logout.headers.get('content-type'), logout.headers.get('content-type'));
   const afterLogout = await req('POST', '/auth/refresh', { refresh_token: refreshed.json.refresh_token });
   check('refresh after logout -> 401', afterLogout.status === 401, 'HTTP ' + afterLogout.status);
 
