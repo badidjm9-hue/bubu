@@ -100,17 +100,6 @@ private fun bubuLightScheme() = lightColorScheme(
     outline = BubuColor.TextTertiary, error = BubuColor.Burgundy, onError = BubuColor.White,
 )
 
-private fun bubuNightScheme() = androidx.compose.material3.darkColorScheme(
-    primary = BubuColor.Blue, onPrimary = BubuColor.OnPrimary,
-    primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Blue,
-    secondary = BubuColor.Burgundy, onSecondary = BubuColor.OnPrimary,
-    secondaryContainer = BubuColor.LightBurgundy, onSecondaryContainer = BubuColor.Burgundy,
-    background = BubuColor.Background, onBackground = BubuColor.TextPrimary,
-    surface = BubuColor.Card, onSurface = BubuColor.TextPrimary,
-    surfaceVariant = BubuColor.SurfaceContainer, onSurfaceVariant = BubuColor.TextSecondary,
-    outline = BubuColor.TextTertiary, error = BubuColor.Danger, onError = BubuColor.OnPrimary,
-)
-
 private val BubuShapes = Shapes(
     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Xs),
     small = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Sm),
@@ -137,6 +126,6 @@ fun BubuTheme(content: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(LocalBubuIsArabic provides ar) {
-        MaterialTheme(colorScheme = if (BubuThemeMode.night) bubuNightScheme() else bubuLightScheme(), typography = typography, shapes = BubuShapes, content = content)
+        MaterialTheme(colorScheme = bubuLightScheme(), typography = typography, shapes = BubuShapes, content = content)
     }
 }

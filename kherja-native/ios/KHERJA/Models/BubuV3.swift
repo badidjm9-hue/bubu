@@ -92,7 +92,9 @@ struct AppCapabilities: Decodable, Equatable {
     var womenOptionAvailable: Bool { isAvailable(.womenDriverOption) }
     var smsIntakeAvailable: Bool { isAvailable(.offlineSmsIntake) }
     var meshAvailable: Bool { isAvailable(.meshSync) }
-    var foodAvailable: Bool { isAvailable(.foodOrdering) }
+    /// Restaurant ordering is not part of the first release: its entries are removed whatever the server says.
+    static let foodAtLaunch = false
+    var foodAvailable: Bool { Self.foodAtLaunch && isAvailable(.foodOrdering) }
     var withdrawalsAvailable: Bool { isAvailable(.driverWithdrawals) }
     var goodsEstimateAvailable: Bool { isAvailable(.goodsEstimate) }
     var testerMode: Bool { features["tester_mode"]?.isTruthy ?? false }

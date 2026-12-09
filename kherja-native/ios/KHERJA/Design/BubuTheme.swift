@@ -132,7 +132,7 @@ extension View {
 
     /// Apply once at the root: BUBU is a light, glass-on-periwinkle design (no dark mode).
     func bubuTheme() -> some View {
-        self.preferredColorScheme(BubuThemeMode.night ? .dark : .light).tint(BubuColor.blue)
+        self.preferredColorScheme(.light).tint(BubuColor.blue)
     }
 }
 

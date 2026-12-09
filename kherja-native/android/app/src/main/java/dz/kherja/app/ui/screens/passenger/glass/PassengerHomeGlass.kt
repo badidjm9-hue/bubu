@@ -1,6 +1,29 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import dz.kherja.app.ui.glass.Bubu3D
+import dz.kherja.app.ui.glass.Bubu3DImage
+import dz.kherja.app.ui.glass.BubuButton
+import dz.kherja.app.ui.glass.GlassIconButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +87,11 @@ data class PassengerHomeState(
     val activeRide: ActiveRideUi? = null,
     /** Assistant entry: removed when the capability is off. */
     val showAssistant: Boolean = true,
+    /** The offline way to order (SMS or Bluetooth mesh); null removes the card. Shown on the home screen itself, never only in Settings. */
+    val offline: OfflineEntry? = null,
 )
+
+enum class OfflineEntry { SMS, MESH }
 
 data class PassengerHomeActions(
     val onBell: () -> Unit = {},
@@ -77,6 +104,7 @@ data class PassengerHomeActions(
     val onDelivery: () -> Unit = {},
     val onParcels: () -> Unit = {},
     val onSeeAllServices: () -> Unit = {},
+    val onOffline: () -> Unit = {},
 )
 
 /** A saved/recent place the home screen offers as a one-tap destination. */
@@ -99,90 +127,115 @@ object QuickPlaces {
 
 @Composable
 fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp = 112.dp) {
-    if (dz.kherja.app.ui.glass.BubuThemeMode.night) { PassengerHomeNight(state, actions, bottomInset); return }
-    if (dz.kherja.app.ui.glass.BubuThemeMode.pop) { PassengerHomePop(state, actions, bottomInset); return }
-    BubuBackground {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item {
-                BubuEnterItem(0) { BubuGreetingHeader(state.greeting, state.userName, notifications = state.unreadNotifications, onBell = actions.onBell, onAvatar = actions.onAvatar) }
-            }
-            if (state.activeRide != null) item { BubuEnterItem(1) { ActiveRideBanner(state.activeRide, actions.onOpenRide, Modifier.padding(horizontal = 16.dp)) } }
-            item { BubuEnterItem(2) { WhereToCard(actions.onWhereTo, Modifier.padding(horizontal = 16.dp)) } }
-            if (state.quickPlaces.isNotEmpty()) item {
-                BubuEnterItem(3) {
-                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        state.quickPlaces.forEach { q -> QuickPlaceRow(q) { actions.onQuickPlace(q.id) } }
-                    }
+    Box(Modifier.fillMaxSize().background(Color(0xFFE4E9F3))) {
+        HomeMapBackdrop(Modifier.fillMaxSize())
+        Box(Modifier.fillMaxWidth().height(300.dp).background(Brush.verticalGradient(listOf(Color(0xFFF7F9FD), Color(0xFFF7F9FD), Color(0x00F7F9FD)))))
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            BubuEnterItem(0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    GlassIconButton("person", actions.onAvatar, contentDescription = stringResource(R.string.tab_profile))
+                    GlassIconButton("notifications", actions.onBell, badge = state.unreadNotifications, contentDescription = stringResource(R.string.notifications_title))
                 }
             }
-            item {
-                BubuEnterItem(4) { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BubuServiceShortcut(stringResource(R.string.glass_service_rides), "photo_tile_car", actions.onRides, Modifier.weight(1f))
-                    BubuServiceShortcut(stringResource(R.string.glass_service_delivery), "photo_tile_scooter", actions.onDelivery, Modifier.weight(1f))
-                    BubuServiceShortcut(stringResource(R.string.glass_service_parcels), "photo_tile_parcel", actions.onParcels, Modifier.weight(1f))
-                } }
-            }
-            if (state.showAssistant) item {
-                BubuEnterItem(5) { BubuAiEntryCard(
-                    stringResource(R.string.pax_assist_title), stringResource(R.string.pax_assist_caption), stringResource(R.string.glass_open),
-                    actions.onAi, Modifier.padding(horizontal = 16.dp)
-                ) }
-            }
-            item {
-                androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeader(
-                        stringResource(R.string.glass_popular_services), actionText = stringResource(R.string.glass_see_all), onAction = actions.onSeeAllServices
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BubuServiceCard(
-                            "BUBU " + stringResource(R.string.glass_service_rides), stringResource(R.string.glass_rides_card_caption),
-                            stringResource(R.string.glass_rides_card_caption), "photo_car_road", actions.onRides, Modifier.weight(1f)
-                        )
-                        BubuServiceCard(
-                            "BUBU " + stringResource(R.string.glass_service_delivery), stringResource(R.string.glass_delivery_card_caption),
-                            state.deliveryPerKmDzd?.let { stringResource(R.string.glass_from_per_km, it) } ?: stringResource(R.string.glass_delivery_card_caption),
-                            "photo_courier_panel", actions.onDelivery, Modifier.weight(1f),
-                            accent = BubuColor.Burgundy, accentSoft = BubuColor.LightBurgundy, onAccentSoft = BubuColor.Burgundy
-                        )
-                    }
+            BubuEnterItem(1) {
+                Column(Modifier.padding(top = 18.dp)) {
+                    Text(if (state.userName.isBlank()) state.greeting else state.greeting + ", " + state.userName.substringBefore(' '), style = BubuType.display, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.rq_where_to), style = BubuType.title.copy(color = BubuColor.TextSecondary))
                 }
             }
+            BubuEnterItem(2) { WhereToPill(actions.onWhereTo, Modifier.padding(top = 18.dp)) }
+            if (state.activeRide != null) BubuEnterItem(3) { ActiveRideBanner(state.activeRide, actions.onOpenRide, Modifier.padding(top = 12.dp)) }
+        }
+        BubuEnterItem(3, Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = bottomInset)) {
+            HomeSheet(state, actions)
         }
     }
 }
 
-/** The one big question. 72 dp tall, the whole card is the button (the old search pill was 44 dp and not tappable at all). */
+/** The one big question as a white pill: the whole pill is the button. */
 @Composable
-fun WhereToCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
+fun WhereToPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(BubuRadius.Pill)
     val label = stringResource(R.string.rq_where_to)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 72.dp)
-            .bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.18f)
-            .clip(shape).background(BubuColor.Card).border(1.5.dp, BubuColor.Blue.copy(alpha = 0.35f), shape)
-            .pressScale(onClick).semantics { contentDescription = label }.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().heightIn(min = 68.dp)
+            .bubuShadow(y = 14.dp, blur = 32.dp, shape = shape, color = BubuColor.Navy, alpha = 0.16f)
+            .clip(shape).background(Color.White).pressScale(onClick).semantics { contentDescription = label }
+            .padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("search", size = 26.dp, tint = Color.White) }
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(label, style = BubuType.heading)
-            Text(stringResource(R.string.rq_home_sub), style = BubuType.bodySm)
+        BubuIcon("location_on", size = 26.dp, tint = BubuColor.Navy)
+        Text(stringResource(R.string.rq_home_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.size(48.dp).clip(CircleShape).background(BubuColor.Background), contentAlignment = Alignment.Center) { BubuIcon("arrow_forward", size = 22.dp, mirror = true, tint = BubuColor.Navy) }
+    }
+}
+
+/** The bottom sheet: one-tap places, the offline way to order, the services, then the order button. */
+@Composable
+private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) {
+    val shape = RoundedCornerShape(32.dp)
+    Column(
+        Modifier.fillMaxWidth().bubuShadow(y = (-6).dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.14f).clip(shape).background(Color.White)
+            .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (state.quickPlaces.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.quickPlaces.take(3).forEach { q -> QuickPlaceChip(q, Modifier.weight(1f)) { actions.onQuickPlace(q.id) } }
         }
-        BubuIcon("chevron_right", size = 22.dp, mirror = true, tint = BubuColor.Blue)
+        state.offline?.let { OfflineCard(it, actions.onOffline) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ServiceChip(stringResource(R.string.glass_service_delivery), "deliveries", actions.onDelivery, Modifier.weight(1f))
+            ServiceChip(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels, Modifier.weight(1f))
+            if (state.showAssistant) ServiceChip("BUBU AI", "ai", actions.onAi, Modifier.weight(1f))
+        }
+        BubuButton(stringResource(R.string.home_order_driver), actions.onRides, height = 60.dp, trailingIcon = "arrow_forward")
     }
 }
 
 @Composable
-private fun QuickPlaceRow(q: QuickPlaceUi, onClick: () -> Unit) {
+private fun QuickPlaceChip(q: QuickPlaceUi, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, BubuColor.Hairline, shape)
-            .pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.heightIn(min = 48.dp).clip(shape).background(BubuColor.Background).pressScale(onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) {
+        BubuIcon(q.icon, size = 20.dp, tint = BubuColor.Navy)
+        Text(q.title, style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ServiceChip(label: String, icon: String, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.heightIn(min = 84.dp).clip(shape).background(BubuColor.LightBlue).pressScale(onClick).padding(vertical = 10.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+    ) {
+        val id3d = Bubu3D.id(icon)
+        if (id3d != null) Bubu3DImage(id3d, 36.dp) else BubuIcon(icon, size = 28.dp, tint = BubuColor.Blue)
+        Text(label, style = BubuType.label.copy(color = BubuColor.Navy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The offline way to order, up front on the home screen: dark card, bright edge, one tap. */
+@Composable
+fun OfflineCard(kind: OfflineEntry, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    val sub = stringResource(if (kind == OfflineEntry.SMS) R.string.home_offline_sub_sms else R.string.home_offline_sub_mesh)
+    val title = stringResource(R.string.home_offline_title)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(Brush.linearGradient(listOf(BubuColor.NavyMid, BubuColor.NavyDeep)))
+            .border(1.5.dp, BubuColor.BlueSoft, shape).pressScale(onClick).semantics { contentDescription = "$title. $sub" }.padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        BubuIcon(q.icon, size = 22.dp, tint = BubuColor.Blue)
-        Text(q.title, style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = BubuColor.TextTertiary)
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(BubuColor.Blue), contentAlignment = Alignment.Center) {
+            BubuIcon(if (kind == OfflineEntry.SMS) "chat" else "bluetooth_searching", size = 24.dp, tint = Color.White)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = BubuType.label.copy(color = Color.White, fontSize = 16.sp), maxLines = 1)
+            Text(sub, style = BubuType.caption.copy(color = Color(0xFFC5D1E8)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        BubuIcon("chevron_right", size = 20.dp, mirror = true, tint = BubuColor.BlueSoft)
     }
 }
 
@@ -191,11 +244,11 @@ private fun QuickPlaceRow(q: QuickPlaceUi, onClick: () -> Unit) {
 private fun ActiveRideBanner(r: ActiveRideUi, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(BubuColor.Burgundy).pressScale(onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(BubuColor.Navy).pressScale(onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BubuIcon("directions_car", size = 26.dp, tint = Color.White)
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(stringResource(if (r.searching) R.string.rq_active_searching else R.string.rq_active_trip), style = BubuType.label.copy(color = Color.White))
             if (r.destination.isNotBlank()) Text(r.destination, style = BubuType.caption.copy(color = Color.White.copy(alpha = 0.9f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -204,182 +257,32 @@ private fun ActiveRideBanner(r: ActiveRideUi, onOpen: () -> Unit, modifier: Modi
     }
 }
 
-
-// ============================================================================ Night layout (Stitch "BUBU Night Green")
-/**
- * Map-first home for the Night theme: a dark map backdrop with a glass greeting card on top and a glass bottom sheet holding the same actions
- * as the Aqua home (Where to, quick places, services, BUBU AI, open ride). The backdrop is decoration only (no route, no price is drawn:
- * real fares exist only after a destination is chosen).
- */
+/** A light schematic map (decoration only: no live data, no price) with a few cars drifting and a pulsing "you are here". */
 @Composable
-private fun PassengerHomeNight(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
-        NightMapBackdrop(Modifier.fillMaxWidth().fillMaxHeight(0.62f))
-        // greeting card
-        val cardShape = RoundedCornerShape(22.dp)
-        Row(
-            Modifier.padding(horizontal = 16.dp).padding(top = 56.dp).fillMaxWidth().heightIn(min = 68.dp)
-                .clip(cardShape).background(BubuColor.Card.copy(alpha = 0.78f)).border(1.dp, BubuColor.OutlineVariant, cardShape)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                Text(state.greeting.uppercase(), style = BubuType.labelSm.copy(color = BubuColor.TextTertiary), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.userName, style = BubuType.section, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Box(Modifier.size(44.dp).clip(CircleShape).pressScale(actions.onBell), contentAlignment = Alignment.Center) {
-                val bell3d = dz.kherja.app.ui.glass.Bubu3D.id("notifications")
-                if (bell3d != null) dz.kherja.app.ui.glass.Bubu3DImage(bell3d, 40.dp) else BubuIcon("notifications", size = 24.dp)
-                if (state.unreadNotifications > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(BubuColor.Blue))
-            }
-        }
-        // bottom sheet
-        val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        androidx.compose.foundation.layout.Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(sheetShape).background(BubuColor.Card.copy(alpha = 0.94f))
-                .border(1.dp, BubuColor.OutlineVariant, sheetShape)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 10.dp, bottom = bottomInset).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(BubuColor.OutlineVariant))
-            if (state.activeRide != null) ActiveRideBanner(state.activeRide, actions.onOpenRide)
-            WhereToCard(actions.onWhereTo)
-            if (state.quickPlaces.isNotEmpty()) {
-                state.quickPlaces.forEach { q -> QuickPlaceRow(q) { actions.onQuickPlace(q.id) } }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                NightService(stringResource(R.string.glass_service_rides), "trips", actions.onRides)
-                NightService(stringResource(R.string.glass_service_delivery), "food", actions.onDelivery)
-                NightService(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels)
-            }
-            if (state.showAssistant) {
-                BubuAiEntryCard(
-                    stringResource(R.string.pax_assist_title), stringResource(R.string.pax_assist_caption), stringResource(R.string.glass_open), actions.onAi
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NightService(label: String, icon: String, onClick: () -> Unit) {
-    androidx.compose.foundation.layout.Column(
-        Modifier.clip(RoundedCornerShape(20.dp)).pressScale(onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        dz.kherja.app.ui.glass.GlassIconTile(icon, size = 64.dp)
-        Text(label, style = BubuType.label, maxLines = 1)
-    }
-}
-
-/** Decorative dark map: faint street grid and a soft green glow. Draws no route and no marker positions (those need real data). */
-@Composable
-private fun NightMapBackdrop(modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
+private fun HomeMapBackdrop(modifier: Modifier = Modifier) {
+    val still = dz.kherja.app.ui.glass.motion.bubuMotion().reduced || androidx.compose.ui.platform.LocalInspectionMode.current
+    val t = rememberInfiniteTransition(label = "map")
+    val drift by if (still) remember { mutableStateOf(0f) } else t.animateFloat(0f, 1f, infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
+    val pulse by if (still) remember { mutableStateOf(0f) } else t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
+    Canvas(modifier) {
         val w = size.width; val h = size.height
-        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(BubuColor.BackgroundTop, BubuColor.Background)))
-        val road = BubuColor.OutlineVariant.copy(alpha = 0.55f)
-        val sw = 7.dp.toPx()
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float = sw) =
-            drawLine(road, androidx.compose.ui.geometry.Offset(x1, y1), androidx.compose.ui.geometry.Offset(x2, y2), strokeWidth = width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        line(0f, h * 0.30f, w, h * 0.22f); line(0f, h * 0.62f, w, h * 0.70f, sw * 0.7f); line(w * 0.22f, 0f, w * 0.30f, h, sw * 0.8f)
-        line(w * 0.68f, 0f, w * 0.60f, h, sw); line(0f, h * 0.9f, w, h * 0.82f, sw * 0.6f)
-        drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(listOf(BubuColor.Blue.copy(alpha = 0.30f), androidx.compose.ui.graphics.Color.Transparent), androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f), w * 0.5f),
-            radius = w * 0.5f, center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f)
-        )
-        drawCircle(BubuColor.Blue, radius = 7.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f))
-        drawCircle(androidx.compose.ui.graphics.Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.55f))
-    }
-}
-
-
-
-// ============================================================================ Fresh Pop layout (violet + lime, chosen design)
-/**
- * Fresh Pop home: a violet/lime header, a white "Where to today?" pill, lilac/lime place chips, three coloured service cards with 3D icons
- * and a dark BUBU AI card. Same actions as the other homes; no price or route is shown (they exist only after a destination is chosen).
- */
-@Composable
-private fun PassengerHomePop(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp) {
-    val ink = BubuColor.Navy
-    val lime = BubuColor.Aqua
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(BubuColor.Background).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = bottomInset)) {
-        Box(Modifier.fillMaxWidth().height(318.dp)) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val r = 170.dp.toPx()
-                drawCircle(BubuColor.Blue, r, androidx.compose.ui.geometry.Offset(60.dp.toPx(), 20.dp.toPx()))
-                drawCircle(lime, 100.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 30.dp.toPx(), 110.dp.toPx()))
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 58.dp), verticalAlignment = Alignment.Top) {
-                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                    BubuEnterItem(0) { Text(state.greeting, style = BubuType.body.copy(color = Color.White.copy(alpha = 0.88f)), maxLines = 1) }
-                    BubuEnterItem(1) { Text("Hey ${state.userName}!", style = BubuType.display.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White).pressScale(actions.onBell), contentAlignment = Alignment.Center) {
-                    BubuIcon("notifications", size = 24.dp, tint = BubuColor.Blue)
-                    if (state.unreadNotifications > 0) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(9.dp).clip(CircleShape).background(BubuColor.Burgundy))
-                }
-            }
-            val pill = RoundedCornerShape(36.dp)
-            val label = stringResource(R.string.rq_where_to)
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp).fillMaxWidth().height(72.dp)
-                    .bubuShadow(y = 14.dp, blur = 30.dp, shape = pill, color = BubuColor.Blue, alpha = 0.25f)
-                    .clip(pill).background(Color.White).pressScale(actions.onWhereTo).semantics { contentDescription = label }.padding(start = 22.dp, end = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(label, style = BubuType.heading.copy(color = ink), modifier = Modifier.weight(1f), maxLines = 1)
-                Box(Modifier.size(52.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("search", size = 26.dp, tint = Color.White) }
+        val road = Color.White
+        rotate(-18f, Offset(w / 2f, h / 2f)) {
+            for (i in -2..9) { val y = h * i / 6f; drawRoundRect(Color(0xFFECF0F8), Offset(-w, y + 14.dp.toPx()), Size(w * 3f, h / 6f - 28.dp.toPx()), CornerRadius(10.dp.toPx())) }
+            for (i in -2..9) drawLine(road, Offset(-w, h * i / 6f), Offset(w * 2f, h * i / 6f), 8.dp.toPx())
+            for (i in -2..6) drawLine(road, Offset(w * i / 3f, -h), Offset(w * i / 3f, h * 2f), 8.dp.toPx())
+        }
+        val me = Offset(w * 0.5f, h * 0.56f)
+        drawCircle(BubuColor.Blue.copy(alpha = 0.10f + 0.06f * pulse), radius = (56f + 14f * pulse).dp.toPx(), center = me)
+        drawCircle(Color.White, 15.dp.toPx(), me); drawCircle(BubuColor.Navy, 10.dp.toPx(), me)
+        data class C(val x: Float, val y: Float, val a: Float, val dx: Float, val dy: Float)
+        listOf(C(0.24f, 0.45f, 24f, 18f, -26f), C(0.78f, 0.52f, -28f, -20f, 22f), C(0.20f, 0.66f, -35f, 22f, 16f), C(0.70f, 0.70f, 40f, -16f, -20f)).forEach { c ->
+            val cx = w * c.x + c.dx.dp.toPx() * drift; val cy = h * c.y + c.dy.dp.toPx() * drift
+            rotate(c.a, Offset(cx, cy)) {
+                drawRoundRect(Color.White, Offset(cx - 11.dp.toPx(), cy - 22.dp.toPx()), Size(22.dp.toPx(), 44.dp.toPx()), CornerRadius(9.dp.toPx()))
+                drawRoundRect(Color(0xFFAEB9D0), Offset(cx - 11.dp.toPx(), cy - 22.dp.toPx()), Size(22.dp.toPx(), 44.dp.toPx()), CornerRadius(9.dp.toPx()), style = Stroke(1.2.dp.toPx()))
+                drawRoundRect(Color(0xFF14213D), Offset(cx - 8.dp.toPx(), cy - 8.dp.toPx()), Size(16.dp.toPx(), 12.dp.toPx()), CornerRadius(3.dp.toPx()))
             }
         }
-        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (state.activeRide != null) ActiveRideBanner(state.activeRide, actions.onOpenRide)
-            if (state.quickPlaces.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.quickPlaces.take(2).forEachIndexed { i, q ->
-                    val bg = if (i == 0) BubuColor.LightBlue else Color(0xFFF1FBD3); val fg = if (i == 0) BubuColor.Blue else Color(0xFF4B6A0A)
-                    Row(
-                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).pressScale({ actions.onQuickPlace(q.id) }).padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(fg))
-                        Text(q.title, style = BubuType.label.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BubuEnterItem(3, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_rides), "trips", BubuColor.Blue, Color.White, actions.onRides, Modifier.fillMaxWidth()) }
-                BubuEnterItem(4, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_delivery), "food", lime, ink, actions.onDelivery, Modifier.fillMaxWidth()) }
-                BubuEnterItem(5, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_parcels), "parcel", BubuColor.LightBurgundy, ink, actions.onParcels, Modifier.fillMaxWidth()) }
-            }
-            if (state.showAssistant) {
-                val shape = RoundedCornerShape(32.dp)
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(ink).pressScale(actions.onAi).padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    dz.kherja.app.ui.glass.BubuBot(dz.kherja.app.ui.glass.BotMood.Wave, size = 54.dp)
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.pax_assist_title), style = BubuType.label.copy(color = Color.White, fontSize = 16.sp))
-                        Text(stringResource(R.string.pax_assist_caption), style = BubuType.caption.copy(color = Color.White.copy(alpha = 0.75f)), maxLines = 2)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PopService(label: String, icon: String, bg: Color, fg: Color, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(30.dp)
-    androidx.compose.foundation.layout.Column(
-        modifier.height(124.dp).clip(shape).background(bg).pressScale(onClick).padding(14.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        val id3d = dz.kherja.app.ui.glass.Bubu3D.id(icon)
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (bg == BubuColor.Blue) 0.95f else 0.55f)), contentAlignment = Alignment.Center) {
-            if (id3d != null) dz.kherja.app.ui.glass.Bubu3DImage(id3d, 44.dp) else BubuIcon(icon, size = 28.dp, tint = fg)
-        }
-        Text(label, style = BubuType.label.copy(color = fg, fontSize = 15.sp), maxLines = 1)
     }
 }

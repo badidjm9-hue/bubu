@@ -111,7 +111,11 @@ struct PassengerHomeState {
     var deliveryPerKmDZD: Int? = nil
     /// BUBU AI card: shown only when the server says `bubu_ai == true` (strict).
     var aiAvailable: Bool = false
+    /// The offline way to order (SMS or Bluetooth mesh) sits on the home screen itself; nil removes the card.
+    var offlineKind: OfflineEntryKind? = nil
 }
+
+enum OfflineEntryKind { case sms, mesh }
 
 struct PassengerHomeActions {
     var onBell: () -> Void = {}
@@ -126,84 +130,21 @@ struct PassengerHomeActions {
     var onBusiness: () -> Void = {}
     var onSeeAllServices: () -> Void = {}
     var onSavedPlace: (Place) -> Void = { _ in }
+    var onOffline: () -> Void = {}
 }
 
 struct PassengerHomeContent: View {
     let state: PassengerHomeState
     let actions: PassengerHomeActions
 
-    var body: some View {
-        if BubuThemeMode.night { nightBody } else { aquaBody }
-    }
-
-    private var aquaBody: some View {
-        BubuBackground {
-            ScrollView {
-                VStack(spacing: 24) {
-                    BubuGreetingHeader(greeting: state.greeting, name: state.userName,
-                                       notifications: state.unreadNotifications,
-                                       onBell: actions.onBell, onAvatar: actions.onAvatar)
-                        .padding(.bottom, -24)
-                        .bubuHeaderIn()
-                    VStack(spacing: 24) {
-                        OfflineBanner()
-                        BubuSearchLauncher(placeholder: L("glass.search_placeholder"),
-                                           onFilter: actions.onFilter, action: actions.onSearch)
-                            .bubuEnter(0)
-                        if state.aiAvailable {
-                            BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
-                                            openTitle: L("glass.open"), action: actions.onAi)
-                                .bubuEnter(1)
-                        }
-                        BubuHeroCard(title: L("glass.home.hero_title"), subtitle: L("glass.home.hero_sub"),
-                                     ctaTitle: L("home.book_ride"), onCta: actions.onBookRide)
-                            .bubuEnter(2)
-                        HStack(spacing: 12) {
-                            BubuServiceShortcut(label: L("glass.service.rides"), art: "photo_tile_car", action: actions.onRides)
-                            BubuServiceShortcut(label: L("glass.service.delivery"), art: "photo_tile_scooter", action: actions.onDelivery)
-                            BubuServiceShortcut(label: L("glass.service.parcels"), art: "photo_tile_parcel", action: actions.onParcels)
-                            BubuServiceShortcut(label: L("glass.service.business"), art: "photo_tile_bag", action: actions.onBusiness)
-                        }
-                        .bubuEnter(3)
-                        VStack(spacing: 12) {
-                            SectionHeader(L("glass.popular_services"), actionTitle: L("glass.see_all"),
-                                          action: actions.onSeeAllServices)
-                            HStack(alignment: .top, spacing: 12) {
-                                BubuServiceCard(title: "BUBU " + L("glass.service.rides"),
-                                                caption: L("glass.popular.rides_caption"),
-                                                price: L("glass.popular.rides_caption"),
-                                                art: "photo_car_road", action: actions.onRides)
-                                BubuServiceCard(title: "BUBU " + L("glass.service.delivery"),
-                                                caption: L("glass.popular.delivery_caption"),
-                                                price: state.deliveryPerKmDZD.map { String(format: L("glass.from_per_km"), $0) }
-                                                    ?? L("glass.popular.delivery_caption"),
-                                                art: "photo_courier_panel",
-                                                accent: BubuColor.burgundy, accentSoft: BubuColor.lightBurgundy,
-                                                onAccentSoft: BubuColor.burgundy, action: actions.onDelivery)
-                            }
-                        }
-                        if !state.savedPlaces.isEmpty {
-                            SectionHeader(L("home.saved_places"))
-                            ForEach(state.savedPlaces.prefix(3)) { place in
-                                GlassListRow(title: place.name, subtitle: place.address, icon: "pickup_location",
-                                             showChevron: true, onTap: { actions.onSavedPlace(place) })
-                            }
-                        }
-                    }
-                    .padding(.horizontal, BubuSpace.screen)
-                }
-                .padding(.bottom, 24)
-            }
-        }
-        .toolbar(.hidden, for: .navigationBar)
-    }
+    var body: some View { mapBody }
 }
 
-// MARK: - Night layout (Stitch "BUBU Night Green")
+// MARK: - Night Blue layout
 extension PassengerHomeContent {
-    /// Map-first home: dark map backdrop (decoration only, no route or price is drawn), glass greeting card and a glass bottom sheet
-    /// with the same actions as the Aqua home.
-    fileprivate var nightBody: some View {
+    /// Map-first home: a light map backdrop (decoration only, no route or price is drawn), the greeting, a white "Where to" pill and a
+    /// bottom sheet with one-tap places, the offline way to order, the services and the order button.
+    fileprivate var mapBody: some View {
         ZStack(alignment: .bottom) {
             BubuColor.background.ignoresSafeArea()
             NightMapBackdrop().frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea()
@@ -231,25 +172,55 @@ extension PassengerHomeContent {
                 Capsule().fill(BubuColor.outlineVariant).frame(width: 40, height: 5)
                 OfflineBanner()
                 BubuSearchLauncher(placeholder: L("glass.search_placeholder"), onFilter: actions.onFilter, action: actions.onSearch)
+                if let kind = state.offlineKind { offlineCard(kind) }
                 ForEach(state.savedPlaces.prefix(3)) { place in
                     GlassListRow(title: place.name, subtitle: place.address, icon: "pickup_location",
                                  showChevron: true, onTap: { actions.onSavedPlace(place) })
                 }
                 HStack(alignment: .top, spacing: 12) {
                     nightService(L("glass.service.rides"), icon: "trips", action: actions.onRides)
-                    nightService(L("glass.service.delivery"), icon: "food", action: actions.onDelivery)
+                    nightService(L("glass.service.delivery"), icon: "deliveries", action: actions.onDelivery)
                     nightService(L("glass.service.parcels"), icon: "parcel", action: actions.onParcels)
                 }
                 if state.aiAvailable {
                     BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
                                     openTitle: L("glass.open"), action: actions.onAi)
                 }
+                BubuButton(L("home.order_driver"), height: 60, action: actions.onBookRide)
             }
             .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
             .background(BubuColor.card.opacity(0.94), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
             .overlay(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).stroke(BubuColor.outlineVariant, lineWidth: 1))
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// The offline way to order, up front on the home screen: dark card, bright edge, one tap.
+    private func offlineCard(_ kind: OfflineEntryKind) -> some View {
+        let sub = L(kind == .sms ? "home.offline.sub_sms" : "home.offline.sub_mesh")
+        return Button(action: actions.onOffline) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous).fill(BubuColor.blue)
+                    Image(systemName: kind == .sms ? "message.fill" : "dot.radiowaves.left.and.right")
+                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                }
+                .frame(width: 46, height: 46)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("home.offline.title")).bubuText(.label, color: .white).lineLimit(1)
+                    Text(sub).bubuText(.caption, color: Color.white.opacity(0.78)).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(BubuColor.blueSoft)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navyDeep], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(BubuColor.blueSoft, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("home.offline.title") + ". " + sub)
     }
 
     private func nightService(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -291,7 +262,7 @@ private struct NightMapBackdrop: View {
 // MARK: - Wiring (P13)
 
 enum PassengerHomeRoute: Hashable {
-    case allServices, delivery, parcels, notifications, food, goods, offline, places
+    case allServices, delivery, parcels, notifications, food, goods, offline, places, mesh
 }
 
 /// Home wired to the existing view models (PassengerViewModel, SavedPlacesViewModel, SupportViewModel).
@@ -331,6 +302,7 @@ struct PassengerHomeView: View {
                                    isOffline: !monitor.isOnline,
                                    savedPlaces: serverPlaces)
         s.aiAvailable = capabilities.capabilities.aiEnabled
+        if capabilities.capabilities.smsIntakeAvailable { s.offlineKind = .sms } else if capabilities.capabilities.meshAvailable { s.offlineKind = .mesh }
         return s
     }
 
@@ -352,7 +324,8 @@ struct PassengerHomeView: View {
                 onSavedPlace: { place in
                     passengerVM.destination = place
                     showBookRide = true
-                }))
+                },
+                onOffline: { route = capabilities.capabilities.smsIntakeAvailable ? .offline : .mesh }))
         .navigationDestination(item: $route) { destination in
             switch destination {
             case .allServices:
@@ -366,6 +339,7 @@ struct PassengerHomeView: View {
             case .goods: GoodsDeliveryView()
             case .offline: OfflineRequestView()
             case .places: SavedPlacesView()
+            case .mesh: PassengerMeshHubView()
             }
         }
         .sheet(isPresented: $showBookRide) { BookRideView() }
@@ -392,8 +366,6 @@ struct AllServicesView: View {
         BubuScreen(title: L("services.all_title")) {
             GlassListRow(title: L("services.rides"), subtitle: L("services.rides_sub"), icon: "car",
                          showChevron: true, onTap: onBookRide)
-            GlassListRow(title: L("services.food"), subtitle: L("services.food_sub"), icon: "food_delivery",
-                         showChevron: true, onTap: { onNavigate(.food) })
             GlassListRow(title: L("services.goods"), subtitle: L("services.goods_sub"), icon: "goods_delivery",
                          showChevron: true, onTap: { onNavigate(.goods) })
             GlassListRow(title: L("services.parcels"), subtitle: L("services.parcels_sub"), icon: "parcel",

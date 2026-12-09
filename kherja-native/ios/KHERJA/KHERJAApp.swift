@@ -13,7 +13,6 @@ struct KHERJAApp: App {
 
     init() {
         // Night theme must be decided before any BubuColor is read.
-        BubuThemeMode.night = UserDefaults.standard.string(forKey: "bubu.themeStyle") == "night"
     }
 
     var body: some Scene {

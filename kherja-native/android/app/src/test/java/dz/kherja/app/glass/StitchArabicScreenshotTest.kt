@@ -25,7 +25,7 @@ class StitchArabicScreenshotTest {
 
     @Test
     fun arabic() {
-        snap("ar_p13_home") { Box(Modifier) { PassengerHomeContent(PassengerHomeState("صباح الخير،", "أمين بوضياف", 2), PassengerHomeActions()); BubuBottomBar(nav, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
+        snap("ar_p13_home") { Box(Modifier) { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { PassengerHomeContent(PassengerHomeState("صباح الخير،", "أمين بوضياف", 2), PassengerHomeActions()) }; BubuBottomBar(nav, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
         snap("ar_p22_offers") {
             RideSearchContent(RideSearchUiState(SearchPhase.OFFERS, route, proposedDzd = 850.0, offers = listOf(
                 OfferItem("a", 950.0, true, "ياسين بن علي", 4.9, "رينو كليو", "driver", "pending", 84),

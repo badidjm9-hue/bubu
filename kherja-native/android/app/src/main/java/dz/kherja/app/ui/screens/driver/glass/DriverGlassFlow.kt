@@ -244,7 +244,7 @@ private fun HomeRoute(c: Ctx) {
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
         offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
         scheduledEntry = c.caps.isAvailable("night_dispatch"), docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
-        commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0,
+        commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0, showMesh = c.caps.isAvailable("mesh_sync"),
     )
     DriverDashboardContent(
         state,
@@ -253,6 +253,7 @@ private fun HomeRoute(c: Ctx) {
             onBalance = { c.nav.navigate(DR.COMM) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.OVERDUE) },
             onCommissionAction = { c.nav.navigate(DR.COMM) }, onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
             onRetryStats = { c.gvm.loadDashboard() }, onResume = { c.nav.navigate(if (trip != null) DR.TRIP else DR.DELIV) },
+            onMesh = { c.nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.DRIVER_HUB) },
         )
     )
 }
@@ -263,7 +264,7 @@ private fun QueueRoute(c: Ctx, mode: String) {
     val queue by c.gvm.queue.collectAsState(); val food by c.gvm.food.collectAsState(); val threads by c.gvm.threads.collectAsState()
     val isOnline by c.driverVm.isOnline.collectAsState(); val approval by c.driverVm.approvalStatus.collectAsState(); val overdue by c.driverVm.commissionOverdue.collectAsState()
     val now = nowMs()
-    LaunchedEffect(mode) { c.gvm.clearNegoError(); while (true) { c.gvm.loadQueue(); if (c.caps.isAvailable("food_ordering")) c.gvm.loadFood(); c.gvm.loadThreads(); delay(4000) } }
+    LaunchedEffect(mode) { c.gvm.clearNegoError(); while (true) { c.gvm.loadQueue(); if ((dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) c.gvm.loadFood(); c.gvm.loadThreads(); delay(4000) } }
     val negoBusy by c.gvm.negoBusy.collectAsState(); val negoErr by c.gvm.negoError.collectAsState(); val liveTrip by c.driverVm.activeTrip.collectAsState()
     LaunchedEffect(mode) { while (true) { if (liveTrip == null) c.driverVm.restoreActiveTrip(); delay(4000) } }
     var acceptingId by remember { mutableStateOf<String?>(null) }; var blockedDzd by remember { mutableStateOf<Double?>(null) }
@@ -282,9 +283,9 @@ private fun QueueRoute(c: Ctx, mode: String) {
             val ui = r.toUi(now)
             add(DriverQueueRow(r.id, ui.kind, ui.from, ui.to, listOfNotNull(ui.fromHint?.let { stringResource(R.string.dv_pickup_away, it) }, ui.distanceKm?.takeIf { ui.kind != RequestKind.RIDE }?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) }).joinToString(" • "), ui.priceDzd, ui.secondsLeft, canAccept = ui.kind == RequestKind.RIDE, womenOnly = ui.womenOnly))
         }
-        if (!rides && c.caps.isAvailable("food_ordering")) food.value.orEmpty().forEach { o -> val ui = o.toUi(); add(DriverQueueRow(o.id, RequestKind.FOOD, ui.from, ui.to, ui.itemLine ?: "", ui.priceDzd)) }
+        if (!rides && (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) food.value.orEmpty().forEach { o -> val ui = o.toUi(); add(DriverQueueRow(o.id, RequestKind.FOOD, ui.from, ui.to, ui.itemLine ?: "", ui.priceDzd)) }
     }
-    val err = (queue.error ?: food.error.takeIf { c.caps.isAvailable("food_ordering") })?.let { errText(it) }
+    val err = (queue.error ?: food.error.takeIf { (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering")) })?.let { errText(it) }
     DriverQueueContent(
         DriverQueueState(
             rows = rows, loading = queue.loading && queue.value == null, error = if (rows.isEmpty()) err else null, offline = !c.online, online = isOnline,
@@ -305,7 +306,7 @@ private fun QueueRoute(c: Ctx, mode: String) {
                 }
             },
             onResume = { c.nav.navigate(DR.TRIP) },
-            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if (c.caps.isAvailable("food_ordering")) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
+            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if ((dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
             onGoOnline = c.toggle, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onRefresh = { c.gvm.loadQueue(); c.gvm.loadFood(); c.gvm.loadThreads() },
         ),
         bottomInset = 24.dp

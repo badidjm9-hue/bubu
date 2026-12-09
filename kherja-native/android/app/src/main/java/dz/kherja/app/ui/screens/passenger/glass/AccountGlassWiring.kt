@@ -245,15 +245,12 @@ fun TicketDetailScreenGlass(id: String, nav: NavController) {
 // ---- P62
 @Composable
 fun SettingsScreenGlass(appState: AppState, settingsVm: SettingsViewModel, nav: NavController, outerNav: NavController) {
-    val c = rememberContainer(); val themeCtx = androidx.compose.ui.platform.LocalContext.current
+    val c = rememberContainer()
     val lang by settingsVm.language.collectAsState(); val ne by settingsVm.notificationsEnabled.collectAsState(); val nr by settingsVm.notifRides.collectAsState()
     val np by settingsVm.notifParcels.collectAsState(); val ns by settingsVm.notifSupport.collectAsState(); val be by settingsVm.bubuEnabled.collectAsState(); val bad by settingsVm.bubuAnimationsDisabled.collectAsState()
-    val splashStyle by settingsVm.splashStyle.collectAsState(); val splashSound by settingsVm.splashSound.collectAsState()
     val pending by c.syncService.pending.collectAsState()
     BubuTheme {
-        SettingsContent(SettingsUiState(lang.displayName, ne, nr, np, ns, be, !bad, BuildConfig.VERSION_NAME, pending.size, splashStyle == dz.kherja.app.ui.screens.shared.SplashStyle.CLASSIC, splashSound, dz.kherja.app.ui.screens.shared.ThemePrefs(themeCtx).style.key), SettingsActions(
-            onTheme = { key -> dz.kherja.app.ui.screens.shared.ThemeSwitch.set(themeCtx, dz.kherja.app.ui.screens.shared.ThemeStyle.fromKey(key)) },
-            onSplashClassic = { settingsVm.setSplashStyle(if (it) dz.kherja.app.ui.screens.shared.SplashStyle.CLASSIC else dz.kherja.app.ui.screens.shared.SplashStyle.AQUA) }, onSplashSound = settingsVm::setSplashSound,
+        SettingsContent(SettingsUiState(lang.displayName, ne, nr, np, ns, be, !bad, BuildConfig.VERSION_NAME, pending.size), SettingsActions(
             onBack = { nav.popBackStack() }, onLanguage = { nav.navigate(Routes.LANGUAGE) }, onNotifications = settingsVm::setNotificationsEnabled, onNotifRides = settingsVm::setNotifRides,
             onNotifParcels = settingsVm::setNotifParcels, onNotifSupport = settingsVm::setNotifSupport, onBubu = settingsVm::setBubuEnabled, onBubuAnim = { settingsVm.setBubuAnimationsEnabled(it) },
             onSync = { nav.navigate(Routes.SYNC_LIST) }, onPrivacy = { nav.navigate(Routes.PRIVACY_SECURITY) }, onSaved = { nav.navigate(Routes.SAVED_PLACES) }, onPayments = { nav.navigate(Routes.PAYMENT_METHODS) },

@@ -37,6 +37,11 @@
     <string name="auth_role_rider">راكب</string>
     <string name="auth_role_rider_desc">احجز سيارة أو دراجة، وابعت الطرود وتتبّعها بـ PIN.</string>
     <string name="auth_role_driver_desc">استقبل الطلبات، نفّذ الرحلات والطرود، وتابع أرباحك.</string>
+    <string name="home_order_driver">اطلب سائقاً</string>
+    <string name="home_offline_title">وضع بدون إنترنت</string>
+    <string name="home_offline_sub_sms">لا توجد شبكة؟ اطلب برسالة SMS دون إنترنت.</string>
+    <string name="home_offline_sub_mesh">لا توجد شبكة؟ اطلب عبر الهواتف القريبة بالبلوتوث.</string>
+    <string name="brand_tagline">دائماً بجانبكم</string>
     <string name="splash_welcome_title">أهلاً بيك في BUBU</string>
     <string name="splash_welcome_subtitle">تنقّل وتوصيل طرود في الجزائر — بسرعة وأمان</string>
     <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
@@ -580,12 +585,4 @@
     <string name="auth_location_allow">سماح</string>
     <string name="auth_location_not_now">ليس الآن</string>
     <string name="auth_otp_resend_in">إعادة إرسال الرمز (00:%1$02d)</string>
-    <string name="settings_splash_style">نمط شاشة البداية</string>
-    <string name="settings_splash_aqua">أكوا (الافتراضي)</string>
-    <string name="settings_splash_classic">فيديو BUBU الكلاسيكي</string>
-    <string name="settings_splash_sound">تشغيل صوت البوق (صامت عندما يكون الهاتف صامتًا)</string>
-    <string name="settings_theme">المظهر</string>
-    <string name="settings_theme_aqua">أكوا</string>
-    <string name="settings_theme_night">ليلي (أخضر داكن)</string>
-    <string name="settings_theme_pop">فريش بوب (الافتراضي)</string>
 </resources>

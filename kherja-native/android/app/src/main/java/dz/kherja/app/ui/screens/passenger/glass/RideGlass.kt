@@ -155,9 +155,7 @@ fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
             else -> {
                 val hasOffers = state.phase == SearchPhase.OFFERS || state.phase == SearchPhase.ACCEPTING
                 if (!hasOffers) {
-                    if (dz.kherja.app.ui.glass.BubuThemeMode.pop) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        dz.kherja.app.ui.glass.BubuBot(dz.kherja.app.ui.glass.BotMood.Search, size = 200.dp)
-                    } else RadarHero(state.vehicle, active = state.phase != SearchPhase.PENDING_SYNC)
+                    RadarHero(state.vehicle, active = state.phase != SearchPhase.PENDING_SYNC)
                 }
                 Text(
                     stringResource(when (state.phase) { SearchPhase.PENDING_SYNC -> R.string.gp_search_pending; SearchPhase.OFFERS, SearchPhase.ACCEPTING -> R.string.gp_search_offers; else -> R.string.gp_search_looking }),
@@ -457,11 +455,9 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
         },
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (dz.kherja.app.ui.glass.BubuThemeMode.pop) Box(Modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
-                dz.kherja.app.ui.glass.BubuBot(dz.kherja.app.ui.glass.BotMood.Happy, size = 160.dp)
+            Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(96.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("check", size = 52.dp, tint = Color.White) }
                 dz.kherja.app.ui.glass.BubuConfetti(Modifier.matchParentSize(), key = state.paymentConfirmed)
-            } else Box(Modifier.size(64.dp).clip(CircleShape).background(BubuColor.SuccessSoft), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(BubuColor.OnSuccessSoft), contentAlignment = Alignment.Center) { BubuIcon("check", size = 24.dp, tint = Color.White) }
             }
             Text(stringResource(R.string.gs_arrived_title), style = BubuType.title, textAlign = TextAlign.Center)
             Text(stringResource(R.string.gs_arrived_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)

@@ -122,7 +122,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
         AnimatedContent(
             stage,
             transitionSpec = {
-                if (reduced || (dz.kherja.app.ui.glass.BubuThemeMode.pop && initialState == ST_SPLASH)) (fadeIn(tween(0)) togetherWith fadeOut(tween(0)))
+                if (reduced || initialState == ST_SPLASH) (fadeIn(tween(0)) togetherWith fadeOut(tween(0)))
                 else fadeIn(tween(280, delayMillis = 90)) togetherWith fadeOut(tween(180))
             },
             label = "intro"
@@ -130,18 +130,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
             when (s) {
                 ST_SPLASH -> {
                     val after = { if (firstLaunch) stage = ST_LANGUAGE else if (needsConsent) stage = ST_CONSENT else onFinished() }
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    val style by settingsVm.splashStyle.collectAsState(); val soundPref by settingsVm.splashSound.collectAsState()
-                    // Decided once per intro: Classic video only when chosen AND playable; any failure falls back to the Aqua splash.
-                    var classicFailed by rememberSaveable { mutableStateOf(false) }
-                    val plan = remember(style, classicFailed) {
-                        SplashChoice.plan(if (classicFailed) SplashStyle.AQUA else style, reduced || settingsVm.systemReduceMotionOn,
-                            ctx.resources.getIdentifier("bubu_splash_scare_final", "raw", ctx.packageName) != 0, soundPref, deviceIsSilent(ctx))
-                    }
-                    when (val p = plan) {
-                        is SplashPlan.Classic -> ClassicBubuSplash(p.withSound, onFinished = after, onFallback = { classicFailed = true })
-                        SplashPlan.Aqua -> if (dz.kherja.app.ui.glass.BubuThemeMode.pop) BubuPopSplash(onFinished = after, fast = !firstLaunch) else BubuAquaSplash(firstLaunch = firstLaunch, onFinished = after)
-                    }
+                    BubuSplash(onFinished = after, fast = !firstLaunch)
                 }
                 ST_LANGUAGE -> BubuLanguageChooser(
                     selected = language,

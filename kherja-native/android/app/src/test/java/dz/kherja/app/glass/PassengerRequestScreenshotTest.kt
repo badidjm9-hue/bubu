@@ -51,8 +51,8 @@ internal abstract class PassengerRequestShots(private val t: Txt, private val ta
     private fun field(p: Place? = null) = PlaceFieldController(p)
 
     @Test fun home() {
-        snap("home", rtl) { Box(Modifier) { PassengerHomeContent(PassengerHomeState(t.greeting, t.name, 1, quickPlaces = listOf(QuickPlaceUi("a", t.home, "home"), QuickPlaceUi("b", t.work, "work"), QuickPlaceUi("c", t.recent, "history"))), PassengerHomeActions()); BubuBottomBar(t.bar, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
-        snap("home_open_request", rtl) { Box(Modifier) { PassengerHomeContent(PassengerHomeState(t.greeting, t.name, 0, activeRide = ActiveRideUi(t.dest, true)), PassengerHomeActions()); BubuBottomBar(t.bar, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
+        snap("home", rtl) { Box(Modifier) { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { PassengerHomeContent(PassengerHomeState(t.greeting, t.name, 1, quickPlaces = listOf(QuickPlaceUi("a", t.home, "home"), QuickPlaceUi("b", t.work, "work"), QuickPlaceUi("c", t.recent, "history"))), PassengerHomeActions()) }; BubuBottomBar(t.bar, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
+        snap("home_open_request", rtl) { Box(Modifier) { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { PassengerHomeContent(PassengerHomeState(t.greeting, t.name, 0, activeRide = ActiveRideUi(t.dest, true)), PassengerHomeActions()) }; BubuBottomBar(t.bar, "home", {}, Modifier.align(Alignment.BottomCenter)) } }
     }
 
     @Test fun whereTo() {

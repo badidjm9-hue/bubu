@@ -79,7 +79,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) (if (BubuThemeMode.night) BubuColor.Blue else BubuColor.NavyMid) else BubuColor.TextSecondary, motion.state(), label = "navTint")
+                val tint by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.TextSecondary, motion.state(), label = "navTint")
                 Column(
                     Modifier.weight(1f).clip(shape).pressScale({ onSelect(item.key) }).padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -111,7 +111,7 @@ fun BubuTopBar(
     ) {
         if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = backDescription ?: "Back")
         Column(Modifier.weight(1f)) {
-            Text(title, style = if (BubuThemeMode.pop) BubuType.title else BubuType.heading, maxLines = 1)
+            Text(title, style = BubuType.title, maxLines = 1)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)
         }
         if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge)
@@ -143,17 +143,13 @@ fun BubuGreetingHeader(
 /** Segmented glass tabs (reference admin: Overview / Rides / Deliveries) with an animated blue pill. */
 @Composable
 fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val pop = BubuThemeMode.pop
     Row(
-        (if (pop) modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(4.dp)
-        else modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 14.dp, shape = RoundedCornerShape(BubuRadius.Pill))
-            .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.7f))
-            .border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), RoundedCornerShape(BubuRadius.Pill)).padding(4.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(4.dp)
     ) {
         tabs.forEachIndexed { i, label ->
             val sel = i == selected
             val bg by animateColorAsState(if (sel) BubuColor.Blue else Color.Transparent, label = "tabBg")
-            val fg by animateColorAsState(if (sel) Color.White else if (pop) BubuColor.TextSecondary else BubuColor.Navy, label = "tabFg")
+            val fg by animateColorAsState(if (sel) Color.White else BubuColor.TextSecondary, label = "tabFg")
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center

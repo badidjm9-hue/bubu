@@ -37,6 +37,11 @@
     <string name="auth_role_rider">Rider</string>
     <string name="auth_role_rider_desc">Book a car or a motorcycle, send parcels and track them with a PIN.</string>
     <string name="auth_role_driver_desc">Receive requests, complete rides and parcels, and track your earnings.</string>
+    <string name="home_order_driver">Order a driver</string>
+    <string name="home_offline_title">Offline mode</string>
+    <string name="home_offline_sub_sms">No signal? Order by SMS, no internet needed.</string>
+    <string name="home_offline_sub_mesh">No signal? Order through nearby phones over Bluetooth.</string>
+    <string name="brand_tagline">Always by your side</string>
     <string name="splash_welcome_title">Welcome to BUBU</string>
     <string name="splash_welcome_subtitle">Rides and parcel delivery in Algeria — fast and safe</string>
     <string name="splash_tagline">RIDE · MOTO · PARCEL — ALGER</string>
@@ -580,12 +585,4 @@
     <string name="auth_location_allow">Allow</string>
     <string name="auth_location_not_now">Not now</string>
     <string name="auth_otp_resend_in">Resend code (00:%1$02d)</string>
-    <string name="settings_splash_style">Splash style</string>
-    <string name="settings_splash_aqua">Aqua (default)</string>
-    <string name="settings_splash_classic">Classic BUBU video</string>
-    <string name="settings_splash_sound">Play the horn sound (silent when your phone is silent)</string>
-    <string name="settings_theme">Theme</string>
-    <string name="settings_theme_aqua">Aqua</string>
-    <string name="settings_theme_night">Night (dark green)</string>
-    <string name="settings_theme_pop">Fresh Pop (default)</string>
 </resources>

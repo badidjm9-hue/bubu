@@ -38,8 +38,7 @@ enum Bubu3D {
     ]
     static func name(for icon: String?) -> String? {
         guard let icon else { return nil }
-        let prefix: String
-        if BubuThemeMode.night { prefix = "Bubu3D_" } else if BubuThemeMode.pop { prefix = "Bubu3DPop_" } else { return nil }
+        let prefix = "Bubu3D_"
         let key = alias[icon] ?? icon
         return known.contains(key) ? prefix + key : nil
     }

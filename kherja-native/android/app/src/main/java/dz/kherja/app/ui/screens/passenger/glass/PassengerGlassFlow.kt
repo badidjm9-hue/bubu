@@ -73,7 +73,8 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
         PassengerHomeContent(
             PassengerHomeState(greeting, appState.currentUser?.fullName.orEmpty(), unread, quickPlaces = quickLabels, activeRide = openRide?.let {
                 ActiveRideUi(it.dropoff.displayName, searching = it.status in PassengerViewModel.OPEN_STATUSES)
-            }, showAssistant = features.assistant),
+            }, showAssistant = features.assistant,
+                offline = when { features.smsFallback -> OfflineEntry.SMS; features.mesh -> OfflineEntry.MESH; else -> null }),
             PassengerHomeActions(
                 onBell = { nav.navigate(Routes.NOTIFICATIONS) }, onAvatar = { nav.navigate(Routes.PROFILE) },
                 onWhereTo = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) },
@@ -82,6 +83,7 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
                 onAi = { nav.navigate(Routes.BUBU_CHAT) },
                 onRides = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) }, onDelivery = { nav.navigate(Routes.DELIVERY_HOME) },
                 onParcels = { nav.navigate(Routes.PARCEL) }, onSeeAllServices = { nav.navigate(Routes.ALL_SERVICES) },
+                onOffline = { if (features.smsFallback) nav.navigate(Routes.OFFLINE_REQUEST) else nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) },
             )
         )
     }

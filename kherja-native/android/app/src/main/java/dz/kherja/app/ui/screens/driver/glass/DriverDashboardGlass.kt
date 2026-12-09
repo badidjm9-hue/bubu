@@ -70,17 +70,17 @@ data class DriverDashboardState(
     val scheduledEntry: Boolean = false,
     /** A commission payment waits for the driver's answer (needs_info): ACTION REQUIRED. */
     val commissionActionRequired: Boolean = false,
+    /** Bluetooth mesh is available: the offline card sits on the dashboard itself, not in Profile. */
+    val showMesh: Boolean = false,
 )
 
 data class DriverDashboardActions(
     val onToggleOnline: () -> Unit = {}, val onBell: () -> Unit = {}, val onRequests: () -> Unit = {}, val onDeliveries: () -> Unit = {},
     val onBalance: () -> Unit = {}, val onProfile: () -> Unit = {}, val onPayCommission: () -> Unit = {}, val onDocuments: () -> Unit = {},
-    val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {},
+    val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {}, val onMesh: () -> Unit = {},
 )
 
-private val HeaderBrush: Brush get() = if (dz.kherja.app.ui.glass.BubuThemeMode.night)
-    Brush.linearGradient(listOf(BubuColor.BackgroundTop, BubuColor.BlueDeep.copy(alpha = 0.55f)))
-else Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue))
+private val HeaderBrush: Brush get() = Brush.linearGradient(listOf(BubuColor.NavyDeep, BubuColor.Navy, BubuColor.NavyMid))
 
 @Composable
 fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = 112.dp) {
@@ -219,9 +219,10 @@ private fun GoPill(s: DriverDashboardState, a: DriverDashboardActions, blocked: 
 
 @Composable
 private fun Notices(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean) {
-    val any = s.commissionActionRequired || s.scheduledEntry || s.activeJob != 0 || s.offline || blocked || s.approval != DriverApprovalStatus.APPROVED || s.onlineRefused || s.online
+    val any = s.commissionActionRequired || s.scheduledEntry || s.activeJob != 0 || s.offline || blocked || s.approval != DriverApprovalStatus.APPROVED || s.onlineRefused || s.online || s.showMesh
     if (!any) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (s.showMesh) dz.kherja.app.ui.screens.passenger.glass.OfflineCard(dz.kherja.app.ui.screens.passenger.glass.OfflineEntry.MESH, a.onMesh)
         if (s.scheduledEntry) BubuNoticeBanner(stringResource(R.string.sd_home_banner), BubuStatus.Info, icon = "event", actionText = stringResource(R.string.dv_view), onAction = a.onScheduled)
         if (s.activeJob != 0) BubuNoticeBanner(stringResource(R.string.gd_active_job_banner), BubuStatus.Info, icon = "directions_car", actionText = stringResource(R.string.gd_resume), onAction = a.onResume)
         // Marked online but the phone has no connection: say plainly that no requests can arrive (never keep showing "You are online").

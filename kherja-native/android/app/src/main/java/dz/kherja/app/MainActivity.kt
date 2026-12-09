@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
                 dz.kherja.app.ui.glass.motion.ProvideBubuMotion(reduceMotion) {
                     RootScreen(container, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm, foodVm)
                 }
-                dz.kherja.app.ui.screens.shared.PopWipeHost()
+                dz.kherja.app.ui.screens.shared.SplashWipeHost()
                 }
             }
         }

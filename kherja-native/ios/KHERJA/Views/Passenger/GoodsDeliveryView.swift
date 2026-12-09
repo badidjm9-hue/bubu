@@ -11,11 +11,13 @@ struct DeliveryHomeView: View {
     var body: some View {
         BubuScreen(title: L("delivery.home.title")) {
             OfflineBanner()
-            NavigationLink { RestaurantsView() } label: {
-                hubCard(photo: "photo_food_panel", title: L("delivery.home.food"), subtitle: L("delivery.home.food_sub"),
-                        cta: L("delivery.home.order_now"))
+            if AppCapabilities.foodAtLaunch {
+                NavigationLink { RestaurantsView() } label: {
+                    hubCard(photo: "photo_food_panel", title: L("delivery.home.food"), subtitle: L("delivery.home.food_sub"),
+                            cta: L("delivery.home.order_now"))
+                }
+                .buttonStyle(BubuPressStyle())
             }
-            .buttonStyle(BubuPressStyle())
             NavigationLink { GoodsDeliveryView() } label: {
                 hubCard(photo: "photo_courier_panel", title: L("delivery.home.goods"), subtitle: L("delivery.home.goods_sub"),
                         cta: L("delivery.home.send_now"))

@@ -36,7 +36,6 @@ class KherjaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Night theme must be decided before any BubuColor is read.
-        dz.kherja.app.ui.screens.shared.ThemePrefs.apply(this)
         container = AppContainer(this)
         // Lets the system-instantiated KherjaMessagingService reach the
         // same PushRegistrar the sign-in flow uses (FCM token → server).

@@ -115,10 +115,7 @@ fun WrongAppContent(driverAccount: Boolean, onOpenOtherApp: () -> Unit, onSignOu
 fun AppMark(driver: Boolean, size: Dp = 112.dp) {
     val shape = RoundedCornerShape(size * 0.28f)
     Box(Modifier.size(size).bubuShadow(y = 14.dp, blur = 30.dp, shape = shape, color = BubuColor.Blue, alpha = 0.25f).clip(shape)) {
-        // Adaptive icon layers are 108 dp with the visible area = the middle 72 dp → draw at 1.5× and centre-crop.
-        if (dz.kherja.app.ui.glass.BubuThemeMode.pop) Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(dz.kherja.app.ui.glass.BubuGradient.PrimaryColors)))
-        else Image(painterResource(R.drawable.ic_bubu_launcher_bg), null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f })
-        Image(painterResource(if (driver) R.drawable.ic_bubu_fg_driver else R.drawable.ic_bubu_fg_passenger), null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f })
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(BubuColor.NavyMid, BubuColor.NavyDeep))), contentAlignment = Alignment.Center) { dz.kherja.app.ui.glass.BubuMark(size * 0.74f) }
     }
 }
 

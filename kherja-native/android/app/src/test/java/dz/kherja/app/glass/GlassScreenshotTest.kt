@@ -29,7 +29,7 @@ class GlassScreenshotTest {
         paparazzi.snapshot {
             BubuTheme {
                 Box(Modifier) {
-                    PassengerHomeContent(PassengerHomeState("Good morning,", "Alex Morgan", unreadNotifications = 2, deliveryPerKmDzd = 90), PassengerHomeActions())
+                    dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { PassengerHomeContent(PassengerHomeState("Good morning,", "Alex Morgan", unreadNotifications = 2, deliveryPerKmDzd = 90), PassengerHomeActions()) }
                     BubuBottomBar(passengerNav, "home", {}, Modifier.align(Alignment.BottomCenter))
                 }
             }
