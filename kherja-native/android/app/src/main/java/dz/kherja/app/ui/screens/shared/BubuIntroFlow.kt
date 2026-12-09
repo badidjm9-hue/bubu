@@ -140,7 +140,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
                     }
                     when (val p = plan) {
                         is SplashPlan.Classic -> ClassicBubuSplash(p.withSound, onFinished = after, onFallback = { classicFailed = true })
-                        SplashPlan.Aqua -> BubuAquaSplash(firstLaunch = firstLaunch, onFinished = after)
+                        SplashPlan.Aqua -> if (dz.kherja.app.ui.glass.BubuThemeMode.pop) BubuPopSplash(onFinished = after) else BubuAquaSplash(firstLaunch = firstLaunch, onFinished = after)
                     }
                 }
                 ST_LANGUAGE -> BubuLanguageChooser(

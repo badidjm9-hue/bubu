@@ -147,4 +147,6 @@ class NightShotsTest {
     @Test fun pop_ride_completed() = pop { dz.kherja.app.ui.screens.passenger.glass.RideCompletedContent(
         dz.kherja.app.ui.screens.passenger.glass.ActiveTripUiState(phase = dz.kherja.app.ui.screens.passenger.glass.TripPhase.COMPLETED, driver = null, pickup = "Bab Ezzouar", dropoff = "Hussein Dey", fareDzd = 450.0, paymentConfirmed = true, distanceKm = 7.8, durationMin = 22),
         dz.kherja.app.ui.screens.passenger.glass.ActiveTripActions()) }
+    @Test fun pop_splash() = pop { dz.kherja.app.ui.screens.shared.BubuPopSplash(onFinished = {}, reduced = true) }
+    @Test fun pop_language() = pop { dz.kherja.app.ui.screens.shared.BubuLanguageChooser(dz.kherja.app.data.model.Language.ARABIC, {}, {}) }
 }

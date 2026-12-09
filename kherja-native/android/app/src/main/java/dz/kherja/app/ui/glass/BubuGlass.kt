@@ -71,6 +71,18 @@ import androidx.compose.ui.unit.sp
 /** The reference page: soft periwinkle gradient with a few blurred colour blooms behind the glass. */
 @Composable
 fun BubuBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    if (BubuThemeMode.pop) {
+        // Fresh Pop: lilac ground, a lime circle top-right and a soft lilac circle top-left (the canvas frames).
+        Box(
+            modifier.fillMaxSize().background(BubuColor.Background).drawBehind {
+                val w = size.width
+                drawCircle(Color(0xFFC7F25E).copy(alpha = 0.55f), radius = w * 0.26f, center = Offset(w * 0.98f, w * 0.02f))
+                drawCircle(Color(0xFFE2DBFF), radius = w * 0.30f, center = Offset(-w * 0.04f, w * 0.10f))
+            },
+            content = content
+        )
+        return
+    }
     // Stitch canvas: gradient from light-blue/70 over #F7F8FC + two soft orbs (blue/10 top-right, burgundy/10 left). Orbs painted below.
     Box(
         modifier
@@ -128,6 +140,12 @@ fun GlassCard(
     contentPadding: Dp = BubuSpace.Lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (BubuThemeMode.pop) {
+        val popShape = if (shape == RoundedCornerShape(BubuRadius.Card)) RoundedCornerShape(28.dp) else shape
+        val b = modifier.bubuShadow(y = 10.dp, blur = 26.dp, shape = popShape, color = BubuColor.Blue, alpha = 0.10f).clip(popShape).background(Color.White)
+        Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
+        return
+    }
     // Stitch card: bg-light-surface/85-90, 1px white border, soft BLUE ambient shadow 0 12 28 -8.
     val base = modifier
         .bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.12f)
@@ -269,7 +287,7 @@ fun GlassIconButton(
         Box(
             Modifier.size(size)
                 .bubuShadow(shape = CircleShape, y = 8.dp, blur = 20.dp, color = BubuColor.ShadowNavy, alpha = 0.12f)
-                .clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Outline.copy(alpha = 0.45f), CircleShape),
+                .clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, if (BubuThemeMode.pop) Color.Transparent else BubuColor.Outline.copy(alpha = 0.45f), CircleShape),
             contentAlignment = Alignment.Center
         ) { BubuIcon(icon, size = 20.dp, mirror = mirror) }
         if (badge > 0) BubuBadge(badge, Modifier.align(Alignment.TopEnd))
@@ -286,8 +304,9 @@ fun BubuTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default, visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null, minHeight: Dp = BubuSize.InputHeight,
 ) {
-    val shape = RoundedCornerShape(BubuRadius.Input)
-    val borderColor = if (error != null) BubuColor.Burgundy else BubuColor.OutlineVariant.copy(alpha = 0.6f)
+    val pop = BubuThemeMode.pop
+    val shape = if (pop) RoundedCornerShape(minHeight / 2) else RoundedCornerShape(BubuRadius.Input)
+    val borderColor = if (error != null) BubuColor.Burgundy else if (pop) Color(0xFFE2DBFF) else BubuColor.OutlineVariant.copy(alpha = 0.6f)
     Column(modifier) {
         if (label != null) {
             Text(label, style = BubuType.label.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
@@ -297,8 +316,8 @@ fun BubuTextField(
                 .bubuShadow(y = 4.dp, blur = 14.dp, shape = shape)
                 .clip(shape)
                 .background(BubuColor.Card)
-                .border(1.dp, borderColor, shape)
-                .padding(horizontal = 16.dp).alpha(if (enabled) 1f else 0.55f),
+                .border(if (pop) 2.dp else 1.dp, borderColor, shape)
+                .padding(horizontal = if (pop) 22.dp else 16.dp).alpha(if (enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingIcon != null) { BubuIcon(leadingIcon, size = 22.dp); Spacer(Modifier.width(10.dp)) }

@@ -190,6 +190,8 @@ android {
             // FlavorConfigTest: both apps must read the SAME base-URL property.
             test.systemProperty("bubu.expectedDebugBaseUrl", debugBaseUrl)
             test.systemProperty("bubu.roomSchemaDir", "$projectDir/schemas")
+            // Snapshot review in another theme: ./gradlew recordPaparazzi... -Pbubu.testTheme=pop (never commit those images).
+            (project.findProperty("bubu.testTheme") as String?)?.let { test.systemProperty("bubu.testTheme", it) }
         }
     }
     packaging {

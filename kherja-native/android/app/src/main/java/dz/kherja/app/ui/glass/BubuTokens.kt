@@ -8,7 +8,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Night theme switch (process-wide, set from the saved preference before the first frame). */
-object BubuThemeMode { @Volatile var night: Boolean = false; @Volatile var pop: Boolean = false }
+object BubuThemeMode {
+    private val testTheme: String? = try { System.getProperty("bubu.testTheme") } catch (e: Exception) { null }
+    @Volatile var night: Boolean = testTheme == "night"
+    @Volatile var pop: Boolean = testTheme == "pop"
+}
 
 object BubuColor {
     val Blue: Color get() = if (BubuThemeMode.night) Color(0xFF3DDC97) else if (BubuThemeMode.pop) Color(0xFF5B3DF5) else Color(0xFF00677D)
