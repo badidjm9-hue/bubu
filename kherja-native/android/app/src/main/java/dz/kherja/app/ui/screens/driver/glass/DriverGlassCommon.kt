@@ -218,14 +218,14 @@ fun DriverButton(
 ) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val (bg, fg, border) = when (style) {
-        BubuButtonStyle.Primary -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
+        BubuButtonStyle.Primary, BubuButtonStyle.Accent -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
         BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, BubuColor.OnPrimary, null)
         // Visible edge on the pale glass background (Outline #6D797E on white = 4.7:1; OutlineVariant was ~1.6:1 and the button vanished).
         BubuButtonStyle.Glass -> Triple(BubuColor.Card, BubuColor.Navy, BubuColor.Outline)
         BubuButtonStyle.Destructive -> Triple(BubuColor.LightBurgundy, BubuColor.OnLightBurgundy, BubuColor.Burgundy.copy(alpha = 0.6f))
         BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.Blue, BubuColor.Blue)
     }
-    val glow = style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy
+    val glow = style == BubuButtonStyle.Primary || style == BubuButtonStyle.Accent || style == BubuButtonStyle.Burgundy
     Box(
         modifier.fillMaxWidth().heightIn(min = if (compact) DriverTouchMin else DriverPrimaryHeight)
             .then(if (glow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = bg, alpha = 0.30f) else Modifier)

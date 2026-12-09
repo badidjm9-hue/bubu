@@ -173,7 +173,8 @@ fun Modifier.pressScale(onClick: () -> Unit, enabled: Boolean = true, pressed: F
 }
 
 // ============================================================================ buttons
-enum class BubuButtonStyle { Primary, Burgundy, Glass, Destructive, Ghost }
+/** Primary = navy (the main action on light screens). Accent = BUBU blue (the main action on dark screens, and secondary emphasis). */
+enum class BubuButtonStyle { Primary, Burgundy, Glass, Destructive, Ghost, Accent }
 
 /**
  * Pill buttons from the reference: blue gradient (Share Ride / Next), burgundy (Book a Ride →),
@@ -195,17 +196,18 @@ fun BubuButton(
     // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val (bg0, fg0, border0) = when (style) {
-        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
+        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Navy), BubuColor.OnPrimary, null)
+        BubuButtonStyle.Accent -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
         BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), BubuColor.OnPrimary, null)
         // visible edge on light glass (white-on-white borders vanished): 1.5 dp aqua-teal @ 45 %
         BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Card.copy(alpha = 0.96f)), BubuColor.Navy, BorderStroke(1.5.dp, BubuColor.Blue.copy(alpha = 0.45f)))
         BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), BubuColor.OnPrimary, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
         BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.Blue, BorderStroke(1.5.dp, BubuColor.Blue))
     }
-    val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
+    val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Navy; BubuButtonStyle.Accent -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
     // Disabled = clearly different (flat grey fill + dark-grey label, still >= 4.5:1), not just 50 % opacity of a teal pill.
     val (bg, fg, border) = if (enabled) Triple(bg0, fg0, border0) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.OutlineVariant), BubuColor.TextSecondary, null)
-    val hasShadow = enabled && style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy
+    val hasShadow = enabled && (style == BubuButtonStyle.Primary || style == BubuButtonStyle.Accent) || style == BubuButtonStyle.Burgundy
     val m = modifier
         // accessibility: never below 48 dp, and it GROWS (instead of clipping the label) with large font scales
         .fillMaxWidth().heightIn(min = height.coerceAtLeast(48.dp))

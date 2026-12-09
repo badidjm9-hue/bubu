@@ -85,12 +85,10 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Box {
-                        val id3d = Bubu3D.id(item.icon)
-                        if (id3d != null) Bubu3DImage(id3d, 30.dp, Modifier.graphicsLayer { alpha = if (selected) 1f else 0.62f })
-                        else BubuIcon(item.icon, size = 22.dp, tint = tint, filled = selected)
+                        BubuIcon(item.icon, size = 24.dp, tint = tint, filled = selected)
                         if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
                     }
-                    Text(item.label, style = BubuType.labelSm.copy(color = tint, fontSize = 13.sp), maxLines = 1, textAlign = TextAlign.Center)
+                    Text(item.label, style = BubuType.labelSm.copy(color = tint, fontSize = 12.sp, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -111,7 +109,7 @@ fun BubuTopBar(
     ) {
         if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = backDescription ?: "Back")
         Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.title, maxLines = 1)
+            Text(title, style = if (onBack == null) BubuType.display else BubuType.title, maxLines = 1)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)
         }
         if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge)
