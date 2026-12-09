@@ -147,8 +147,11 @@ class MainActivity : AppCompatActivity() {
                 // Reduce Motion = system "Remove animations" OR the in-app BUBU animations toggle (Settings).
                 val inAppMotionOff by settingsVm.bubuAnimationsDisabled.collectAsState()
                 val reduceMotion = inAppMotionOff || dz.kherja.app.ui.glass.motion.systemReduceMotion(applicationContext)
+                Box {
                 dz.kherja.app.ui.glass.motion.ProvideBubuMotion(reduceMotion) {
                     RootScreen(container, appState, settingsVm, authVm, passengerVm, parcelVm, driverVm, negotiationVm, goodsVm, offlineVm, legalVm, savedPlacesVm, bubuChatVm, foodVm)
+                }
+                dz.kherja.app.ui.screens.shared.PopWipeHost()
                 }
             }
         }

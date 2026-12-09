@@ -122,7 +122,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
         AnimatedContent(
             stage,
             transitionSpec = {
-                if (reduced) (fadeIn(tween(0)) togetherWith fadeOut(tween(0)))
+                if (reduced || (dz.kherja.app.ui.glass.BubuThemeMode.pop && initialState == ST_SPLASH)) (fadeIn(tween(0)) togetherWith fadeOut(tween(0)))
                 else fadeIn(tween(280, delayMillis = 90)) togetherWith fadeOut(tween(180))
             },
             label = "intro"
@@ -140,7 +140,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
                     }
                     when (val p = plan) {
                         is SplashPlan.Classic -> ClassicBubuSplash(p.withSound, onFinished = after, onFallback = { classicFailed = true })
-                        SplashPlan.Aqua -> if (dz.kherja.app.ui.glass.BubuThemeMode.pop) BubuPopSplash(onFinished = after) else BubuAquaSplash(firstLaunch = firstLaunch, onFinished = after)
+                        SplashPlan.Aqua -> if (dz.kherja.app.ui.glass.BubuThemeMode.pop) BubuPopSplash(onFinished = after, fast = !firstLaunch) else BubuAquaSplash(firstLaunch = firstLaunch, onFinished = after)
                     }
                 }
                 ST_LANGUAGE -> BubuLanguageChooser(
