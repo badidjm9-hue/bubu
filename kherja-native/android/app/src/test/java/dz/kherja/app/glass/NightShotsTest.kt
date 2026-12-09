@@ -31,6 +31,7 @@ import dz.kherja.app.ui.screens.passenger.glass.ProfileUiState
 import dz.kherja.app.ui.screens.passenger.glass.SettingsActions
 import dz.kherja.app.ui.screens.passenger.glass.SettingsContent
 import dz.kherja.app.ui.screens.passenger.glass.SettingsUiState
+import androidx.compose.foundation.background
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -137,4 +138,13 @@ class NightShotsTest {
     @Test fun pop_driver_offer() = pop { DriverRequestContent(DriverRequestUi(id = "r1", distanceKm = 7.8, durationMin = 22, from = "Bab Ezzouar, Rue 11", to = "Hussein Dey, Rue 27", fromHint = "1.2 km", partyName = "Amine M.", partyRating = "4.9", priceDzd = 450.0, secondsLeft = 12, womenOnly = true, pickupEtaMin = 4, canCounter = true), DriverRequestActions()) }
     @Test fun pop_profile() = pop { Box(Modifier) { ProfileContent(ProfileUiState("Amine M.", "+213 555 010 001", rating = 4.9, ratingsCount = 12), ProfileActions()); BubuBottomBar(passengerNav, "profile", {}, Modifier.align(Alignment.BottomCenter)) } }
     @Test fun pop_driver_dashboard() = pop { DriverDashboardContent(DriverDashboardState(name = "Karim", rating = 4.9, verified = true, todayDzd = 3450.0, weekDzd = 18450.0, ridesToday = 7, commissionWeekDzd = 1240.0, online = true), DriverDashboardActions()) }
+
+    @Test fun pop_bot_moods() = pop { androidx.compose.foundation.layout.Row(Modifier.background(androidx.compose.ui.graphics.Color(0xFFF6F4FF))) {
+        dz.kherja.app.ui.glass.BotMood.values().forEach { dz.kherja.app.ui.glass.BubuBot(it, size = 100.dp) } } }
+    @Test fun pop_ride_search() = pop { dz.kherja.app.ui.screens.passenger.glass.RideSearchContent(
+        dz.kherja.app.ui.screens.passenger.glass.RideSearchUiState(route = dz.kherja.app.ui.screens.passenger.glass.RouteSummary("Bab Ezzouar", "Hussein Dey"), proposedDzd = 450.0),
+        dz.kherja.app.ui.screens.passenger.glass.RideSearchActions()) }
+    @Test fun pop_ride_completed() = pop { dz.kherja.app.ui.screens.passenger.glass.RideCompletedContent(
+        dz.kherja.app.ui.screens.passenger.glass.ActiveTripUiState(phase = dz.kherja.app.ui.screens.passenger.glass.TripPhase.COMPLETED, driver = null, pickup = "Bab Ezzouar", dropoff = "Hussein Dey", fareDzd = 450.0, paymentConfirmed = true, distanceKm = 7.8, durationMin = 22),
+        dz.kherja.app.ui.screens.passenger.glass.ActiveTripActions()) }
 }

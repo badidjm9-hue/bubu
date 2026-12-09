@@ -313,8 +313,8 @@ private fun PassengerHomePop(state: PassengerHomeState, actions: PassengerHomeAc
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 58.dp), verticalAlignment = Alignment.Top) {
                 androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                    Text(state.greeting, style = BubuType.body.copy(color = Color.White.copy(alpha = 0.88f)), maxLines = 1)
-                    Text("Hey ${state.userName}!", style = BubuType.display.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BubuEnterItem(0) { Text(state.greeting, style = BubuType.body.copy(color = Color.White.copy(alpha = 0.88f)), maxLines = 1) }
+                    BubuEnterItem(1) { Text("Hey ${state.userName}!", style = BubuType.display.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White).pressScale(actions.onBell), contentAlignment = Alignment.Center) {
                     BubuIcon("notifications", size = 24.dp, tint = BubuColor.Blue)
@@ -348,9 +348,9 @@ private fun PassengerHomePop(state: PassengerHomeState, actions: PassengerHomeAc
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PopService(stringResource(R.string.glass_service_rides), "trips", BubuColor.Blue, Color.White, actions.onRides, Modifier.weight(1f))
-                PopService(stringResource(R.string.glass_service_delivery), "food", lime, ink, actions.onDelivery, Modifier.weight(1f))
-                PopService(stringResource(R.string.glass_service_parcels), "parcel", BubuColor.LightBurgundy, ink, actions.onParcels, Modifier.weight(1f))
+                BubuEnterItem(3, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_rides), "trips", BubuColor.Blue, Color.White, actions.onRides, Modifier.fillMaxWidth()) }
+                BubuEnterItem(4, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_delivery), "food", lime, ink, actions.onDelivery, Modifier.fillMaxWidth()) }
+                BubuEnterItem(5, Modifier.weight(1f)) { PopService(stringResource(R.string.glass_service_parcels), "parcel", BubuColor.LightBurgundy, ink, actions.onParcels, Modifier.fillMaxWidth()) }
             }
             if (state.showAssistant) {
                 val shape = RoundedCornerShape(32.dp)
@@ -358,8 +358,7 @@ private fun PassengerHomePop(state: PassengerHomeState, actions: PassengerHomeAc
                     Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(ink).pressScale(actions.onAi).padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val ai = dz.kherja.app.ui.glass.Bubu3D.id("ai")
-                    if (ai != null) dz.kherja.app.ui.glass.Bubu3DImage(ai, 44.dp) else Box(Modifier.size(44.dp).clip(CircleShape).background(lime))
+                    dz.kherja.app.ui.glass.BubuBot(dz.kherja.app.ui.glass.BotMood.Wave, size = 54.dp)
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.pax_assist_title), style = BubuType.label.copy(color = Color.White, fontSize = 16.sp))
                         Text(stringResource(R.string.pax_assist_caption), style = BubuType.caption.copy(color = Color.White.copy(alpha = 0.75f)), maxLines = 2)
