@@ -422,13 +422,13 @@ fun TicketDetailContent(state: TicketDetailUiState, actions: TicketDetailActions
 data class SettingsUiState(
     val languageName: String, val notificationsEnabled: Boolean, val notifRides: Boolean, val notifParcels: Boolean, val notifSupport: Boolean,
     val bubuEnabled: Boolean, val bubuAnimations: Boolean, val version: String, val pendingSync: Int = 0,
-    val splashClassic: Boolean = false, val splashSound: Boolean = true, val themeNight: Boolean = false,
+    val splashClassic: Boolean = false, val splashSound: Boolean = true, val themeKey: String = "pop",
 )
 data class SettingsActions(
     val onBack: () -> Unit = {}, val onLanguage: () -> Unit = {}, val onNotifications: (Boolean) -> Unit = {}, val onNotifRides: (Boolean) -> Unit = {}, val onNotifParcels: (Boolean) -> Unit = {},
     val onNotifSupport: (Boolean) -> Unit = {}, val onBubu: (Boolean) -> Unit = {}, val onBubuAnim: (Boolean) -> Unit = {}, val onSync: () -> Unit = {}, val onPrivacy: () -> Unit = {},
     val onSaved: () -> Unit = {}, val onPayments: () -> Unit = {}, val onSupport: () -> Unit = {}, val onSignOut: () -> Unit = {},
-    val onSplashClassic: (Boolean) -> Unit = {}, val onSplashSound: (Boolean) -> Unit = {}, val onThemeNight: (Boolean) -> Unit = {},
+    val onSplashClassic: (Boolean) -> Unit = {}, val onSplashSound: (Boolean) -> Unit = {}, val onTheme: (String) -> Unit = {},
 )
 
 @Composable
@@ -444,8 +444,9 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
         GlassToggleRow(stringResource(R.string.settings_bubu_enabled), state.bubuEnabled, actions.onBubu, icon = "chat")
         GlassToggleRow(stringResource(R.string.settings_bubu_animations), state.bubuAnimations, actions.onBubuAnim, icon = "speed")
         SectionHeader(stringResource(R.string.settings_theme))
-        GlassOptionCard(selected = !state.themeNight, onClick = { actions.onThemeNight(false) }) { Text(stringResource(R.string.settings_theme_aqua), style = BubuType.section) }
-        GlassOptionCard(selected = state.themeNight, onClick = { actions.onThemeNight(true) }) { Text(stringResource(R.string.settings_theme_night), style = BubuType.section) }
+        GlassOptionCard(selected = state.themeKey == "pop", onClick = { actions.onTheme("pop") }) { Text(stringResource(R.string.settings_theme_pop), style = BubuType.section) }
+        GlassOptionCard(selected = state.themeKey == "aqua", onClick = { actions.onTheme("aqua") }) { Text(stringResource(R.string.settings_theme_aqua), style = BubuType.section) }
+        GlassOptionCard(selected = state.themeKey == "night", onClick = { actions.onTheme("night") }) { Text(stringResource(R.string.settings_theme_night), style = BubuType.section) }
         SectionHeader(stringResource(R.string.settings_splash_style))
         GlassOptionCard(selected = !state.splashClassic, onClick = { actions.onSplashClassic(false) }) { Text(stringResource(R.string.settings_splash_aqua), style = BubuType.section) }
         GlassOptionCard(selected = state.splashClassic, onClick = { actions.onSplashClassic(true) }) { Text(stringResource(R.string.settings_splash_classic), style = BubuType.section) }

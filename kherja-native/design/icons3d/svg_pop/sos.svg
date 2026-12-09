@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9E96"/><stop offset=".55" stop-color="#F0594D"/><stop offset="1" stop-color="#A12019"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD9D5" stop-opacity=".95"/><stop offset=".5" stop-color="#FFD9D5" stop-opacity=".08"/><stop offset="1" stop-color="#FFD9D5" stop-opacity=".45"/></linearGradient>
+ <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <radialGradient id="glow" cx=".5" cy="1" r=".75"><stop offset="0" stop-color="#FF9E96" stop-opacity=".55"/><stop offset="1" stop-color="#FF9E96" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6FFF4"/></linearGradient>
+ <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
+ <clipPath id="tile"><rect x="10" y="8" width="76" height="76" rx="24"/></clipPath>
+</defs>
+<ellipse cx="48" cy="88" rx="30" ry="5" fill="#000" opacity=".45" filter="url(#blur)"/>
+<rect x="10" y="8" width="76" height="76" rx="24" fill="url(#body)"/>
+<g clip-path="url(#tile)">
+ <rect x="10" y="8" width="76" height="76" fill="url(#glow)"/>
+ <ellipse cx="48" cy="16" rx="38" ry="22" fill="url(#spec)"/>
+</g>
+<rect x="10.8" y="8.8" width="74.4" height="74.4" rx="23.2" fill="none" stroke="url(#rim)" stroke-width="1.6"/>
+<g transform="translate(25.00,68.00) scale(0.0479)">
+ <path d="m40-120 440-760 440 760H40Zm465.5-125.68q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68ZM454-348h60v-224h-60v224Z" fill="#4D0A06" opacity=".55" transform="translate(0,37.6)" filter="url(#soft)"/>
+ <path d="m40-120 440-760 440 760H40Zm465.5-125.68q8.5-8.67 8.5-21.5 0-12.82-8.68-21.32-8.67-8.5-21.5-8.5-12.82 0-21.32 8.68-8.5 8.67-8.5 21.5 0 12.82 8.68 21.32 8.67 8.5 21.5 8.5 12.82 0 21.32-8.68ZM454-348h60v-224h-60v224Z" fill="url(#gl)"/>
+</g>
+</svg>

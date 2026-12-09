@@ -3,15 +3,15 @@ package dz.kherja.app.ui.screens.shared
 import android.content.Context
 import dz.kherja.app.ui.glass.BubuThemeMode
 
-/** Which look the app uses. Night (the new dark green look) is the default on a fresh install; Aqua (light, the original Aqua Splash identity) stays selectable. */
+/** Which look the app uses. Fresh Pop (violet and lime, chosen 2026-12) is the default on a fresh install; Aqua (the original Aqua Splash identity) and Night (dark green) stay selectable. */
 enum class ThemeStyle(val key: String) {
-    AQUA("aqua"), NIGHT("night");
+    AQUA("aqua"), NIGHT("night"), POP("pop");
 
     companion object {
         /** Anything unknown / missing (first run, corrupt value) means the default Aqua look. */
         fun fromKey(key: String?): ThemeStyle = entries.firstOrNull { it.key == key } ?: DEFAULT
         /** Default look for a fresh install (no saved choice). Night is the new design; Aqua stays selectable in Settings. */
-        val DEFAULT = NIGHT
+        val DEFAULT = POP
     }
 }
 
@@ -24,16 +24,16 @@ class ThemePrefs(context: Context) {
 
     companion object {
         /** Call once, as early as possible (Application.onCreate), before any BubuColor is read. */
-        fun apply(context: Context) { BubuThemeMode.night = ThemePrefs(context).style == ThemeStyle.NIGHT }
+        fun apply(context: Context) { val s = ThemePrefs(context).style; BubuThemeMode.night = s == ThemeStyle.NIGHT; BubuThemeMode.pop = s == ThemeStyle.POP }
     }
 }
 
 /** Saves the choice and restarts the app: colours are read once per process, so a clean relaunch is the only fully consistent switch. */
 object ThemeSwitch {
-    fun set(context: Context, night: Boolean) {
+    fun set(context: Context, style: ThemeStyle) {
         val app = context.applicationContext
         val prefs = ThemePrefs(app)
-        val target = if (night) ThemeStyle.NIGHT else ThemeStyle.AQUA
+        val target = style
         if (prefs.style == target) return
         prefs.style = target
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)

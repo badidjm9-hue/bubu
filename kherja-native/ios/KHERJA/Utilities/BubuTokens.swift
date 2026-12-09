@@ -10,59 +10,59 @@ extension Color {
 }
 
 /// Night theme switch (process-wide, set from the saved preference at launch).
-enum BubuThemeMode { nonisolated(unsafe) static var night: Bool = false }
+enum BubuThemeMode { nonisolated(unsafe) static var night: Bool = false; nonisolated(unsafe) static var pop: Bool = false }
 
 enum BubuColor {
-    static var blue: Color { BubuThemeMode.night ? Color(bubuHex: 0x3DDC97) : Color(bubuHex: 0x00677D) }
-    static var blueDeep: Color { BubuThemeMode.night ? Color(bubuHex: 0x0C8A5B) : Color(bubuHex: 0x004E5F) }
-    static var blueSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0x3DDC97) : Color(bubuHex: 0x00B4D8) }
-    static var burgundy: Color { BubuThemeMode.night ? Color(bubuHex: 0xFA9E26) : Color(bubuHex: 0x914D00) }
-    static var burgundyDeep: Color { BubuThemeMode.night ? Color(bubuHex: 0xC87A12) : Color(bubuHex: 0x5D2F00) }
-    static var burgundySoft: Color { BubuThemeMode.night ? Color(bubuHex: 0xFAB45A) : Color(bubuHex: 0xB36A1F) }
+    static var blue: Color { Color(bubuHex: BubuThemeMode.night ? 0x3DDC97 : (BubuThemeMode.pop ? 0x5B3DF5 : 0x00677D)) }
+    static var blueDeep: Color { Color(bubuHex: BubuThemeMode.night ? 0x0C8A5B : (BubuThemeMode.pop ? 0x4328C9 : 0x004E5F)) }
+    static var blueSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0x3DDC97 : (BubuThemeMode.pop ? 0x8B74FF : 0x00B4D8)) }
+    static var burgundy: Color { Color(bubuHex: BubuThemeMode.night ? 0xFA9E26 : (BubuThemeMode.pop ? 0xC2185B : 0x914D00)) }
+    static var burgundyDeep: Color { Color(bubuHex: BubuThemeMode.night ? 0xC87A12 : (BubuThemeMode.pop ? 0x8E0F42 : 0x5D2F00)) }
+    static var burgundySoft: Color { Color(bubuHex: BubuThemeMode.night ? 0xFAB45A : (BubuThemeMode.pop ? 0xE85A92 : 0xB36A1F)) }
     static let white = Color(bubuHex: 0xFFFFFF)
-    static var background: Color { BubuThemeMode.night ? Color(bubuHex: 0x0E1210) : Color(bubuHex: 0xF5FAFD) }
-    static var backgroundTop: Color { BubuThemeMode.night ? Color(bubuHex: 0x14201B) : Color(bubuHex: 0xDBF5FF) }
-    static var backgroundBottom: Color { BubuThemeMode.night ? Color(bubuHex: 0x0E1210) : Color(bubuHex: 0xF5FAFD) }
-    static var navy: Color { BubuThemeMode.night ? Color(bubuHex: 0xE8F4EE) : Color(bubuHex: 0x001F27) }
-    static let navyDeep = Color(bubuHex: 0x001F27)
-    static let navyMid = Color(bubuHex: 0x003642)
-    static var lightBlue: Color { BubuThemeMode.night ? Color(bubuHex: 0x12301F) : Color(bubuHex: 0xDBF5FF) }
-    static var lightBurgundy: Color { BubuThemeMode.night ? Color(bubuHex: 0x33270F) : Color(bubuHex: 0xFFEDE3) }
-    static var textPrimary: Color { BubuThemeMode.night ? Color(bubuHex: 0xF2FAF6) : Color(bubuHex: 0x171C1F) }
-    static var textSecondary: Color { BubuThemeMode.night ? Color(bubuHex: 0xA9BDB5) : Color(bubuHex: 0x3D494D) }
-    static var textTertiary: Color { BubuThemeMode.night ? Color(bubuHex: 0x7C918A) : Color(bubuHex: 0x6D797E) }
-    static var success: Color { BubuThemeMode.night ? Color(bubuHex: 0x3DDC97) : Color(bubuHex: 0x15803D) }
-    static var successSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0x12301F) : Color(bubuHex: 0xDCFCE7) }
-    static var warning: Color { BubuThemeMode.night ? Color(bubuHex: 0xFAB45A) : Color(bubuHex: 0xB45309) }
-    static var warningSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0x33270F) : Color(bubuHex: 0xFEF3C7) }
-    static var danger: Color { BubuThemeMode.night ? Color(bubuHex: 0xFF7A70) : Color(bubuHex: 0xBA1A1A) }
-    static var dangerSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0x3B1A1A) : Color(bubuHex: 0xFFDAD6) }
+    static var background: Color { Color(bubuHex: BubuThemeMode.night ? 0x0E1210 : (BubuThemeMode.pop ? 0xF6F4FF : 0xF5FAFD)) }
+    static var backgroundTop: Color { Color(bubuHex: BubuThemeMode.night ? 0x14201B : (BubuThemeMode.pop ? 0xEFEBFF : 0xDBF5FF)) }
+    static var backgroundBottom: Color { Color(bubuHex: BubuThemeMode.night ? 0x0E1210 : (BubuThemeMode.pop ? 0xFFFFFF : 0xF5FAFD)) }
+    static var navy: Color { Color(bubuHex: BubuThemeMode.night ? 0xE8F4EE : (BubuThemeMode.pop ? 0x1E1A3C : 0x001F27)) }
+    static var navyDeep: Color { Color(bubuHex: BubuThemeMode.night ? 0x001F27 : (BubuThemeMode.pop ? 0x1E1A3C : 0x001F27)) }
+    static var navyMid: Color { Color(bubuHex: BubuThemeMode.night ? 0x003642 : (BubuThemeMode.pop ? 0x3A3470 : 0x003642)) }
+    static var lightBlue: Color { Color(bubuHex: BubuThemeMode.night ? 0x12301F : (BubuThemeMode.pop ? 0xEFEBFF : 0xDBF5FF)) }
+    static var lightBurgundy: Color { Color(bubuHex: BubuThemeMode.night ? 0x33270F : (BubuThemeMode.pop ? 0xFFD9E8 : 0xFFEDE3)) }
+    static var textPrimary: Color { Color(bubuHex: BubuThemeMode.night ? 0xF2FAF6 : (BubuThemeMode.pop ? 0x1E1A3C : 0x171C1F)) }
+    static var textSecondary: Color { Color(bubuHex: BubuThemeMode.night ? 0xA9BDB5 : (BubuThemeMode.pop ? 0x5E5A80 : 0x3D494D)) }
+    static var textTertiary: Color { Color(bubuHex: BubuThemeMode.night ? 0x7C918A : (BubuThemeMode.pop ? 0x6F6A94 : 0x6D797E)) }
+    static var success: Color { Color(bubuHex: BubuThemeMode.night ? 0x3DDC97 : (BubuThemeMode.pop ? 0x15803D : 0x15803D)) }
+    static var successSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0x12301F : (BubuThemeMode.pop ? 0xF1FBD3 : 0xDCFCE7)) }
+    static var warning: Color { Color(bubuHex: BubuThemeMode.night ? 0xFAB45A : (BubuThemeMode.pop ? 0xB45309 : 0xB45309)) }
+    static var warningSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0x33270F : (BubuThemeMode.pop ? 0xFEF3C7 : 0xFEF3C7)) }
+    static var danger: Color { Color(bubuHex: BubuThemeMode.night ? 0xFF7A70 : (BubuThemeMode.pop ? 0xBA1A1A : 0xBA1A1A)) }
+    static var dangerSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0x3B1A1A : (BubuThemeMode.pop ? 0xFFDAD6 : 0xFFDAD6)) }
     static let star = Color(bubuHex: 0xF5B301)
-    static var glassFill: Color { BubuThemeMode.night ? Color(bubuHex: 0x151B18) : Color(bubuHex: 0xFFFFFF) }
+    static var glassFill: Color { Color(bubuHex: BubuThemeMode.night ? 0x151B18 : (BubuThemeMode.pop ? 0xFFFFFF : 0xFFFFFF)) }
     static let glassBorder = Color(bubuHex: 0xFFFFFF)
-    static var glassShadow: Color { BubuThemeMode.night ? Color(bubuHex: 0x000000) : Color(bubuHex: 0x00677D) }
-    static let sidebarNavy = Color(bubuHex: 0x001F27)
-    static var onLightBlue: Color { BubuThemeMode.night ? Color(bubuHex: 0x3DDC97) : Color(bubuHex: 0x003642) }
-    static var onLightBurgundy: Color { BubuThemeMode.night ? Color(bubuHex: 0xFAB45A) : Color(bubuHex: 0x5D2F00) }
-    static var outline: Color { BubuThemeMode.night ? Color(bubuHex: 0x7C918A) : Color(bubuHex: 0x6D797E) }
-    static var outlineVariant: Color { BubuThemeMode.night ? Color(bubuHex: 0x2A3732) : Color(bubuHex: 0xBCC9CE) }
-    static var surfaceLow: Color { BubuThemeMode.night ? Color(bubuHex: 0x151B18) : Color(bubuHex: 0xEFF4F7) }
-    static var surfaceContainer: Color { BubuThemeMode.night ? Color(bubuHex: 0x1B2420) : Color(bubuHex: 0xDBF5FF) }
-    static var surfaceHigh: Color { BubuThemeMode.night ? Color(bubuHex: 0x22302A) : Color(bubuHex: 0xB3EBFF) }
-    static var onSuccessSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0x7FE8B0) : Color(bubuHex: 0x14532D) }
-    static var onWarningSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0xFAC776) : Color(bubuHex: 0x78350F) }
-    static var onDangerSoft: Color { BubuThemeMode.night ? Color(bubuHex: 0xFF9A93) : Color(bubuHex: 0x93000A) }
-    static var error: Color { BubuThemeMode.night ? Color(bubuHex: 0xFF7A70) : Color(bubuHex: 0xBA1A1A) }
-    static var errorContainer: Color { BubuThemeMode.night ? Color(bubuHex: 0x3B1A1A) : Color(bubuHex: 0xFFDAD6) }
+    static var glassShadow: Color { Color(bubuHex: BubuThemeMode.night ? 0x000000 : (BubuThemeMode.pop ? 0x5B3DF5 : 0x00677D)) }
+    static var sidebarNavy: Color { Color(bubuHex: BubuThemeMode.night ? 0x001F27 : (BubuThemeMode.pop ? 0x1E1A3C : 0x001F27)) }
+    static var onLightBlue: Color { Color(bubuHex: BubuThemeMode.night ? 0x3DDC97 : (BubuThemeMode.pop ? 0x3A2CA8 : 0x003642)) }
+    static var onLightBurgundy: Color { Color(bubuHex: BubuThemeMode.night ? 0xFAB45A : (BubuThemeMode.pop ? 0x8E0F42 : 0x5D2F00)) }
+    static var outline: Color { Color(bubuHex: BubuThemeMode.night ? 0x7C918A : (BubuThemeMode.pop ? 0x6F6A94 : 0x6D797E)) }
+    static var outlineVariant: Color { Color(bubuHex: BubuThemeMode.night ? 0x2A3732 : (BubuThemeMode.pop ? 0xD9D3F5 : 0xBCC9CE)) }
+    static var surfaceLow: Color { Color(bubuHex: BubuThemeMode.night ? 0x151B18 : (BubuThemeMode.pop ? 0xF6F4FF : 0xEFF4F7)) }
+    static var surfaceContainer: Color { Color(bubuHex: BubuThemeMode.night ? 0x1B2420 : (BubuThemeMode.pop ? 0xEFEBFF : 0xDBF5FF)) }
+    static var surfaceHigh: Color { Color(bubuHex: BubuThemeMode.night ? 0x22302A : (BubuThemeMode.pop ? 0xE2DBFF : 0xB3EBFF)) }
+    static var onSuccessSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0x7FE8B0 : (BubuThemeMode.pop ? 0x3E5A06 : 0x14532D)) }
+    static var onWarningSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0xFAC776 : (BubuThemeMode.pop ? 0x78350F : 0x78350F)) }
+    static var onDangerSoft: Color { Color(bubuHex: BubuThemeMode.night ? 0xFF9A93 : (BubuThemeMode.pop ? 0x93000A : 0x93000A)) }
+    static var error: Color { Color(bubuHex: BubuThemeMode.night ? 0xFF7A70 : (BubuThemeMode.pop ? 0xBA1A1A : 0xBA1A1A)) }
+    static var errorContainer: Color { Color(bubuHex: BubuThemeMode.night ? 0x3B1A1A : (BubuThemeMode.pop ? 0xFFDAD6 : 0xFFDAD6)) }
     static let shadowNavy = Color(bubuHex: 0x001F27)
-    static var aqua: Color { BubuThemeMode.night ? Color(bubuHex: 0x3DDC97) : Color(bubuHex: 0x00B4D8) }
-    static var onAqua: Color { BubuThemeMode.night ? Color(bubuHex: 0x04170F) : Color(bubuHex: 0x003642) }
-    static let darkSurface = Color(bubuHex: 0x002B36)
-    static var secondary: Color { BubuThemeMode.night ? Color(bubuHex: 0x7FBFA6) : Color(bubuHex: 0x396472) }
-    static var secondaryContainer: Color { BubuThemeMode.night ? Color(bubuHex: 0x1B2A24) : Color(bubuHex: 0xBAE7F7) }
-    static var onPrimary: Color { BubuThemeMode.night ? Color(bubuHex: 0x04170F) : Color(bubuHex: 0xFFFFFF) }
-    static var card: Color { BubuThemeMode.night ? Color(bubuHex: 0x151B18) : Color(bubuHex: 0xFFFFFF) }
-    static var hairline: Color { BubuThemeMode.night ? Color(bubuHex: 0x2A3732) : Color(bubuHex: 0xFFFFFF) }
+    static var aqua: Color { Color(bubuHex: BubuThemeMode.night ? 0x3DDC97 : (BubuThemeMode.pop ? 0xC7F25E : 0x00B4D8)) }
+    static var onAqua: Color { Color(bubuHex: BubuThemeMode.night ? 0x04170F : (BubuThemeMode.pop ? 0x1E1A3C : 0x003642)) }
+    static var darkSurface: Color { Color(bubuHex: BubuThemeMode.night ? 0x002B36 : (BubuThemeMode.pop ? 0x1E1A3C : 0x002B36)) }
+    static var secondary: Color { Color(bubuHex: BubuThemeMode.night ? 0x7FBFA6 : (BubuThemeMode.pop ? 0x6B5BD6 : 0x396472)) }
+    static var secondaryContainer: Color { Color(bubuHex: BubuThemeMode.night ? 0x1B2A24 : (BubuThemeMode.pop ? 0xE2DBFF : 0xBAE7F7)) }
+    static var onPrimary: Color { Color(bubuHex: BubuThemeMode.night ? 0x04170F : (BubuThemeMode.pop ? 0xFFFFFF : 0xFFFFFF)) }
+    static var card: Color { Color(bubuHex: BubuThemeMode.night ? 0x151B18 : (BubuThemeMode.pop ? 0xFFFFFF : 0xFFFFFF)) }
+    static var hairline: Color { Color(bubuHex: BubuThemeMode.night ? 0x2A3732 : (BubuThemeMode.pop ? 0xE7E2FB : 0xFFFFFF)) }
 }
 
 enum BubuAlpha {
@@ -77,28 +77,28 @@ enum BubuAlpha {
 }
 
 enum BubuGradient {
-    static var primaryColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x26C783)] : [Color(bubuHex: 0x00B4D8), Color(bubuHex: 0x00677D)] }
+    static var primaryColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x26C783)] : (BubuThemeMode.pop ? [Color(bubuHex: 0x7B5CFF), Color(bubuHex: 0x5B3DF5)] : [Color(bubuHex: 0x00B4D8), Color(bubuHex: 0x00677D)]) }
     static var primary: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryVertical: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .top, endPoint: .bottom) }
-    static var primaryDeepColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x0C8A5B), Color(bubuHex: 0x0A6E48)] : [Color(bubuHex: 0x00677D), Color(bubuHex: 0x004E5F)] }
+    static var primaryDeepColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x0C8A5B), Color(bubuHex: 0x0A6E48)] : (BubuThemeMode.pop ? [Color(bubuHex: 0x5B3DF5), Color(bubuHex: 0x4328C9)] : [Color(bubuHex: 0x00677D), Color(bubuHex: 0x004E5F)]) }
     static var primaryDeep: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryDeepVertical: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .top, endPoint: .bottom) }
-    static var burgundyColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0xFAB45A), Color(bubuHex: 0xFA9E26)] : [Color(bubuHex: 0xB36A1F), Color(bubuHex: 0x914D00)] }
+    static var burgundyColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0xFAB45A), Color(bubuHex: 0xFA9E26)] : (BubuThemeMode.pop ? [Color(bubuHex: 0xE85A92), Color(bubuHex: 0xC2185B)] : [Color(bubuHex: 0xB36A1F), Color(bubuHex: 0x914D00)]) }
     static var burgundy: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var burgundyVertical: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .top, endPoint: .bottom) }
-    static var navyHeaderColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x0E1210), Color(bubuHex: 0x0C8A5B)] : [Color(bubuHex: 0x001F27), Color(bubuHex: 0x00677D)] }
+    static var navyHeaderColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x0E1210), Color(bubuHex: 0x0C8A5B)] : (BubuThemeMode.pop ? [Color(bubuHex: 0x1E1A3C), Color(bubuHex: 0x5B3DF5)] : [Color(bubuHex: 0x001F27), Color(bubuHex: 0x00677D)]) }
     static var navyHeader: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var navyHeaderVertical: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .top, endPoint: .bottom) }
-    static var walletCardColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x0C8A5B)] : [Color(bubuHex: 0x00B4D8), Color(bubuHex: 0x00677D)] }
+    static var walletCardColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x0C8A5B)] : (BubuThemeMode.pop ? [Color(bubuHex: 0x7B5CFF), Color(bubuHex: 0x4328C9)] : [Color(bubuHex: 0x00B4D8), Color(bubuHex: 0x00677D)]) }
     static var walletCard: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var walletCardVertical: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .top, endPoint: .bottom) }
-    static var heroCardColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x12301F), Color(bubuHex: 0x0E2A1F)] : [Color(bubuHex: 0xDBF5FF), Color(bubuHex: 0xB3EBFF)] }
+    static var heroCardColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x12301F), Color(bubuHex: 0x0E2A1F)] : (BubuThemeMode.pop ? [Color(bubuHex: 0xEFEBFF), Color(bubuHex: 0xE2DBFF)] : [Color(bubuHex: 0xDBF5FF), Color(bubuHex: 0xB3EBFF)]) }
     static var heroCard: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var heroCardVertical: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .top, endPoint: .bottom) }
-    static var pageColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x14201B), Color(bubuHex: 0x0E1210)] : [Color(bubuHex: 0xDBF5FF), Color(bubuHex: 0xF5FAFD)] }
+    static var pageColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x14201B), Color(bubuHex: 0x0E1210)] : (BubuThemeMode.pop ? [Color(bubuHex: 0xEFEBFF), Color(bubuHex: 0xF6F4FF)] : [Color(bubuHex: 0xDBF5FF), Color(bubuHex: 0xF5FAFD)]) }
     static var page: LinearGradient { LinearGradient(colors: pageColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var pageVertical: LinearGradient { LinearGradient(colors: pageColors, startPoint: .top, endPoint: .bottom) }
-    static var successColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x0C8A5B)] : [Color(bubuHex: 0x15803D), Color(bubuHex: 0x14532D)] }
+    static var successColors: [Color] { BubuThemeMode.night ? [Color(bubuHex: 0x3DDC97), Color(bubuHex: 0x0C8A5B)] : (BubuThemeMode.pop ? [Color(bubuHex: 0x15803D), Color(bubuHex: 0x14532D)] : [Color(bubuHex: 0x15803D), Color(bubuHex: 0x14532D)]) }
     static var success: LinearGradient { LinearGradient(colors: successColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var successVertical: LinearGradient { LinearGradient(colors: successColors, startPoint: .top, endPoint: .bottom) }
 }

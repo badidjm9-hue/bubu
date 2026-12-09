@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,6 +100,7 @@ object QuickPlaces {
 @Composable
 fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp = 112.dp) {
     if (dz.kherja.app.ui.glass.BubuThemeMode.night) { PassengerHomeNight(state, actions, bottomInset); return }
+    if (dz.kherja.app.ui.glass.BubuThemeMode.pop) { PassengerHomePop(state, actions, bottomInset); return }
     BubuBackground {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
@@ -290,3 +293,94 @@ private fun NightMapBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
+
+
+// ============================================================================ Fresh Pop layout (violet + lime, chosen design)
+/**
+ * Fresh Pop home: a violet/lime header, a white "Where to today?" pill, lilac/lime place chips, three coloured service cards with 3D icons
+ * and a dark BUBU AI card. Same actions as the other homes; no price or route is shown (they exist only after a destination is chosen).
+ */
+@Composable
+private fun PassengerHomePop(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp) {
+    val ink = BubuColor.Navy
+    val lime = BubuColor.Aqua
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(BubuColor.Background).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = bottomInset)) {
+        Box(Modifier.fillMaxWidth().height(318.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val r = 170.dp.toPx()
+                drawCircle(BubuColor.Blue, r, androidx.compose.ui.geometry.Offset(60.dp.toPx(), 20.dp.toPx()))
+                drawCircle(lime, 100.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 30.dp.toPx(), 110.dp.toPx()))
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 58.dp), verticalAlignment = Alignment.Top) {
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    Text(state.greeting, style = BubuType.body.copy(color = Color.White.copy(alpha = 0.88f)), maxLines = 1)
+                    Text("Hey ${state.userName}!", style = BubuType.display.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White).pressScale(actions.onBell), contentAlignment = Alignment.Center) {
+                    BubuIcon("notifications", size = 24.dp, tint = BubuColor.Blue)
+                    if (state.unreadNotifications > 0) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(9.dp).clip(CircleShape).background(BubuColor.Burgundy))
+                }
+            }
+            val pill = RoundedCornerShape(36.dp)
+            val label = stringResource(R.string.rq_where_to)
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp).fillMaxWidth().height(72.dp)
+                    .bubuShadow(y = 14.dp, blur = 30.dp, shape = pill, color = BubuColor.Blue, alpha = 0.25f)
+                    .clip(pill).background(Color.White).pressScale(actions.onWhereTo).semantics { contentDescription = label }.padding(start = 22.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(label, style = BubuType.heading.copy(color = ink), modifier = Modifier.weight(1f), maxLines = 1)
+                Box(Modifier.size(52.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("search", size = 26.dp, tint = Color.White) }
+            }
+        }
+        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (state.activeRide != null) ActiveRideBanner(state.activeRide, actions.onOpenRide)
+            if (state.quickPlaces.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                state.quickPlaces.take(2).forEachIndexed { i, q ->
+                    val bg = if (i == 0) BubuColor.LightBlue else Color(0xFFF1FBD3); val fg = if (i == 0) BubuColor.Blue else Color(0xFF4B6A0A)
+                    Row(
+                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).pressScale({ actions.onQuickPlace(q.id) }).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(fg))
+                        Text(q.title, style = BubuType.label.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PopService(stringResource(R.string.glass_service_rides), "trips", BubuColor.Blue, Color.White, actions.onRides, Modifier.weight(1f))
+                PopService(stringResource(R.string.glass_service_delivery), "food", lime, ink, actions.onDelivery, Modifier.weight(1f))
+                PopService(stringResource(R.string.glass_service_parcels), "parcel", BubuColor.LightBurgundy, ink, actions.onParcels, Modifier.weight(1f))
+            }
+            if (state.showAssistant) {
+                val shape = RoundedCornerShape(32.dp)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(ink).pressScale(actions.onAi).padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val ai = dz.kherja.app.ui.glass.Bubu3D.id("ai")
+                    if (ai != null) dz.kherja.app.ui.glass.Bubu3DImage(ai, 44.dp) else Box(Modifier.size(44.dp).clip(CircleShape).background(lime))
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.pax_assist_title), style = BubuType.label.copy(color = Color.White, fontSize = 16.sp))
+                        Text(stringResource(R.string.pax_assist_caption), style = BubuType.caption.copy(color = Color.White.copy(alpha = 0.75f)), maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PopService(label: String, icon: String, bg: Color, fg: Color, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(30.dp)
+    androidx.compose.foundation.layout.Column(
+        modifier.height(124.dp).clip(shape).background(bg).pressScale(onClick).padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        val id3d = dz.kherja.app.ui.glass.Bubu3D.id(icon)
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = if (bg == BubuColor.Blue) 0.95f else 0.55f)), contentAlignment = Alignment.Center) {
+            if (id3d != null) dz.kherja.app.ui.glass.Bubu3DImage(id3d, 44.dp) else BubuIcon(icon, size = 28.dp, tint = fg)
+        }
+        Text(label, style = BubuType.label.copy(color = fg, fontSize = 15.sp), maxLines = 1)
+    }
+}

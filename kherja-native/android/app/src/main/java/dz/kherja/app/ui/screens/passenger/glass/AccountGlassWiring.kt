@@ -251,8 +251,8 @@ fun SettingsScreenGlass(appState: AppState, settingsVm: SettingsViewModel, nav: 
     val splashStyle by settingsVm.splashStyle.collectAsState(); val splashSound by settingsVm.splashSound.collectAsState()
     val pending by c.syncService.pending.collectAsState()
     BubuTheme {
-        SettingsContent(SettingsUiState(lang.displayName, ne, nr, np, ns, be, !bad, BuildConfig.VERSION_NAME, pending.size, splashStyle == dz.kherja.app.ui.screens.shared.SplashStyle.CLASSIC, splashSound, dz.kherja.app.ui.glass.BubuThemeMode.night), SettingsActions(
-            onThemeNight = { night -> dz.kherja.app.ui.screens.shared.ThemeSwitch.set(themeCtx, night) },
+        SettingsContent(SettingsUiState(lang.displayName, ne, nr, np, ns, be, !bad, BuildConfig.VERSION_NAME, pending.size, splashStyle == dz.kherja.app.ui.screens.shared.SplashStyle.CLASSIC, splashSound, dz.kherja.app.ui.screens.shared.ThemePrefs(themeCtx).style.key), SettingsActions(
+            onTheme = { key -> dz.kherja.app.ui.screens.shared.ThemeSwitch.set(themeCtx, dz.kherja.app.ui.screens.shared.ThemeStyle.fromKey(key)) },
             onSplashClassic = { settingsVm.setSplashStyle(if (it) dz.kherja.app.ui.screens.shared.SplashStyle.CLASSIC else dz.kherja.app.ui.screens.shared.SplashStyle.AQUA) }, onSplashSound = settingsVm::setSplashSound,
             onBack = { nav.popBackStack() }, onLanguage = { nav.navigate(Routes.LANGUAGE) }, onNotifications = settingsVm::setNotificationsEnabled, onNotifRides = settingsVm::setNotifRides,
             onNotifParcels = settingsVm::setNotifParcels, onNotifSupport = settingsVm::setNotifSupport, onBubu = settingsVm::setBubuEnabled, onBubuAnim = { settingsVm.setBubuAnimationsEnabled(it) },

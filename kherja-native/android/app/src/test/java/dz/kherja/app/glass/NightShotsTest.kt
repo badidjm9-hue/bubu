@@ -66,6 +66,24 @@ class NightShotsTest {
     }
 
     @Test
+    fun pop_passenger_home() {
+        BubuThemeMode.night = false; BubuThemeMode.pop = true
+        try {
+            paparazzi.snapshot {
+                BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
+                    Box(Modifier) {
+                        PassengerHomeContent(
+                            PassengerHomeState("Good evening", "Amine", unreadNotifications = 2, quickPlaces = listOf(QuickPlaceUi("h", "Home", "home"), QuickPlaceUi("w", "Work", "work"))),
+                            PassengerHomeActions(), bottomInset = 96.dp
+                        )
+                        BubuBottomBar(passengerNav, "home", {}, Modifier.align(Alignment.BottomCenter))
+                    }
+                } }
+            }
+        } finally { BubuThemeMode.pop = false }
+    }
+
+    @Test
     fun night_login() { paparazzi.snapshot { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { LoginContent(LoginUiState(phone = "555123456"), LoginActions()) } } } }
 
     @Test
@@ -105,8 +123,18 @@ class NightShotsTest {
     fun night_settings() {
         paparazzi.snapshot {
             BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) {
-                SettingsContent(SettingsUiState("English", true, true, true, true, true, true, "1.1.0", themeNight = true), SettingsActions())
+                SettingsContent(SettingsUiState("English", true, true, true, true, true, true, "1.1.0", themeKey = "night"), SettingsActions())
             } }
         }
     }
+
+    private fun pop(content: @androidx.compose.runtime.Composable () -> Unit) {
+        BubuThemeMode.night = false; BubuThemeMode.pop = true
+        try { paparazzi.snapshot { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } } } finally { BubuThemeMode.pop = false }
+    }
+
+    @Test fun pop_login() = pop { LoginContent(LoginUiState(phone = "555123456"), LoginActions()) }
+    @Test fun pop_driver_offer() = pop { DriverRequestContent(DriverRequestUi(id = "r1", distanceKm = 7.8, durationMin = 22, from = "Bab Ezzouar, Rue 11", to = "Hussein Dey, Rue 27", fromHint = "1.2 km", partyName = "Amine M.", partyRating = "4.9", priceDzd = 450.0, secondsLeft = 12, womenOnly = true, pickupEtaMin = 4, canCounter = true), DriverRequestActions()) }
+    @Test fun pop_profile() = pop { Box(Modifier) { ProfileContent(ProfileUiState("Amine M.", "+213 555 010 001", rating = 4.9, ratingsCount = 12), ProfileActions()); BubuBottomBar(passengerNav, "profile", {}, Modifier.align(Alignment.BottomCenter)) } }
+    @Test fun pop_driver_dashboard() = pop { DriverDashboardContent(DriverDashboardState(name = "Karim", rating = 4.9, verified = true, todayDzd = 3450.0, weekDzd = 18450.0, ridesToday = 7, commissionWeekDzd = 1240.0, online = true), DriverDashboardActions()) }
 }
