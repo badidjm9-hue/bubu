@@ -30,6 +30,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 import dz.kherja.app.ui.glass.*
 
 /** Navy hero gradient shared by earnings + commission (Stitch: from-dark-navy via-light-primary to-bubu-blue). */
@@ -63,69 +67,94 @@ data class DriverEarningsActions(
 
 @Composable
 fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomInset: Dp = 112.dp) {
-    BubuBackground {
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val loadingNow = s.loading && !s.hasData
+    val errorNow = s.error != null && !s.hasData
+    Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.gd_earnings_title), style = BubuType.title.copy(fontSize = androidx.compose.ui.unit.TextUnit(28f, androidx.compose.ui.unit.TextUnitType.Sp)), modifier = Modifier.weight(1f))
-                    s.commissionRatePercent?.let { DriverChip(stringResource(R.string.gd_commission_pct, it), modifier = Modifier.padding(start = 8.dp)) }
-                }
-            }
-            item { BubuSegmentedTabs(listOf(stringResource(R.string.gd_daily), stringResource(R.string.gd_weekly), stringResource(R.string.gd_monthly)), s.period, a.onPeriod) }
-            item { DriverOfflineStrip(s.offline) }
-            // One stable item holds skeleton / error / hero, so the hero de-blurs in when the server answers.
-            item {
-                Box(Modifier.bubuDeblur(s.loading && !s.hasData)) {
-                    if (s.loading && !s.hasData) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-                    else if (s.error != null && !s.hasData) ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry)
-                    else EarningsHero(s)
-                }
-            }
-            if (!(s.loading && !s.hasData) && !(s.error != null && !s.hasData)) {
-                if (s.trips == 0) item { EmptyState(stringResource(R.string.gd_earnings_empty), body = stringResource(R.string.gd_earnings_empty_body)) }
-                else {
-                    item {
-                        WhiteCard {
-                            Text(stringResource(R.string.gd_financial_summary), style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)))
-                            Spacer(Modifier.height(14.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                LabeledAmountRow(stringResource(R.string.gd_gross_cash_collected), money(s.grossDzd))
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColor.OutlineVariant.copy(alpha = 0.5f)))
-                                LabeledAmountRow(stringResource(R.string.gd_commission_due_label), money(s.commissionDzd), valueColor = BubuColor.Burgundy, labelColor = BubuColor.Burgundy, bold = true)
-                                if (s.commissionEstimated && s.commissionRatePercent != null) Text(stringResource(R.string.dv_earnings_estimated, s.commissionRatePercent), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
-                            }
+                NBHeader(
+                    title = stringResource(R.string.gd_earnings_title), onBack = null,
+                    trailing = { s.commissionRatePercent?.let { DriverChip(stringResource(R.string.gd_commission_pct, it)) } },
+                ) {
+                    NBDarkTabs(listOf(stringResource(R.string.gd_daily), stringResource(R.string.gd_weekly), stringResource(R.string.gd_monthly)), s.period, a.onPeriod)
+                    if (!loadingNow && !errorNow) {
+                        Column(Modifier.padding(top = 6.dp)) {
+                            Text(
+                                stringResource(R.string.gd_earnings_for, s.rangeLabel ?: stringResource(when (s.period) { 0 -> R.string.gd_period_today; 2 -> R.string.gd_period_month; else -> R.string.gd_period_week })),
+                                style = BubuType.label.copy(color = NBPalette.Muted)
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            NBAmount(s.netDzd)
+                            if (s.trips > 0) Text(stringResource(R.string.gd_trips) + " " + s.trips, style = BubuType.body.copy(color = NBPalette.Muted), modifier = Modifier.padding(top = 4.dp))
                         }
+                        if (s.trips > 0 && s.chartValues.size > 1) NBBarChart(s.chartValues, s.chartLabels, Modifier.padding(top = 6.dp))
                     }
                 }
+            }
+            item { Box(Modifier.padding(horizontal = 20.dp)) { DriverOfflineStrip(s.offline) } }
+            // One stable item holds skeleton / error, so the content de-blurs in when the server answers.
+            if (loadingNow) item { Column(Modifier.padding(horizontal = 20.dp).bubuDeblur(true), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonCard(lines = 3); SkeletonCard(lines = 3) } }
+            else if (errorNow) item { Box(Modifier.padding(horizontal = 20.dp)) { ErrorState(s.error ?: "", retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry) } }
+            else {
+                if (s.trips == 0) item { Box(Modifier.padding(horizontal = 20.dp)) { EmptyState(stringResource(R.string.gd_earnings_empty), body = stringResource(R.string.gd_earnings_empty_body)) } }
+                else item { BubuEnterItem(1, Modifier.padding(horizontal = 20.dp)) { EarningsBreakdown(s) } }
+                item { BubuEnterItem(2, Modifier.padding(horizontal = 20.dp)) { CommissionDueCard(s, a.onCommission) } }
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (s.canWithdraw) DriverButton(stringResource(R.string.gd_wallet_withdraw), a.onWithdraw, leadingIcon = "account_balance_wallet", compact = true)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DriverButton(stringResource(R.string.gd_transactions), a.onTransactions, Modifier.weight(1f), style = BubuButtonStyle.Glass, compact = true)
-                            DriverButton(stringResource(R.string.gd_commission_balance), a.onCommission, Modifier.weight(1f), style = BubuButtonStyle.Glass, compact = true)
+                    BubuEnterItem(3, Modifier.padding(horizontal = 20.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (s.canWithdraw) NBButton(stringResource(R.string.gd_wallet_withdraw), a.onWithdraw, leadingIcon = "account_balance_wallet")
+                            NBButton(stringResource(R.string.gd_transactions), a.onTransactions, style = BubuButtonStyle.Glass, compact = true)
                         }
                     }
                 }
-                if (s.trips > 0 && s.chartValues.size > 1) item { WhiteCard(padding = 16.dp) { BubuBarChart(s.chartValues, s.chartLabels) } }
             }
         }
     }
 }
 
+/** White breakdown card: gross, commission (red), then the NET row on a tinted footer. */
 @Composable
-private fun EarningsHero(s: DriverEarningsUi) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
-    Column(Modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.25f).clip(shape).background(DriverHeroBrush).padding(24.dp)) {
-        Text(stringResource(R.string.gd_earnings_for, s.rangeLabel ?: stringResource(when (s.period) { 0 -> R.string.gd_period_today; 2 -> R.string.gd_period_month; else -> R.string.gd_period_week })), style = BubuType.body.copy(color = Color.White.copy(alpha = 0.9f)))
-        // Earnings counter counts to the server value (Reduce Motion → jumps).
-        val lang = bubuLang()
-        dz.kherja.app.ui.glass.motion.AnimatedCounter(s.grossDzd, { v -> BubuFormat.money(v, lang) }, BubuType.title.copy(color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)))
-        Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(BubuColor.Card.copy(alpha = 0.25f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeroStat(stringResource(R.string.gd_trips), s.trips.toString(), Modifier.weight(1f))
-            HeroStat(stringResource(R.string.gd_commission), money(s.commissionDzd), Modifier.weight(1.3f))
-            HeroStat(stringResource(R.string.gd_net_cash), money(s.netDzd), Modifier.weight(1.3f))
+private fun EarningsBreakdown(s: DriverEarningsUi) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(Modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.06f).clip(shape).background(Color.White).padding(top = 8.dp)) {
+        BreakdownRow(stringResource(R.string.gd_gross_cash_collected), money(s.grossDzd), BubuColor.Navy, false)
+        BreakdownRow(stringResource(R.string.gd_commission_due_label), "−" + money(s.commissionDzd), BubuColor.OnDangerSoft, true)
+        if (s.commissionEstimated && s.commissionRatePercent != null) {
+            Text(stringResource(R.string.dv_earnings_estimated, s.commissionRatePercent), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(NBPalette.Footer).heightIn(min = 64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.gd_net_cash), style = BubuType.bodyLg.copy(fontWeight = FontWeight.ExtraBold, fontSize = 17.sp), modifier = Modifier.weight(1f))
+            Text(money(s.netDzd), style = BubuType.heading.copy(fontWeight = FontWeight.ExtraBold, fontSize = 20.sp), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BreakdownRow(label: String, value: String, valueColor: Color, divider: Boolean) {
+    if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(NBPalette.Divider))
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = BubuType.bodyLg.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+        Text(value, style = BubuType.bodyLg.copy(fontWeight = FontWeight.Bold, color = valueColor), maxLines = 1)
+    }
+}
+
+/** Dark "commission balance" card with the blue Pay pill (opens the commission dashboard). */
+@Composable
+private fun CommissionDueCard(s: DriverEarningsUi, onOpen: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    val due = s.commissionDzd > 0.005
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(BubuColor.Navy).pressScale(onOpen).heightIn(min = 92.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        NBIconTile("account_balance_wallet", size = 46.dp, bg = NBPalette.Track, fg = BubuColor.BlueSoft)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.gd_commission_balance), style = BubuType.bodyLg.copy(color = Color.White, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+            Text(money(s.commissionDzd), style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
+        }
+        if (due) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Blue).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.cp_h_pay), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp), maxLines = 1)
+        } else BubuIcon("chevron_right", size = 22.dp, tint = NBPalette.Muted, mirror = true)
     }
 }
 
@@ -154,9 +183,9 @@ data class DriverWithdrawActions(
 
 @Composable
 fun DriverWithdrawContent(s: DriverWithdrawUi, a: DriverWithdrawActions) {
-    DriverFormPage(
+    NBDriverPage(
         title = stringResource(R.string.gd_wallet_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        footer = { DriverButton(stringResource(R.string.gd_request_withdrawal), a.onSubmit, loading = s.submitting, enabled = s.amountText.isNotBlank() && !s.offline) },
+        footer = { NBButton(stringResource(R.string.gd_request_withdrawal), a.onSubmit, loading = s.submitting, enabled = s.amountText.isNotBlank() && !s.offline) },
     ) {
         if (s.success) BubuNoticeBanner(stringResource(R.string.gd_withdraw_ok), BubuStatus.Success, icon = "check_circle", actionText = stringResource(R.string.gd_done), onAction = a.onDone)
         WhiteCard {
@@ -180,11 +209,11 @@ fun DriverWithdrawContent(s: DriverWithdrawUi, a: DriverWithdrawActions) {
             s.loadingRows -> SkeletonCard()
             s.rowsError -> ErrorState(stringResource(R.string.gd_err_generic), retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry)
             s.rows.isEmpty() -> Text(stringResource(R.string.gd_withdraw_none), style = BubuType.body.copy(color = BubuColor.TextSecondary))
-            else -> s.rows.forEach { r ->
-                GlassListRow(
+            else -> s.rows.forEachIndexed { i, r ->
+                BubuEnterItem(i) { NBListRow(
                     money(r.amountDzd), subtitle = r.date + " • " + methodLabel(r.method), icon = "payments",
                     trailing = { StatusBadge(withdrawStatusText(r.status), when (r.status) { "paid" -> BubuStatus.Success; "rejected" -> BubuStatus.Danger; else -> BubuStatus.Warning }) }
-                )
+                ) }
             }
         }
     }
@@ -210,11 +239,11 @@ data class DriverHistoryActions(val onFilter: (Int) -> Unit = {}, val onOpen: (H
 
 @Composable
 fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInset: Dp = 112.dp) {
-    DriverFormPage(
+    NBDriverPage(
         title = s.title ?: stringResource(R.string.gd_my_trips), onBack = a.onBack, centered = false, scroll = false, backDescription = stringResource(R.string.gd_back),
         notice = { DriverOfflineStrip(s.offline) },
+        header = { NBDarkTabs(listOf(stringResource(R.string.gd_hist_all), stringResource(R.string.gd_hist_rides), stringResource(R.string.gd_hist_deliveries), stringResource(R.string.gd_hist_parcels)), s.filter, a.onFilter) },
     ) {
-        BubuSegmentedTabs(listOf(stringResource(R.string.gd_hist_all), stringResource(R.string.gd_hist_rides), stringResource(R.string.gd_hist_deliveries), stringResource(R.string.gd_hist_parcels)), s.filter, a.onFilter)
         Box(Modifier.fillMaxSize().bubuDeblur(s.loading && s.rows.isEmpty())) { when {
             s.loading && s.rows.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(4) { SkeletonCard() } }
             s.error != null && s.rows.isEmpty() -> ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRetry)
@@ -223,7 +252,7 @@ fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInse
                 items(s.rows, key = { it.kind + it.id }) { r ->
                     val m = dz.kherja.app.ui.glass.motion.bubuMotion()
                     Box(Modifier.animateItem(fadeInSpec = m.fadeInSpec(), placementSpec = m.placementSpec(), fadeOutSpec = m.fadeOutSpec())) {
-                    GlassListRow(
+                    NBListRow(
                         r.title, subtitle = r.subtitle, icon = when (r.kind) { "ride" -> "directions_car"; "parcel" -> "inventory_2"; "food" -> "restaurant"; else -> "local_shipping" },
                         onClick = { a.onOpen(r) },
                         trailing = {

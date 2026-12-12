@@ -34,6 +34,13 @@ import dz.kherja.app.R
 import dz.kherja.app.data.model.VehicleType
 import dz.kherja.app.ui.glass.*
 import dz.kherja.app.ui.glass.Text
+import dz.kherja.app.ui.glass.NBChatBackdrop
+import dz.kherja.app.ui.glass.NBChatBubble
+import dz.kherja.app.ui.glass.NBChatChip
+import dz.kherja.app.ui.glass.NBChatHeader
+import dz.kherja.app.ui.glass.NBChatInput
+import dz.kherja.app.ui.glass.NBMuted
+import dz.kherja.app.ui.glass.NBTypingBubble
 
 // ============================================================================ X01 — BUBU assistant chat
 data class ChatMessageUi(val id: String, val fromUser: Boolean, val text: String, val pending: Boolean = false, val offlineCached: Boolean = false, val ticketId: String? = null, val actions: List<Pair<String, String>> = emptyList())
@@ -41,28 +48,43 @@ data class ChatUiState(
     val messages: List<ChatMessageUi> = emptyList(), val input: String = "", val typing: Boolean = false, val loadingHistory: Boolean = false, val offline: Boolean = false,
     val chips: List<String> = emptyList(), val rateLimitSeconds: Int? = null, val errorKey: String? = null,
 )
-data class ChatActions(val onBack: () -> Unit = {}, val onInput: (String) -> Unit = {}, val onSend: () -> Unit = {}, val onChip: (String) -> Unit = {}, val onAction: (String) -> Unit = {}, val onRetry: () -> Unit = {})
+data class ChatActions(val onBack: () -> Unit = {}, val onInput: (String) -> Unit = {}, val onSend: () -> Unit = {}, val onChip: (String) -> Unit = {}, val onAction: (String) -> Unit = {}, val onRetry: () -> Unit = {},
+    /** Round mic button of the input bar; null hides it (no voice input wired). */
+    val onMic: (() -> Unit)? = null)
 
 @Composable
 fun BubuChatContent(state: ChatUiState, actions: ChatActions) {
-    BubuBackground {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(state.messages.size, state.typing) {
+        val last = state.messages.size + (if (state.typing) 1 else 0) + (if (state.loadingHistory) 1 else 0) - 1
+        if (last >= 0) listState.scrollToItem(last)
+    }
+    NBChatBackdrop {
         Column(Modifier.fillMaxSize()) {
-            BubuTopBar(stringResource(R.string.gs_ask_bubu), onBack = actions.onBack, subtitle = stringResource(R.string.gs_chat_sub), backDescription = stringResource(R.string.gp_back))
-            if (state.offline) Box(Modifier.padding(horizontal = BubuSpace.Screen)) { BubuNoticeBanner(stringResource(R.string.gs_chat_offline), BubuStatus.Warning, icon = "offline") }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = BubuSpace.Screen), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
+            NBChatHeader(
+                stringResource(R.string.gs_ask_bubu), stringResource(if (state.offline) R.string.gs_chat_offline else R.string.nbr_online), !state.offline,
+                stringResource(R.string.gp_back), actions.onBack,
+            )
+            if (state.offline) Box(Modifier.padding(horizontal = 18.dp).padding(top = 10.dp)) { BubuNoticeBanner(stringResource(R.string.gs_chat_offline), BubuStatus.Warning, icon = "offline") }
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp, bottom = 12.dp),
+            ) {
                 if (state.loadingHistory) item { SkeletonCard(lines = 2) }
                 items(state.messages, key = { it.id }) { m -> ChatBubble(m, actions.onAction) }
-                if (state.typing) item { Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { repeat(3) { Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(BubuColor.Blue.copy(alpha = 0.4f + it * 0.2f))) } } }
+                if (state.typing) item { NBTypingBubble(stringResource(R.string.bubu_chat_typing)) }
                 if (state.errorKey != null) item { BubuInlineError(stringResource(R.string.error_generic)) }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.chips.forEach { BubuChoiceChip(it, false, { actions.onChip(it) }) }
-            }
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BubuTextField(state.input, actions.onInput, Modifier.weight(1f), placeholder = stringResource(R.string.gs_chat_hint), enabled = state.rateLimitSeconds == null)
-                GlassIconButton("chevron_right", { if (state.input.isNotBlank()) actions.onSend() }, size = 56.dp, contentDescription = stringResource(R.string.gs_send), mirror = true)
-            }
-            if (state.rateLimitSeconds != null) Text(stringResource(R.string.gs_chat_rate_limit, state.rateLimitSeconds), style = BubuType.caption, modifier = Modifier.padding(horizontal = BubuSpace.Screen))
+            if (state.chips.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { state.chips.forEach { NBChatChip(it, { actions.onChip(it) }) } }
+            if (state.rateLimitSeconds != null) Text(stringResource(R.string.gs_chat_rate_limit, state.rateLimitSeconds), style = BubuType.caption.copy(color = NBMuted), modifier = Modifier.padding(horizontal = 22.dp))
+            NBChatInput(
+                state.input, actions.onInput, stringResource(R.string.gs_chat_hint), stringResource(R.string.gs_send), actions.onSend,
+                Modifier.navigationBarsPadding().imePadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                enabled = state.rateLimitSeconds == null, canSend = state.input.isNotBlank() && state.rateLimitSeconds == null,
+                onMic = actions.onMic, micDescription = stringResource(R.string.nbr_mic),
+            )
         }
     }
 }
@@ -70,15 +92,12 @@ fun BubuChatContent(state: ChatUiState, actions: ChatActions) {
 @Composable
 private fun ChatBubble(m: ChatMessageUi, onAction: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromUser) Arrangement.End else Arrangement.Start) {
-        Column(Modifier.fillMaxWidth(0.82f), horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val shape = RoundedCornerShape(20.dp, 20.dp, if (m.fromUser) 6.dp else 20.dp, if (m.fromUser) 20.dp else 6.dp)
-            Box(
-                Modifier.clip(shape).let { if (m.fromUser) it.background(BubuGradient.primary()) else it.background(BubuColor.Card.copy(alpha = 0.9f)).border(1.dp, GlassBorderBrush, shape) }.padding(horizontal = 14.dp, vertical = 10.dp)
-            ) { Text(m.text, style = BubuType.body.copy(color = if (m.fromUser) Color.White else BubuColor.Navy)) }
-            if (m.offlineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption)
-            if (m.pending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = BubuColor.Warning))
-            if (m.ticketId != null) Text(stringResource(R.string.bubu_chat_ticket, m.ticketId), style = BubuType.caption)
-            m.actions.forEach { (key, label) -> BubuChoiceChip(label, false, { onAction(key) }) }
+        Column(Modifier.fillMaxWidth(0.88f), horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NBChatBubble(m.text, m.fromUser)
+            if (m.offlineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption.copy(color = NBMuted))
+            if (m.pending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFFC46B)))
+            if (m.ticketId != null) Text(stringResource(R.string.bubu_chat_ticket, m.ticketId), style = BubuType.caption.copy(color = NBMuted))
+            m.actions.forEach { (key, label) -> NBChatChip(label, { onAction(key) }) }
         }
     }
 }

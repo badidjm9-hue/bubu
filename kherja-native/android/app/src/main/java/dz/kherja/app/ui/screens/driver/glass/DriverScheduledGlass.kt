@@ -62,9 +62,9 @@ private fun NoticeBlock(n: SchedNotice) {
 fun SchedulerContent(s: SchedState, a: SchedActions, offline: Boolean = false) {
     val tabs = listOf(stringResource(R.string.sd_tab_proposals), stringResource(R.string.sd_tab_mine))
     val sheet = s.confirmCancel != null
-    BubuPage(stringResource(R.string.sd_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), subtitle = stringResource(R.string.sd_eyebrow), notice = { DriverOfflineStrip(offline) },
-        footer = if (s.tab == 0 && s.selected.size >= 2) ({ BubuHint(stringResource(R.string.sd_bundle_hint)); DriverButton(stringResource(R.string.sd_bundle_accept, s.selected.size), a.onBundle, loading = s.bundleBusy, enabled = !offline) }) else null) {
-        BubuSegmentedTabs(tabs, s.tab, a.onTab)
+    NBDriverPage(stringResource(R.string.sd_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(offline) },
+        header = { Text(stringResource(R.string.sd_eyebrow), style = BubuType.body.copy(color = NBPalette.Muted)); NBDarkTabs(tabs, s.tab, a.onTab) },
+        footer = if (s.tab == 0 && s.selected.size >= 2) ({ BubuHint(stringResource(R.string.sd_bundle_hint)); NBButton(stringResource(R.string.sd_bundle_accept, s.selected.size), a.onBundle, loading = s.bundleBusy, enabled = !offline) }) else null) {
         s.notice?.let { NoticeBlock(it) }
         val loading = s.loading && s.proposals == null && s.rides == null
         Box(Modifier.bubuDeblur(loading)) {
@@ -127,10 +127,10 @@ private fun ProposalCard(p: SchedProposal, s: SchedState, a: SchedActions, offli
             RideFacts(r)
             FareBlock(r)
             if (clash) Text(stringResource(R.string.sd_overlap), style = BubuType.bodySm.copy(color = BubuColor.Warning))
-            DriverButton(stringResource(R.string.sd_accept), { a.onAccept(p.id) }, loading = busy && !s.bundleBusy, enabled = !offline && !(busy && s.bundleBusy))
+            NBButton(stringResource(R.string.sd_accept), { a.onAccept(p.id) }, loading = busy && !s.bundleBusy, enabled = !offline && !(busy && s.bundleBusy))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DriverButton(stringResource(if (picked) R.string.sd_selected else R.string.sd_select), { a.onToggle(p.id) }, Modifier.weight(1f), style = if (picked) BubuButtonStyle.Primary else BubuButtonStyle.Glass, compact = true, enabled = canPick && !busy, leadingIcon = if (picked) "check_circle" else null)
-                DriverButton(stringResource(R.string.gd_decline), { a.onDecline(p.id) }, Modifier.weight(1f), style = BubuButtonStyle.Destructive, compact = true, enabled = !busy && !offline)
+                NBButton(stringResource(if (picked) R.string.sd_selected else R.string.sd_select), { a.onToggle(p.id) }, Modifier.weight(1f), style = if (picked) BubuButtonStyle.Primary else BubuButtonStyle.Glass, compact = true, enabled = canPick && !busy, leadingIcon = if (picked) "check_circle" else null)
+                NBButton(stringResource(R.string.gd_decline), { a.onDecline(p.id) }, Modifier.weight(1f), style = BubuButtonStyle.Destructive, compact = true, enabled = !busy && !offline)
             }
         }
     }
@@ -171,9 +171,9 @@ private fun MineCard(r: SchedRideView, busy: Boolean, a: SchedActions, offline: 
             FareBlock(r)
             if (!r.ready) {
                 Text(stringResource(R.string.sd_ready_ask), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
-                DriverButton(stringResource(R.string.sd_ready_btn), { a.onReady(r.id) }, loading = busy, enabled = !offline, leadingIcon = "check_circle")
+                NBButton(stringResource(R.string.sd_ready_btn), { a.onReady(r.id) }, loading = busy, enabled = !offline, leadingIcon = "check_circle")
             }
-            DriverButton(stringResource(R.string.sd_cancel_btn), { a.onAskCancel(r.id) }, style = BubuButtonStyle.Destructive, compact = true, enabled = !busy && !offline)
+            NBButton(stringResource(R.string.sd_cancel_btn), { a.onAskCancel(r.id) }, style = BubuButtonStyle.Destructive, compact = true, enabled = !busy && !offline)
         }
     }
 }
@@ -181,15 +181,16 @@ private fun MineCard(r: SchedRideView, busy: Boolean, a: SchedActions, offline: 
 /** Confirm-before-cancel sheet: says plainly the passenger is told and a replacement is only searched, never promised. */
 @Composable
 private fun CancelSheet(busy: Boolean, a: SchedActions) {
-    Box(Modifier.fillMaxSize().background(BubuColor.Navy.copy(alpha = 0.45f)), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().background(BubuColor.NavyDeep.copy(alpha = 0.6f)), contentAlignment = Alignment.BottomCenter) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(androidx.compose.ui.graphics.Color.White).navigationBarsPadding().padding(20.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)).background(androidx.compose.ui.graphics.Color.White).navigationBarsPadding().padding(horizontal = 22.dp).padding(top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(BubuColor.OutlineVariant))
             Text(stringResource(R.string.sd_cancel_title), style = BubuType.heading)
             BubuNoticeBanner(stringResource(R.string.sd_cancel_body), BubuStatus.Warning, icon = "warning")
-            DriverButton(stringResource(R.string.sd_cancel_keep), a.onKeep, enabled = !busy)
-            DriverButton(stringResource(R.string.sd_cancel_confirm), a.onConfirmCancel, style = BubuButtonStyle.Destructive, compact = true, loading = busy)
+            NBButton(stringResource(R.string.sd_cancel_keep), a.onKeep, enabled = !busy)
+            NBButton(stringResource(R.string.sd_cancel_confirm), a.onConfirmCancel, style = BubuButtonStyle.Destructive, compact = true, loading = busy)
         }
     }
 }
@@ -255,7 +256,7 @@ data class DriverNotifActions(val onBack: () -> Unit = {}, val onOpen: (DriverNo
 
 @Composable
 fun DriverNotificationsContent(s: DriverNotifState, a: DriverNotifActions) {
-    BubuPage(stringResource(R.string.gs_notifications_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) }) {
+    NBDriverPage(stringResource(R.string.gs_notifications_title), onBack = a.onBack, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) }) {
         Box(Modifier.bubuDeblur(s.loading && s.items.isEmpty())) {
             when {
                 s.loading && s.items.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { SkeletonCard(); SkeletonCard(); SkeletonCard() }
@@ -265,8 +266,8 @@ fun DriverNotificationsContent(s: DriverNotifState, a: DriverNotifActions) {
                         val tgt = DriverNotifRoute.target(n.type); val link = tgt == NotifTarget.COMMISSION || (s.scheduledOn && tgt != NotifTarget.NONE)
                         BubuEnterItem(i) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                GlassListRow(n.title.ifBlank { DriverNotifRoute.fallbackTitle(n.type)?.let { stringResource(it) } ?: "" }, subtitle = n.body, icon = DriverNotifRoute.icon(n.type), onClick = { a.onOpen(n) }, trailing = { if (!n.read) BubuBadge(1) })
-                                if (n.type == NotificationType.COMMISSION_PAYMENT_NEEDS_INFO) DriverChip(stringResource(R.string.cp_status_needs_info), bg = BubuColor.LightBurgundy, fg = BubuColor.Burgundy)
+                                NBListRow(n.title.ifBlank { DriverNotifRoute.fallbackTitle(n.type)?.let { stringResource(it) } ?: "" }, subtitle = n.body, icon = DriverNotifRoute.icon(n.type), onClick = { a.onOpen(n) }, trailing = { if (!n.read) BubuBadge(1) })
+                                if (n.type == NotificationType.COMMISSION_PAYMENT_NEEDS_INFO) DriverChip(stringResource(R.string.cp_status_needs_info), bg = BubuColor.DangerSoft, fg = BubuColor.OnDangerSoft)
                                 // Only a "View" action: it opens the app screen; nothing is accepted from a notification.
                                 if (link) DriverTextButton(stringResource(R.string.sd_notif_view), { a.onOpen(n) })
                             }

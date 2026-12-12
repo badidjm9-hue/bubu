@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import dz.kherja.app.R
 import dz.kherja.app.data.repository.PinOutcome
 import dz.kherja.app.ui.glass.*
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontWeight
 
 // ============================================================================ D41–D43 / D48 — active delivery (food · goods · parcel)
 data class DriverDeliveryUi(
@@ -52,18 +54,21 @@ fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap
     val parcel = s.kind == RequestKind.PARCEL
     val accent = if (parcel) BubuColor.Blue else BubuColor.Burgundy
     DriverMapSheetScreen(
-        mapHeight = 340.dp,
-        map = { m -> DriverMapBackdrop(m, routeColor = accent, startColor = BubuColor.Burgundy, endColor = BubuColor.Blue, liveMap = liveMap) },
+        mapHeight = 460.dp,
+        map = { m -> DriverMapBackdrop(m, start = androidx.compose.ui.geometry.Offset(0.20f, 0.74f), end = androidx.compose.ui.geometry.Offset(0.80f, 0.22f), routeColor = BubuColor.BlueSoft, startColor = accent, endColor = BubuColor.Navy, liveMap = liveMap) },
         topBar = {
             MapTopControls(
                 leading = a.onSos?.let { sos -> { dz.kherja.app.ui.screens.safety.SosChip(sos) } },
                 center = {
-                    MapPill(
-                        stringResource(if (s.atPickup) R.string.gd_pill_pickup else R.string.gd_pill_dropoff), accent,
-                        icon = if (parcel) "inventory_2" else "two_wheeler", modifier = Modifier
-                    )
+                    Row(
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BubuIcon(if (parcel) "inventory_2" else "two_wheeler", size = 18.dp, tint = BubuColor.BlueSoft)
+                        Text(stringResource(if (s.atPickup) R.string.gd_pill_pickup else R.string.gd_pill_dropoff), style = BubuType.labelMd.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 2)
+                    }
                 },
-                trailing = { if (s.canCall) GlassIconButton("call", a.onCall, size = DriverTouchMin, contentDescription = stringResource(R.string.gd_call)) else GlassIconButton("navigation", a.onNavigate, size = DriverTouchMin, contentDescription = stringResource(R.string.gd_navigate)) },
+                trailing = { if (s.canCall) DarkRoundButton("call", a.onCall, stringResource(R.string.gd_call)) else DarkRoundButton("navigation", a.onNavigate, stringResource(R.string.gd_navigate)) },
             )
         },
         sheet = {
@@ -72,9 +77,9 @@ fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap
                 if (s.cashDzd != null) DriverChip(stringResource(R.string.gd_fare_cash, money(s.cashDzd)), bg = if (parcel) BubuColor.LightBlue else BubuColor.LightBurgundy, fg = if (parcel) BubuColor.OnLightBlue else BubuColor.OnLightBurgundy)
             }
             Text(if (s.atPickup) s.pickup else s.dropoff, style = BubuType.heading.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            val shape = RoundedCornerShape(BubuRadius.Card)
+            val shape = RoundedCornerShape(22.dp)
             Row(
-                Modifier.fillMaxWidth().clip(shape).background(BubuColor.SurfaceLow).border(1.dp, BubuColor.OutlineVariant.copy(alpha = 0.4f), shape).padding(16.dp),
+                Modifier.fillMaxWidth().clip(shape).background(BubuColor.SurfaceLow).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(Modifier.weight(1f)) {
@@ -88,7 +93,7 @@ fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap
         },
         actions = {
             DriverButton(stringResource(if (s.atPickup) R.string.dv_navigate_pickup else R.string.dv_navigate_dropoff), a.onNavigate, style = BubuButtonStyle.Glass, leadingIcon = "navigation", compact = true)
-            DriverButton(s.primaryText, a.onPrimary, style = if (parcel) BubuButtonStyle.Primary else BubuButtonStyle.Burgundy, loading = s.busy, enabled = !s.offline)
+            DriverButton(s.primaryText, a.onPrimary, style = if (parcel) BubuButtonStyle.Primary else BubuButtonStyle.Burgundy, loading = s.busy, enabled = !s.offline, trailingIcon = "arrow_forward")
         }
     )
 }

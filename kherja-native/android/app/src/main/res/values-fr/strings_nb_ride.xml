@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nbr_arrives_in">Votre chauffeur arrive dans %1$s</string>
+    <string name="nbr_heading_to">Vers %1$s</string>
+    <string name="nbr_pin_title">Code de sécurité à donner au chauffeur</string>
+    <string name="nbr_tip_title">Un pourboire pour %1$s ?</string>
+    <string name="nbr_finish">Terminer</string>
+    <string name="nbr_sos_help">Besoin d\'aide ?</string>
+    <string name="nbr_sos_body">Maintenez le bouton pour alerter vos contacts et l\'équipe sécurité BUBU. Votre position est partagée.</string>
+    <string name="nbr_seconds_short">%1$d s</string>
+    <string name="nbr_online">En ligne</string>
+    <string name="nbr_results">Résultats</string>
+    <string name="nbr_pickup_here">Départ</string>
+    <string name="nbr_mic">Saisie vocale</string>
+</resources>

@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 fun BubuDriverWordmark(driverWord: String, modifier: Modifier = Modifier) {
     val base = BubuType.title.toSpanStyle()
     val text: AnnotatedString = buildAnnotatedString {
-        withStyle(base.copy(color = Color(0xFF00B4D8))) { append("B") }
+        withStyle(base.copy(color = Color(0xFF4DA3FF))) { append("B") }
         withStyle(base.copy(color = Color.White)) { append("UBU ") }
         withStyle(base.copy(color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp)) { append(driverWord) }
     }

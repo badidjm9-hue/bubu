@@ -12,6 +12,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.geometry.CornerRadius
@@ -139,14 +141,14 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
             }
             BubuEnterItem(1) {
                 Column(Modifier.padding(top = 18.dp)) {
-                    Text(if (state.userName.isBlank()) state.greeting else state.greeting + ", " + state.userName.substringBefore(' '), style = BubuType.display, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (state.userName.isBlank()) state.greeting.trimEnd(',', '،', ' ') else state.greeting.trimEnd(',', '،', ' ') + ", " + state.userName.substringBefore(' '), style = BubuType.display, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.rq_where_to), style = BubuType.title.copy(color = BubuColor.TextSecondary))
                 }
             }
             BubuEnterItem(2) { WhereToPill(actions.onWhereTo, Modifier.padding(top = 18.dp)) }
             if (state.activeRide != null) BubuEnterItem(3) { ActiveRideBanner(state.activeRide, actions.onOpenRide, Modifier.padding(top = 12.dp)) }
         }
-        BubuEnterItem(3, Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = bottomInset)) {
+        BubuEnterItem(3, Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = bottomInset + androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars.asPaddingValues().calculateBottomPadding())) {
             HomeSheet(state, actions)
         }
     }

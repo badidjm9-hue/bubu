@@ -112,7 +112,7 @@ fun BubuTopBar(
             Text(title, style = if (onBack == null) BubuType.display else BubuType.title, maxLines = 1)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)
         }
-        if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge)
+        if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge, contentDescription = if (trailingIcon == "notifications") androidx.compose.ui.res.stringResource(dz.kherja.app.R.string.notifications_title) else null)
     }
 }
 
@@ -146,7 +146,7 @@ fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit
     ) {
         tabs.forEachIndexed { i, label ->
             val sel = i == selected
-            val bg by animateColorAsState(if (sel) BubuColor.Blue else Color.Transparent, label = "tabBg")
+            val bg by animateColorAsState(if (sel) BubuColor.Navy else Color.Transparent, label = "tabBg")
             val fg by animateColorAsState(if (sel) Color.White else BubuColor.TextSecondary, label = "tabFg")
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),

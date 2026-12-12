@@ -56,6 +56,12 @@ import dz.kherja.app.ui.glass.BubuIcon
 import dz.kherja.app.ui.glass.BubuNoticeBanner
 import dz.kherja.app.ui.glass.BubuStatus
 import dz.kherja.app.ui.glass.BubuTheme
+import dz.kherja.app.ui.glass.NBChatBackdrop
+import dz.kherja.app.ui.glass.NBChatBubble
+import dz.kherja.app.ui.glass.NBChatChip
+import dz.kherja.app.ui.glass.NBChatHeader
+import dz.kherja.app.ui.glass.NBChatInput
+import dz.kherja.app.ui.glass.NBTypingBubble
 import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.GlassIconButton
 import dz.kherja.app.ui.glass.Text
@@ -97,59 +103,39 @@ fun BubuChatScreen(vm: BubuChatViewModel, settingsVm: SettingsViewModel, onClose
     LaunchedEffect(messages.size, isTyping) { if (messages.isNotEmpty()) listState.scrollToItem(messages.size - 1) }
 
     BubuTheme {
-        BubuBackground {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-                // header
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassIconButton("arrow_back", onClose, size = 48.dp, mirror = true, contentDescription = stringResource(R.string.bubu_chat_close))
-                    BubuAiMark(44.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.bubu_chat_title), style = BubuType.heading.copy(color = BubuColor.Navy), maxLines = 2)
-                    }
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(if (online) BubuColor.Success else BubuColor.TextTertiary).border(1.dp, BubuColor.Hairline, CircleShape))
-                }
-                if (!online) BubuNoticeBanner(stringResource(R.string.bubu_chat_offline_cached), BubuStatus.Warning, Modifier.padding(horizontal = 16.dp), icon = "cloud_off")
+        NBChatBackdrop {
+            Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                NBChatHeader(
+                    stringResource(R.string.bubu_chat_title), stringResource(if (online) R.string.nbr_online else R.string.bubu_chat_offline_cached), online,
+                    stringResource(R.string.bubu_chat_close), onClose,
+                )
+                if (!online) BubuNoticeBanner(stringResource(R.string.bubu_chat_offline_cached), BubuStatus.Warning, Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), icon = "cloud_off")
 
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(
+                    state = listState, modifier = Modifier.weight(1f).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp, bottom = 12.dp),
+                ) {
                     items(messages, key = { it.id }) { item -> MessageRow(item) { vm.sendAction(it) } }
-                    if (isTyping) item(key = "typing") {
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) { BubuAiMark(32.dp); TypingDots(settingsVm) }
-                    }
-                    if (hasPending) item(key = "retry") { BubuButton(stringResource(R.string.bubu_chat_retry), { vm.retryPending() }, style = BubuButtonStyle.Glass, height = 48.dp) }
+                    if (isTyping) item(key = "typing") { NBTypingBubble(stringResource(R.string.bubu_chat_typing), animate = settingsVm.animationsAllowed) }
+                    if (hasPending) item(key = "retry") { NBChatChip(stringResource(R.string.bubu_chat_retry), { vm.retryPending() }, accent = false) }
                 }
 
                 val errorText = when (error) { "bubu_rate_limited" -> stringResource(R.string.bubu_chat_rate_limited, rateLimitSeconds ?: 0); else -> error }
                 if (errorText != null) BubuNoticeBanner(errorText, BubuStatus.Danger, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), icon = "error_circle")
 
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     vm.quickChips.forEach { chipRes ->
                         val label = stringResource(chipRes)
-                        Box(
-                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(BubuColor.Card.copy(alpha = 0.92f)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(24.dp))
-                                .pressScale({ if (!isTyping && !isRateLimited) vm.sendChipText(label) }).padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text(label, style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue)) }
+                        NBChatChip(label, { if (!isTyping && !isRateLimited) vm.sendChipText(label) })
                     }
                 }
 
                 // input bar
                 val canSend = inputText.trim().isNotEmpty() && !isTyping && !isRateLimited
-                val sendLabel = stringResource(R.string.bubu_chat_send)
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp).bubuShadow(y = 8.dp, blur = 24.dp, shape = RoundedCornerShape(28.dp), color = BubuColor.Blue, alpha = 0.12f)
-                        .clip(RoundedCornerShape(28.dp)).background(BubuColor.Card).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                        if (inputText.isEmpty()) Text(stringResource(R.string.bubu_chat_placeholder), style = BubuType.body.copy(color = dz.kherja.app.ui.glass.BubuA11y.TextHint))
-                        BasicTextField(value = inputText, onValueChange = { vm.setInputText(it) }, maxLines = 4, textStyle = BubuType.bodyLg, cursorBrush = SolidColor(BubuColor.Blue), modifier = Modifier.fillMaxWidth())
-                    }
-                    Box(
-                        Modifier.size(48.dp).alpha(if (canSend) 1f else 0.45f).clip(CircleShape).background(BubuColor.Blue)
-                            .pressScale({ if (canSend) vm.sendInput() }, enabled = canSend).semantics { contentDescription = sendLabel },
-                        contentAlignment = Alignment.Center
-                    ) { BubuIcon("arrow_upward", size = 22.dp, tint = Color.White, mirror = false) }
-                }
+                NBChatInput(
+                    inputText, { vm.setInputText(it) }, stringResource(R.string.bubu_chat_placeholder), stringResource(R.string.bubu_chat_send), { vm.sendInput() },
+                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp), canSend = canSend,
+                )
             }
         }
     }
@@ -163,27 +149,13 @@ private fun MessageRow(item: BubuChatItem, onActionClick: (dz.kherja.app.data.mo
         else -> item.text ?: ""
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (item.isUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
-        if (!item.isUser) { BubuAiMark(32.dp); Spacer(Modifier.width(8.dp)) }
-        Column(horizontalAlignment = if (item.isUser) Alignment.End else Alignment.Start, modifier = Modifier.fillMaxWidth(0.82f)) {
-            // directional corners: the tail sits on the side the bubble comes from (flips under RTL)
-            val shape = if (item.isUser) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-            val mod = if (item.isUser) Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.18f).clip(shape).background(BubuColor.Blue)
-            else Modifier.bubuShadow(y = 6.dp, blur = 16.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card).border(1.dp, BubuColor.Hairline, shape)
-            Box(mod.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(text, style = BubuType.bodyLg.copy(color = if (item.isUser) Color.White else BubuColor.TextPrimary))
-            }
-            if (item.isOfflineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption, modifier = Modifier.padding(top = 4.dp))
-            if (item.isPending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = BubuColor.Warning), modifier = Modifier.padding(top = 4.dp))
-            item.ticketId?.let { Text(stringResource(R.string.bubu_chat_ticket, it), style = BubuType.caption, modifier = Modifier.padding(top = 4.dp)) }
+        Column(horizontalAlignment = if (item.isUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.88f)) {
+            NBChatBubble(text, item.isUser)
+            if (item.isOfflineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption.copy(color = Color(0xFFC5D1E8)))
+            if (item.isPending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFFC46B)))
+            item.ticketId?.let { Text(stringResource(R.string.bubu_chat_ticket, it), style = BubuType.caption.copy(color = Color(0xFFC5D1E8))) }
             // Action cards from the server: BUBU only acts after the user taps one.
-            for (action in item.actions) {
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(BubuColor.LightBlue).border(1.5.dp, BubuColor.Blue, RoundedCornerShape(24.dp))
-                        .pressScale({ onActionClick(action) }).padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text(action.label, style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue)) }
-            }
+            for (action in item.actions) NBChatChip(action.label, { onActionClick(action) })
         }
     }
 }

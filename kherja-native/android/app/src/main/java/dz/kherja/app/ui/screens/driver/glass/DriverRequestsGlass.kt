@@ -34,6 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.ui.glass.*
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.font.FontWeight
+import dz.kherja.app.ui.glass.motion.AnimatedAmount
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 
 // ============================================================================ D22–D25 / D38–D40 / D45–D47 — incoming request (ride, food, goods, parcel)
 enum class RequestKind { RIDE, PARCEL, FOOD, GOODS }
@@ -77,68 +84,75 @@ data class DriverRequestActions(
 fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, liveMap: (@Composable (Modifier) -> Unit)? = null) {
     val deliveryLike = state.kind == RequestKind.FOOD
     val accent = if (deliveryLike) BubuColor.Burgundy else BubuColor.Blue
-    val accentTint = if (deliveryLike) BubuColor.LightBurgundy else BubuColor.LightBlue
-    val onTint = if (deliveryLike) BubuColor.OnLightBurgundy else BubuColor.OnLightBlue
     val live = state.phase == RequestPhase.NEW || state.phase == RequestPhase.SENDING
     val blocked = state.commissionBlockedDzd != null
     DriverMapSheetScreen(
-        mapHeight = 300.dp,
+        mapHeight = 420.dp,
         map = { m ->
             DriverMapBackdrop(
-                m, start = if (deliveryLike) Offset2(0.30f, 0.30f) else Offset2(0.35f, 0.32f), end = if (deliveryLike) Offset2(0.68f, 0.64f) else Offset2(0.63f, 0.64f),
+                m, start = if (deliveryLike) Offset2(0.23f, 0.71f) else Offset2(0.23f, 0.71f), end = Offset2(0.77f, 0.20f),
                 routeColor = BubuColor.BlueSoft,
                 startColor = BubuColor.Blue, endColor = BubuColor.Navy, liveMap = liveMap
             )
         },
         topBar = {
             MapTopControls(
-                leading = { GlassIconButton("arrow_back", actions.onBack, size = DriverTouchMin, mirror = true, contentDescription = stringResource(R.string.gd_back)) },
+                leading = { DarkRoundButton("arrow_back", actions.onBack, stringResource(R.string.gd_back), mirror = true) },
                 center = {
-                    when (state.kind) {
-                        RequestKind.FOOD, RequestKind.GOODS -> MapPill(stringResource(R.string.gd_pill_moto), BubuColor.Burgundy, icon = "two_wheeler")
-                        RequestKind.PARCEL -> MapPill(stringResource(R.string.gd_pill_pin_parcel), BubuColor.Blue, icon = "inventory_2")
-                        RequestKind.RIDE -> MapPill(stringResource(R.string.gd_status_online), BubuColor.Success, dot = true)
+                    val label = when (state.kind) {
+                        RequestKind.FOOD, RequestKind.GOODS -> stringResource(R.string.gd_pill_moto)
+                        RequestKind.PARCEL -> stringResource(R.string.gd_pill_pin_parcel)
+                        RequestKind.RIDE -> stringResource(R.string.gd_status_online)
+                    }
+                    Row(
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF7FD6A5)))
+                        Text(label, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 },
-                trailing = { GlassIconButton("notifications", actions.onBell, size = DriverTouchMin, dot = state.unread > 0, contentDescription = stringResource(R.string.gd_notifications)) },
+                trailing = { DarkRoundButton("notifications", actions.onBell, stringResource(R.string.gd_notifications), dot = state.unread > 0) },
             )
         },
         sheet = {
             when (state.phase) {
                 RequestPhase.NEW, RequestPhase.SENDING, RequestPhase.ERROR -> {
-                    Text(
-                        stringResource(when (state.kind) { RequestKind.RIDE -> R.string.gd_req_title_ride; RequestKind.PARCEL -> R.string.gd_req_title_parcel; RequestKind.FOOD -> R.string.gd_req_title_food; RequestKind.GOODS -> R.string.gd_req_title_goods }),
-                        style = BubuType.heading, maxLines = 2
-                    )
-                    if (state.womenOnly) WomenBadge()
-                    state.secondsLeft?.let { DriverCountdown(it, REQUEST_WINDOW_S, accent = if (deliveryLike) BubuColor.Burgundy else null) }
+                    BubuEnterItem(0) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(when (state.kind) { RequestKind.RIDE -> R.string.gd_req_title_ride; RequestKind.PARCEL -> R.string.gd_req_title_parcel; RequestKind.FOOD -> R.string.gd_req_title_food; RequestKind.GOODS -> R.string.gd_req_title_goods }).uppercase(),
+                                    style = BubuType.label.copy(color = accent, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp), maxLines = 2
+                                )
+                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    AnimatedAmount(state.priceDzd, BubuFormat.number(state.priceDzd.toLong(), bubuLang()), BubuType.displayLg.copy(fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.ExtraBold, color = BubuColor.Navy))
+                                    Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = accent, fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
+                                }
+                            }
+                            state.secondsLeft?.let { OfferRing(it, REQUEST_WINDOW_S, if (deliveryLike) BubuColor.Burgundy else BubuColor.Blue) }
+                        }
+                    }
                     DriverOfflineStrip(state.offline)
                     if (blocked) BubuNoticeBanner(
                         stringResource(R.string.gd_blocked_banner, money(state.commissionBlockedDzd ?: 0.0)), BubuStatus.Danger, icon = "warning",
                         actionText = stringResource(R.string.gd_pay_now), onAction = actions.onPay
                     )
                     if (state.errorText != null) BubuInlineError(state.errorText)
-                    // The three facts a driver decides on, large: money, how far to the passenger, how long the trip is.
-                    FareHero(
-                        label = stringResource(when (state.kind) { RequestKind.RIDE -> R.string.gd_proposed_fare; RequestKind.PARCEL -> R.string.gd_courier_fee; else -> R.string.gd_delivery_fee }),
-                        price = money(state.priceDzd), accent = onTint, tint = accentTint, border = accent,
-                    )
-                    FactRow(
-                        listOfNotNull(
-                            state.fromHint?.let { stringResource(R.string.dv_label_pickup) to listOfNotNull(stringResource(R.string.dv_pickup_away, it), state.pickupEtaMin?.let { m -> stringResource(R.string.gd_min_approx, m) }).joinToString(" • ") },
-                            requestTripFact(state)?.let { stringResource(R.string.dv_label_trip) to it },
+                    BubuEnterItem(1) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            state.distanceKm?.let { InfoPill("navigation", BubuFormat.distanceKm(it, bubuLang()), Modifier.weight(1f)) }
+                            state.durationMin?.let { InfoPill("schedule", stringResource(R.string.gd_min_short, it), Modifier.weight(1f)) }
+                            if (state.womenOnly) InfoPill("shield", stringResource(R.string.dv_women_badge), Modifier.weight(1.4f), violet = true)
+                        }
+                    }
+                    BubuEnterItem(2) {
+                        OfferRoute(
+                            state.from, state.to,
+                            pickupNote = state.fromHint?.let { listOfNotNull(stringResource(R.string.dv_pickup_away, it), state.pickupEtaMin?.let { m -> stringResource(R.string.gd_min_approx, m) }).joinToString(" \u00B7 ") },
+                            who = state.itemLine ?: state.partyName, sub = state.itemSub ?: state.partyRating?.let { stringResource(R.string.gd_passenger_rating, it) },
                         )
-                    )
-                    RoutePairCard(
-                        state.from, state.to,
-                        fromColor = if (deliveryLike) BubuColor.Burgundy else BubuColor.Blue, toColor = if (deliveryLike) BubuColor.Blue else BubuColor.Burgundy,
-                        fromIcon = if (deliveryLike) "restaurant" else null, toIcon = if (deliveryLike) "location_on" else null,
-                    )
-                    val who = state.itemLine ?: state.partyName
-                    if (who != null || state.itemSub != null || state.partyRating != null) PartyLine(
-                        title = who ?: stringResource(R.string.gd_passenger), subtitle = state.itemSub ?: state.partyRating?.let { stringResource(R.string.gd_passenger_rating, it) },
-                        avatarName = if (state.kind == RequestKind.RIDE) (state.partyName ?: "") else null,
-                    )
+                    }
                 }
                 RequestPhase.ACCEPTED -> OutcomeBlock("check_circle", BubuTone.Success, R.string.gd_req_accepted, R.string.gd_req_accepted_body)
                 RequestPhase.DECLINED -> OutcomeBlock("cancel", BubuTone.Neutral, R.string.gd_req_declined, R.string.gd_req_declined_body)
@@ -154,23 +168,93 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         RequestKind.RIDE -> stringResource(R.string.dv_accept_fare, money(state.priceDzd))
                         else -> stringResource(R.string.gd_accept)
                     }
-                    // ONE obvious tap: Accept. Blocked drivers get the same big slot, but it leads to paying (never a dead end).
-                    DriverButton(
-                        if (blocked) stringResource(R.string.gd_pay_now) else acceptText, if (blocked) actions.onPay else actions.onAccept,
-                        style = if (blocked) BubuButtonStyle.Burgundy else burgundy(deliveryLike), loading = state.phase == RequestPhase.SENDING,
-                        enabled = live && (state.secondsLeft ?: 1) > 0 && !state.offline,
-                    )
                     if (state.kind == RequestKind.RIDE && !blocked) Text(stringResource(R.string.dv_accept_note), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (state.canCounter && !blocked) DriverButton(stringResource(R.string.gd_propose_price), actions.onCounter, Modifier.weight(1f), style = BubuButtonStyle.Ghost, enabled = state.phase == RequestPhase.NEW, compact = true)
-                        DriverButton(stringResource(R.string.gd_decline), actions.onDecline, Modifier.weight(1f), style = BubuButtonStyle.Destructive, enabled = state.phase != RequestPhase.SENDING, compact = true)
+                    // ONE obvious tap: Accept (big, blue). Refuse is the small grey pill. Blocked drivers get the same slot, but it leads to paying (never a dead end).
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DriverButton(stringResource(R.string.gd_decline), actions.onDecline, Modifier.width(112.dp), style = BubuButtonStyle.Glass, enabled = state.phase != RequestPhase.SENDING)
+                        DriverButton(
+                            if (blocked) stringResource(R.string.gd_pay_now) else acceptText, if (blocked) actions.onPay else actions.onAccept, Modifier.weight(1f),
+                            style = if (blocked) BubuButtonStyle.Burgundy else if (deliveryLike) BubuButtonStyle.Burgundy else BubuButtonStyle.Accent,
+                            loading = state.phase == RequestPhase.SENDING, trailingIcon = "arrow_forward",
+                            enabled = live && (state.secondsLeft ?: 1) > 0 && !state.offline,
+                        )
                     }
+                    if (state.canCounter && !blocked) DriverButton(stringResource(R.string.gd_propose_price), actions.onCounter, style = BubuButtonStyle.Ghost, enabled = state.phase == RequestPhase.NEW, compact = true)
                 }
-                RequestPhase.ACCEPTED -> DriverButton(stringResource(R.string.gd_req_continue), actions.onContinue, style = burgundy(deliveryLike))
+                RequestPhase.ACCEPTED -> DriverButton(stringResource(R.string.gd_req_continue), actions.onContinue, style = if (deliveryLike) BubuButtonStyle.Burgundy else BubuButtonStyle.Accent, trailingIcon = "arrow_forward")
                 else -> DriverButton(stringResource(R.string.gd_back_to_requests), actions.onBack, style = BubuButtonStyle.Glass)
             }
         }
     )
+}
+
+/** 44 dp dark round control floating on the dark map (48 dp touch target). */
+@Composable
+internal fun DarkRoundButton(icon: String, onClick: () -> Unit, description: String, mirror: Boolean = false, dot: Boolean = false) {
+    Box(
+        Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), CircleShape).pressScale(onClick)
+            .semantics { contentDescription = description; role = Role.Button },
+        contentAlignment = Alignment.Center
+    ) {
+        BubuIcon(icon, size = 22.dp, tint = Color.White, mirror = mirror)
+        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(9.dp).clip(CircleShape).background(BubuColor.BurgundySoft).border(2.dp, Color(0xFF13223F), CircleShape))
+    }
+}
+
+/** The 76 dp ring of the offer: the arc follows the remaining seconds from the state (a 1 s linear glide per tick). */
+@Composable
+private fun OfferRing(secondsLeft: Int, total: Int, color: Color) {
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val target = (secondsLeft.coerceAtLeast(0).toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val f by androidx.compose.animation.core.animateFloatAsState(target, if (m.reduced) androidx.compose.animation.core.tween(0) else androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing), label = "offerRing")
+    val tone = if (secondsLeft <= 20) BubuColor.Danger else color
+    val desc = stringResource(R.string.dv_time_left) + " " + clockText(secondsLeft)
+    Box(Modifier.size(76.dp).semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(76.dp)) {
+            val w = 7.dp.toPx(); val inset = w / 2
+            val arc = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+            drawArc(Color(0xFFE4E9F3), 0f, 360f, false, topLeft = androidx.compose.ui.geometry.Offset(inset, inset), size = arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            drawArc(tone, -90f, 360f * f, false, topLeft = androidx.compose.ui.geometry.Offset(inset, inset), size = arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        Text(clockText(secondsLeft), style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+    }
+}
+
+@Composable
+private fun InfoPill(icon: String, text: String, modifier: Modifier, violet: Boolean = false) {
+    val fg = if (violet) BubuColor.OnLightBurgundy else BubuColor.Navy
+    Row(
+        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(18.dp)).background(if (violet) Color(0xFFF6F1FF) else BubuColor.SurfaceLow).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        BubuIcon(icon, size = 18.dp, tint = if (violet) BubuColor.Burgundy else BubuColor.Blue)
+        Text(text, style = BubuType.label.copy(color = fg, fontWeight = FontWeight.Bold), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+    }
+}
+
+/** Dotted route (blue start dot, dotted line, navy square) with the pickup note and the passenger on the right. */
+@Composable
+private fun OfferRoute(from: String, to: String, pickupNote: String?, who: String?, sub: String?) {
+    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f, 12f))
+    Row(Modifier.fillMaxWidth().heightIn(min = 78.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.width(16.dp).fillMaxHeight()) {
+            val cx = size.width / 2
+            drawCircle(BubuColor.Blue, 5.5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, 9.dp.toPx()))
+            drawLine(Color(0xFF9AA8C4), androidx.compose.ui.geometry.Offset(cx, 20.dp.toPx()), androidx.compose.ui.geometry.Offset(cx, size.height - 20.dp.toPx()), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash)
+            drawRoundRect(BubuColor.Navy, androidx.compose.ui.geometry.Offset(cx - 5.5.dp.toPx(), size.height - 17.dp.toPx()), androidx.compose.ui.geometry.Size(11.dp.toPx(), 11.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text(from, style = BubuType.bodyLg.copy(fontWeight = FontWeight.Bold, color = BubuColor.Navy), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (pickupNote != null) Text(pickupNote, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, fontSize = 12.5.sp), maxLines = 2)
+            }
+            Text(to, style = BubuType.bodyLg.copy(fontWeight = FontWeight.Bold, color = BubuColor.Navy), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+        }
+        if (who != null || sub != null) Column(Modifier.widthIn(max = 120.dp), horizontalAlignment = Alignment.End) {
+            if (who != null) Text(who, style = BubuType.label.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold), maxLines = 2, textAlign = TextAlign.End)
+            if (sub != null) Text(sub, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), maxLines = 2, textAlign = TextAlign.End)
+        }
+    }
 }
 
 /** Trip length "4.8 km • ~9 min" (null when the server sent neither). */
@@ -321,10 +405,10 @@ private fun QueueRow(r: DriverQueueRow, accepting: Boolean = false, onAccept: ()
         RequestKind.FOOD -> Triple("restaurant", BubuColor.LightBurgundy, BubuColor.Burgundy)
         RequestKind.GOODS -> Triple("two_wheeler", BubuColor.LightBurgundy, BubuColor.Burgundy)
     }
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = 14.dp) {
+    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), onClick = onClick, contentPadding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(bg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 22.dp, tint = fg) }
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(bg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 22.dp, tint = fg) }
                 Column(Modifier.weight(1f)) {
                     Text(r.from, style = BubuType.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("→ " + r.to, style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -332,14 +416,14 @@ private fun QueueRow(r: DriverQueueRow, accepting: Boolean = false, onAccept: ()
                     if (r.womenOnly) WomenBadge(Modifier.padding(top = 6.dp))
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(money(r.priceDzd), style = BubuType.priceSm.copy(color = if (food) BubuColor.Burgundy else BubuColor.OnLightBlue), maxLines = 1)
+                    Text(money(r.priceDzd), style = BubuType.priceSm.copy(color = if (food) BubuColor.Burgundy else BubuColor.Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
                     r.badge?.let { StatusBadge(it, BubuStatus.Info) }
                 }
             }
             if (r.canAccept || r.secondsLeft != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 r.secondsLeft?.let { sec -> Text(stringResource(R.string.dv_expires_in, clockText(sec)), style = BubuType.bodySm.copy(color = countdownTone(sec)), modifier = Modifier.weight(1f), maxLines = 2) }
                     ?: Box(Modifier.weight(1f))
-                if (r.canAccept) DriverButton(stringResource(R.string.dv_accept_short), onAccept, Modifier.weight(1f), style = if (food) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary, loading = accepting, compact = true)
+                if (r.canAccept) DriverButton(stringResource(R.string.dv_accept_short), onAccept, Modifier.weight(1f), style = if (food) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary, loading = accepting, compact = true, trailingIcon = "arrow_forward")
             }
         }
     }
@@ -412,15 +496,15 @@ fun DriverCounterContent(state: DriverCounterUi, actions: DriverCounterActions) 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     RoundStep("remove", false, actions.onMinus, state.myFareDzd > state.minDzd, stringResource(R.string.gd_decrease))
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(BubuFormat.number(state.myFareDzd.toLong(), bubuLang()), style = BubuType.displayLg, maxLines = 1)
-                        Text(BubuFormat.currency(bubuLang()), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(bottom = 8.dp))
+                        Text(BubuFormat.number(state.myFareDzd.toLong(), bubuLang()), style = BubuType.displayLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+                        Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = BubuColor.Blue), modifier = Modifier.padding(bottom = 8.dp))
                     }
                     RoundStep("add", true, actions.onPlus, state.myFareDzd < state.maxDzd, stringResource(R.string.gd_increase))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.quick.forEach { q ->
                         Box(
-                            Modifier.weight(1f).heightIn(min = DriverTouchMin).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).border(1.5.dp, BubuColor.Blue.copy(alpha = 0.55f), RoundedCornerShape(BubuRadius.Pill)).pressScale({ actions.onQuick(q) }).semantics { role = Role.Button },
+                            Modifier.weight(1f).heightIn(min = DriverTouchMin).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.SurfaceLow).pressScale({ actions.onQuick(q) }).semantics { role = Role.Button },
                             contentAlignment = Alignment.Center
                         ) { Text(money(q), style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue), maxLines = 1) }
                     }

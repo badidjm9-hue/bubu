@@ -2,74 +2,103 @@
 
 package dz.kherja.app.ui.screens.passenger.glass
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.ui.glass.BubuA11y
 import dz.kherja.app.ui.glass.BubuButton
 import dz.kherja.app.ui.glass.BubuButtonStyle
 import dz.kherja.app.ui.glass.BubuColor
 import dz.kherja.app.ui.glass.BubuFormat
 import dz.kherja.app.ui.glass.BubuIcon
-import dz.kherja.app.ui.glass.BubuIllustration
 import dz.kherja.app.ui.glass.BubuInlineError
-import dz.kherja.app.ui.glass.BubuMapView
 import dz.kherja.app.ui.glass.BubuNoticeBanner
-import dz.kherja.app.ui.glass.BubuPage
-import dz.kherja.app.ui.glass.BubuRadius
-import dz.kherja.app.ui.glass.BubuRouteCard
 import dz.kherja.app.ui.glass.BubuSpinner
 import dz.kherja.app.ui.glass.BubuStatus
 import dz.kherja.app.ui.glass.BubuTextButton
 import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.ErrorState
 import dz.kherja.app.ui.glass.FareStepper
-import dz.kherja.app.ui.glass.GlassCard
-import dz.kherja.app.ui.glass.GlassIconButton
-import dz.kherja.app.ui.glass.GlassListRow
-import dz.kherja.app.ui.glass.GlassOptionCard
-import dz.kherja.app.ui.glass.SectionHeader
+import dz.kherja.app.ui.glass.NBBlue
+import dz.kherja.app.ui.glass.NBFieldBorder
+import dz.kherja.app.ui.glass.NBLightMap
+import dz.kherja.app.ui.glass.NBPage
+import dz.kherja.app.ui.glass.NBRoundButton
+import dz.kherja.app.ui.glass.NBSheet
+import dz.kherja.app.ui.glass.NBTile
 import dz.kherja.app.ui.glass.SkeletonCard
 import dz.kherja.app.ui.glass.Text
 import dz.kherja.app.ui.glass.bubuLang
 import dz.kherja.app.ui.glass.bubuShadow
 import dz.kherja.app.ui.glass.money
-import dz.kherja.app.ui.glass.pressScale
 import dz.kherja.app.ui.glass.motion.AnimatedAmount
-import dz.kherja.app.ui.glass.motion.bubuMotion
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
+import dz.kherja.app.ui.glass.motion.drawTrimmedPath
+import dz.kherja.app.ui.glass.motion.rememberRouteDraw
+import dz.kherja.app.ui.glass.nbPin
+import dz.kherja.app.ui.glass.pressScale
+import dz.kherja.app.ui.glass.rememberPinDrop
 
 // =====================================================================================================================
 // THE RIDE REQUEST, IN TWO SCREENS (+ the waiting screen):
-//   1. "Where to?"  — destination only. Pickup is the phone's GPS by default; saved / recent / search / map pin.
-//   2. "Confirm"    — vehicle (last one preselected), the price (with "you can offer your own"), cash, ONE big button.
+//   1. "Where to?"  — white header card with the route line and two pill inputs, results as white rows, "Choose on map".
+//   2. "Confirm"    — light map on top, white sheet: vehicle rows (liquid selection), your price, women-only row, one navy button.
 // Everything is a stateless Content composable (wiring in RideRequestWiring.kt) so it renders in Paparazzi.
 // =====================================================================================================================
 
@@ -128,94 +157,190 @@ data class WhereToActions(
 @Composable
 fun WhereToContent(state: WhereToUiState, actions: WhereToActions) {
     val dest = state.kind == LocationKind.DESTINATION
-    BubuPage(
-        stringResource(if (dest) R.string.rq_where_to else R.string.rq_where_are_you), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-    ) {
-        if (dest) RideStepsBar(0)
-        OfflineStrip(state.offline)
-        if (dest) PickupRow(state, actions) else UseLocationRow(state, actions)
-        BubuSearchField(state, actions)
-        val typing = state.query.trim().length >= 2
-        if (typing) {
-            when {
-                state.searching -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BubuSpinner(); Text(stringResource(R.string.rq_searching), style = BubuType.bodySm)
+    Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
+        Column(Modifier.fillMaxSize()) {
+            WhereHeader(state, actions, dest)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(top = 20.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OfflineStrip(state.offline)
+                if (!dest) {
+                    NBPlaceRow(
+                        PlaceItem(
+                            "use", stringResource(R.string.rq_use_my_location),
+                            when (state.pickupMode) {
+                                PickupMode.LOCATING -> stringResource(R.string.rq_locating)
+                                PickupMode.NEEDS_PERMISSION -> stringResource(R.string.rq_location_off)
+                                else -> ""
+                            }, "my_location"
+                        ), accent = true, index = 0,
+                    ) { actions.onUseLocation() }
                 }
-                else -> state.results.forEach { BigPlaceRow(it, actions.onPick) }
+                val typing = state.query.trim().length >= 2
+                if (typing) {
+                    NBSectionLabel(stringResource(R.string.nbr_results))
+                    when {
+                        state.searching -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BubuSpinner(); Text(stringResource(R.string.rq_searching), style = BubuType.bodySm)
+                        }
+                        else -> state.results.forEachIndexed { i, r -> NBPlaceRow(r, accent = i == 0, index = i + 1) { actions.onPick(r) } }
+                    }
+                    // The typed text itself is ALWAYS a choice (works offline and when the geocoder knows nothing).
+                    if (!state.searching) NBPlaceRow(
+                        PlaceItem("typed", stringResource(R.string.rq_use_typed, state.query.trim()), stringResource(R.string.rq_use_typed_sub), "location_on"),
+                        accent = state.results.isEmpty(), index = state.results.size + 1,
+                    ) { actions.onPick(it) }
+                    if (state.noResults && !state.searching) Text(stringResource(if (state.offline) R.string.rq_search_offline else R.string.rq_no_places), style = BubuType.bodySm, modifier = Modifier.padding(horizontal = 10.dp))
+                } else {
+                    if (state.recents.isNotEmpty()) {
+                        NBSectionLabel(stringResource(R.string.rq_recent))
+                        state.recents.forEachIndexed { i, r -> NBPlaceRow(r.copy(icon = if (r.icon == "map_pin") "history" else r.icon), accent = false, index = i + 1) { actions.onPick(r) } }
+                    }
+                    NBSectionLabel(stringResource(R.string.gp_saved_places), actionText = stringResource(R.string.gp_manage), onAction = actions.onManageSaved)
+                    when {
+                        state.loadingSaved -> { SkeletonCard(lines = 2) }
+                        state.savedError -> ErrorState(stringResource(R.string.gp_saved_error), body = stringResource(R.string.gp_saved_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetrySaved)
+                        state.saved.isEmpty() -> Text(stringResource(R.string.rq_saved_hint), style = BubuType.bodySm, modifier = Modifier.padding(horizontal = 10.dp))
+                        else -> state.saved.forEachIndexed { i, r -> NBPlaceRow(r, accent = false, index = i + 3) { actions.onPick(r) } }
+                    }
+                }
             }
-            // The typed text itself is ALWAYS a choice (works offline and when the geocoder knows nothing).
-            if (!state.searching) BigPlaceRow(PlaceItem("typed", stringResource(R.string.rq_use_typed, state.query.trim()), stringResource(R.string.rq_use_typed_sub), "location_on"), actions.onPick)
-            if (state.noResults && !state.searching) Text(stringResource(if (state.offline) R.string.rq_search_offline else R.string.rq_no_places), style = BubuType.bodySm)
-        } else {
-            if (state.canPickOnMap) BigPlaceRow(PlaceItem("map", stringResource(R.string.rq_pick_on_map), stringResource(R.string.rq_pick_on_map_sub), "map"), actions.onPick)
-            if (state.recents.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.rq_recent))
-                state.recents.forEach { BigPlaceRow(it, actions.onPick) }
-            }
-            SectionHeader(stringResource(R.string.gp_saved_places), actionText = stringResource(R.string.gp_manage), onAction = actions.onManageSaved)
-            when {
-                state.loadingSaved -> { SkeletonCard(lines = 2) }
-                state.savedError -> ErrorState(stringResource(R.string.gp_saved_error), body = stringResource(R.string.gp_saved_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetrySaved)
-                state.saved.isEmpty() -> Text(stringResource(R.string.rq_saved_hint), style = BubuType.bodySm)
-                else -> state.saved.forEach { BigPlaceRow(it, actions.onPick) }
+            if (state.canPickOnMap) Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
+                BubuButton(stringResource(R.string.rq_pick_on_map), actions.onPickOnMap, height = 60.dp, leadingIcon = "location_on")
             }
         }
     }
 }
 
+/** White header card: round back + title, then the route line (blue dot, dotted line, navy pin that drops) beside the two pill inputs. */
+@Composable
+private fun WhereHeader(state: WhereToUiState, actions: WhereToActions, dest: Boolean) {
+    val shape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
+    Column(
+        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(Color.White)
+            .statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = NBPage)
+            Text(stringResource(if (dest) R.string.rq_where_to else R.string.rq_where_are_you), style = BubuType.heading.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(18.dp))
+        if (dest) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                WhereGlyph(Modifier.width(20.dp).fillMaxHeight())
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    PickupField(state, actions)
+                    Spacer(Modifier.height(12.dp))
+                    QueryField(state, actions, label = stringResource(R.string.rq_step_where), placeholder = stringResource(R.string.rq_where_hint))
+                }
+            }
+        } else {
+            QueryField(state, actions, label = stringResource(R.string.rq_from), placeholder = stringResource(R.string.rq_pickup_hint))
+        }
+    }
+}
+
+/** Blue dot, dotted line that draws itself, navy pin that drops: the route glyph left of the inputs. */
+@Composable
+private fun WhereGlyph(modifier: Modifier = Modifier) {
+    val draw = rememberRouteDraw("where")
+    val drop = rememberPinDrop("where")
+    Canvas(modifier) {
+        val cx = size.width / 2f
+        val top = 40.dp.toPx(); val pinC = size.height - 40.dp.toPx()
+        drawCircle(NBBlue, 7.dp.toPx(), Offset(cx, top))
+        val dash = Path().apply { moveTo(cx, top + 14.dp.toPx()); lineTo(cx, (pinC - 20.dp.toPx()).coerceAtLeast(top + 15.dp.toPx())) }
+        drawTrimmedPath(dash, draw, Color(0xFF9AA8C4), 2.dp.toPx())
+        nbPin(Offset(cx, pinC - 6.dp.toPx() + drop * -24.dp.toPx()), 8.dp.toPx(), BubuColor.Navy, Color.White)
+    }
+}
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(text, style = BubuType.labelMd.copy(color = BubuColor.TextSecondary, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(bottom = 5.dp))
+}
+
 /** "From: My current location" — one tap to change. States: locating, GPS fix, chosen place, needs permission, unavailable. */
 @Composable
-private fun PickupRow(state: WhereToUiState, actions: WhereToActions) {
-    GlassCard(Modifier.fillMaxWidth(), onClick = actions.onChangePickup, contentPadding = 12.dp) {
-        Row(Modifier.defaultMinSize(minHeight = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(BubuColor.LightBlue), contentAlignment = Alignment.Center) {
-                if (state.pickupMode == PickupMode.LOCATING) BubuSpinner(size = 20.dp) else BubuIcon(if (state.pickupMode == PickupMode.GPS) "my_location" else "location_on", size = 22.dp, tint = BubuColor.Blue)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.rq_from), style = BubuType.caption)
-                val main = when (state.pickupMode) {
-                    PickupMode.LOCATING -> stringResource(R.string.rq_locating)
-                    PickupMode.GPS -> stringResource(R.string.rq_current_location)
-                    PickupMode.CHOSEN -> state.pickupText
-                    PickupMode.NEEDS_PERMISSION -> stringResource(R.string.rq_location_off)
-                    PickupMode.UNAVAILABLE -> stringResource(R.string.rq_location_unavailable)
-                }
-                Text(main, style = BubuType.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (state.pickupMode == PickupMode.GPS && state.pickupText.isNotBlank()) Text(state.pickupText, style = BubuType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+private fun PickupField(state: WhereToUiState, actions: WhereToActions) {
+    val main = when (state.pickupMode) {
+        PickupMode.LOCATING -> stringResource(R.string.rq_locating)
+        PickupMode.GPS -> stringResource(R.string.rq_current_location)
+        PickupMode.CHOSEN -> state.pickupText
+        PickupMode.NEEDS_PERMISSION -> stringResource(R.string.rq_location_off)
+        PickupMode.UNAVAILABLE -> stringResource(R.string.rq_location_unavailable)
+    }
+    val line = if (state.pickupMode == PickupMode.GPS && state.pickupText.isNotBlank()) main + " · " + state.pickupText else main
+    Column {
+        FieldLabel(stringResource(R.string.rq_from))
+        val shape = RoundedCornerShape(18.dp)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(Color(0xFFF6F8FC)).border(1.5.dp, NBFieldBorder, shape)
+                .pressScale(actions.onChangePickup).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.pickupMode == PickupMode.LOCATING) BubuSpinner(size = 18.dp)
+            Text(line, style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.rq_change), style = BubuType.label.copy(color = BubuColor.Blue))
         }
     }
 }
 
+/** The destination (or pickup) text field: 54 dp pill-ish box with a 2 dp blue edge, clear button, keyboard "search" submits. */
 @Composable
-private fun UseLocationRow(state: WhereToUiState, actions: WhereToActions) {
-    GlassListRow(
-        stringResource(R.string.rq_use_my_location), subtitle = when (state.pickupMode) {
-            PickupMode.LOCATING -> stringResource(R.string.rq_locating)
-            PickupMode.NEEDS_PERMISSION -> stringResource(R.string.rq_location_off)
-            else -> null
-        }, icon = "my_location", onClick = actions.onUseLocation, showChevron = true, modifier = Modifier.defaultMinSize(minHeight = 56.dp)
-    )
+private fun QueryField(state: WhereToUiState, actions: WhereToActions, label: String, placeholder: String) {
+    val shape = RoundedCornerShape(18.dp)
+    val err = state.validationError
+    Column {
+        FieldLabel(label)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(Color.White)
+                .border(2.dp, if (err) BubuColor.Danger else NBBlue, shape).padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                if (state.query.isEmpty()) Text(placeholder, style = BubuType.bodyLg.copy(color = BubuA11y.TextHint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicTextField(
+                    value = state.query, onValueChange = actions.onQuery, singleLine = true,
+                    textStyle = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(BubuColor.Blue),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { actions.onSubmit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (state.query.isNotEmpty()) NBRoundButton("close", stringResource(R.string.rq_clear), { actions.onQuery("") }, bg = Color.Transparent, tint = BubuColor.TextSecondary)
+        }
+        if (err) Text(stringResource(R.string.gp_location_required), style = BubuType.caption.copy(color = BubuColor.Danger), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+    }
 }
 
-/** Big, plain search field: 56 dp, clear button, keyboard "search" key submits what is typed. */
 @Composable
-private fun BubuSearchField(state: WhereToUiState, actions: WhereToActions) {
-    val dest = state.kind == LocationKind.DESTINATION
-    dz.kherja.app.ui.glass.BubuTextField(
-        state.query, actions.onQuery, minHeight = 56.dp,
-        placeholder = stringResource(if (dest) R.string.rq_where_hint else R.string.rq_pickup_hint), leadingIcon = "search",
-        error = if (state.validationError) stringResource(R.string.gp_location_required) else null,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { actions.onSubmit() }),
-        trailing = if (state.query.isNotEmpty()) ({ GlassIconButton("close", { actions.onQuery("") }, size = 48.dp, contentDescription = stringResource(R.string.rq_clear)) }) else null,
-    )
+private fun NBSectionLabel(title: String, actionText: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title.uppercase(), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1, modifier = Modifier.weight(1f))
+        if (actionText != null && onAction != null) Box(Modifier.defaultMinSize(minHeight = 48.dp).pressScale(onAction).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(actionText, style = BubuType.label.copy(color = BubuColor.Blue))
+        }
+    }
 }
 
-/** A choice you tap once: icon, name, address — at least 56 dp high. */
+/** A white rounded result row: tinted round icon tile, bold title, grey address. At least 68 dp high. */
 @Composable
-private fun BigPlaceRow(item: PlaceItem, onPick: (PlaceItem) -> Unit) {
-    GlassListRow(item.title, subtitle = item.address, icon = item.icon, onClick = { onPick(item) }, showChevron = true, modifier = Modifier.defaultMinSize(minHeight = 56.dp))
+private fun NBPlaceRow(item: PlaceItem, accent: Boolean, index: Int, onPick: (PlaceItem) -> Unit) {
+    BubuEnterItem(index.coerceAtMost(8)) {
+        val shape = RoundedCornerShape(24.dp)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 68.dp).clip(shape).background(Color.White).pressScale({ onPick(item) }).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            NBTile(item.icon, if (accent) BubuColor.LightBlue else NBPage, if (accent) BubuColor.Blue else BubuColor.TextSecondary)
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (item.address.isNotBlank()) Text(item.address, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 // ============================================================================ Screen 2 — Confirm
@@ -256,64 +381,101 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
     val estimate = sel?.fareDzd
     val canRequest = estimate != null && !state.submitting && !state.loading && !state.offline && !state.pickupMissing && !state.sameRoute && FareStepper.isWithinBounds(state.proposedDzd, estimate)
     val lang = bubuLang()
-    val chip = state.route.distanceKm?.let { km -> BubuFormat.distanceKm(km, lang) + (state.route.durationMin?.let { " • ~" + stringResource(R.string.gp_minutes_short, it) } ?: "") } ?: stringResource(R.string.gp_map_preview)
-    BubuPage(
-        stringResource(R.string.rq_confirm_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-        footer = {
-            if (state.sameRoute) BubuInlineError(stringResource(R.string.rq_same_place))
-            if (state.requestFailed) BubuInlineError(stringResource(R.string.gp_request_failed))
-            BubuButton(stringResource(R.string.rq_request_ride), actions.onRequest, style = BubuButtonStyle.Burgundy, enabled = canRequest, loading = state.submitting, height = 56.dp, trailingIcon = "chevron_right")
-        }
-    ) {
-        RideStepsBar(1)
-        OfflineStrip(state.offline)
-        // Compact route map (schematic unless a Maps key is configured) — comprehension, not decoration.
-        Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(BubuRadius.Card)).border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Card))) {
-            BubuMapView(Modifier.fillMaxWidth().height(120.dp), previewChip = chip, liveMap = liveMap)
-        }
-        GlassCard(Modifier.fillMaxWidth(), contentPadding = 8.dp) {
-            BubuRouteCard(
-                if (state.pickupMissing) stringResource(R.string.rq_choose_pickup) else if (state.pickupIsGps) stringResource(R.string.rq_current_location) else state.route.pickup, state.route.dropoff,
-                pickupLabel = stringResource(R.string.rq_from), dropoffLabel = stringResource(R.string.rq_to),
-                onPickup = actions.onEditPickup, onDropoff = actions.onEditDestination,
-            )
-        }
-        SectionHeader(stringResource(R.string.rq_choose_ride))
-        when {
-            state.loading -> { SkeletonCard(lines = 2); SkeletonCard(lines = 2) }
-            state.error || state.options.isEmpty() -> {
-                if (state.offline) {
-                    if (state.smsFallback) BubuButton(stringResource(R.string.gp_offline_sms_title), actions.onOfflineSms, style = BubuButtonStyle.Glass, height = 56.dp, leadingIcon = "sms")
-                    else BubuNoticeBanner(stringResource(R.string.ob_ride_needs_network), BubuStatus.Warning, icon = "offline")
-                } else ErrorState(stringResource(R.string.gp_estimate_error), body = stringResource(R.string.gp_estimate_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+    val ctx = LocalContext.current
+    val hasKey = remember { dz.kherja.app.ui.shared.hasGoogleMapsApiKey(ctx) }
+    val liveOk = liveMap != null && !LocalInspectionMode.current && hasKey
+    val minutesShort = state.route.durationMin?.let { stringResource(R.string.gp_minutes_short, it) }
+    val meta = state.route.distanceKm?.let { km -> BubuFormat.distanceKm(km, lang) + (if (minutesShort != null) " · $minutesShort" else "") }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFE4E9F3))) {
+        val mapMod = Modifier.fillMaxWidth().height(maxHeight * 0.55f)
+        if (liveOk) liveMap!!(mapMod) else NBLightMap(mapMod)
+        // back + "A -> B" pill
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, shadow = true)
+            val pill = RoundedCornerShape(24.dp)
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = pill, color = BubuColor.Navy, alpha = 0.12f).clip(pill).background(Color.White).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).pressScale(actions.onEditPickup), contentAlignment = Alignment.CenterStart) {
+                    Text(
+                        if (state.pickupMissing) stringResource(R.string.rq_choose_pickup) else if (state.pickupIsGps) stringResource(R.string.rq_current_location) else state.route.pickup,
+                        style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BubuIcon("arrow_forward", size = 18.dp, tint = BubuColor.TextSecondary, mirror = true)
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).pressScale(actions.onEditDestination), contentAlignment = Alignment.CenterStart) {
+                    Text(state.route.dropoff, style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            else -> {
-                state.options.forEach { o -> VehicleRow(o, o.type == state.selected, state.distanceUnknown, actions.onSelect) }
-                PriceCard(state, estimate, actions)
-                if (state.womenOption) WomenDriverCard(state.preferWomen, actions.onPreferWomen, state.womenNotAllowed)
-                PaymentRow()
-                Spacer(Modifier.height(24.dp)) // the last card (women option / cash) never sits under the footer gradient
+        }
+        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.80f)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.rq_choose_ride), style = BubuType.heading.copy(fontSize = 21.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f))
+                    if (meta != null) Text(meta, style = BubuType.label.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 1)
+                }
+                OfflineStrip(state.offline)
+                when {
+                    state.loading -> { SkeletonCard(lines = 2); SkeletonCard(lines = 2) }
+                    state.error || state.options.isEmpty() -> {
+                        if (state.offline) {
+                            if (state.smsFallback) BubuButton(stringResource(R.string.gp_offline_sms_title), actions.onOfflineSms, style = BubuButtonStyle.Glass, height = 56.dp, leadingIcon = "sms")
+                            else BubuNoticeBanner(stringResource(R.string.ob_ride_needs_network), BubuStatus.Warning, icon = "offline")
+                        } else ErrorState(stringResource(R.string.gp_estimate_error), body = stringResource(R.string.gp_estimate_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+                    }
+                    else -> {
+                        state.options.forEach { o -> VehicleRow(o, o.type == state.selected, state.distanceUnknown, actions.onSelect) }
+                        PriceCard(state, estimate, actions)
+                        if (state.womenOption) WomenOnlyRow(state.preferWomen, actions.onPreferWomen, state.womenNotAllowed)
+                        PaymentNote()
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.sameRoute) BubuInlineError(stringResource(R.string.rq_same_place))
+                if (state.requestFailed) BubuInlineError(stringResource(R.string.gp_request_failed))
+                BubuButton(
+                    stringResource(R.string.rq_request_ride) + if (estimate != null) " · " + money(state.proposedDzd) else "",
+                    actions.onRequest, enabled = canRequest, loading = state.submitting, height = 60.dp, trailingIcon = "arrow_forward",
+                )
             }
         }
     }
 }
 
+/** One vehicle row: the selection (2 dp blue edge, light blue fill, navy tile) eases in with a spring when you tap it. */
 @Composable
 private fun VehicleRow(o: VehicleOption, selected: Boolean, from: Boolean, onSelect: (VehicleType) -> Unit) {
     val name = vehicleLabel(o.type)
-    GlassOptionCard(selected = selected, onClick = { onSelect(o.type) }, modifier = Modifier.defaultMinSize(minHeight = 72.dp)) {
-        Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE8EFFF))) {
-                BubuIllustration(vehicleIllustration(o.type), Modifier.fillMaxWidth().height(60.dp), androidx.compose.ui.layout.ContentScale.Crop)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(name, style = BubuType.section, maxLines = 1)
-                Text(o.etaMinutes?.let { stringResource(R.string.gp_eta_away, it) } ?: stringResource(R.string.gp_eta_unknown), style = BubuType.bodySm, maxLines = 1)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(o.fareDzd?.let { (if (from) stringResource(R.string.rq_from_price, money(it)) else money(it)) } ?: stringResource(R.string.gp_dash), style = BubuType.priceSm.copy(color = BubuColor.Navy), maxLines = 1)
-            }
+    val spec = spring<Color>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
+    val border by animateColorAsState(if (selected) NBBlue else Color(0xFFE0E6F2), spec, label = "vBorder")
+    val fill by animateColorAsState(if (selected) Color(0xFFEEF5FF) else Color.White, spec, label = "vFill")
+    val tile by animateColorAsState(if (selected) BubuColor.Navy else NBPage, spec, label = "vTile")
+    val shape = RoundedCornerShape(22.dp)
+    val eta = o.etaMinutes?.let { stringResource(R.string.gp_eta_away, it) } ?: stringResource(R.string.gp_eta_unknown)
+    val price = o.fareDzd?.let { if (from) stringResource(R.string.rq_from_price, money(it)) else money(it) } ?: stringResource(R.string.gp_dash)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 70.dp).clip(shape).background(fill).border(if (selected) 2.dp else 1.5.dp, border, shape)
+            .pressScale({ onSelect(o.type) }).padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { role = Role.RadioButton; this.selected = selected },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(tile), contentAlignment = Alignment.Center) {
+            BubuIcon(if (o.type == VehicleType.CAR) "directions_car" else "two_wheeler", size = 26.dp, tint = if (selected) Color.White else BubuColor.Navy)
         }
+        Column(Modifier.weight(1f)) {
+            Text(name, style = BubuType.section.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(eta, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text(price, style = BubuType.priceSm.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = BubuColor.Navy), maxLines = 1)
     }
 }
 
@@ -325,19 +487,21 @@ private fun PriceCard(state: RideConfirmUiState, estimate: Double?, actions: Rid
     val canUp = estimate != null && FareStepper.canIncrease(state.proposedDzd, estimate)
     val changed = estimate != null && state.proposedDzd.toInt() != estimate.toInt()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Card)).background(BubuColor.LightBlue.copy(alpha = 0.6f)).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFEEF5FF)).padding(horizontal = 12.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.rq_your_price), style = BubuType.label.copy(color = BubuColor.TextSecondary))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.alpha(if (can) 1f else 0.45f)) { GlassIconButton("remove", { if (can) actions.onMinus() }, size = 56.dp, contentDescription = stringResource(R.string.gp_fare_decrease)) }
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-                AnimatedAmount(state.proposedDzd, BubuFormat.number(state.proposedDzd.toLong(), lang), BubuType.displayLg)
-                Text(BubuFormat.currency(lang), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(bottom = 8.dp))
+            Box(Modifier.alpha(if (can) 1f else 0.45f)) { NBRoundButton("remove", stringResource(R.string.gp_fare_decrease), { if (can) actions.onMinus() }, bg = Color.White, tint = BubuColor.Blue, size = 52.dp) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.rq_your_price), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary))
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                    AnimatedAmount(state.proposedDzd, BubuFormat.number(state.proposedDzd.toLong(), lang), BubuType.price.copy(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold))
+                    Text(BubuFormat.currency(lang), style = BubuType.bodyLg.copy(color = BubuColor.Blue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(bottom = 5.dp))
+                }
             }
-            Box(Modifier.alpha(if (canUp) 1f else 0.45f)) { GlassIconButton("add", { if (canUp) actions.onPlus() }, size = 56.dp, contentDescription = stringResource(R.string.gp_fare_increase)) }
+            Box(Modifier.alpha(if (canUp) 1f else 0.45f)) { NBRoundButton("add", stringResource(R.string.gp_fare_increase), { if (canUp) actions.onPlus() }, bg = Color.White, tint = BubuColor.Blue, size = 52.dp) }
         }
-        Text(stringResource(R.string.rq_price_hint), style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+        Text(stringResource(R.string.rq_price_hint), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
         if (estimate != null) {
             if (changed) {
                 Text(stringResource(R.string.rq_suggested, money(estimate)), style = BubuType.caption, textAlign = TextAlign.Center)
@@ -348,7 +512,40 @@ private fun PriceCard(state: RideConfirmUiState, estimate: Double?, actions: Rid
     }
 }
 
+/** The violet "women driver only" row with its own switch (violet track). Same strings and callback as the shared card. */
 @Composable
-private fun PaymentRow() {
-    GlassListRow(stringResource(R.string.rq_pay_cash), subtitle = stringResource(R.string.rq_pay_cash_sub), icon = "payments", modifier = Modifier.defaultMinSize(minHeight = 56.dp))
+private fun WomenOnlyRow(on: Boolean, onChange: (Boolean) -> Unit, notAllowed: Boolean) {
+    val title = stringResource(R.string.wd_title)
+    val track by animateColorAsState(if (on) BubuColor.Burgundy else Color(0xFFC9BDE8), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium), label = "wTrack")
+    val shape = RoundedCornerShape(20.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFFF6F1FF)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(value = on, role = Role.Switch, onValueChange = onChange).semantics { contentDescription = title },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BubuIcon("verified_user", size = 22.dp, tint = BubuColor.Burgundy)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = BubuType.bodyLg.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BubuColor.BurgundyDeep))
+                Text(stringResource(if (on) R.string.wd_on_hint else R.string.wd_note), style = BubuType.bodySm.copy(color = BubuColor.BurgundyDeep.copy(alpha = 0.8f)))
+            }
+            Box(Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp)).background(track).padding(3.dp)) {
+                Box(Modifier.align(if (on) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp).clip(CircleShape).background(Color.White))
+            }
+        }
+        if (notAllowed) BubuInlineError(stringResource(R.string.wd_not_allowed), Modifier.padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+private fun PaymentNote() {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(20.dp)).background(NBPage).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BubuIcon("payments", size = 22.dp, tint = BubuColor.Navy)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.rq_pay_cash), style = BubuType.bodyLg.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            Text(stringResource(R.string.rq_pay_cash_sub), style = BubuType.bodySm)
+        }
+    }
 }

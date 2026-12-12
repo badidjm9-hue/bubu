@@ -17,6 +17,26 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import dz.kherja.app.ui.glass.pressScale
+import dz.kherja.app.ui.glass.BubuSwitch
+import dz.kherja.app.ui.glass.BubuDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -177,3 +197,115 @@ val LocalEnterFrame = androidx.compose.runtime.staticCompositionLocalOf<Long?> {
 /** One block of the staggered cascade (60 ms per index, CTA last). */
 @Composable
 fun AuthEnter(index: Int, content: @Composable () -> Unit) = dz.kherja.app.ui.glass.motion.BubuEnterItem(index, frameMs = LocalEnterFrame.current, content = content)
+
+
+// ============================================================================ Night Blue account primitives
+/** 40 dp (default) tinted tile with a flat line icon: LightBlue background, OnLightBlue glyph. */
+@Composable
+fun NBTile(icon: String, modifier: Modifier = Modifier, size: Dp = 40.dp, bg: Color = BubuColor.LightBlue, fg: Color = BubuColor.OnLightBlue, round: Boolean = false) {
+    Box(
+        modifier.size(size).clip(if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(size * 0.32f)).background(bg),
+        contentAlignment = Alignment.Center
+    ) { BubuIcon(icon, size = size * 0.55f, tint = fg) }
+}
+
+/** White grouped list container: radius 28, no border, soft navy shadow. Rows inside use [NBRow] with `divider = true` after the first. */
+@Composable
+fun NBGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(BubuColor.Card).padding(vertical = 4.dp),
+        content = content
+    )
+}
+
+/** Small-caps grey section header above a group. */
+@Composable
+fun NBSectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(), modifier = modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp),
+        style = BubuType.labelSm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.8.sp), maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
+}
+
+/** One row of an [NBGroup]: tinted tile, bold title, grey subtitle, optional value text / trailing slot / chevron. */
+@Composable
+fun NBRow(
+    title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: String? = null, value: String? = null, onClick: (() -> Unit)? = null,
+    showChevron: Boolean = false, divider: Boolean = false, tileSize: Dp = 40.dp, tileBg: Color = BubuColor.LightBlue, tileFg: Color = BubuColor.OnLightBlue,
+    titleColor: Color = BubuColor.Navy, bold: Boolean = true, trailing: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth()) {
+        if (divider) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(BubuColor.Hairline))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 62.dp).let { if (onClick != null) it.pressScale(onClick) else it }.padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (icon != null) NBTile(icon, size = tileSize, bg = tileBg, fg = tileFg)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = BubuType.bodyLg.copy(color = titleColor, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (value != null) Text(value, style = BubuType.label.copy(color = BubuColor.TextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
+            if (trailing != null) trailing()
+            if (showChevron) BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = BubuColor.Outline)
+        }
+    }
+}
+
+/** Settings row with a trailing switch. */
+@Composable
+fun NBToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, icon: String? = null, divider: Boolean = false, subtitle: String? = null) {
+    NBRow(title, subtitle = subtitle, icon = icon, divider = divider, trailing = { BubuSwitch(checked, onChange) })
+}
+
+/** Full-width 56 dp pill used for secondary / destructive account actions (white + red sign out, soft-red delete). */
+@Composable
+fun NBPillButton(text: String, icon: String?, bg: Color, fg: Color, onClick: () -> Unit, modifier: Modifier = Modifier, shadow: Boolean = true) {
+    val shape = RoundedCornerShape(BubuRadius.Pill)
+    Row(
+        modifier.fillMaxWidth().let { if (shadow) it.bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f) else it }
+            .clip(shape).background(bg).heightIn(min = 56.dp).pressScale(onClick).semantics { role = Role.Button }.padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+    ) {
+        if (icon != null) { BubuIcon(icon, size = 20.dp, tint = fg); Spacer(Modifier.width(10.dp)) }
+        Text(text, style = BubuType.bodyLg.copy(color = fg, fontWeight = FontWeight.Bold), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+/** "1 450 DA": splits the trailing currency token of an already formatted amount and shows it smaller, in BUBU blue. */
+@Composable
+fun nbMoney(text: String, bigSp: Int, color: Color = BubuColor.Navy): AnnotatedString {
+    val i = text.trimEnd().lastIndexOf(' ')
+    val cur = if (i > 0) text.substring(i + 1) else ""
+    val hasCurrency = cur.isNotEmpty() && cur.none { it.isDigit() }
+    return buildAnnotatedString {
+        if (hasCurrency) {
+            withStyle(SpanStyle(color = color, fontSize = bigSp.sp, fontWeight = FontWeight.ExtraBold)) { append(text.substring(0, i)) }
+            withStyle(SpanStyle(color = BubuColor.Blue, fontSize = (bigSp * 0.5f).sp, fontWeight = FontWeight.ExtraBold)) { append(" " + cur) }
+        } else withStyle(SpanStyle(color = color, fontSize = bigSp.sp, fontWeight = FontWeight.ExtraBold)) { append(text) }
+    }
+}
+
+/**
+ * Route line of the trip cards: blue dot, dotted connector (draws itself top to bottom), navy square.
+ * [toY] is the y (dp) of the destination centre; the pickup centre is at 11 dp.
+ */
+@Composable
+fun NBRouteLine(modifier: Modifier = Modifier, key: Any? = null, toY: Dp = 53.dp) {
+    val still = androidx.compose.ui.platform.LocalInspectionMode.current || LocalEnterFrame.current != null
+    val anim = dz.kherja.app.ui.glass.motion.rememberRouteDraw(key)
+    val f = if (still) 1f else anim
+    Canvas(modifier.width(16.dp)) {
+        val d = density
+        val cx = size.width / 2f
+        drawCircle(BubuColor.Blue, radius = 5.5f * d, center = Offset(cx, 11f * d))
+        val y0 = 21f * d; val y1 = (toY.value - 9f) * d
+        val step = 6f * d
+        val n = ((y1 - y0) / step).toInt().coerceAtLeast(0)
+        val shown = (n * f).toInt()
+        for (k in 0..shown.coerceAtMost(n)) if (k <= n) drawCircle(BubuColor.Outline, radius = 1f * d, center = Offset(cx, y0 + k * step))
+        val sq = 11f * d
+        if (f > 0.85f) drawRoundRect(BubuColor.Navy, topLeft = Offset(cx - sq / 2f, toY.value * d - sq / 2f), size = androidx.compose.ui.geometry.Size(sq, sq), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * d))
+    }
+}

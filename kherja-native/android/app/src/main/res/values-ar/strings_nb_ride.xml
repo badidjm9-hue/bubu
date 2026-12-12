@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nbr_arrives_in">سيصل سائقك خلال %1$s</string>
+    <string name="nbr_heading_to">في الطريق إلى %1$s</string>
+    <string name="nbr_pin_title">رمز الأمان الذي تعطيه للسائق</string>
+    <string name="nbr_tip_title">إكرامية لـ %1$s؟</string>
+    <string name="nbr_finish">إنهاء</string>
+    <string name="nbr_sos_help">هل تحتاج إلى مساعدة؟</string>
+    <string name="nbr_sos_body">اضغط مطولاً على الزر لتنبيه جهات اتصالك وفريق أمان BUBU. يتم مشاركة موقعك.</string>
+    <string name="nbr_seconds_short">%1$d ث</string>
+    <string name="nbr_online">متصل</string>
+    <string name="nbr_results">النتائج</string>
+    <string name="nbr_pickup_here">الانطلاق</string>
+    <string name="nbr_mic">الإدخال الصوتي</string>
+</resources>

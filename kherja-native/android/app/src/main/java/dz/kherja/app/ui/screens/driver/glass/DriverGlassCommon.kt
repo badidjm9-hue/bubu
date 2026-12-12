@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DriverApiError
 import dz.kherja.app.ui.glass.*
@@ -152,9 +153,19 @@ fun DriverMapBackdrop(
                     moveTo(a.x, a.y)
                     cubicTo(a.x + (b.x - a.x) * 0.25f, a.y + (b.y - a.y) * 0.45f, a.x + (b.x - a.x) * 0.55f, a.y + (b.y - a.y) * 0.6f, b.x, b.y)
                 }
+                drawTrimmedPath(path, draw, startColor.copy(alpha = 0.35f), 11.dp.toPx())
                 drawTrimmedPath(path, draw, routeColor, 5.dp.toPx())
-                fun dot(c: Offset, col: Color, r: Float) { drawCircle(Color.White, r + 3.dp.toPx(), c); drawCircle(col, r, c) }
-                dot(a, startColor, 8.dp.toPx()); dot(b, endColor, 9.dp.toPx())
+                // start: white ring + blue dot; end: white map pin with a dark centre (as the artboards)
+                drawCircle(Color.White, 12.dp.toPx(), a); drawCircle(startColor, 7.dp.toPx(), a)
+                val pr = 15.dp.toPx()
+                val pin = Path().apply {
+                    moveTo(b.x, b.y)
+                    cubicTo(b.x - pr * 1.1f, b.y - pr * 1.0f, b.x - pr, b.y - pr * 2.4f, b.x, b.y - pr * 2.4f)
+                    cubicTo(b.x + pr, b.y - pr * 2.4f, b.x + pr * 1.1f, b.y - pr * 1.0f, b.x, b.y)
+                    close()
+                }
+                drawPath(pin, Color.White)
+                drawCircle(endColor, 5.5.dp.toPx(), Offset(b.x, b.y - pr * 1.55f))
             }
         }
     }
@@ -173,11 +184,11 @@ fun DriverMapSheetScreen(
     sheet: @Composable ColumnScope.() -> Unit,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().background(BubuColor.SurfaceLow)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFF0B152B))) {
         val large = LocalDensity.current.fontScale > 1.15f
         val h = minOf(mapHeight, maxHeight * (if (large) 0.24f else 0.34f))
         map(Modifier.fillMaxWidth().height(h))
-        val shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet)
+        val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
         // The sheet springs up once when the screen opens (previews / Reduce Motion show the final frame).
         val still = LocalInspectionMode.current || dz.kherja.app.ui.glass.motion.bubuMotion().reduced
         var shown by remember { mutableStateOf(still) }
@@ -185,15 +196,16 @@ fun DriverMapSheetScreen(
         BubuSheetSlideUp(shown, Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().padding(top = h - 32.dp)
-                .bubuShadow(y = (-16).dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.14f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.97f)).border(1.dp, BubuColor.Hairline, shape).navigationBarsPadding()
+                .bubuShadow(y = (-8).dp, blur = 30.dp, shape = shape, color = Color.Black, alpha = 0.35f)
+                .clip(shape).background(Color.White).navigationBarsPadding()
         ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).size(width = 44.dp, height = 5.dp).clip(CircleShape).background(Color(0xFFD4DBEA)))
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(top = 24.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp), content = sheet
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp), content = sheet
             )
             if (actions != null) Column(
-                Modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen).padding(top = 8.dp, bottom = 20.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp), content = actions
             )
         }
@@ -205,7 +217,7 @@ fun DriverMapSheetScreen(
 /** Minimum touch target for every tappable control of the driver app (in-car use, gloves, big thumbs). */
 val DriverTouchMin = 48.dp
 /** Height of the ONE primary action of a screen. */
-val DriverPrimaryHeight = 56.dp
+val DriverPrimaryHeight = 60.dp
 
 /**
  * Primary / secondary pill of the driver app: >= 56 dp (>= 48 dp when [compact]), grows with the font scale and wraps to two lines
@@ -218,10 +230,11 @@ fun DriverButton(
 ) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val (bg, fg, border) = when (style) {
-        BubuButtonStyle.Primary, BubuButtonStyle.Accent -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
+        BubuButtonStyle.Primary -> Triple(BubuColor.Navy, BubuColor.OnPrimary, null)
+        BubuButtonStyle.Accent -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
         BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, BubuColor.OnPrimary, null)
         // Visible edge on the pale glass background (Outline #6D797E on white = 4.7:1; OutlineVariant was ~1.6:1 and the button vanished).
-        BubuButtonStyle.Glass -> Triple(BubuColor.Card, BubuColor.Navy, BubuColor.Outline)
+        BubuButtonStyle.Glass -> Triple(BubuColor.SurfaceLow, BubuColor.Navy, BubuColor.OutlineVariant)
         BubuButtonStyle.Destructive -> Triple(BubuColor.LightBurgundy, BubuColor.OnLightBurgundy, BubuColor.Burgundy.copy(alpha = 0.6f))
         BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.Blue, BubuColor.Blue)
     }
@@ -239,7 +252,7 @@ fun DriverButton(
         if (loading) BubuSpinner(color = fg)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (leadingIcon != null) BubuIcon(leadingIcon, size = 22.dp, tint = fg)
-            Text(text, style = BubuType.button.copy(color = fg), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+            Text(text, style = BubuType.button.copy(color = fg, fontSize = if (compact) 16.sp else 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
             if (trailingIcon != null) BubuIcon(trailingIcon, size = 20.dp, tint = fg, mirror = true)
         }
     }

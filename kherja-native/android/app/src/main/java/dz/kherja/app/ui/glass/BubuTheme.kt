@@ -59,7 +59,8 @@ private fun spec(s: BubuTextSpec, color: androidx.compose.ui.graphics.Color = Bu
         // Stitch: Instrument Sans (display/headline), Plus Jakarta Sans (body/label), Red Hat Mono (ids/PIN/amounts).
         // Arabic always uses IBM Plex Sans Arabic; PIN/ID mono keeps its Latin digits.
         fontFamily = when { ar && s.family != "mono" -> BubuArabicFamily; s.family == "display" -> BubuDisplayFamily; s.family == "mono" -> BubuMonoFamily; else -> BubuLatinFamily },
-        letterSpacing = s.letterSpacing.sp,
+        // Arabic letters join: any tracking breaks the joins, so Arabic text is never letter-spaced.
+        letterSpacing = (if (ar) 0f else s.letterSpacing).sp,
         fontWeight = FontWeight(s.weight),
         fontSize = s.size.sp,
         // Arabic needs extra line height so tashkeel (diacritics) are never clipped.

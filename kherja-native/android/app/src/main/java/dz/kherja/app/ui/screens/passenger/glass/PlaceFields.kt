@@ -1,6 +1,13 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +37,9 @@ import dz.kherja.app.ui.glass.BubuSpinner
 import dz.kherja.app.ui.glass.BubuTextField
 import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.GlassIconButton
-import dz.kherja.app.ui.glass.GlassListRow
+import dz.kherja.app.ui.glass.BubuColor
+import dz.kherja.app.ui.glass.NBTile
+import dz.kherja.app.ui.glass.pressScale
 import dz.kherja.app.ui.glass.Text
 import kotlinx.coroutines.delay
 
@@ -86,7 +95,7 @@ fun PlaceField(
             trailing = if (onMyLocation != null) ({ GlassIconButton("my_location", onMyLocation, size = 48.dp, contentDescription = myLocationDescription) }) else null,
         )
         if (c.searching) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_searching), style = BubuType.bodySm) }
-        c.results.forEach { p -> GlassListRow(p.displayName, subtitle = p.addressText.takeIf { it != p.displayName }, icon = "location_on", onClick = { c.select(p) }, modifier = Modifier.defaultMinSize(minHeight = 56.dp)) }
+        c.results.forEach { p -> PlaceSuggestionRow(p.displayName, p.addressText.takeIf { it != p.displayName }) { c.select(p) } }
     }
 }
 
@@ -96,5 +105,20 @@ fun SavedPlaceChips(items: List<Pair<PlaceItem, Place>>, onPick: (Place) -> Unit
     if (items.isEmpty()) return
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { (item, place) -> BubuChoiceChip(item.title, false, { onPick(place) }, icon = item.icon, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) }
+    }
+}
+
+/** A white rounded suggestion row with a light-blue round pin tile (same look as the "Where to?" results). */
+@Composable
+private fun PlaceSuggestionRow(title: String, subtitle: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        NBTile("location_on", BubuColor.LightBlue, BubuColor.Blue)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

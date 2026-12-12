@@ -38,6 +38,32 @@ import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DriverApprovalStatus
 import dz.kherja.app.ui.glass.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues as NbPaddingValues
+import dz.kherja.app.ui.glass.motion.AnimatedAmount
+import dz.kherja.app.ui.glass.motion.bubuMotion
 
 // ============================================================================ D18 / D19 / D20 — driver home (Stitch d18_driver_home_dashboard)
 data class DriverDashboardState(
@@ -80,140 +106,221 @@ data class DriverDashboardActions(
     val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {}, val onMesh: () -> Unit = {},
 )
 
-private val HeaderBrush: Brush get() = Brush.linearGradient(listOf(BubuColor.NavyDeep, BubuColor.Navy, BubuColor.NavyMid))
+
+// Night Blue palette of the dark driver screens.
+private val NbPanel = Color(0xFF13223F)
+private val NbEdge = Color(0xFF26385F)
+private val NbMuted = Color(0xFFC5D1E8)
+private val NbGreen = Color(0xFF7FD6A5)
+private val NbBg: Brush get() = Brush.verticalGradient(listOf(Color(0xFF0E1A33), Color(0xFF070D1A)))
 
 @Composable
 fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = 112.dp) {
     val blocked = state.commissionBlockedDzd != null
     val approved = state.approval == DriverApprovalStatus.APPROVED
-    BubuBackground {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            item { BubuEnterItem(0) { DashboardHeader(state, actions, blocked, approved) } }
+    Box(Modifier.fillMaxSize().background(NbBg)) {
+        // the soft diagonal swoosh of the artboard
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            val p = androidx.compose.ui.graphics.Path().apply {
+                moveTo(-w * 0.05f, h * 0.66f); cubicTo(w * 0.3f, h * 0.60f, w * 0.65f, h * 0.50f, w * 1.05f, h * 0.39f)
+                lineTo(w * 1.05f, h * 0.45f); cubicTo(w * 0.7f, h * 0.56f, w * 0.33f, h * 0.65f, -w * 0.05f, h * 0.75f); close()
+            }
+            drawPath(p, Brush.linearGradient(listOf(Color.Transparent, BubuColor.BlueSoft.copy(alpha = 0.30f)), start = Offset(0f, h * 0.75f), end = Offset(w, h * 0.4f)))
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item { BubuEnterItem(0) { DashboardHeader(state, actions) } }
+            item { BubuEnterItem(1) { Box(Modifier.padding(horizontal = 20.dp)) { OnlineCard(state, actions, blocked, approved) } } }
+            item { BubuEnterItem(2) { Box(Modifier.padding(horizontal = 20.dp)) { Notices(state, actions, blocked) } } }
+            item { BubuEnterItem(3) { Box(Modifier.padding(horizontal = 20.dp)) { EarningsCard(state, actions) } } }
+            item { BubuEnterItem(4) { Box(Modifier.padding(horizontal = 20.dp)) { CommissionCard(state, actions, blocked) } } }
             item {
-                BubuEnterItem(1) { Column(Modifier.padding(horizontal = 16.dp).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Notices(state, actions, blocked)
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BubuEnterItem(5) {
+                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ShortcutTile(
-                                stringResource(R.string.gd_tile_requests), "directions_car", BubuColor.LightBlue, BubuColor.OnLightBlue, actions.onRequests, Modifier.weight(1f),
+                                stringResource(R.string.gd_tile_requests), "directions_car", actions.onRequests, Modifier.weight(1f),
                                 sub = when {
                                     !state.online -> stringResource(R.string.gd_tile_requests_offline)
                                     state.nearbyRequests == null -> stringResource(R.string.gd_dash)
                                     state.nearbyRequests == 0 -> stringResource(R.string.gd_tile_requests_none)
                                     else -> stringResource(R.string.gd_tile_requests_nearby, state.nearbyRequests)
                                 },
-                                subColor = if (state.online && (state.nearbyRequests ?: 0) > 0) BubuColor.Blue else BubuColor.TextSecondary
+                                subColor = if (state.online && (state.nearbyRequests ?: 0) > 0) NbGreen else NbMuted
                             )
                             ShortcutTile(
-                                stringResource(R.string.gd_tile_deliveries), "two_wheeler", BubuColor.LightBurgundy, BubuColor.Burgundy, actions.onDeliveries, Modifier.weight(1f),
-                                sub = stringResource(R.string.gd_tile_deliveries_sub), subColor = BubuColor.TextSecondary
+                                stringResource(R.string.gd_tile_deliveries), "two_wheeler", actions.onDeliveries, Modifier.weight(1f),
+                                sub = stringResource(R.string.gd_tile_deliveries_sub), subColor = NbMuted
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ShortcutTile(
-                                stringResource(R.string.gd_tile_balance), "account_balance_wallet", BubuColor.SurfaceContainer, BubuColor.Navy, actions.onBalance, Modifier.weight(1f),
-                                sub = stringResource(R.string.gd_tile_balance_sub), subColor = BubuColor.TextSecondary
+                                stringResource(R.string.gd_tile_balance), "account_balance_wallet", actions.onBalance, Modifier.weight(1f),
+                                sub = stringResource(R.string.gd_tile_balance_sub), subColor = NbMuted
                             )
                             ShortcutTile(
-                                stringResource(R.string.gd_tile_profile), "badge", BubuColor.SurfaceContainer, BubuColor.Navy, actions.onProfile, Modifier.weight(1f),
+                                stringResource(R.string.gd_tile_profile), "badge", actions.onProfile, Modifier.weight(1f),
                                 sub = stringResource(if (state.docsVerified) R.string.gd_tile_docs_ok else R.string.gd_tile_docs_todo),
-                                subColor = if (state.docsVerified) BubuColor.Success else BubuColor.Warning
+                                subColor = if (state.docsVerified) NbGreen else Color(0xFFF2B53A)
                             )
                         }
                     }
-                    ZoneCard(state, actions.onRequests)
-                } }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean, approved: Boolean) {
-    val shape = RoundedCornerShape(bottomStart = BubuRadius.Card, bottomEnd = BubuRadius.Card)
-    Column(
-        Modifier.fillMaxWidth().bubuShadow(y = 18.dp, blur = 40.dp, shape = shape, color = BubuColor.Blue, alpha = 0.35f)
-            .clip(shape).background(HeaderBrush).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 24.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        val bellDesc = stringResource(R.string.gd_notifications)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.18f)).border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape), contentAlignment = Alignment.Center) {
-                    Text(initialsOf(s.name), style = BubuType.label.copy(color = Color.White))
-                }
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.gd_title_driver), style = BubuType.section.copy(color = Color.White))
-                        if (s.verified) BubuIcon("verified", size = 16.dp, tint = Color.White, filled = true)
-                    }
-                    val line = listOfNotNull(s.name.takeIf { it.isNotBlank() }, s.rating?.takeIf { it > 0.0 }?.let { "%.1f ★".format(java.util.Locale.US, it) }).joinToString(" • ")
-                    if (line.isNotEmpty()) Text(line, style = BubuType.bodySm.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.size(DriverTouchMin).clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.15f)).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), CircleShape).pressScale(a.onBell).semantics { contentDescription = bellDesc; role = Role.Button }, contentAlignment = Alignment.Center) {
-                BubuIcon("notifications", size = 20.dp, tint = Color.White)
-                if (s.unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(BubuColor.Burgundy).border(2.dp, Color.White, CircleShape))
-            }
-        }
-        EarningsGlass(s, a)
-        GoPill(s, a, blocked, approved)
-    }
-}
-
-@Composable
-private fun EarningsGlass(s: DriverDashboardState, a: DriverDashboardActions) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
-    Column(Modifier.fillMaxWidth().clip(shape).background(BubuColor.Navy.copy(alpha = 0.35f)).border(1.dp, BubuColor.Hairline.copy(alpha = 0.25f), shape).pressScale(a.onEarnings).padding(20.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.gd_today_earnings), style = BubuType.bodySm.copy(color = Color.White.copy(alpha = 0.9f)))
-                Box(Modifier.bubuDeblur(s.loadingStats && s.todayDzd == null)) {
-                    if (s.loadingStats && s.todayDzd == null) SkeletonBox(Modifier.padding(top = 6.dp).size(width = 150.dp, height = 36.dp), 36.dp)
-                    else Text(s.todayDzd?.let { money(it) } ?: stringResource(R.string.gd_dash), style = BubuType.display.copy(color = Color.White), modifier = Modifier.padding(top = 2.dp), maxLines = 1)
-                }
-            }
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card.copy(alpha = 0.20f)), contentAlignment = Alignment.Center) {
-                BubuIcon("bar_chart", size = 22.dp, tint = Color.White)
-            }
-        }
-        Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(BubuColor.Card.copy(alpha = 0.20f)))
-        if (s.statsError) Row(Modifier.padding(top = 12.dp).pressScale(a.onRetryStats), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BubuIcon("refresh", size = 16.dp, tint = Color.White)
-            Text(stringResource(R.string.gd_stats_error), style = BubuType.bodySm.copy(color = Color.White))
-        } else Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(stringResource(R.string.gd_weekly), s.weekDzd?.let { money(it) }, Modifier.weight(1f))
-            Stat(stringResource(R.string.gd_rides), s.ridesToday?.toString(), Modifier.weight(1f))
-            Stat(stringResource(R.string.gd_commission), s.commissionWeekDzd?.let { money(it) }, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun Stat(label: String, value: String?, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = BubuType.bodySm.copy(color = Color.White.copy(alpha = 0.9f)), maxLines = 1)
-        Text(value ?: stringResource(R.string.gd_dash), style = BubuType.label.copy(color = Color.White), maxLines = 1)
-    }
-}
-
-/** White pill: green dot + "Go Online" (Stitch status-toggle). Blocked / unapproved drivers get a pill that leads somewhere useful. */
-@Composable
-private fun GoPill(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean, approved: Boolean) {
-    val shape = RoundedCornerShape(BubuRadius.Pill)
-    val (label, dot, click) = when {
-        s.online -> Triple(stringResource(R.string.gd_go_offline), BubuColor.Burgundy, a.onToggleOnline)
-        blocked -> Triple(stringResource(R.string.gd_settle_to_go_online), BubuColor.Burgundy, a.onPayCommission)
-        !approved -> Triple(stringResource(R.string.gd_finish_verification), BubuColor.Warning, a.onDocuments)
-        else -> Triple(stringResource(R.string.gd_go_online), BubuColor.Success, a.onToggleOnline)
-    }
+private fun DashboardHeader(s: DriverDashboardState, a: DriverDashboardActions) {
+    val bellDesc = stringResource(R.string.gd_notifications)
     Row(
-        Modifier.fillMaxWidth().bubuShadow(y = 12.dp, blur = 28.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.28f)
-            .clip(shape).background(BubuColor.Card).alpha(if (s.busy) 0.8f else 1f).pressScale({ if (!s.busy) click() }).semantics { role = Role.Button; contentDescription = label }.heightIn(min = DriverPrimaryHeight).padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 24.dp).padding(top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (s.busy) BubuSpinner(size = 16.dp) else Box(Modifier.size(12.dp).clip(CircleShape).background(dot))
-        Text(label, style = BubuType.section.copy(color = BubuColor.Navy), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        BubuMark(48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.home_hello_small), style = BubuType.label.copy(color = Color(0xFFA9B6CF)), maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    s.name.takeIf { it.isNotBlank() } ?: stringResource(R.string.gd_title_driver),
+                    style = BubuType.display.copy(color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                )
+                if (s.verified) BubuIcon("verified", size = 18.dp, tint = BubuColor.BlueSoft, filled = true)
+                s.rating?.takeIf { it > 0.0 }?.let { Text("%.1f \u2605".format(java.util.Locale.US, it), style = BubuType.labelMd.copy(color = NbMuted), maxLines = 1) }
+            }
+        }
+        Box(
+            Modifier.size(DriverTouchMin).clip(CircleShape).background(NbPanel).border(1.dp, NbEdge, CircleShape).pressScale(a.onBell)
+                .semantics { contentDescription = bellDesc; role = Role.Button },
+            contentAlignment = Alignment.Center
+        ) {
+            BubuIcon("notifications", size = 22.dp, tint = Color.White)
+            if (s.unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(9.dp).clip(CircleShape).background(BubuColor.BurgundySoft).border(2.dp, NbPanel, CircleShape))
+        }
+    }
+}
+
+/** Big status card: green dot, title, zone line and the blue switch that slides with a spring. Blocked / unapproved drivers get a card that leads somewhere useful. */
+@Composable
+private fun OnlineCard(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean, approved: Boolean) {
+    val shape = RoundedCornerShape(30.dp)
+    val (title, sub, click) = when {
+        s.online -> Triple(
+            stringResource(R.string.gd_status_online),
+            s.zone?.takeIf { it.isNotBlank() }?.let { it + " \u00B7 " + stringResource(R.string.gd_zone_online) } ?: stringResource(R.string.gd_zone_online), a.onToggleOnline
+        )
+        blocked -> Triple(stringResource(R.string.gd_status_offline), stringResource(R.string.gd_settle_to_go_online), a.onPayCommission)
+        !approved -> Triple(stringResource(R.string.gd_status_offline), stringResource(R.string.gd_finish_verification), a.onDocuments)
+        else -> Triple(stringResource(R.string.gd_status_offline), stringResource(R.string.gd_go_online), a.onToggleOnline)
+    }
+    val edge = if (s.online) BubuColor.BlueSoft else NbEdge
+    val state = stringResource(if (s.online) R.string.gd_status_online else R.string.gd_status_offline)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(shape).background(if (s.online) Color(0xFF0F2347) else NbPanel)
+            .border(if (s.online) 1.5.dp else 1.dp, edge, shape).alpha(if (s.busy) 0.85f else 1f)
+            .pressScale({ if (!s.busy) click() })
+            .semantics(mergeDescendants = true) { role = Role.Switch; contentDescription = "$title. $sub"; stateDescription = state }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        StatusDot(s.online)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = BubuType.section.copy(color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+            Text(sub, style = BubuType.bodySm.copy(color = NbMuted, fontSize = 13.sp), maxLines = 3)
+        }
+        SpringSwitch(s.online, s.busy)
+    }
+}
+
+@Composable
+private fun StatusDot(online: Boolean) {
+    val still = LocalInspectionMode.current || bubuMotion().reduced
+    val pulse = if (online && !still) rememberInfiniteTransition(label = "dot").animateFloat(0.15f, 0.35f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "halo").value else 0.2f
+    val c = if (online) NbGreen else Color(0xFF6B7894)
+    Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+        if (online) Box(Modifier.size(26.dp).clip(CircleShape).background(c.copy(alpha = pulse)))
+        Box(Modifier.size(14.dp).clip(CircleShape).background(c))
+    }
+}
+
+/** 60 x 34 blue switch: the white thumb slides with a spring (reduce motion = snaps). Decorative: the card carries the semantics. */
+@Composable
+private fun SpringSwitch(on: Boolean, busy: Boolean) {
+    val m = bubuMotion()
+    val x by animateFloatAsState(if (on) 1f else 0f, if (m.reduced) tween(0) else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "swX")
+    Box(
+        Modifier.size(width = 60.dp, height = 34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) BubuColor.Blue else Color(0xFF2B3E66))
+    ) {
+        Box(
+            Modifier.offset(x = 4.dp + 26.dp * x, y = 4.dp).size(26.dp).clip(CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center
+        ) { if (busy) BubuSpinner(size = 14.dp) }
+    }
+}
+
+@Composable
+private fun EarningsCard(s: DriverDashboardState, a: DriverDashboardActions) {
+    val shape = RoundedCornerShape(30.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF16305F), Color(0xFF0F2347)))).border(1.dp, NbEdge, shape)
+            .pressScale(a.onEarnings).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(stringResource(R.string.gd_today_earnings), style = BubuType.label.copy(color = NbMuted), maxLines = 1)
+        Box(Modifier.bubuDeblur(s.loadingStats && s.todayDzd == null)) {
+            if (s.loadingStats && s.todayDzd == null) SkeletonBox(Modifier.size(width = 170.dp, height = 44.dp), 44.dp)
+            else if (s.todayDzd == null) Text(stringResource(R.string.gd_dash), style = BubuType.display.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold))
+            else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedAmount(s.todayDzd, BubuFormat.number(s.todayDzd.toLong(), bubuLang()), BubuType.display.copy(color = Color.White, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold))
+                Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = BubuColor.BlueSoft, fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (s.statsError) Row(
+            Modifier.heightIn(min = DriverTouchMin).pressScale(a.onRetryStats), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BubuIcon("refresh", size = 18.dp, tint = Color.White)
+            Text(stringResource(R.string.gd_stats_error), style = BubuType.bodySm.copy(color = Color.White))
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatPill("payments", stringResource(R.string.gd_weekly), s.weekDzd?.let { money(it) }, Modifier.weight(1f))
+            StatPill("directions_car", stringResource(R.string.gd_rides), s.ridesToday?.toString(), Modifier.weight(1f))
+            StatPill("account_balance_wallet", stringResource(R.string.gd_commission), s.commissionWeekDzd?.let { money(it) }, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun StatPill(icon: String, label: String, value: String?, modifier: Modifier) {
+    Column(
+        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            BubuIcon(icon, size = 16.dp, tint = BubuColor.BlueSoft)
+            Text(value ?: stringResource(R.string.gd_dash), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(label, style = BubuType.labelSm.copy(color = NbMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CommissionCard(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean) {
+    val shape = RoundedCornerShape(26.dp)
+    val amount = (s.commissionBlockedDzd ?: s.commissionWeekDzd)?.let { money(it) } ?: stringResource(R.string.gd_dash)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(shape).background(NbPanel).border(1.dp, if (blocked) BubuColor.BurgundySoft else NbEdge, shape).pressScale(a.onBalance).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF223559)), contentAlignment = Alignment.Center) { BubuIcon("account_balance_wallet", size = 24.dp, tint = BubuColor.BlueSoft) }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.gd_commission), style = BubuType.section.copy(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+            Text(amount, style = BubuType.bodySm.copy(color = NbMuted, fontSize = 13.sp), maxLines = 1)
+        }
+        Box(
+            Modifier.heightIn(min = DriverTouchMin).clip(RoundedCornerShape(24.dp)).background(BubuColor.Blue).pressScale(a.onPayCommission).semantics { role = Role.Button }.padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(stringResource(R.string.gd_pay_now), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1) }
     }
 }
 
@@ -223,71 +330,66 @@ private fun Notices(s: DriverDashboardState, a: DriverDashboardActions, blocked:
     if (!any) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (s.showMesh) dz.kherja.app.ui.screens.passenger.glass.OfflineCard(dz.kherja.app.ui.screens.passenger.glass.OfflineEntry.MESH, a.onMesh)
-        if (s.scheduledEntry) BubuNoticeBanner(stringResource(R.string.sd_home_banner), BubuStatus.Info, icon = "event", actionText = stringResource(R.string.dv_view), onAction = a.onScheduled)
-        if (s.activeJob != 0) BubuNoticeBanner(stringResource(R.string.gd_active_job_banner), BubuStatus.Info, icon = "directions_car", actionText = stringResource(R.string.gd_resume), onAction = a.onResume)
+        if (s.scheduledEntry) DarkNotice(stringResource(R.string.sd_home_banner), BubuColor.BlueSoft, "event", stringResource(R.string.dv_view), a.onScheduled)
+        if (s.activeJob != 0) DarkNotice(stringResource(R.string.gd_active_job_banner), BubuColor.BlueSoft, "directions_car", stringResource(R.string.gd_resume), a.onResume)
         // Marked online but the phone has no connection: say plainly that no requests can arrive (never keep showing "You are online").
-        if (s.offline && s.online) BubuNoticeBanner(stringResource(R.string.dv_connection_lost), BubuStatus.Danger, icon = "wifi_off") else DriverOfflineStrip(s.offline)
-        if (s.commissionActionRequired) BubuNoticeBanner(stringResource(R.string.cp_home_needs_info), BubuStatus.Burgundy, icon = "error", actionText = stringResource(R.string.cp_answer), onAction = a.onCommissionAction)
-        if (blocked) BubuNoticeBanner(
-            stringResource(R.string.gd_blocked_banner, money(s.commissionBlockedDzd ?: 0.0)), BubuStatus.Danger, icon = "warning",
-            actionText = stringResource(R.string.gd_pay_now), onAction = a.onPayCommission
+        if (s.offline && s.online) DarkNotice(stringResource(R.string.dv_connection_lost), DangerOnDark, "wifi_off")
+        else if (s.offline) DarkNotice(stringResource(R.string.gd_offline_banner), WarnOnDark, "wifi_off")
+        if (s.commissionActionRequired) DarkNotice(stringResource(R.string.cp_home_needs_info), BubuColor.BurgundySoft, "error", stringResource(R.string.cp_answer), a.onCommissionAction)
+        if (blocked) DarkNotice(
+            stringResource(R.string.gd_blocked_banner, money(s.commissionBlockedDzd ?: 0.0)), DangerOnDark, "warning",
+            stringResource(R.string.gd_pay_now), a.onPayCommission
         )
         when (s.approval) {
-            DriverApprovalStatus.PENDING_DOCUMENTS -> BubuNoticeBanner(stringResource(R.string.gd_banner_pending_docs), BubuStatus.Warning, icon = "description", actionText = stringResource(R.string.gd_open), onAction = a.onDocuments)
-            DriverApprovalStatus.UNDER_REVIEW -> BubuNoticeBanner(stringResource(R.string.gd_banner_under_review), BubuStatus.Info, icon = "hourglass_top", actionText = stringResource(R.string.gd_open), onAction = a.onDocuments)
-            DriverApprovalStatus.REJECTED -> BubuNoticeBanner(
+            DriverApprovalStatus.PENDING_DOCUMENTS -> DarkNotice(stringResource(R.string.gd_banner_pending_docs), WarnOnDark, "description", stringResource(R.string.gd_open), a.onDocuments)
+            DriverApprovalStatus.UNDER_REVIEW -> DarkNotice(stringResource(R.string.gd_banner_under_review), BubuColor.BlueSoft, "hourglass_top", stringResource(R.string.gd_open), a.onDocuments)
+            DriverApprovalStatus.REJECTED -> DarkNotice(
                 if (s.rejectionReason.isNullOrBlank()) stringResource(R.string.gd_banner_rejected_plain) else stringResource(R.string.gd_banner_rejected, s.rejectionReason),
-                BubuStatus.Danger, icon = "error", actionText = stringResource(R.string.gd_open), onAction = a.onDocuments
+                DangerOnDark, "error", stringResource(R.string.gd_open), a.onDocuments
             )
-            DriverApprovalStatus.SUSPENDED -> BubuNoticeBanner(stringResource(R.string.gd_banner_suspended), BubuStatus.Danger, icon = "warning")
+            DriverApprovalStatus.SUSPENDED -> DarkNotice(stringResource(R.string.gd_banner_suspended), DangerOnDark, "warning")
             DriverApprovalStatus.APPROVED -> Unit
         }
-        if (s.onlineRefused && !blocked && s.approval == DriverApprovalStatus.APPROVED) BubuInlineError(stringResource(if (s.offline) R.string.dv_go_online_failed_network else R.string.gd_online_failed))
+        if (s.onlineRefused && !blocked && s.approval == DriverApprovalStatus.APPROVED) DarkNotice(stringResource(if (s.offline) R.string.dv_go_online_failed_network else R.string.gd_online_failed), DangerOnDark, "error")
         // A driver sitting on Home must SEE that a request arrived (the list is polled while online), not discover it by opening the list.
         if (s.offline) Unit
-        else if (s.online && !blocked && (s.nearbyRequests ?: 0) > 0) BubuNoticeBanner(stringResource(R.string.dv_requests_waiting, s.nearbyRequests ?: 0), BubuStatus.Info, icon = "notifications", actionText = stringResource(R.string.dv_view), onAction = a.onRequests)
-        else if (s.online && !blocked) BubuNoticeBanner(stringResource(R.string.gd_online_note), BubuStatus.Success, icon = "radio_button_checked")
+        else if (s.online && !blocked && (s.nearbyRequests ?: 0) > 0) DarkNotice(stringResource(R.string.dv_requests_waiting, s.nearbyRequests ?: 0), BubuColor.BlueSoft, "notifications", stringResource(R.string.dv_view), a.onRequests)
+        else if (s.online && !blocked) DarkNotice(stringResource(R.string.gd_online_note), NbGreen, "radio_button_checked")
     }
 }
 
+private val DangerOnDark = Color(0xFFFF8A8F)
+private val WarnOnDark = Color(0xFFF2B53A)
+
+/** Dark panel notice: tinted glyph tile, white text, optional blue action pill (>= 48 dp). */
 @Composable
-private fun ShortcutTile(
-    title: String, icon: String, iconBg: Color, iconFg: Color, onClick: () -> Unit, modifier: Modifier, sub: String, subColor: Color,
-) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
+private fun DarkNotice(text: String, tone: Color, icon: String, actionText: String? = null, onAction: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(22.dp)
     Row(
-        modifier.bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).pressScale(onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(shape).background(NbPanel).border(1.dp, tone.copy(alpha = 0.55f), shape).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val id3d = dz.kherja.app.ui.glass.Bubu3D.id(icon)
-        if (id3d != null) dz.kherja.app.ui.glass.Bubu3DImage(id3d, 44.dp) else
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(iconBg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 20.dp, tint = iconFg) }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.labelMd, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(sub, style = BubuType.bodySm.copy(color = subColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(tone.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 20.dp, tint = tone) }
+        Text(text, style = BubuType.body.copy(color = Color.White), modifier = Modifier.weight(1f), maxLines = 4)
+        if (actionText != null && onAction != null) Box(
+            Modifier.heightIn(min = DriverTouchMin).clip(RoundedCornerShape(24.dp)).background(BubuColor.Blue).pressScale(onAction).semantics { role = Role.Button }.padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(actionText, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1) }
     }
 }
 
-/**
- * "Your zone" status card. There is no live demand data behind it, so it says only what is true: the driver's city and whether they
- * are receiving requests. (It used to be a drawn pseudo-map that looked like live data; removed.)
- */
 @Composable
-private fun ZoneCard(s: DriverDashboardState, onRequests: () -> Unit) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
-    Row(
-        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 28.dp, shape = shape, color = BubuColor.Blue, alpha = 0.10f).clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape)
-            .pressScale(onRequests).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+private fun ShortcutTile(title: String, icon: String, onClick: () -> Unit, modifier: Modifier, sub: String, subColor: Color) {
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier.heightIn(min = 112.dp).clip(shape).background(NbPanel).border(1.dp, NbEdge, shape).pressScale(onClick).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(if (s.online) BubuColor.SuccessSoft else BubuColor.SurfaceContainer), contentAlignment = Alignment.Center) {
-            BubuIcon("location_on", size = 24.dp, tint = if (s.online) BubuColor.OnSuccessSoft else BubuColor.Navy, filled = true)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(s.zone?.takeIf { it.isNotBlank() } ?: stringResource(R.string.gd_zone_default), style = BubuType.label, maxLines = 1)
-            Text(stringResource(if (s.online) R.string.gd_zone_online else R.string.gd_zone_offline), style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 3)
+        BubuIcon(icon, size = 26.dp, tint = BubuColor.BlueSoft)
+        Spacer(Modifier.height(12.dp))
+        Column {
+            Text(title, style = BubuType.section.copy(color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(sub, style = BubuType.bodySm.copy(color = subColor), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

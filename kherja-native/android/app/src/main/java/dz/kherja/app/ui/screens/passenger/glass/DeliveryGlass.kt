@@ -27,6 +27,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.verticalScroll
 import dz.kherja.app.R
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import dz.kherja.app.ui.glass.motion.BubuEnterItem
 import dz.kherja.app.data.model.GoodsCategory
 import dz.kherja.app.ui.glass.*
 import dz.kherja.app.ui.glass.Text
@@ -40,47 +57,94 @@ data class DeliveryHomeActions(val onBack: () -> Unit = {}, val onFood: () -> Un
 
 @Composable
 fun DeliveryHomeContent(state: DeliveryHomeUiState, actions: DeliveryHomeActions) {
-    StitchPage(
-        header = { StitchHeader(actions.onBack, stringResource(R.string.gs_back), title = stringResource(R.string.glass_service_delivery)) },
-        gap = 16.dp,
-        footer = {
-            if (state.deliverTo != null) GlassCard(Modifier.fillMaxWidth(), onClick = actions.onAddress, contentPadding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    BubuPage(stringResource(R.string.glass_service_delivery), onBack = actions.onBack, backDescription = stringResource(R.string.gs_back), spacing = 14.dp) {
+        if (state.offline) BubuNoticeBanner(stringResource(R.string.gs_offline_banner), BubuStatus.Warning, icon = "wifi_off")
+        if (state.deliverTo != null) BubuEnterItem(0, Modifier.fillMaxWidth()) {
+            GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), onClick = actions.onAddress, contentPadding = 0.dp) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     BubuIcon("location_on", size = 24.dp, tint = BubuColor.Blue)
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.gs_deliver_to, state.deliverTo), style = BubuType.label, maxLines = 1)
-                        Text(stringResource(R.string.gs_tap_change_address), style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                        Text(stringResource(R.string.gs_deliver_to, state.deliverTo), style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.gs_tap_change_address), style = BubuType.body.copy(fontSize = 13.sp, color = BubuColor.TextSecondary))
                     }
                     BubuIcon("chevron_right", size = 20.dp, mirror = true)
                 }
             }
-        },
-    ) {
-        if (state.offline) BubuNoticeBanner(stringResource(R.string.gs_offline_banner), BubuStatus.Warning, icon = "wifi_off")
-        GlassCard(Modifier.fillMaxWidth(), contentPadding = 20.dp) {
-            BubuIllustration("photo_courier_panel", Modifier.fillMaxWidth().height(176.dp).clip(RoundedCornerShape(BubuRadius.Lg)), ContentScale.Crop)
-            Spacer(Modifier.height(16.dp))
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.gs_delivery_hero_title), style = BubuType.heading, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.gs_delivery_hero_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
-            }
-            Spacer(Modifier.height(16.dp))
-            BubuButton(stringResource(if (state.showFood) R.string.gs_order_now else R.string.gs_goods_delivery), if (state.showFood) actions.onFood else actions.onGoods, trailingIcon = "arrow_forward")
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.showFood) DeliveryTile("restaurant", stringResource(R.string.gs_food_delivery), state.foodPerKm?.let { stringResource(R.string.gs_from_per_km, it) } ?: stringResource(R.string.gs_food_sub), true, actions.onFood, Modifier.weight(1f))
-            DeliveryTile("shopping_bag", stringResource(R.string.gs_goods_delivery), stringResource(R.string.gs_door_to_door), false, actions.onGoods, Modifier.weight(1f))
+        BubuEnterItem(1, Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.gs_delivery_hero_title), style = BubuType.heading)
+                Text(stringResource(R.string.gs_delivery_hero_sub), style = BubuType.body.copy(fontSize = 14.sp, color = BubuColor.TextSecondary))
+            }
+        }
+        if (state.showFood) BubuEnterItem(2, Modifier.fillMaxWidth()) {
+            DeliveryServiceCard("restaurant", stringResource(R.string.gs_food_delivery), state.foodPerKm?.let { stringResource(R.string.gs_from_per_km, it) } ?: stringResource(R.string.gs_food_sub),
+                Color(0xFF2D8CFF), Color(0xFF16264A), actions.onFood)
+        }
+        BubuEnterItem(3, Modifier.fillMaxWidth()) {
+            DeliveryServiceCard("inventory_2", stringResource(R.string.gs_goods_delivery), stringResource(R.string.gs_door_to_door), Color(0xFF1E6FE0), Color(0xFF0A1530), actions.onGoods)
+        }
+        BubuEnterItem(4, Modifier.fillMaxWidth()) {
+            NDListCard(stringResource(R.string.gs_tab_deliveries), stringResource(R.string.gs_deliveries_empty_body), "local_shipping", onClick = actions.onMyDeliveries, from = Color(0xFF16264A), to = Color(0xFF0A1530),
+                trailing = { BubuIcon("chevron_right", size = 20.dp, mirror = true) })
         }
     }
 }
 
+/** Artboard card: coloured gradient tile with a flat line icon on the start side, title / subtitle / blue call to action. */
 @Composable
-private fun DeliveryTile(icon: String, title: String, sub: String, burgundy: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    GlassCard(modifier, onClick = onClick, contentPadding = 16.dp) {
-        StitchIconBox(icon, size = 40.dp, bg = if (burgundy) BubuColor.LightBurgundy else BubuColor.LightBlue, fg = if (burgundy) BubuColor.OnLightBurgundy else BubuColor.OnLightBlue)
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = BubuType.section.copy(fontSize = 16.sp), maxLines = 2)
-        Text(sub, style = BubuType.body.copy(color = BubuColor.TextSecondary))
+private fun DeliveryServiceCard(icon: String, title: String, sub: String, from: Color, to: Color, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), onClick = onClick, contentPadding = 0.dp) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 150.dp)) {
+            Box(Modifier.width(128.dp).fillMaxHeight().background(Brush.linearGradient(listOf(from, to))), contentAlignment = Alignment.Center) {
+                BubuIcon(icon, size = 44.dp, tint = Color.White)
+            }
+            Column(Modifier.weight(1f).padding(16.dp)) {
+                Text(title, style = BubuType.section.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+                Text(sub, style = BubuType.body.copy(fontSize = 13.sp, color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 4.dp))
+                Spacer(Modifier.height(12.dp).weight(1f, fill = false))
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.gs_order_now), style = BubuType.label.copy(fontSize = 13.sp, color = BubuColor.Blue))
+                    BubuIcon("arrow_forward", size = 16.dp, tint = BubuColor.Blue, mirror = true)
+                }
+            }
+        }
+    }
+}
+
+/** Selection pill: navy when selected, white with a light outline otherwise. */
+@Composable
+internal fun NDNavyChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val bg by animateColorAsState(if (selected) BubuColor.Navy else Color.White, label = "nbChipBg")
+    val fg = if (selected) Color.White else BubuColor.Navy
+    val shape = RoundedCornerShape(999.dp)
+    Box(
+        modifier.heightIn(min = 48.dp).clip(shape).background(bg).border(1.5.dp, if (selected) BubuColor.Navy else BubuColor.OutlineVariant, shape)
+            .pressScale(onClick).semantics { contentDescription = text; this.selected = selected }.padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, style = BubuType.label.copy(color = fg), maxLines = 2) }
+}
+
+/** White route card with the blue-dot / navy-square markers and two place fields (pickup optional). */
+@Composable
+internal fun NDRouteFields(
+    pickup: PlaceFieldController?, dropoff: PlaceFieldController?, pickupError: Boolean, dropoffError: Boolean,
+    saved: List<Pair<PlaceItem, dz.kherja.app.data.model.Place>>, onMyLocation: () -> Unit, onSavedPick: (dz.kherja.app.data.model.Place) -> Unit,
+) {
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+        if (pickup != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.padding(top = 46.dp)) { NDRouteDot(false) }
+            PlaceField(pickup, stringResource(R.string.rq_from), stringResource(R.string.gp_pickup_hint), "location_on", Modifier.weight(1f),
+                error = if (pickupError) stringResource(R.string.gp_location_required) else null, onMyLocation = onMyLocation, myLocationDescription = stringResource(R.string.rq_use_my_location))
+        }
+        if (pickup != null && dropoff != null) Box(Modifier.padding(vertical = 4.dp)) { NDRouteDash() }
+        if (dropoff != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.padding(top = 46.dp)) { NDRouteDot(true) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlaceField(dropoff, stringResource(R.string.rq_to), stringResource(R.string.rq_where_hint), "navigation", error = if (dropoffError) stringResource(R.string.gp_location_required) else null)
+                if (dropoff.text.isEmpty()) SavedPlaceChips(saved, onSavedPick)
+            }
+        }
     }
 }
 
@@ -244,36 +308,39 @@ fun GoodsRequestContent(state: GoodsRequestUiState, actions: GoodsRequestActions
         stringResource(R.string.gs_goods_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = {
             if (state.error != null) BubuInlineError(stringResource(if (state.error == "offline_queued") R.string.gs_order_offline else R.string.gs_order_failed))
-            BubuButton(stringResource(R.string.rq_goods_request), actions.onRequest, loading = state.submitting, enabled = !state.offline, height = 56.dp, trailingIcon = "chevron_right")
+            BubuButton(stringResource(R.string.rq_goods_request), actions.onRequest, style = BubuButtonStyle.Accent, loading = state.submitting, enabled = !state.offline, height = 58.dp, trailingIcon = "arrow_forward")
         }
     ) {
         OfflineStrip(state.offline)
-        SectionHeader(stringResource(R.string.gs_goods_category))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoodsCategory.values().forEach { BubuChoiceChip(goodsCategoryLabel(it), it == state.category, { actions.onCategory(it) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) }
-        }
-        if (state.pickup != null) PlaceField(state.pickup, stringResource(R.string.rq_from), stringResource(R.string.gp_pickup_hint), "location_on", error = if (state.pickupError) stringResource(R.string.gp_location_required) else null,
-            onMyLocation = actions.onMyLocation, myLocationDescription = stringResource(R.string.rq_use_my_location))
-        if (state.dropoff != null) {
-            PlaceField(state.dropoff, stringResource(R.string.rq_to), stringResource(R.string.rq_where_hint), "navigation", error = if (state.dropoffError) stringResource(R.string.gp_location_required) else null)
-            if (state.dropoff.text.isEmpty()) SavedPlaceChips(state.saved, actions.onSavedPick)
-        }
-        BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.rq_parcel_content_optional), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "inventory_2", minHeight = 56.dp)
-        when {
-            state.estimateLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_parcel_price_loading), style = BubuType.bodySm) }
-            state.priceDzd != null -> GlassCard(Modifier.fillMaxWidth(), contentPadding = 14.dp) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f)) { Text(stringResource(R.string.rq_parcel_price), style = BubuType.label); Text(stringResource(if (state.distanceUnknown) R.string.rq_distance_unknown else R.string.rq_pay_cash), style = BubuType.caption) }
-                    Text(money(state.priceDzd), style = BubuType.price.copy(color = BubuColor.Navy))
+        BubuEnterItem(0, Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                NDSectionTitle(stringResource(R.string.gs_goods_category))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoodsCategory.values().forEach { NDNavyChip(goodsCategoryLabel(it), it == state.category, { actions.onCategory(it) }) }
                 }
             }
-            state.estimateError -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.rq_parcel_price_error), style = BubuType.bodySm.copy(color = BubuColor.Burgundy), modifier = Modifier.weight(1f))
-                BubuTextButton(stringResource(R.string.gp_retry), actions.onRetryEstimate, Modifier.defaultMinSize(minHeight = 48.dp))
-            }
-            else -> BubuNoticeBanner(stringResource(R.string.rq_parcel_price_hint), BubuStatus.Info, icon = "info")
         }
-        BubuNoticeBanner(stringResource(R.string.rq_goods_price_note), BubuStatus.Info, icon = "info")
+        BubuEnterItem(1, Modifier.fillMaxWidth()) { NDRouteFields(state.pickup, state.dropoff, state.pickupError, state.dropoffError, state.saved, actions.onMyLocation, actions.onSavedPick) }
+        BubuEnterItem(2, Modifier.fillMaxWidth()) {
+            BubuTextField(state.description, actions.onDescription, label = stringResource(R.string.rq_parcel_content_optional), placeholder = stringResource(R.string.gp_parcel_content_hint), leadingIcon = "inventory_2", minHeight = 56.dp)
+        }
+        BubuEnterItem(3, Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    state.estimateLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { BubuSpinner(size = 18.dp); Text(stringResource(R.string.rq_parcel_price_loading), style = BubuType.bodySm) }
+                    state.priceDzd != null -> {
+                        NDSummaryCard(stringResource(R.string.rq_parcel_price), money(state.priceDzd), stringResource(R.string.rq_pay_cash))
+                        if (state.distanceUnknown) Text(stringResource(R.string.rq_distance_unknown), style = BubuType.caption, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                    state.estimateError -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.rq_parcel_price_error), style = BubuType.bodySm.copy(color = BubuColor.Danger), modifier = Modifier.weight(1f))
+                        BubuTextButton(stringResource(R.string.gp_retry), actions.onRetryEstimate, Modifier.defaultMinSize(minHeight = 48.dp))
+                    }
+                    else -> Text(stringResource(R.string.rq_parcel_price_hint), style = BubuType.bodySm, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            }
+        }
+        Text(stringResource(R.string.rq_goods_price_note), style = BubuType.caption, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -290,30 +357,43 @@ data class DeliveryTrackingActions(
 
 @Composable
 fun DeliveryTrackingContent(state: DeliveryTrackingUiState, actions: DeliveryTrackingActions) {
-    BubuPage(
-        stringResource(R.string.gs_delivery_tracking), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), trailingIcon = "support", onTrailing = actions.onSupport,
-        footer = { if (state.delivered) BubuButton(stringResource(R.string.gp_continue), actions.onDelivered) else if (!state.loading && !state.error) BubuButton(stringResource(R.string.gp_refresh), actions.onRefresh, style = BubuButtonStyle.Glass) }
+    NDHeroSheetPage(
+        onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
+        trailingIcon = "support", trailingDescription = stringResource(R.string.gp_report_problem), onTrailing = actions.onSupport,
+        hero = {
+            NDHeroBadge(if (state.kind == DeliveryKind.FOOD) "restaurant" else "inventory_2")
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(R.string.gs_delivery_tracking), style = BubuType.title.copy(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White), textAlign = TextAlign.Center)
+            if (state.title.isNotBlank()) Text(state.title, style = BubuType.body.copy(fontSize = 15.sp, color = NDMuted), textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+        },
+        footer = {
+            if (state.delivered) BubuButton(stringResource(R.string.gp_continue), actions.onDelivered, height = 58.dp, trailingIcon = "arrow_forward")
+            else if (!state.loading && !state.error) NDGreyPill(stringResource(R.string.gp_refresh), actions.onRefresh, icon = "refresh")
+        }
     ) {
         OfflineStrip(state.offline)
         Reveal(state.loading) {
-          when {
-              state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
-              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
-              state.cancelled -> EmptyState(stringResource(R.string.gs_delivery_cancelled), body = stringResource(R.string.gs_delivery_cancelled_body), illustration = "empty_box")
-              else -> {
-                  BubuIllustration(if (state.kind == DeliveryKind.FOOD) "photo_courier_panel" else "photo_trolley_panel", Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(BubuRadius.Card)), ContentScale.Crop)
-                  GlassCard(Modifier.fillMaxWidth()) { BubuTimeline(state.steps) }
-                  if (!state.delivered) dz.kherja.app.ui.screens.safety.DeliveryPinCard(
-                      dz.kherja.app.ui.screens.safety.DeliveryPinCardState(state.pin, state.pinLoading),
-                      onCopy = actions.onCopyPin, onShare = actions.onSharePin, onRetry = actions.onRetryPin,
-                  )
-                  if (actions.onSos != null && !state.delivered) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { dz.kherja.app.ui.screens.safety.SosChip(actions.onSos) }
-                  GlassCard(Modifier.fillMaxWidth()) {
-                      BubuInfoRow(state.title, state.dropoff)
-                      BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
-                  }
-              }
-          }
+            when {
+                state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 4) }
+                state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRefresh)
+                state.cancelled -> EmptyState(stringResource(R.string.gs_delivery_cancelled), body = stringResource(R.string.gs_delivery_cancelled_body), illustration = "empty_box")
+                else -> {
+                    BubuEnterItem(0, Modifier.fillMaxWidth()) { BubuTimeline(state.steps) }
+                    if (!state.delivered) BubuEnterItem(1, Modifier.fillMaxWidth()) {
+                        dz.kherja.app.ui.screens.safety.DeliveryPinCard(
+                            dz.kherja.app.ui.screens.safety.DeliveryPinCardState(state.pin, state.pinLoading),
+                            onCopy = actions.onCopyPin, onShare = actions.onSharePin, onRetry = actions.onRetryPin,
+                        )
+                    }
+                    if (actions.onSos != null && !state.delivered) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { dz.kherja.app.ui.screens.safety.SosChip(actions.onSos) }
+                    BubuEnterItem(2, Modifier.fillMaxWidth()) {
+                        NDSoftBlock {
+                            NDSoftRow(state.title, state.dropoff)
+                            NDSoftRow(stringResource(R.string.gp_total), money(state.totalDzd), bold = true)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -324,14 +404,39 @@ data class DeliveryCompletedActions(val onHome: () -> Unit = {}, val onDetails: 
 
 @Composable
 fun DeliveryCompletedContent(state: DeliveryCompletedUiState, actions: DeliveryCompletedActions) {
-    BubuPage(stringResource(R.string.gs_delivery_completed), footer = { BubuButton(stringResource(R.string.gp_back_home), actions.onHome) }) {
-        SuccessState(stringResource(R.string.gs_delivery_completed), body = stringResource(R.string.gs_delivery_completed_body))
-        GlassCard(Modifier.fillMaxWidth()) {
-            BubuInfoRow(state.title, "")
-            BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
-            BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
+    NDHeroSheetPage(
+        onBack = null, backDescription = null,
+        hero = {
+            Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                NDSuccessRing()
+                BubuConfetti(Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.gs_delivery_completed), style = BubuType.title.copy(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            NDMoney(money(state.totalDzd), 44.sp, 22.sp, Color.White, BubuColor.BlueSoft)
+            Text(stringResource(R.string.gp_pay_cash), style = BubuType.body.copy(fontSize = 14.sp, color = NDMuted), modifier = Modifier.padding(top = 6.dp))
+        },
+        footer = { BubuButton(stringResource(R.string.gp_back_home), actions.onHome, height = 58.dp, trailingIcon = "arrow_forward") }
+    ) {
+        BubuEnterItem(0, Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF4DA3FF), Color(0xFF1E6FE0)))), contentAlignment = Alignment.Center) {
+                    BubuIcon(if (state.kind == DeliveryKind.FOOD) "restaurant" else "inventory_2", size = 26.dp, tint = Color.White)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(state.title, style = BubuType.section.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+                    Text(stringResource(R.string.gs_delivery_completed_body), style = BubuType.body.copy(fontSize = 13.sp, color = BubuColor.TextSecondary))
+                }
+            }
         }
-        BubuButton(stringResource(R.string.gp_view_details), actions.onDetails, style = BubuButtonStyle.Glass, height = 48.dp)
+        BubuEnterItem(1, Modifier.fillMaxWidth()) {
+            NDSoftBlock {
+                NDSoftRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
+                NDSoftRow(stringResource(R.string.gp_total), money(state.totalDzd), bold = true)
+            }
+        }
+        BubuEnterItem(2, Modifier.fillMaxWidth()) { NDGreyPill(stringResource(R.string.gp_view_details), actions.onDetails) }
     }
 }
 
@@ -351,16 +456,24 @@ fun MyDeliveriesContent(state: MyDeliveriesUiState, actions: MyDeliveriesActions
             else {
                 OfflineStrip(state.offline)
                 Reveal(state.loading) {
-                  when {
-                      state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
-                      state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-                      state.deliveries.isEmpty() -> EmptyState(stringResource(R.string.gs_deliveries_empty), body = stringResource(R.string.gs_deliveries_empty_body), actionText = stringResource(R.string.gs_new_delivery), onAction = actions.onNew, illustration = "food_bag")
-                      else -> state.deliveries.forEach { d ->
-                          GlassListRow(d.title, subtitle = d.subtitle, icon = if (d.kind == DeliveryKind.FOOD) "food_delivery" else "goods_delivery", onClick = { actions.onOpenDelivery(d) }, trailing = {
-                              Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { StatusBadge(d.statusText, d.status); Text(money(d.totalDzd), style = BubuType.priceSm) }
-                          })
-                      }
-                  }
+                    when {
+                        state.loading -> { SkeletonCard(lines = 3); SkeletonCard(lines = 3); SkeletonCard(lines = 3) }
+                        state.error -> ErrorState(stringResource(R.string.gp_list_error), body = stringResource(R.string.gp_list_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+                        state.deliveries.isEmpty() -> EmptyState(stringResource(R.string.gs_deliveries_empty), body = stringResource(R.string.gs_deliveries_empty_body), actionText = stringResource(R.string.gs_new_delivery), onAction = actions.onNew, illustration = "food_bag")
+                        else -> state.deliveries.forEachIndexed { i, d ->
+                            val food = d.kind == DeliveryKind.FOOD
+                            BubuEnterItem(i, Modifier.fillMaxWidth()) {
+                                NDListCard(d.title, d.subtitle, if (food) "restaurant" else "inventory_2", onClick = { actions.onOpenDelivery(d) },
+                                    from = if (food) Color(0xFF2D8CFF) else Color(0xFF1E6FE0), to = if (food) Color(0xFF16264A) else Color(0xFF0A1530),
+                                    trailing = {
+                                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            StatusBadge(d.statusText, d.status)
+                                            Text(money(d.totalDzd), style = BubuType.label.copy(fontSize = 14.sp))
+                                        }
+                                    })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -378,27 +491,34 @@ data class DeliveryDetailsActions(val onBack: () -> Unit = {}, val onTrack: () -
 @Composable
 fun DeliveryDetailsContent(state: DeliveryDetailsUiState, actions: DeliveryDetailsActions) {
     BubuPage(stringResource(R.string.gs_delivery_details), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
-        footer = { if (!state.loading && !state.error && state.canTrack) BubuButton(stringResource(R.string.gs_track_delivery), actions.onTrack, leadingIcon = "tracking") }) {
+        footer = { if (!state.loading && !state.error && state.canTrack) BubuButton(stringResource(R.string.gs_track_delivery), actions.onTrack, height = 58.dp, trailingIcon = "arrow_forward") }) {
         Reveal(state.loading) {
-          when {
-              state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
-              state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
-              else -> {
-                  GlassCard(Modifier.fillMaxWidth()) {
-                      Row(verticalAlignment = Alignment.CenterVertically) { Text(state.title, style = BubuType.section, modifier = Modifier.weight(1f)); StatusBadge(state.statusText, state.status) }
-                      BubuDivider(Modifier.padding(vertical = 8.dp))
-                      if (state.pickup != null) BubuRouteCard(state.pickup, state.dropoff) else BubuInfoRow(stringResource(R.string.gs_delivery_address), state.dropoff)
-                  }
-                  GlassCard(Modifier.fillMaxWidth()) {
-                      state.lines.forEach { BubuInfoRow(it.first, it.second) }
-                      if (state.created != null) BubuInfoRow(stringResource(R.string.gp_date), state.created)
-                      BubuDivider(Modifier.padding(vertical = 6.dp))
-                      BubuInfoRow(stringResource(R.string.gp_total), money(state.totalDzd), emphasize = true)
-                      BubuInfoRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
-                  }
-                  BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
-              }
-          }
+            when {
+                state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
+                state.error -> ErrorState(stringResource(R.string.gp_tracking_error), body = stringResource(R.string.gp_tracking_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
+                else -> {
+                    BubuEnterItem(0, Modifier.fillMaxWidth()) {
+                        GlassCard(Modifier.fillMaxWidth(), contentPadding = 18.dp) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(state.title, style = BubuType.section.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f))
+                                StatusBadge(state.statusText, state.status)
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            if (state.pickup != null) NDRouteStatic(state.pickup, state.dropoff, stringResource(R.string.rq_from), stringResource(R.string.rq_to))
+                            else NDSoftRow(stringResource(R.string.gs_delivery_address), state.dropoff)
+                        }
+                    }
+                    BubuEnterItem(1, Modifier.fillMaxWidth()) {
+                        GlassCard(Modifier.fillMaxWidth(), contentPadding = 18.dp) {
+                            state.lines.forEach { NDSoftRow(it.first, it.second) }
+                            if (state.created != null) NDSoftRow(stringResource(R.string.gp_date), state.created)
+                            NDSoftRow(stringResource(R.string.gp_payment), stringResource(R.string.gp_pay_cash))
+                        }
+                    }
+                    BubuEnterItem(2, Modifier.fillMaxWidth()) { NDSummaryCard(stringResource(R.string.gp_total), money(state.totalDzd), null) }
+                    BubuTextButton(stringResource(R.string.gp_report_problem), actions.onSupport, modifier = Modifier.fillMaxWidth())
+                }
+            }
         }
     }
 }

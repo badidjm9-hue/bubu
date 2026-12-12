@@ -32,6 +32,7 @@ import dz.kherja.app.ui.glass.BubuIcon
 import dz.kherja.app.ui.glass.BubuRadius
 import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.Text
+import dz.kherja.app.ui.glass.NBHeroSheetPage
 import dz.kherja.app.ui.screens.passenger.glass.LegalActions
 import dz.kherja.app.ui.screens.passenger.glass.LegalContent
 import dz.kherja.app.ui.screens.passenger.glass.LegalUiState
@@ -55,11 +56,11 @@ fun BubuConsentScreen(onAccept: () -> Unit, policy: ConsentPolicyState = Consent
         LegalContent(LegalUiState(true, policy.loading && policy.body == null, false, policy.body ?: bundled, policy.updated, policy.cached, false), LegalActions(onBack = { reading = false }, onRetry = onLoadPolicy))
         return
     }
-    StitchPage(
-        centered = false, topPad = 32.dp, bottomPad = 24.dp, gap = 16.dp,
+    NBHeroSheetPage(
+        onBack = null, backDescription = null, compact = true,
         footer = {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card).border(1.5.dp, if (checked) BubuColor.Blue else BubuColor.Outline.copy(alpha = 0.5f), RoundedCornerShape(BubuRadius.Md))
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(if (checked) BubuColor.LightBlue else BubuColor.Background).border(1.5.dp, if (checked) BubuColor.Blue else BubuColor.OutlineVariant, RoundedCornerShape(BubuRadius.Md))
                     .toggleable(value = checked, role = Role.Checkbox, onValueChange = { checked = it }).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -68,10 +69,10 @@ fun BubuConsentScreen(onAccept: () -> Unit, policy: ConsentPolicyState = Consent
                 }
                 Text(stringResource(R.string.consent_checkbox), style = BubuType.body.copy(color = BubuColor.Navy), modifier = Modifier.weight(1f))
             }
-            BubuButton(stringResource(R.string.gs_continue), onAccept, enabled = checked, trailingIcon = "arrow_forward")
+            BubuButton(stringResource(R.string.gs_continue), onAccept, enabled = checked, trailingIcon = "arrow_forward", height = 60.dp)
         },
     ) {
-        Text(stringResource(R.string.consent_title), style = BubuType.display, textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.consent_title), style = BubuType.display.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W800, color = BubuColor.Navy), textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.consent_summary), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
         BubuButton(stringResource(R.string.consent_read), { reading = true }, style = BubuButtonStyle.Glass, leadingIcon = "description")
     }

@@ -68,20 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // ============================================================================ page background
-/** The Night Blue page: cool mist ground with a soft blue bloom top-left and a faint ring of light top-right. */
+/** The Night Blue page: flat cool mist, no decoration behind content. */
 @Composable
 fun BubuBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier.fillMaxSize().background(BubuColor.Background).drawBehind {
-            val w = size.width
-            drawCircle(
-                Brush.radialGradient(listOf(BubuColor.Blue.copy(alpha = 0.16f), Color.Transparent), Offset(w * 0.10f, w * 0.06f), w * 0.62f),
-                radius = w * 0.62f, center = Offset(w * 0.10f, w * 0.06f)
-            )
-            drawCircle(BubuColor.BlueSoft.copy(alpha = 0.10f), radius = w * 0.30f, center = Offset(w * 1.0f, w * 0.04f))
-        },
-        content = content
-    )
+    Box(modifier.fillMaxSize().background(BubuColor.Background), content = content)
 }
 
 // ============================================================================ helpers
@@ -195,6 +185,7 @@ fun BubuButton(
 ) {
     // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
     val shape = RoundedCornerShape(BubuRadius.Pill)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val (bg0, fg0, border0) = when (style) {
         BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Navy), BubuColor.OnPrimary, null)
         BubuButtonStyle.Accent -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
@@ -214,7 +205,7 @@ fun BubuButton(
         .then(if (hasShadow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = glow, alpha = 0.30f) else Modifier)
         .clip(shape).background(bg)
         .let { if (border != null) it.border(border, shape) else it }
-        .pressScale(onClick = { if (enabled && !loading) onClick() }, enabled = enabled, pressed = BubuMotion.PressScale, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
+        .pressScale(onClick = { if (enabled && !loading) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick() } }, enabled = enabled, pressed = BubuMotion.PressScale, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
         .semantics { contentDescription = text }
     Box(m, contentAlignment = Alignment.Center) {
         // Loading-in-button: label cross-fades to the spinner (state token, 150 ms); taps are ignored while loading.

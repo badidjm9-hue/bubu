@@ -81,6 +81,16 @@ import dz.kherja.app.ui.glass.BubuLatinFamily
 import dz.kherja.app.ui.glass.BubuPageDots
 import dz.kherja.app.ui.glass.BubuRadius
 import dz.kherja.app.ui.glass.BubuTheme
+import dz.kherja.app.ui.glass.BubuMark
+import dz.kherja.app.ui.glass.NBDarkBrush
+import dz.kherja.app.ui.glass.NBHeroSheetPage
+import dz.kherja.app.ui.glass.NBIntroArt
+import dz.kherja.app.ui.glass.NBPanel
+import dz.kherja.app.ui.glass.NBPanelLine
+import dz.kherja.app.ui.glass.NBSwoosh
+import dz.kherja.app.ui.glass.nbStatic
+import dz.kherja.app.ui.glass.rememberNBHeroAnim
+import androidx.compose.foundation.layout.statusBarsPadding
 import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.GlassCard
 import dz.kherja.app.ui.glass.Text
@@ -157,77 +167,63 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
 
 // ============================================================================ language chooser
 /**
- * First-run language chooser (design-reference p07, enlarged for readability): three big cards with the NATIVE names
- * (العربية · Français · English), a title shown in all three languages, one tap selects AND applies the language
- * (the screen re-renders in it, RTL for Arabic), then Continue. The device language is pre-selected, so zero taps also works.
+ * First-run language chooser (Night Blue): dark hero (mark + BUBU wordmark) and a white sheet holding the title in all three
+ * languages, three big cards with the NATIVE names (العربية · Français · English) and Continue. One tap selects AND applies the
+ * language (the screen re-renders in it, RTL for Arabic). The device language is pre-selected, so zero taps also works.
  */
 @Composable
 fun BubuLanguageChooser(selected: Language, onSelect: (Language) -> Unit, onContinue: () -> Unit, frame: Long? = null) {
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerH = top + AquaHeader.HeightDp.dp
-    BubuBackground {
-        // the splash's curved aqua shape, now the screen header; the logo sits where the splash left it (shared-element hand-off)
-        AquaCurveHeader()
-        Box(Modifier.align(Alignment.TopCenter).offset(y = top + AquaHeader.LogoCenterDp.dp - 75.dp).size(150.dp).graphicsLayer { scaleX = AquaHeader.LogoScale; scaleY = AquaHeader.LogoScale }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(150.dp).bubuShadow(y = 16.dp, blur = 40.dp, shape = RoundedCornerShape(42.dp), color = BubuColor.Blue, alpha = 0.18f).clip(RoundedCornerShape(42.dp)).background(BubuColor.Card.copy(alpha = 0.94f)))
-            AppMark(driver = dz.kherja.app.AppFlavor.IS_DRIVER_APP, size = 120.dp)
+    NBHeroSheetPage(
+        onBack = null, backDescription = null, compact = true, frame = frame,
+        footer = {
+            Text(stringResource(R.string.lang_chooser_hint), style = BubuType.bodySm, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            BubuButton(stringResource(R.string.gs_continue), onContinue, trailingIcon = "arrow_forward", height = 60.dp)
+        },
+    ) {
+        BubuEnterItem(0, frameMs = frame) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.lang_prompt_ar), style = BubuType.display.copy(fontFamily = BubuArabicFamily, color = BubuColor.Navy, fontSize = 28.sp, fontWeight = FontWeight.W800), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lang_prompt_fr), style = BubuType.heading.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lang_prompt_en), style = BubuType.heading.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
+            }
         }
-        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(top = headerH)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BubuEnterItem(0, frameMs = frame) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.lang_prompt_ar), style = BubuType.display.copy(fontFamily = BubuArabicFamily, color = BubuColor.Navy, fontSize = 30.sp), textAlign = TextAlign.Center)
-                        Text(stringResource(R.string.lang_prompt_fr), style = BubuType.title.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
-                        Text(stringResource(R.string.lang_prompt_en), style = BubuType.title.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
-                    }
-                }
-                val groupLabel = stringResource(R.string.lang_chooser_a11y_group)
-                Column(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupLabel }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppLocale.supported.forEachIndexed { i, lang -> BubuEnterItem(i + 1, frameMs = frame) { LanguageCard(lang, lang == selected) { onSelect(lang) } } }
-                }
-            }
-            // CTA last in the cascade
-            BubuEnterItem(AppLocale.supported.size + 1, frameMs = frame) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.lang_chooser_hint), style = BubuType.bodySm, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    BubuButton(stringResource(R.string.gs_continue), onContinue, trailingIcon = "arrow_forward")
-                }
-            }
+        val groupLabel = stringResource(R.string.lang_chooser_a11y_group)
+        Column(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupLabel }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppLocale.supported.forEachIndexed { i, lang -> BubuEnterItem(i + 1, frameMs = frame) { LanguageCard(lang, lang == selected) { onSelect(lang) } } }
         }
     }
 }
 
 @Composable
 private fun LanguageCard(lang: Language, isSelected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
+    val shape = RoundedCornerShape(24.dp)
     val name = stringResource(when (lang) { Language.ARABIC -> R.string.lang_native_ar; Language.FRENCH -> R.string.lang_native_fr; else -> R.string.lang_native_en })
     val code = stringResource(when (lang) { Language.ARABIC -> R.string.lang_code_ar; Language.FRENCH -> R.string.lang_code_fr; else -> R.string.lang_code_en })
     val dir = stringResource(if (lang.isRtl) R.string.gs_lang_rtl else R.string.gs_lang_ltr)
     val nameFont: FontFamily = if (lang == Language.ARABIC) BubuArabicFamily else BubuLatinFamily
     val selectedLabel = stringResource(R.string.lang_chooser_selected)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 84.dp)
-            .bubuShadow(y = 10.dp, blur = 26.dp, shape = shape, color = BubuColor.Blue, alpha = if (isSelected) 0.22f else 0.10f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = if (isSelected) 1f else 0.92f))
-            .border(if (isSelected) 2.5.dp else 1.dp, if (isSelected) BubuColor.Blue else Color.White, shape)
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(shape)
+            .background(if (isSelected) Color.White else BubuColor.Background)
+            .border(if (isSelected) 2.dp else 1.5.dp, if (isSelected) BubuColor.Blue else BubuColor.OutlineVariant, shape)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = if (isSelected) "$name, $selectedLabel" else name }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(if (lang == Language.ARABIC) BubuColor.LightBurgundy else BubuColor.LightBlue),
+            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (isSelected) BubuColor.Navy else BubuColor.LightBlue),
             contentAlignment = Alignment.Center
-        ) { Text(code, style = BubuType.heading.copy(color = if (lang == Language.ARABIC) BubuColor.OnLightBurgundy else BubuColor.OnLightBlue, fontFamily = BubuLatinFamily, fontWeight = FontWeight.W700)) }
+        ) { Text(code, style = BubuType.label.copy(color = if (isSelected) Color.White else BubuColor.OnLightBlue, fontFamily = BubuLatinFamily, fontWeight = FontWeight.W800)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = BubuType.title.copy(fontFamily = nameFont, fontSize = 26.sp, color = BubuColor.Navy, fontWeight = FontWeight.W700))
+            Text(name, style = BubuType.title.copy(fontFamily = nameFont, fontSize = 22.sp, color = BubuColor.Navy, fontWeight = FontWeight.W700))
             Text(dir, style = BubuType.bodySm)
         }
         // never colour-only: a filled check vs an empty ring
         if (isSelected) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("check", size = 20.dp, tint = Color.White) }
+            Box(Modifier.size(30.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("check", size = 18.dp, tint = Color.White) }
         } else {
-            Box(Modifier.size(32.dp).border(2.dp, BubuColor.OutlineVariant, CircleShape))
+            Box(Modifier.size(30.dp).border(2.dp, BubuColor.OutlineVariant, CircleShape))
         }
     }
 }
@@ -242,49 +238,62 @@ private val introPages = listOf(
     IntroPage(2, "pin", R.string.gs_onb3_chip1, "verified_user", R.string.gs_onb3_chip2, R.string.gs_onb3_title, R.string.gs_onb3_body),
 )
 
-/** Three intro pages (ride · delivery · parcel) with Compose-drawn, animated art. Swipe OR the Next / Skip buttons. */
+/**
+ * Three intro pages (ride / delivery / parcel), Night Blue: a dark scene (night skyline, road, the BUBU vehicle) on top and a white
+ * sheet that springs up with the two chips, title, text, dots and the navy Next button. Swipe OR the Next / Skip buttons.
+ */
 @Composable
 fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext: () -> Unit, frame: Long? = null) {
     val pg = introPages[page.coerceIn(0, INTRO_PAGES - 1)]
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    StitchPage(
-        modifier = Modifier.pointerInput(page, rtl) {
+    val anim = rememberNBHeroAnim(nbStatic(frame))
+    Box(
+        Modifier.fillMaxSize().background(NBDarkBrush).pointerInput(page, rtl) {
             var dx = 0f
             detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
                 val forward = if (rtl) dx > 80 else dx < -80
                 val back = if (rtl) dx < -80 else dx > 80
                 if (forward) onPage(page + 1) else if (back) onPage(page - 1)
             }) { _, d -> dx += d }
-        },
-        topPad = 16.dp, bottomPad = 24.dp, gap = 24.dp,
-        header = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppMark(driver = false, size = 36.dp)
-                    Text(stringResource(R.string.app_name), style = BubuType.labelMd.copy(color = BubuColor.Blue))
-                }
-                val skip = stringResource(R.string.gs_skip)
-                Box(
-                    Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.9f))
-                        .border(1.dp, BubuColor.Hairline, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text(skip, style = BubuType.labelMd.copy(color = BubuColor.TextSecondary)) }
-            }
-        },
-        footer = { BubuButton(stringResource(if (page >= INTRO_PAGES - 1) R.string.gs_get_started else R.string.gs_next), onNext, trailingIcon = "arrow_forward") },
-    ) {
-        GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
-            BubuIntroScene(pg.kind, Modifier.fillMaxWidth().aspectRatio(1.28f).clip(RoundedCornerShape(BubuRadius.Lg)), frame)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IntroChip(pg.chip1Icon, pg.chip1, Modifier.weight(1f)); IntroChip(pg.chip2Icon, pg.chip2, Modifier.weight(1f))
-            }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(pg.title), style = BubuType.display, textAlign = TextAlign.Center)
-            Text(stringResource(pg.body), style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(2.dp))
-            BubuPageDots(INTRO_PAGES, page)
+    ) {
+        NBSwoosh(Modifier.fillMaxWidth().height(360.dp))
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(0.42f).fillMaxWidth().heightIn(min = 160.dp)) {
+                androidx.compose.runtime.key(page) { BubuEnterItem(0, Modifier.fillMaxSize(), frameMs = frame) { NBIntroArt(pg.kind, Modifier.fillMaxSize(), frame) } }
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BubuMark(40.dp, ring = anim.ring)
+                        Text(stringResource(R.string.app_name), style = BubuType.label.copy(color = BubuColor.BlueSoft, fontWeight = FontWeight.W800))
+                    }
+                    val skip = stringResource(R.string.gs_skip)
+                    Box(
+                        Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(NBPanel)
+                            .border(1.dp, NBPanelLine, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Text(skip, style = BubuType.labelMd.copy(fontSize = 14.sp, color = Color.White)) }
+                }
+            }
+            Column(
+                Modifier.weight(0.58f).fillMaxWidth().graphicsLayer { translationY = size.height * (1f - anim.sheet).coerceAtLeast(0f) }
+                    .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(Color.White)
+            ) {
+                androidx.compose.runtime.key(page) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        BubuEnterItem(0, frameMs = frame) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                IntroChip(pg.chip1Icon, pg.chip1, Modifier.weight(1f)); IntroChip(pg.chip2Icon, pg.chip2, Modifier.weight(1f))
+                            }
+                        }
+                        BubuEnterItem(1, frameMs = frame) { Text(stringResource(pg.title), style = BubuType.display.copy(fontWeight = FontWeight.W800, color = BubuColor.Navy), modifier = Modifier.fillMaxWidth()) }
+                        BubuEnterItem(2, frameMs = frame) { Text(stringResource(pg.body), style = BubuType.bodyLg.copy(fontSize = 15.sp, color = BubuColor.TextSecondary), modifier = Modifier.fillMaxWidth()) }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    BubuPageDots(INTRO_PAGES, page)
+                    BubuButton(stringResource(if (page >= INTRO_PAGES - 1) R.string.gs_get_started else R.string.gs_next), onNext, trailingIcon = "arrow_forward", height = 60.dp)
+                }
+            }
         }
     }
 }
@@ -292,7 +301,7 @@ fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext:
 @Composable
 private fun IntroChip(icon: String, label: Int, modifier: Modifier) {
     Row(
-        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.LightBlue.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         BubuIcon(icon, size = 20.dp, tint = BubuColor.OnLightBlue)
