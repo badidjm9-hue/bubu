@@ -309,22 +309,23 @@ struct DriverCommissionPayView: View {
     // MARK: step 1 - instructions
 
     @ViewBuilder private func instructionStep(_ i: CommissionPaymentInstructions) -> some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("driver.commission.payable_now")).bubuText(.body, color: BubuColor.textSecondary)
-                BubuCountUpText(text: formatDZD(i.payableDZD), style: .display, color: BubuColor.navy).lineLimit(1).minimumScaleFactor(0.6)
-                if i.pendingReservedDZD > 0 {
-                    Text(String(format: L("driver.commission.reserved_note"), formatDZD(i.pendingReservedDZD)))
-                        .bubuText(.bodySm, color: BubuColor.textSecondary)
-                }
-                if let due = i.payByLocalDate ?? i.dueDateLocal, !due.isEmpty {
-                    Text(String(format: L("driver.commission.pay_by"), CommissionTime.displayDate(local: due)))
-                        .bubuText(.bodySm, color: BubuColor.textSecondary)
-                }
+        // Violet board "Commission": violet glass amount card, caps "pay with", method rows (violet edge + lime ✓).
+        BubuVioletCard {
+            if let due = i.payByLocalDate ?? i.dueDateLocal, !due.isEmpty {
+                Text(String(format: L("driver.commission.pay_by"), CommissionTime.displayDate(local: due)))
+                    .bubuText(.bodySm, color: BubuOnVioletSoft)
+            } else {
+                Text(L("driver.commission.payable_now")).bubuText(.bodySm, color: BubuOnVioletSoft)
+            }
+            BubuCountUpText(text: formatDZD(i.payableDZD), style: .display, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+            if i.pendingReservedDZD > 0 {
+                Text(String(format: L("driver.commission.reserved_note"), formatDZD(i.pendingReservedDZD)))
+                    .bubuText(.caption, color: BubuOnVioletSoft)
             }
         }
+        .bubuEnter(0)
         if !i.referenceCode.isEmpty { CommissionReferenceCodeCard(code: i.referenceCode) }
-        SectionHeader(L("driver.commission.method"))
+        BubuCapsLabel(L("driver.commission.method"))
         if methods.isEmpty {
             BubuNoticeBanner(text: L("driver.commission.no_methods"), status: .warning, icon: "info")
         }

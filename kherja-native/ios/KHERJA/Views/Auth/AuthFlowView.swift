@@ -112,6 +112,38 @@ private struct AuthRoleSwitch: View {
     }
 }
 
+/// "I am": passenger / driver cards. The role follows the installed app, so the current one is shown selected
+/// (violet glass) and the other is informative only.
+private struct AuthRoleCards: View {
+    var body: some View {
+        let isDriver = AppFlavor.current == .driver
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                card(icon: "person", title: L("app.flavor.passenger"), on: !isDriver)
+                card(icon: "directions_car", title: L("app.flavor.driver"), on: isDriver)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(isDriver ? L("app.flavor.driver") : L("app.flavor.passenger"))
+    }
+
+    @ViewBuilder private func card(icon: String, title: String, on: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let content = VStack(spacing: 6) {
+            BubuIcon(icon, size: 28, tint: on ? .white : BubuColor.navy)
+            Text(title).bubuText(.label, color: on ? .white : BubuColor.textPrimary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        if on {
+            content.bubuVioletGlass(shape)
+        } else {
+            content.background(shape.fill(Color.white))
+                .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+        }
+    }
+}
+
 private func phoneError(_ phone: String) -> String? {
     let trimmed = phone.trimmingCharacters(in: .whitespaces)
     if trimmed.isEmpty { return nil }
@@ -128,13 +160,16 @@ struct CreateAccountView: View {
     var body: some View {
         BubuScreen(showsBack: false) {
             AuthStepDots(count: stepCount, current: stepIndex)
-            VStack(spacing: 6) {
-                Text(L("auth.signup.title")).bubuText(.title)
+            // Violet board "Inscription": left title, glass pill fields, "JE SUIS" role cards.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("auth.signup.title")).font(BubuFont.font(size: 26, weight: 800, arabic: false))
+                    .foregroundColor(BubuColor.textPrimary)
                 Text(L("auth.signup.subtitle")).bubuText(.body, color: BubuColor.textSecondary)
             }
-            .frame(maxWidth: .infinity)
-            GlassCard(strong: true) {
-                VStack(spacing: 14) {
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .bubuEnter(0)
+            VStack(spacing: 12) {
+                VStack(spacing: 12) {
                     BubuTextField(L("auth.profile.name"), text: $viewModel.fullName, label: L("auth.profile.name"),
                                   leadingIcon: "profile", contentType: .name)
                     BubuTextField("+213 5XX XX XX XX", text: $viewModel.phone, label: L("auth.phone.prompt.short"),
@@ -144,9 +179,10 @@ struct CreateAccountView: View {
                     BubuTextField(L("auth.profile.email"), text: $viewModel.email, label: L("auth.profile.email"),
                                   leadingIcon: "document", keyboard: .emailAddress, contentType: .emailAddress,
                                   noAutocapitalization: true)
-                    AuthRoleSwitch(viewModel: viewModel)
                 }
             }
+            .bubuEnter(1)
+            AuthRoleCards().bubuEnter(2)
             if let error = viewModel.errorMessage {
                 BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
             }
@@ -169,8 +205,23 @@ struct PhoneEntryView: View {
     var body: some View {
         BubuScreen(showsBack: false) {
             AuthStepDots(count: stepCount, current: stepIndex)
-            Image("BUBULogo").resizable().scaledToFit().frame(width: 150).frame(maxWidth: .infinity)
-                .accessibilityLabel("BUBU")
+            // Violet board "Connexion": white B mark on a violet gradient band.
+            VStack(spacing: 12) {
+                Image("BUBULogo").renderingMode(.template).resizable().scaledToFit()
+                    .foregroundColor(.white)
+                    .frame(width: 96, height: 96)
+                Text("BUBU")
+                    .font(BubuFont.font(size: 16, weight: 600, arabic: false))
+                    .tracking(4.8)
+                    .foregroundColor(.white)
+            }
+            .padding(.vertical, 28)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 40, style: .continuous)
+                .fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing)))
+            .shadow(color: BubuColor.navy.opacity(0.3), radius: 14, x: 0, y: 12)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("BUBU")
             VStack(spacing: 6) {
                 Text(L("auth.title")).bubuText(.title)
                 Text(L("auth.phone.prompt")).bubuText(.body, color: BubuColor.textSecondary)
@@ -228,11 +279,10 @@ struct OTPBoxes: View {
                     Text(digit.isEmpty ? " " : digit)
                         .bubuText(.title)
                         .frame(width: 60, height: 68)
-                        .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
-                            .fill(active ? Color.white : BubuColor.surfaceLow))
-                        .overlay(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
-                            .strokeBorder(active ? BubuColor.navy : BubuColor.hairline, lineWidth: active ? 2 : 1))
-                        .shadow(color: BubuColor.shadowNavy.opacity(active ? 0.12 : 0), radius: 10, x: 0, y: 8)
+                        // Violet board "Code SMS": white glass boxes, the active one gets a violet edge.
+                        .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), strong: active)
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(active ? BubuColor.navy : Color.clear, lineWidth: 2))
                         .offset(y: active && !reduceMotion ? -2 : 0)
                         .animation(reduceMotion ? nil : BubuMotionKit.state, value: active)
                         .bubuEnter(i)

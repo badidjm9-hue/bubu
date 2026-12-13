@@ -18,7 +18,7 @@ struct SettingsView: View {
     var body: some View {
         BubuScreen(title: L("settings.title")) {
             // Language
-            SectionHeader(L("settings.language"))
+            BubuCapsLabel(L("settings.language"))
             BubuSegmentedTabs(tabs: Language.allCases.map { $0.displayName },
                               selected: Binding(
                                 get: { Language.allCases.firstIndex(of: settings.language) ?? 0 },
@@ -27,17 +27,17 @@ struct SettingsView: View {
                                     Task { await settings.syncToServer() }
                                 }))
             // Splash style: Aqua (default) | the classic BUBU video; the horn follows the phone's silent switch.
-            SectionHeader(L("settings.splash.style"))
+            BubuCapsLabel(L("settings.splash.style"))
             BubuSegmentedTabs(tabs: [L("settings.splash.aqua"), L("settings.splash.classic")],
                               selected: Binding(
                                 get: { splashStyle == "classic" ? 1 : 0 },
                                 set: { splashStyle = $0 == 1 ? "classic" : "aqua" }))
             if splashStyle == "classic" {
-                GlassCard { toggleRow(L("settings.splash.sound"), isOn: $splashSound) }
+                BubuWhiteCard { toggleRow(L("settings.splash.sound"), isOn: $splashSound) }
             }
             // BUBU companion
-            SectionHeader(L("settings.bubu"))
-            GlassCard {
+            BubuCapsLabel(L("settings.bubu"))
+            BubuWhiteCard {
                 VStack(spacing: 4) {
                     toggleRow(L("settings.bubu.enabled"), isOn: $settings.bubuEnabled)
                     toggleRow(L("settings.bubu.animations"), isOn: Binding(
@@ -49,8 +49,8 @@ struct SettingsView: View {
                 }
             }
             // Notifications
-            SectionHeader(L("settings.notifications"))
-            GlassCard {
+            BubuCapsLabel(L("settings.notifications"))
+            BubuWhiteCard {
                 VStack(spacing: 4) {
                     toggleRow(L("settings.notifications.enabled"), isOn: Binding(
                         get: { settings.notificationsEnabled },
@@ -66,20 +66,20 @@ struct SettingsView: View {
             NavigationLink { NotificationsView() } label: { navRow("notifications", L("notifications.title")) }
                 .buttonStyle(BubuPressStyle())
             // Places & help
-            SectionHeader(L("settings.places_help"))
+            BubuCapsLabel(L("settings.places_help"))
             NavigationLink { SavedPlacesView() } label: { navRow("favorites", L("places.title")) }
                 .buttonStyle(BubuPressStyle())
             NavigationLink { SupportView() } label: { navRow("support", L("support.title")) }
                 .buttonStyle(BubuPressStyle())
             // Legal
-            SectionHeader(L("settings.legal"))
+            BubuCapsLabel(L("settings.legal"))
             // Backend v3: the privacy policy + consent screen (same /legal/privacy doc shown on first run).
             NavigationLink { PrivacyConsentView(requireAcceptance: false) } label: { navRow("privacy", L("legal.privacy_title")) }
                 .buttonStyle(BubuPressStyle())
             NavigationLink { TermsView() } label: { navRow("document", L("legal.terms_title")) }
                 .buttonStyle(BubuPressStyle())
             // About
-            GlassCard {
+            BubuWhiteCard {
                 HStack {
                     Text(L("settings.version")).bubuText(.label)
                     Spacer()
@@ -93,19 +93,29 @@ struct SettingsView: View {
             }
             NavigationLink { DeleteAccountView() } label: { navRow("trash", L("account.delete_title")) }
                 .buttonStyle(BubuPressStyle())
-            BubuButton(L("settings.sign_out"), style: .destructive) { appState.signOut() }
+            // Board: sign-out is a white card with red text.
+            Button(action: { appState.signOut() }) {
+                Text(L("settings.sign_out")).bubuText(.label, color: BubuColor.danger)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+                    .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+            }
+            .buttonStyle(BubuPressStyle())
         }
     }
 
     private func navRow(_ icon: String, _ title: String) -> some View {
+        // Board settings row: white card, glass orb, bold title, muted chevron.
         HStack(spacing: 12) {
-            GlassIconTile(icon, size: BubuSize.iconTileSm)
+            BubuOrb(icon: icon)
             Text(title).bubuText(.label)
             Spacer()
-            BubuIcon("chevron_right", size: 18, mirror: true)
+            BubuIcon("chevron_right", size: 16, tint: BubuColor.textSecondary, mirror: true)
         }
-        .padding(12)
+        .padding(10)
         .frame(maxWidth: .infinity)
-        .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
     }
 }

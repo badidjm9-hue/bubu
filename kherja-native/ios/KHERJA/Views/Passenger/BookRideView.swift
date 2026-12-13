@@ -134,29 +134,59 @@ struct BookRideContent: View {
     // MARK: Step 1 — pickup + destination (P16, P17)
 
     @ViewBuilder private var routeStep: some View {
-        GlassCard(strong: true) {
-            VStack(spacing: 14) {
-                BubuTextField(L("ride.pickup"), text: $pickupText, label: L("ride.pickup"),
-                              leadingIcon: "pickup_location", contentType: .fullStreetAddress)
+        // Violet board "Destination": one glass card — violet dot + pickup, dark dot + destination in a
+        // white field with a violet edge; saved-place chips; saved places as rows with a pin orb.
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Circle().fill(BubuColor.navy).frame(width: 12, height: 12)
+                TextField("", text: $pickupText, prompt: Text(L("ride.pickup")).foregroundColor(BubuColor.textSecondary))
+                    .textContentType(.fullStreetAddress)
+                    .bubuText(.body)
+                    .accessibilityLabel(L("ride.pickup"))
                 Button(action: actions.onUseGPS) {
-                    HStack(spacing: 8) {
-                        BubuIcon("location_permission", size: 20)
-                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.navy)
-                    }
-                    .frame(minHeight: 44)
+                    BubuIcon("my_location", size: 20, tint: BubuColor.navy).frame(width: 44, height: 44)
                 }
                 .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(L("ride.use_gps"))
-                BubuTextField(L("ride.destination"), text: $destinationText, label: L("ride.destination"),
-                              leadingIcon: "destination", contentType: .fullStreetAddress)
             }
+            .padding(.leading, 4)
+            HStack(spacing: 10) {
+                Circle().fill(BubuColor.textPrimary).frame(width: 12, height: 12)
+                TextField("", text: $destinationText,
+                          prompt: Text(L("ride.destination")).foregroundColor(BubuColor.textSecondary))
+                    .textContentType(.fullStreetAddress)
+                    .bubuText(.label)
+                    .accessibilityLabel(L("ride.destination"))
+            }
+            .padding(10)
+            .frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(BubuColor.navy, lineWidth: 2))
         }
+        .padding(14)
+        .glassSurface(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .bubuEnter(0)
         if !state.savedPlaces.isEmpty {
-            SectionHeader(L("places.saved"))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(state.savedPlaces.prefix(4)) { place in
+                        Button(action: { actions.onPickSaved(place) }) {
+                            Text(place.name ?? L(place.label.labelKey))
+                                .bubuText(.labelMd, color: BubuColor.textSecondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .background(Capsule().fill(Color.white))
+                                .overlay(Capsule().strokeBorder(BubuColor.hairline, lineWidth: 1))
+                        }
+                        .buttonStyle(BubuPressStyle())
+                    }
+                }
+            }
+            .bubuEnter(1)
             ForEach(Array(state.savedPlaces.enumerated()), id: \.element.id) { index, place in
                 GlassListRow(title: place.name ?? L(place.label.labelKey), subtitle: place.addressText,
-                             icon: "favorites", showChevron: true, onTap: { actions.onPickSaved(place) })
-                    .bubuEnter(index)
+                             icon: "location_on", onTap: { actions.onPickSaved(place) })
+                    .bubuEnter(2 + index)
             }
         }
     }
@@ -316,14 +346,15 @@ struct RoutePreviewCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
                 .accessibilityLabel(L("ride.route_preview"))
             } else {
-                HStack(spacing: 12) {
-                    BubuIllustration("route_dots").frame(width: 64, height: 64)
-                    Text(L("ride.route_preview.unavailable")).bubuText(.bodySm)
-                }
+                // Decorative board map (no real positions): the route draws, then the pin drops.
+                BubuMapArt(route: .booking)
+                    .frame(height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
+                Text(L("ride.route_preview.unavailable")).bubuText(.bodySm).padding(.top, 8)
             }
             VStack(alignment: .leading, spacing: 8) {
-                routeLine(color: BubuColor.burgundy, text: pickup)
-                routeLine(color: BubuColor.navy, text: destination)
+                routeLine(color: BubuColor.navy, text: pickup)
+                routeLine(color: BubuColor.textPrimary, text: destination)
                 if let distanceText = distanceText {
                     Text(distanceText).bubuText(.label, color: BubuColor.navy)
                 }
@@ -351,25 +382,32 @@ struct RideTierCard: View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
         Button(action: onTap) {
             HStack(spacing: 12) {
-                BubuIllustration(row.tier.illustration)
-                    .frame(width: 72, height: 48)
+                BubuVehicleArt(type: row.tier == .moto ? .motorcycle : .car, width: 72)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("ride.tier.\(row.tier.rawValue)")).bubuText(.label)
-                    Text(String(format: L("ride.eta_min"), row.etaMinutes)).bubuText(.bodySm)
+                    Text(L("ride.tier.\(row.tier.rawValue)")).bubuText(.label, color: selected ? .white : nil)
+                    Text(String(format: L("ride.eta_min"), row.etaMinutes))
+                        .bubuText(.bodySm, color: selected ? BubuOnVioletSoft : nil)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(formatDZD(row.priceDZD)).bubuText(.priceSm)
+                    if selected { BubuLimeBadge("✓") }
+                    Text(formatDZD(row.priceDZD)).bubuText(.priceSm, color: selected ? .white : BubuColor.navy)
                         .bubuPriceTransition(row.priceDZD)
                     if row.isReference {
-                        Text(L("ride.tier.reference")).bubuText(.caption)
+                        Text(L("ride.tier.reference")).bubuText(.caption, color: selected ? BubuOnVioletSoft : nil)
                     }
                 }
             }
             .padding(12)
             .frame(maxWidth: .infinity)
-            .glassSurface(shape, strong: selected)
-            .overlay(shape.strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2))
+            // Violet board "Choix du trajet": the chosen tier is solid violet glass with a lime check.
+            .background {
+                if selected {
+                    Color.clear.bubuVioletGlass(shape)
+                } else {
+                    Color.clear.glassSurface(shape)
+                }
+            }
             // Selected tier lifts slightly (prototype "Choix du trajet").
             .offset(y: selected ? -2 : 0)
             .animation(reduceMotion ? nil : BubuMotionKit.state, value: selected)

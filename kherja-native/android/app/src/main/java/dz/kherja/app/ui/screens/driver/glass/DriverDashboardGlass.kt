@@ -217,14 +217,13 @@ private fun OnlineCard(s: DriverDashboardState, a: DriverDashboardActions, block
     val edge = if (s.online) BubuColor.BlueSoft else NbEdge
     val state = stringResource(if (s.online) R.string.gd_status_online else R.string.gd_status_offline)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(shape).background(if (s.online) Color(0xFFEEF1F6) else NbPanel)
-            .border(if (s.online) 1.5.dp else 1.dp, edge, shape).alpha(if (s.busy) 0.85f else 1f)
+        Modifier.fillMaxWidth().heightIn(min = 84.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White).alpha(if (s.busy) 0.85f else 1f)
             .pressScale({ if (!s.busy) click() })
             .semantics(mergeDescendants = true) { role = Role.Switch; contentDescription = "$title. $sub"; stateDescription = state }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        StatusDot(s.online)
+        dz.kherja.app.ui.glass.OnlineDot(s.online)
         Column(Modifier.weight(1f)) {
             Text(title, style = BubuType.section.copy(color = BubuColor.Navy, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
             Text(sub, style = BubuType.bodySm.copy(color = NbMuted, fontSize = 13.sp), maxLines = 3)
@@ -250,7 +249,7 @@ private fun SpringSwitch(on: Boolean, busy: Boolean) {
     val m = bubuMotion()
     val x by animateFloatAsState(if (on) 1f else 0f, if (m.reduced) tween(0) else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "swX")
     Box(
-        Modifier.size(width = 60.dp, height = 34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) BubuColor.Blue else Color(0xFF2B3E66))
+        Modifier.size(width = 60.dp, height = 34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) BubuColor.Navy else BubuColor.OutlineVariant)
     ) {
         Box(
             Modifier.offset(x = 4.dp + 26.dp * x, y = 4.dp).size(26.dp).clip(CircleShape).background(Color.White),
@@ -263,25 +262,25 @@ private fun SpringSwitch(on: Boolean, busy: Boolean) {
 private fun EarningsCard(s: DriverDashboardState, a: DriverDashboardActions) {
     val shape = RoundedCornerShape(30.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6)))).border(1.dp, NbEdge, shape)
+        Modifier.fillMaxWidth().violetGlass(shape)
             .pressScale(a.onEarnings).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(stringResource(R.string.gd_today_earnings), style = BubuType.label.copy(color = NbMuted), maxLines = 1)
+        Text(stringResource(R.string.gd_today_earnings), style = BubuType.label.copy(color = Color(0xFFE4DCFF)), maxLines = 1)
         Box(Modifier.bubuDeblur(s.loadingStats && s.todayDzd == null)) {
             if (s.loadingStats && s.todayDzd == null) SkeletonBox(Modifier.size(width = 170.dp, height = 44.dp), 44.dp)
-            else if (s.todayDzd == null) Text(stringResource(R.string.gd_dash), style = BubuType.display.copy(color = BubuColor.Navy, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold))
+            else if (s.todayDzd == null) Text(stringResource(R.string.gd_dash), style = BubuType.display.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold))
             else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnimatedAmount(s.todayDzd, BubuFormat.number(s.todayDzd.toLong(), bubuLang()), BubuType.display.copy(color = BubuColor.Navy, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold))
-                Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = BubuColor.Blue, fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
+                AnimatedAmount(s.todayDzd, BubuFormat.number(s.todayDzd.toLong(), bubuLang()), BubuType.display.copy(color = Color.White, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold))
+                Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = Color(0xFFE4DCFF), fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
             }
         }
         Spacer(Modifier.height(8.dp))
         if (s.statsError) Row(
             Modifier.heightIn(min = DriverTouchMin).pressScale(a.onRetryStats), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            BubuIcon("refresh", size = 18.dp, tint = BubuColor.Navy)
-            Text(stringResource(R.string.gd_stats_error), style = BubuType.bodySm.copy(color = BubuColor.Navy))
+            BubuIcon("refresh", size = 18.dp, tint = Color.White)
+            Text(stringResource(R.string.gd_stats_error), style = BubuType.bodySm.copy(color = Color.White))
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatPill("payments", stringResource(R.string.gd_weekly), s.weekDzd?.let { money(it) }, Modifier.weight(1f))
             StatPill("directions_car", stringResource(R.string.gd_rides), s.ridesToday?.toString(), Modifier.weight(1f))
@@ -293,13 +292,13 @@ private fun EarningsCard(s: DriverDashboardState, a: DriverDashboardActions) {
 @Composable
 private fun StatPill(icon: String, label: String, value: String?, modifier: Modifier) {
     Column(
-        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(BubuColor.Navy.copy(alpha = 0.05f)).padding(horizontal = 6.dp, vertical = 8.dp),
+        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         // icon on top, then the amount on its own line (14 sp, may wrap the unit) so "18,400 DZD" never truncates
-        BubuIcon(icon, size = 16.dp, tint = BubuColor.Blue)
-        Text(value ?: stringResource(R.string.gd_dash), style = BubuType.label.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Text(label, style = BubuType.labelSm.copy(color = NbMuted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BubuIcon(icon, size = 16.dp, tint = Color(0xFFE4DCFF))
+        Text(value ?: stringResource(R.string.gd_dash), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(label, style = BubuType.labelSm.copy(color = Color(0xFFE4DCFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -61,6 +61,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 import dz.kherja.app.data.model.VehicleType
+import dz.kherja.app.ui.glass.BoardVehicle
+import dz.kherja.app.ui.glass.BoardVehicleArt
+import dz.kherja.app.ui.glass.LimeBadge
+import dz.kherja.app.ui.glass.vehicleWell
+import dz.kherja.app.ui.glass.whiteGlass
 import dz.kherja.app.ui.glass.BubuA11y
 import dz.kherja.app.ui.glass.BubuButton
 import dz.kherja.app.ui.glass.BubuButtonStyle
@@ -157,11 +162,11 @@ data class WhereToActions(
 @Composable
 fun WhereToContent(state: WhereToUiState, actions: WhereToActions) {
     val dest = state.kind == LocationKind.DESTINATION
-    Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
+    dz.kherja.app.ui.glass.BoardBackground {
         Column(Modifier.fillMaxSize()) {
             WhereHeader(state, actions, dest)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(top = 20.dp, bottom = 16.dp),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OfflineStrip(state.offline)
@@ -216,20 +221,17 @@ fun WhereToContent(state: WhereToUiState, actions: WhereToActions) {
 /** White header card: round back + title, then the route line (blue dot, dotted line, navy pin that drops) beside the two pill inputs. */
 @Composable
 private fun WhereHeader(state: WhereToUiState, actions: WhereToActions, dest: Boolean) {
-    val shape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
-    Column(
-        Modifier.fillMaxWidth().bubuShadow(y = 10.dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(Color.White)
-            .statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = NBPage)
-            Text(stringResource(if (dest) R.string.rq_where_to else R.string.rq_where_are_you), style = BubuType.heading.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, modifier = Modifier.weight(1f))
+    // board "Destination": back orb + title, then one white-glass card holding the two stops
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            dz.kherja.app.ui.glass.BoardBackOrb(actions.onBack, stringResource(R.string.gp_back))
+            Text(stringResource(if (dest) R.string.rq_where_to else R.string.rq_where_are_you), style = BubuType.heading.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, modifier = Modifier.weight(1f))
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
         if (dest) {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                WhereGlyph(Modifier.width(20.dp).fillMaxHeight())
-                Spacer(Modifier.width(16.dp))
+            Row(Modifier.fillMaxWidth().whiteGlass(RoundedCornerShape(24.dp)).padding(14.dp).height(IntrinsicSize.Min)) {
+                WhereGlyph(Modifier.width(14.dp).fillMaxHeight())
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     PickupField(state, actions)
                     Spacer(Modifier.height(12.dp))
@@ -250,10 +252,11 @@ private fun WhereGlyph(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val cx = size.width / 2f
         val top = 40.dp.toPx(); val pinC = size.height - 40.dp.toPx()
-        drawCircle(NBBlue, 7.dp.toPx(), Offset(cx, top))
-        val dash = Path().apply { moveTo(cx, top + 14.dp.toPx()); lineTo(cx, (pinC - 20.dp.toPx()).coerceAtLeast(top + 15.dp.toPx())) }
-        drawTrimmedPath(dash, draw, Color(0xFF9AA8C4), 2.dp.toPx())
-        nbPin(Offset(cx, pinC - 6.dp.toPx() + drop * -24.dp.toPx()), 8.dp.toPx(), BubuColor.Navy, Color.White)
+        // board: violet dot (from) · dashed line · ink dot (to)
+        drawCircle(BubuColor.Navy, 6.dp.toPx(), Offset(cx, top))
+        val dash = Path().apply { moveTo(cx, top + 12.dp.toPx()); lineTo(cx, (pinC - 12.dp.toPx()).coerceAtLeast(top + 13.dp.toPx())) }
+        drawTrimmedPath(dash, draw, BubuColor.OutlineVariant, 2.dp.toPx())
+        drawCircle(BubuColor.TextPrimary.copy(alpha = (1f - drop).coerceIn(0f, 1f)), 6.dp.toPx(), Offset(cx, pinC))
     }
 }
 
@@ -277,13 +280,13 @@ private fun PickupField(state: WhereToUiState, actions: WhereToActions) {
         FieldLabel(stringResource(R.string.rq_from))
         val shape = RoundedCornerShape(18.dp)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(Color(0xFFF6F8FC)).border(1.5.dp, NBFieldBorder, shape)
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
                 .pressScale(actions.onChangePickup).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.pickupMode == PickupMode.LOCATING) BubuSpinner(size = 18.dp)
             Text(line, style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.rq_change), style = BubuType.label.copy(color = BubuColor.Blue))
+            Text(stringResource(R.string.rq_change), style = BubuType.label.copy(color = BubuColor.Navy))
         }
     }
 }
@@ -297,7 +300,7 @@ private fun QueryField(state: WhereToUiState, actions: WhereToActions, label: St
         FieldLabel(label)
         Row(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(Color.White)
-                .border(2.dp, if (err) BubuColor.Danger else NBBlue, shape).padding(start = 16.dp, end = 4.dp),
+                .border(2.dp, if (err) BubuColor.Danger else BubuColor.Navy, shape).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
@@ -329,15 +332,16 @@ private fun NBSectionLabel(title: String, actionText: String? = null, onAction: 
 @Composable
 private fun NBPlaceRow(item: PlaceItem, accent: Boolean, index: Int, onPick: (PlaceItem) -> Unit) {
     BubuEnterItem(index.coerceAtMost(8)) {
-        val shape = RoundedCornerShape(24.dp)
+        val shape = RoundedCornerShape(22.dp)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 68.dp).clip(shape).background(Color.White).pressScale({ onPick(item) }).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+                .pressScale({ onPick(item) }).padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            NBTile(item.icon, if (accent) BubuColor.LightBlue else NBPage, if (accent) BubuColor.Blue else BubuColor.TextSecondary)
+            dz.kherja.app.ui.glass.BubuOrb(if (item.icon == "map_pin") "location_on" else item.icon, 40.dp, active = accent)
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (item.address.isNotBlank()) Text(item.address, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (item.address.isNotBlank()) Text(item.address, style = BubuType.bodySm.copy(fontSize = 12.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -456,8 +460,8 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
 private fun VehicleRow(o: VehicleOption, selected: Boolean, from: Boolean, onSelect: (VehicleType) -> Unit) {
     val name = vehicleLabel(o.type)
     val spec = spring<Color>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
-    val border by animateColorAsState(if (selected) NBBlue else Color(0xFFE0E6F2), spec, label = "vBorder")
-    val fill by animateColorAsState(if (selected) Color(0xFFEEF5FF) else Color.White, spec, label = "vFill")
+    val border by animateColorAsState(if (selected) BubuColor.Navy else BubuColor.Hairline, spec, label = "vBorder")
+    val fill by animateColorAsState(if (selected) BubuColor.Navy else Color.White, spec, label = "vFill")
     val tile by animateColorAsState(if (selected) BubuColor.Navy else NBPage, spec, label = "vTile")
     val shape = RoundedCornerShape(22.dp)
     val eta = o.etaMinutes?.let { stringResource(R.string.gp_eta_away, it) } ?: stringResource(R.string.gp_eta_unknown)
@@ -468,14 +472,17 @@ private fun VehicleRow(o: VehicleOption, selected: Boolean, from: Boolean, onSel
             .semantics(mergeDescendants = true) { role = Role.RadioButton; this.selected = selected },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(tile), contentAlignment = Alignment.Center) {
-            BubuIcon(if (o.type == VehicleType.CAR) "directions_car" else "two_wheeler", size = 26.dp, tint = if (selected) Color.White else BubuColor.Navy)
+        Box(Modifier.size(width = 72.dp, height = 46.dp).clip(RoundedCornerShape(14.dp)).vehicleWell(), contentAlignment = Alignment.BottomCenter) {
+            BoardVehicleArt(if (o.type == VehicleType.CAR) BoardVehicle.Car else BoardVehicle.Moto, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(name, style = BubuType.section.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(eta, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(name, style = BubuType.section.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = if (selected) Color.White else BubuColor.TextPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (selected) LimeBadge("✓")
+            }
+            Text(eta, style = BubuType.bodySm.copy(fontSize = 13.sp, color = if (selected) Color(0xFFE4DCFF) else BubuColor.TextSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(price, style = BubuType.priceSm.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = BubuColor.Navy), maxLines = 1)
+        Text(price, style = BubuType.priceSm.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (selected) Color.White else BubuColor.Navy), maxLines = 1)
     }
 }
 

@@ -110,28 +110,20 @@ private fun TripCard(t: TripListItem, showRebook: Boolean, onOpen: () -> Unit, o
     val parts = t.title.split(" → ", limit = 2)
     val from = parts[0]
     val to = parts.getOrNull(1)
-    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), onClick = onOpen, contentPadding = 0.dp) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            NBRouteLine(Modifier.fillMaxHeight(), key = t.id)
-            Column(Modifier.weight(1f).heightIn(min = 94.dp)) {
-                Text(from, style = routeTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (to != null) {
-                    Spacer(Modifier.height(22.dp))
-                    Text(to, style = routeTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.weight(1f))
-                Text(t.subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 12.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(money(t.fareDzd), style = BubuType.section.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
-                Spacer(Modifier.height(6.dp))
-                StatusBadge(t.statusText, t.status)
-                Spacer(Modifier.weight(1f))
-                if (showRebook) Text(
-                    stringResource(R.string.gs_book_again), style = BubuType.label.copy(color = BubuColor.Blue, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1,
-                    modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(onRebook)
-                )
-            }
+    // board "Mes courses": muted date line, "from → to" + violet price, status badge (lime when done) + "Book again ›"
+    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), onClick = onOpen, contentPadding = 14.dp) {
+        Text(t.subtitle, style = BubuType.caption.copy(color = BubuColor.TextSecondary, fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (to != null) "$from → $to" else from, style = BubuType.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(money(t.fareDzd), style = BubuType.label.copy(color = BubuColor.Navy, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (t.status == BubuStatus.Success) dz.kherja.app.ui.glass.LimeBadge(t.statusText) else StatusBadge(t.statusText, t.status)
+            Spacer(Modifier.weight(1f))
+            if (showRebook) Text(
+                stringResource(R.string.gs_book_again) + " ›", style = BubuType.label.copy(color = BubuColor.Navy, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1,
+                modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(onRebook)
+            )
         }
     }
 }
@@ -152,8 +144,9 @@ fun TripDetailsContent(state: TripDetailsUiState, actions: TripDetailsActions) {
                 state.loading -> { SkeletonCard(lines = 4); SkeletonCard(lines = 3) }
                 state.notFound -> EmptyState(stringResource(R.string.gs_trip_not_found), body = stringResource(R.string.gs_trip_not_found_body), illustration = "empty_box")
                 else -> {
+                    AuthEnter(0) { dz.kherja.app.ui.glass.BoardMap(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(24.dp)), route = dz.kherja.app.ui.glass.BOARD_ROUTE_DETAIL) }
                     AuthEnter(0) {
-                        GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), contentPadding = 18.dp) {
+                        GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), contentPadding = 14.dp) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(state.date ?: stringResource(R.string.gp_dash), style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), modifier = Modifier.weight(1f))
                                 StatusBadge(state.statusText, state.status)
@@ -170,14 +163,14 @@ fun TripDetailsContent(state: TripDetailsUiState, actions: TripDetailsActions) {
                         }
                     }
                     AuthEnter(1) {
-                        GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), contentPadding = 18.dp) {
+                        GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), contentPadding = 14.dp) {
                             BubuInfoRow(stringResource(R.string.gp_vehicle), state.vehicle)
                             if (state.driverName != null) BubuInfoRow(stringResource(R.string.gp_driver), state.driverName)
                             BubuInfoRow(stringResource(R.string.gp_payment), stringResource(if (state.paymentCash) R.string.gp_pay_cash else R.string.gp_status_pending))
                             BubuDivider(Modifier.padding(vertical = 8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.gp_total), style = BubuType.label, modifier = Modifier.weight(1f))
-                                androidx.compose.material3.Text(nbMoney(money(state.fareDzd), 24), style = BubuType.heading)
+                                Text(money(state.fareDzd), style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
                             }
                         }
                     }
@@ -200,21 +193,16 @@ fun WalletContent(state: WalletUiState, actions: WalletActions) {
         // Wallet.dc: navy card with a faint mark watermark. Honest content: BUBU has no passenger balance or top-up, so the card
         // explains cash payment and offers the payment methods instead of Top up / History.
         AuthEnter(0) {
-            val shape = RoundedCornerShape(32.dp)
-            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-            Box(Modifier.fillMaxWidth().bubuShadow(y = 18.dp, blur = 36.dp, shape = shape, color = BubuColor.Navy, alpha = 0.28f).clip(shape).background(BubuGradient.walletCard())) {
-                Box(Modifier.matchParentSize().clipToBounds(), contentAlignment = Alignment.TopEnd) {
-                    BubuMark(190.dp, Modifier.requiredSize(190.dp).offset(x = if (rtl) (-30).dp else 30.dp, y = (-20).dp).graphicsLayer { alpha = 0.14f })
+            // board "Portefeuille": violet glass payment-mode card, then the one real method (cash) with a lime ✓
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                dz.kherja.app.ui.glass.VioletGlassCard(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.gs_wallet_cash_title), style = BubuType.heading.copy(color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold))
+                    Text(stringResource(R.string.gs_wallet_cash_body), style = BubuType.body.copy(color = Color(0xFFE4DCFF), fontSize = 13.sp), modifier = Modifier.padding(top = 6.dp))
                 }
-                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.gs_wallet_cash_title), style = BubuType.heading.copy(color = Color.White, fontWeight = FontWeight.ExtraBold))
-                    Text(stringResource(R.string.gs_wallet_cash_body), style = BubuType.body.copy(color = Color(0xFFC5D1E8), fontSize = 14.sp))
-                    Spacer(Modifier.height(10.dp))
-                    BubuButton(stringResource(R.string.gs_payment_methods), actions.onMethods, style = BubuButtonStyle.Accent, height = 48.dp, leadingIcon = "payment")
-                }
+                NBRow(stringResource(R.string.gp_pay_cash), icon = "payments", onClick = actions.onMethods, glass = false, trailing = { dz.kherja.app.ui.glass.LimeBadge("✓") })
             }
         }
-        AuthEnter(1) { SectionHeader(stringResource(R.string.gs_recent_payments)) }
+        AuthEnter(1) { NBSectionLabel(stringResource(R.string.gs_recent_payments)) }
         Reveal(state.loading) {
             when {
                 state.loading -> { SkeletonCard(); SkeletonCard(); SkeletonCard() }
@@ -304,8 +292,8 @@ fun NotificationsContent(state: NotificationsUiState, actions: NotificationsActi
                     NBGroup {
                         state.items.forEachIndexed { i, n ->
                             NBRow(
-                                n.title, subtitle = n.body, icon = n.icon, onClick = { actions.onRead(n.id) }, divider = i > 0, bold = !n.read,
-                                trailing = { if (!n.read) Box(Modifier.size(10.dp).clip(CircleShape).background(BubuColor.Blue)) }
+                                n.title, subtitle = n.body, icon = n.icon, onClick = { actions.onRead(n.id) }, divider = i > 0, bold = true, glass = !n.read,
+                                trailing = { if (!n.read) Box(Modifier.size(9.dp).clip(CircleShape).background(BubuColor.Lime)) }
                             )
                         }
                     }
@@ -343,59 +331,25 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
     Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             AuthEnter(0) {
-                // navy rounded header; the floating stats card straddles its bottom edge (navy stops at the card's vertical centre)
-                Column(Modifier.fillMaxWidth().drawBehind {
-                    val r = 36.dp.toPx()
-                    drawRoundRect(
-                        Brush.verticalGradient(listOf(navyTop, BubuColor.Navy)), topLeft = Offset(0f, -r),
-                        size = Size(size.width, size.height - 44.dp.toPx() + r), cornerRadius = CornerRadius(r, r)
-                    )
-                }) {
-                    Row(
-                        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 24.dp),
-                        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        PopIn {
-                            Box(Modifier.size(92.dp).pressScale(actions.onEdit).clip(CircleShape).background(Color.White).padding(4.dp), contentAlignment = Alignment.Center) {
-                                BubuAvatar(state.name, size = 84.dp)
-                            }
-                        }
-                        Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(state.name, style = BubuType.title.copy(color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(state.phone, style = BubuType.body.copy(color = Color(0xFFC5D1E8)), maxLines = 1)
-                            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (state.rating != null && state.ratingsCount > 0) ProfileChip {
-                                    BubuIcon("star", size = 15.dp, tint = BubuColor.Star)
-                                    Text(stringResource(R.string.gs_rating_count, state.rating.toString().take(3), state.ratingsCount), style = BubuType.labelMd.copy(color = Color.White, fontSize = 13.sp), maxLines = 1)
-                                }
-                                ProfileChip {
-                                    BubuIcon("verified", size = 15.dp, tint = BubuColor.BlueSoft)
-                                    Text(stringResource(R.string.gs_phone_verified), style = BubuType.labelMd.copy(color = Color.White, fontSize = 13.sp), maxLines = 1)
-                                }
-                            }
-                        }
-                        GlassIconButton("notifications", actions.onBell, badge = state.unread, contentDescription = stringResource(R.string.gs_notifications_title))
-                    }
-                    // floating white card: the three real lists of the account
-                    val cardShape = RoundedCornerShape(26.dp)
-                    Row(
-                        Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(min = 88.dp)
-                            .bubuShadow(y = 10.dp, blur = 26.dp, shape = cardShape, color = BubuColor.Navy, alpha = 0.12f).clip(cardShape).background(BubuColor.Card),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ProfileShortcut("directions_car", stringResource(R.string.gs_tab_trips), actions.onTrips, Modifier.weight(1f))
-                        if (LaunchConfig.DELIVERY) {
-                            Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
-                            ProfileShortcut("local_shipping", stringResource(R.string.gs_tab_deliveries), actions.onDeliveries, Modifier.weight(1f))
-                            Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
-                            ProfileShortcut("inventory_2", stringResource(R.string.gp_my_parcels), actions.onParcels, Modifier.weight(1f))
-                        }
+                // board "Profil": centred violet avatar, name, phone; bell top-end
+                Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    GlassIconButton("notifications", actions.onBell, Modifier.align(Alignment.TopEnd), badge = state.unread, contentDescription = stringResource(R.string.gs_notifications_title))
+                    Column(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PopIn { Box(Modifier.pressScale(actions.onEdit)) { dz.kherja.app.ui.glass.NBAvatar(state.name, 84.dp) } }
+                        Text(state.name, style = BubuType.title.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text(state.phone, style = BubuType.body.copy(color = BubuColor.TextSecondary), maxLines = 1)
+                        if (state.rating != null && state.ratingsCount > 0) Text("★ " + stringResource(R.string.gs_rating_count, state.rating.toString().take(3), state.ratingsCount), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 1)
                     }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AuthEnter(1) {
                     NBGroup {
+                        NBRow(stringResource(R.string.gs_tab_trips), icon = "list", onClick = actions.onTrips, showChevron = true)
+                        if (LaunchConfig.DELIVERY) {
+                            NBRow(stringResource(R.string.gs_tab_deliveries), icon = "local_shipping", onClick = actions.onDeliveries, showChevron = true)
+                            NBRow(stringResource(R.string.gp_my_parcels), icon = "inventory_2", onClick = actions.onParcels, showChevron = true)
+                        }
                         rows.forEachIndexed { i, (icon, title, click) -> NBRow(title, icon = icon, onClick = click, showChevron = true, divider = i > 0) }
                     }
                 }
@@ -522,7 +476,17 @@ fun SupportContent(state: SupportUiState, actions: SupportActions) {
                 Text(stringResource(R.string.gs_help_how_sub), style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 4.dp))
             }
         }
-        actions.onBubu?.let { AuthEnter(1) { NBGroup { NBRow(stringResource(R.string.gs_ask_bubu), subtitle = stringResource(R.string.gs_ask_bubu_sub), icon = "chat", onClick = it, showChevron = true) } } }
+        actions.onBubu?.let { AuthEnter(1) {
+            dz.kherja.app.ui.glass.VioletGlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), onClick = it, contentPadding = 14.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    dz.kherja.app.ui.glass.BubuOrb("chat", 40.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.gs_ask_bubu), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                        Text(stringResource(R.string.gs_ask_bubu_sub), style = BubuType.caption.copy(color = Color(0xFFE4DCFF), fontSize = 12.sp))
+                    }
+                }
+            }
+        } }
         AuthEnter(2) { NBSectionLabel(stringResource(R.string.gs_my_tickets)) }
         Reveal(state.loading) {
             when {

@@ -122,139 +122,146 @@ struct PassengerHomeContent: View {
     let state: PassengerHomeState
     let actions: PassengerHomeActions
 
+    // Violet board "Accueil": greeting row, glass search pill with the dark AI orb, car / moto cards with the
+    // board's CAR / MOTO art, saved places, order button. The floating glass tab bar sits below.
     var body: some View {
-        ZStack(alignment: .bottom) {
-            BubuColor.backgroundBottom.ignoresSafeArea()
-            LightMapBackdrop().ignoresSafeArea()
-            VStack(spacing: 0) {
-                topBar.padding(.horizontal, 18).padding(.top, 8).bubuHeaderIn()
-                Spacer(minLength: 0)
+        BubuBackground {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    header.bubuHeaderIn()
+                    OfflineBanner()
+                    searchPill.bubuEnter(1)
+                    Text(L("ride.choose_vehicle")).bubuText(.section).bubuEnter(2)
+                    HStack(spacing: 12) {
+                        vehicleCard(.car)
+                        vehicleCard(.motorcycle)
+                    }
+                    .bubuEnter(3)
+                    if !state.savedPlaces.isEmpty {
+                        Text(L("home.saved_places")).bubuText(.section).bubuEnter(4)
+                        ForEach(Array(state.savedPlaces.prefix(4).enumerated()), id: \.element.id) { index, place in
+                            placeRow(place).bubuEnter(5 + index)
+                        }
+                    }
+                    BubuButton(L("home.order_driver"), height: 52, action: actions.onBookRide)
+                        .bubuEnter(6)
+                        .padding(.top, 4)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
-            sheet.bubuSheetUp()
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// Avatar on the leading side; BUBU AI (navy) and notifications on the trailing side.
-    private var topBar: some View {
+    /// Avatar · "Bonsoir, Amine" (violet) over "Where to?" · bell orb with a lime dot when unread.
+    private var header: some View {
         HStack(spacing: 10) {
-            GlassIconTile("profile", onTap: actions.onAvatar)
+            Button(action: actions.onAvatar) { BubuAvatar(name: state.userName, size: 46) }
+                .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(L("tab.profile"))
-            Spacer()
-            if state.aiAvailable {
-                GlassIconTile("auto_awesome", selected: true, onTap: actions.onAi)
-                    .accessibilityLabel(L("glass.ai_title"))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(state.greeting + " " + state.userName)
+                    .font(BubuFont.font(size: 19, weight: 700, arabic: false))
+                    .foregroundColor(BubuColor.navy)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(L("home.where_to")).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
             }
-            ZStack(alignment: .topTrailing) {
-                GlassIconTile("notifications", onTap: actions.onBell)
-                if state.unreadNotifications > 0 {
-                    Circle().fill(BubuColor.blue).frame(width: 9, height: 9)
-                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
-                }
-            }
-            .accessibilityLabel(L("notifications.title"))
+            Spacer(minLength: 8)
+            GlassIconButton("notifications", size: 40, dot: state.unreadNotifications > 0,
+                            accessibilityText: L("notifications.title"), action: actions.onBell)
         }
     }
 
-    /// Glass sheet: greeting, "Where to" field, car / moto choice, saved places, order button.
-    private var sheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Capsule().fill(BubuColor.outlineVariant).frame(width: 38, height: 5)
-                .frame(maxWidth: .infinity)
-            OfflineBanner()
-            Text(state.greeting + ", " + state.userName).bubuText(.heading).lineLimit(1)
-                .bubuEnter(0)
-            whereTo.bubuEnter(1)
-            HStack(spacing: 10) {
-                vehicleCard(.car, icon: "directions_car")
-                vehicleCard(.motorcycle, icon: "two_wheeler")
+    /// Board glass pill: placeholder + dark round BUBU AI button (search glyph when AI is off).
+    private var searchPill: some View {
+        HStack(spacing: 8) {
+            Button(action: actions.onSearch) {
+                HStack {
+                    Text(L("home.search")).bubuText(.body, color: BubuColor.textSecondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .bubuEnter(2)
-            if !state.savedPlaces.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(state.savedPlaces.prefix(4)) { place in
-                            Button(action: { actions.onSavedPlace(place) }) {
-                                Text(place.name).bubuText(.label).lineLimit(1)
-                                    .padding(.horizontal, 14).padding(.vertical, 9)
-                                    .background(Capsule().fill(BubuColor.surfaceLow))
-                                    .overlay(Capsule().strokeBorder(BubuColor.hairline, lineWidth: 1))
-                            }
-                            .buttonStyle(BubuPressStyle())
-                        }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("home.search"))
+            Button(action: state.aiAvailable ? actions.onAi : actions.onSearch) {
+                ZStack {
+                    Circle().fill(BubuColor.textPrimary)
+                    BubuIcon(state.aiAvailable ? "auto_awesome" : "search", size: 18, tint: .white)
+                }
+                .frame(width: 40, height: 40)
+            }
+            .buttonStyle(BubuPressStyle(pressedScale: 0.94))
+            .accessibilityLabel(state.aiAvailable ? L("glass.ai_title") : L("home.search"))
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .frame(height: 52)
+        .glassSurface(Capsule())
+    }
+
+    /// Board .veh card: lavender art well with CAR / MOTO, title, violet "+" orb. Selected = violet ring + lime check.
+    private func vehicleCard(_ type: VehicleType) -> some View {
+        let selected = state.vehicle == type
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return Button(action: { actions.onVehicle(type) }) {
+            VStack(alignment: .leading, spacing: 0) {
+                ZStack(alignment: .topLeading) {
+                    RadialGradient(colors: [Color(red: 220 / 255, green: 208 / 255, blue: 1),
+                                            Color(red: 241 / 255, green: 236 / 255, blue: 254 / 255)],
+                                   center: .bottom, startRadius: 0, endRadius: 140)
+                    VStack {
+                        Spacer(minLength: 0)
+                        BubuVehicleArt(type: type, width: 118)
+                            .bubuLoop(.float)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 6)
+                    if selected {
+                        BubuLimeBadge("✓").padding(8)
                     }
                 }
-                .bubuEnter(3)
+                .frame(height: 96)
+                HStack {
+                    Text(L(type.labelKey)).bubuText(.label).lineLimit(1)
+                    Spacer(minLength: 4)
+                    BubuOrb(icon: "add", on: true, size: 30)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
             }
-            BubuButton(L("home.order_driver"), height: 56, action: actions.onBookRide)
-                .bubuEnter(4)
-        }
-        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 24)
-        .glassSurface(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
-    }
-
-    private var whereTo: some View {
-        Button(action: actions.onSearch) {
-            HStack(spacing: 10) {
-                GlassIconTile("search", size: BubuSize.iconTileSm)
-                Text(L("home.where_to")).bubuText(.body, color: BubuColor.textSecondary).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 56)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BubuColor.hairline, lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BubuPressStyle())
-        .accessibilityLabel(L("home.where_to"))
-    }
-
-    private func vehicleCard(_ type: VehicleType, icon: String) -> some View {
-        let selected = state.vehicle == type
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        return Button(action: { actions.onVehicle(type) }) {
-            VStack(alignment: .leading, spacing: 8) {
-                GlassIconTile(icon, selected: selected)
-                Text(L(type.labelKey)).bubuText(.label).lineLimit(1)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(selected ? Color.white : BubuColor.surfaceLow))
-            .overlay(shape.strokeBorder(selected ? BubuColor.navy : BubuColor.hairline, lineWidth: selected ? 2 : 1))
-            .shadow(color: BubuColor.shadowNavy.opacity(selected ? 0.12 : 0), radius: 12, x: 0, y: 10)
-            .offset(y: selected ? -2 : 0)
+            .background(shape.fill(Color.white))
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityLabel(L(type.labelKey))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
-}
 
-/// Decorative pale city map (blocks, white roads, one park). Draws no route and no marker positions (those need real data).
-private struct LightMapBackdrop: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(BubuColor.backgroundBottom))
-            for i in 0..<26 {
-                let x = CGFloat((i * 71) % 380) / 390 * w
-                let y = CGFloat((i * 131) % 820) / 844 * h
-                let rect = CGRect(x: x, y: y, width: CGFloat(40 + (i * 13) % 50), height: CGFloat(30 + (i * 17) % 40))
-                ctx.fill(Path(roundedRect: rect, cornerRadius: 6), with: .color(BubuColor.outlineVariant))
+    /// Board "Récents" row: white card, pin orb, place name + address.
+    private func placeRow(_ place: Place) -> some View {
+        Button(action: { actions.onSavedPlace(place) }) {
+            HStack(spacing: 10) {
+                BubuOrb(icon: "location_on")
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(place.name).bubuText(.label).lineLimit(1)
+                    if !place.address.isEmpty && place.address != place.name {
+                        Text(place.address).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            ctx.fill(Path(roundedRect: CGRect(x: w * 0.54, y: h * 0.30, width: 110, height: 80), cornerRadius: 20),
-                     with: .color(BubuColor.successSoft))
-            func road(_ a: CGPoint, _ b: CGPoint) {
-                var p = Path(); p.move(to: a); p.addLine(to: b)
-                ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 14, lineCap: .round))
-            }
-            road(CGPoint(x: 0, y: h * 0.24), CGPoint(x: w, y: h * 0.14))
-            road(CGPoint(x: 0, y: h * 0.56), CGPoint(x: w, y: h * 0.50))
-            road(CGPoint(x: w * 0.20, y: 0), CGPoint(x: w * 0.15, y: h))
-            road(CGPoint(x: w * 0.69, y: 0), CGPoint(x: w * 0.77, y: h))
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
         }
-        .accessibilityHidden(true)
+        .buttonStyle(BubuPressStyle())
     }
 }
 
@@ -356,7 +363,7 @@ struct LiveMapView: View {
             if let lat = driverLatitude, let lon = driverLongitude {
                 Annotation(L("map.driver"), coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)) {
                     ZStack {
-                        Circle().fill(BubuGradient.primary)
+                        Circle().fill(BubuColor.navy)
                         BubuIcon("car", size: 20, tint: .white)
                     }
                     .frame(width: 36, height: 36)

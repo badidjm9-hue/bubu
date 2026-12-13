@@ -61,6 +61,12 @@ class DriverGlassScreenshotTest {
             DriverQueueRow("c", RequestKind.FOOD, "Casbah Burger Hub, Kouba", "Bab Ezzouar", "2x Double Smash Meal", 290.0),
         )
         tab("d37_queue_list", "home") { DriverQueueContent(DriverQueueState(rows), DriverQueueActions(), bottomInset = androidx.compose.ui.unit.Dp(110f)) }
+        val many = listOf(
+            DriverQueueRow("m1", RequestKind.RIDE, "Hydra", "Belouizdad", "", 620.0, 90, canAccept = true, canCounter = true, riderName = "Amine M", riderRating = "4.8", pickupKm = 0.8, pickupEtaMin = 3, tripKm = 4.8),
+            DriverQueueRow("m2", RequestKind.RIDE, "El Biar", "Aéroport", "", 850.0, 60, canAccept = true, canCounter = true, riderName = "Sara B", riderRating = "4.9", pickupKm = 1.6, pickupEtaMin = 6, tripKm = 12.1),
+            DriverQueueRow("m3", RequestKind.RIDE, "Kouba", "Bab Ezzouar", "", 400.0, 36, canAccept = true, canCounter = true, riderName = "Yacine M", riderRating = "4.6", pickupKm = 2.2, pickupEtaMin = 8, tripKm = 5.3),
+        )
+        tab("d37_queue_demandes", "home") { DriverQueueContent(DriverQueueState(many, title = "Demandes"), DriverQueueActions(), bottomInset = androidx.compose.ui.unit.Dp(110f)) }
         snap("d37_queue_loading") { DriverQueueContent(DriverQueueState(loading = true), DriverQueueActions()) }
         snap("d37_queue_empty") { DriverQueueContent(DriverQueueState(), DriverQueueActions()) }
         snap("d37_queue_offline_driver") { DriverQueueContent(DriverQueueState(online = false), DriverQueueActions()) }

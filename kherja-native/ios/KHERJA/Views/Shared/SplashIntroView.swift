@@ -20,12 +20,12 @@ struct SplashIntroView: View {
     @State private var tagIn = false
     @State private var finished = false
 
-    private static let navy = Color(red: 0, green: 9 / 255, blue: 46 / 255)
-    private static let glow = Color(red: 91 / 255, green: 140 / 255, blue: 1)
+    private static let navy = Color(red: 81 / 255, green: 38 / 255, blue: 216 / 255)
+    private static let glow = Color(red: 185 / 255, green: 164 / 255, blue: 1)
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Self.navy, Color(red: 0, green: 6 / 255, blue: 34 / 255), Color(red: 0, green: 3 / 255, blue: 26 / 255)],
+            LinearGradient(colors: [Self.navy, Color(red: 69 / 255, green: 32 / 255, blue: 194 / 255), Color(red: 58 / 255, green: 26 / 255, blue: 168 / 255)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
             VStack(spacing: 0) {

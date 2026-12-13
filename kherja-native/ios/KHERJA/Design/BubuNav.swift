@@ -64,14 +64,15 @@ struct BubuBottomBar: View {
     let items: [BubuNavItem]
     let selectedKey: String
     let onSelect: (String) -> Void
-    @Namespace private var indicator
+    @State private var risen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let selected = item.key == selectedKey
-                let tint = selected ? BubuColor.navy : BubuColor.textSecondary
+                // Board .navb: active violet, idle #9A93B3.
+                let tint = selected ? BubuColor.navy : BubuArtColor.hubMid
                 Button(action: {
                     guard item.key != selectedKey else { return }
                     BubuHaptics.tap()
@@ -95,13 +96,6 @@ struct BubuBottomBar: View {
                             .bubuText(.labelSm, color: tint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        ZStack {
-                            Capsule().fill(Color.clear).frame(width: 18, height: 3)
-                            if selected {
-                                Capsule().fill(BubuColor.navy).frame(width: 18, height: 3)
-                                    .matchedGeometryEffect(id: "tab-indicator", in: indicator)
-                            }
-                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -112,12 +106,21 @@ struct BubuBottomBar: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.82), Color.white.opacity(0.62)],
-                                                  startPoint: .top, endPoint: .bottom)))
+        .frame(height: 64)
+        .background(Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.82), Color.white.opacity(0.5)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing)))
         .background(Capsule().fill(.ultraThinMaterial))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 20, x: 0, y: 16)
+        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white, Color.white.opacity(0)],
+                                                       startPoint: .top, endPoint: .center), lineWidth: 1.5))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 15, x: 0, y: 12)
+        // Board: the pill springs up from below on first appearance (.7 s after .2 s).
+        .offset(y: risen || reduceMotion ? 0 : 120)
+        .opacity(risen || reduceMotion ? 1 : 0)
+        .onAppear {
+            guard !risen, !reduceMotion else { return }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.72).delay(0.2)) { risen = true }
+        }
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, BubuSpace.screen)
@@ -317,14 +320,15 @@ struct BubuSegmentedTabs: View {
                     if reduceMotion { selected = index } else { withAnimation(BubuMotionKit.surfaceIn) { selected = index } }
                 }) {
                     Text(label)
-                        .bubuText(.label, color: isSelected ? .white : BubuColor.navy)
+                        .bubuText(.label, color: isSelected ? .white : BubuColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
                         .background {
                             if isSelected {
-                                Capsule().fill(BubuColor.navy)
+                                // Violet board: the active segment is a violet glass pill.
+                                Color.clear.bubuVioletGlass(Capsule(), glow: false)
                                     .matchedGeometryEffect(id: "segment-pill", in: pill)
                             }
                         }
@@ -335,9 +339,7 @@ struct BubuSegmentedTabs: View {
             }
         }
         .padding(4)
-        .background(Capsule().fill(Color.white.opacity(0.9)))
-        .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 12, x: 0, y: 8)
+        .glassSurface(Capsule())
     }
 }
 

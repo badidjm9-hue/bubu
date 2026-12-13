@@ -95,20 +95,17 @@ struct DriverCommissionDashboardView: View {
         if let action = cvm.needsInfoPayment {
             CommissionActionRequiredCard(payment: action) { route = .payment(action.id) }
         }
-        HStack {
-            Spacer()
-            BubuChip(text: String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
-        }
+        // Violet board "Chauffeur · Commission": violet glass card — due date, amount to pay, rate caption.
         BubuBlueCard {
-            HStack(alignment: .top) {
-                Text(L("driver.commission.outstanding")).bubuText(.body, color: Color.white.opacity(0.9))
-                Spacer()
-                if let due = summary.nextDueDate, !due.isEmpty {
-                    BubuChip(text: String(format: L("driver.commission.due_on"), BubuServerDate.short(due)),
-                             background: BubuColor.warningSoft, foreground: BubuColor.onWarningSoft)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(summary.nextDueDate.flatMap { $0.isEmpty ? nil : String(format: L("driver.commission.due_on"), BubuServerDate.short($0)) }
+                     ?? L("driver.commission.outstanding"))
+                    .bubuText(.bodySm, color: BubuOnVioletSoft)
+                BubuCountUpText(text: formatDZD(summary.outstandingDZD), style: .displayLg, color: .white)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
+                    .bubuText(.caption, color: BubuOnVioletSoft)
             }
-            BubuCountUpText(text: formatDZD(summary.outstandingDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
             HStack(alignment: .top) {
                 BubuBlueKpi(label: L("driver.commission.total_due"), value: formatDZD(summary.totalDueDZD))
@@ -129,7 +126,7 @@ struct DriverCommissionDashboardView: View {
                              actionTitle: L("driver.commission.view_status")) { route = .payment(rejected.id) }
         }
         if let week = summary.currentWeek {
-            GlassCard {
+            BubuWhiteCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("driver.commission.this_week")).bubuText(.label)
                     BubuKeyValueRow(label: L("driver.dash.rides"), value: "\(week.jobs)")

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vq_title">Requests</string>
+    <string name="vq_nearby">%1$d rides near you · choose one</string>
+    <string name="vq_sort_closest">Closest</string>
+    <string name="vq_sort_best">Best price</string>
+    <string name="vq_sort_shortest">Shortest</string>
+    <string name="vq_propose">Propose</string>
+    <string name="vq_dismiss">Hide this request</string>
+    <string name="vq_away">%1$s away</string>
+    <string name="vq_trip">%1$s trip</string>
+    <string name="vb_popular">Popular</string>
+    <string name="vb_validated">Validated</string>
+    <string name="vb_paid_cash">Paid in cash</string>
+    <string name="vb_completed">Completed</string>
+    <string name="vb_docs_file">Your file</string>
+    <string name="vb_docs_progress">%1$d / %2$d validated</string>
+    <string name="vb_send">Send ›</string>
+</resources>

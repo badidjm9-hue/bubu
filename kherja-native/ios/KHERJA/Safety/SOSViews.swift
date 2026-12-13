@@ -69,8 +69,14 @@ struct SOSView: View {
                         Text("EVT: " + String(id.prefix(13))).bubuText(.mono, color: BubuColor.textSecondary)
                     }
                     ZStack {
+                        // Violet board "Urgence": pink halo with red rings pinging out of the SOS disc.
+                        Circle()
+                            .fill(RadialGradient(colors: [Color(red: 1, green: 225 / 255, blue: 229 / 255), Color.clear],
+                                                 center: .center, startRadius: 0, endRadius: 150))
+                            .frame(width: 300, height: 300)
+                            .allowsHitTesting(false)
                         if vm.clientEventId == nil {
-                            BubuRipple(color: BubuColor.danger, size: 150)
+                            BubuRadarPing(color: BubuColor.danger, size: 210)
                         }
                         // Hold to confirm (1.5 s): a white ring fills around the button, then the SOS is sent.
                         // Releasing early cancels. VoiceOver: the activate action opens the confirmation dialog.
@@ -84,7 +90,11 @@ struct SOSView: View {
                                 .bubuText(.label, color: .white)
                         }
                         .frame(width: 168, height: 168)
-                        .background(Circle().fill(BubuColor.danger))
+                        .background(Circle().fill(LinearGradient(colors: [Color(red: 1, green: 107 / 255, blue: 120 / 255),
+                                                                          Color(red: 215 / 255, green: 38 / 255, blue: 61 / 255)],
+                                                                 startPoint: .topLeading, endPoint: .bottomTrailing)))
+                        .overlay(Circle().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.4), Color.white.opacity(0)],
+                                                                      startPoint: .top, endPoint: .center), lineWidth: 2))
                         .overlay(
                             Circle().trim(from: 0, to: holdProgress)
                                 .stroke(Color.white, style: StrokeStyle(lineWidth: 6, lineCap: .round))

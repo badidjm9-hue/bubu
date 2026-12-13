@@ -177,28 +177,18 @@ struct FindingDriverContent: View {
 /// Radar while searching: three soft blue discs ping out from a navy car tile (prototype "Recherche").
 /// Reduce Motion: no rings, the tile stays still.
 struct SearchPulse: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expanded = false
-
-    private var period: Double { BubuMotionKit.seconds(BubuMotionSpec.radarPeriodMs) }
-
     var body: some View {
+        // Violet board "Recherche": the decorative map, three violet rings ping out from a violet point.
         ZStack {
-            if !reduceMotion {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .fill(BubuColor.blue.opacity(0.14))
-                        .overlay(Circle().stroke(BubuColor.blue.opacity(0.40), lineWidth: 1))
-                        .scaleEffect(expanded ? 1.0 : 0.2)
-                        .opacity(expanded ? 0 : 0.6)
-                        .animation(.easeOut(duration: period).repeatForever(autoreverses: false)
-                                   .delay(Double(index) * period / 3), value: expanded)
-                }
-            }
-            GlassIconTile("directions_car", size: 64, selected: true)
+            BubuMapArt()
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .opacity(0.9)
+            BubuRadarPing(size: 160)
+            Circle().fill(BubuColor.navy).frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 4))
         }
-        .frame(width: 160, height: 160)
-        .onAppear { expanded = !reduceMotion }
+        .frame(height: 180)
+        .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
 }

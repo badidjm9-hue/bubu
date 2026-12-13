@@ -63,10 +63,11 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
     val pillColor = BubuColor.LightBlue
     Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
-            Modifier.fillMaxWidth()
-                .bubuShadow(y = 16.dp, blur = 40.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.16f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.95f)).border(1.dp, BubuColor.Hairline, shape)
+            Modifier.fillMaxWidth().navFloatUp()
+                // board `.navb`: floating white liquid-glass pill, violet active item, no indicator fill
+                .whiteGlass(shape).background(Color.White.copy(alpha = 0.6f)) // no backdrop blur here, so a denser fill keeps labels legible over content
                 .drawBehind {
+                    if (indicatorOverride == null || true) return@drawBehind
                     if (items.isEmpty()) return@drawBehind
                     val padH = 8.dp.toPx(); val padV = 6.dp.toPx()
                     val itemW = (size.width - 2 * padH) / items.size
@@ -79,7 +80,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.TextSecondary, motion.state(), label = "navTint")
+                val tint by animateColorAsState(if (selected) BubuColor.Navy else Color(0xFF9A93B3), motion.state(), label = "navTint")
                 Column(
                     Modifier.weight(1f).clip(shape).pressScale({ onSelect(item.key) }).padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -107,9 +108,10 @@ fun BubuTopBar(
         modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = backDescription ?: "Back")
+        // board: back orb + 20 sp title on pushed pages; 26 sp title on tab roots
+        if (onBack != null) GlassIconButton("arrow_back", onBack, size = 40.dp, mirror = true, contentDescription = backDescription ?: "Back")
         Column(Modifier.weight(1f)) {
-            Text(title, style = if (onBack == null) BubuType.display else BubuType.title, maxLines = 1)
+            Text(title, style = BubuType.title.copy(fontSize = if (onBack == null) 26.sp else 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = BubuColor.TextPrimary), maxLines = 1)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)
         }
         if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge, contentDescription = if (trailingIcon == "notifications") androidx.compose.ui.res.stringResource(dz.kherja.app.R.string.notifications_title) else null)
@@ -142,14 +144,13 @@ fun BubuGreetingHeader(
 @Composable
 fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(4.dp)
+        modifier.fillMaxWidth().whiteGlass(RoundedCornerShape(24.dp)).padding(4.dp)
     ) {
         tabs.forEachIndexed { i, label ->
             val sel = i == selected
-            val bg by animateColorAsState(if (sel) BubuColor.Navy else Color.Transparent, label = "tabBg")
             val fg by animateColorAsState(if (sel) Color.White else BubuColor.TextSecondary, label = "tabFg")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
+                Modifier.weight(1f).then(if (sel) Modifier.violetGlass(RoundedCornerShape(20.dp), shadow = false) else Modifier.clip(RoundedCornerShape(20.dp))).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
             ) { Text(label, style = BubuType.label.copy(color = fg), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vq_title">Demandes</string>
+    <string name="vq_nearby">%1$d courses près de vous · choisissez</string>
+    <string name="vq_sort_closest">Plus proche</string>
+    <string name="vq_sort_best">Meilleur prix</string>
+    <string name="vq_sort_shortest">Plus court</string>
+    <string name="vq_propose">Proposer</string>
+    <string name="vq_dismiss">Masquer cette demande</string>
+    <string name="vq_away">à %1$s</string>
+    <string name="vq_trip">%1$s</string>
+    <string name="vb_popular">Populaire</string>
+    <string name="vb_validated">Validé</string>
+    <string name="vb_paid_cash">Payé en espèces</string>
+    <string name="vb_completed">Terminée</string>
+    <string name="vb_docs_file">Dossier</string>
+    <string name="vb_docs_progress">%1$d / %2$d validés</string>
+    <string name="vb_send">Envoyer ›</string>
+</resources>

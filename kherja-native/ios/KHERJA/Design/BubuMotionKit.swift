@@ -20,13 +20,17 @@ enum BubuMotionKit {
         BubuMotionSpec.headerEasing(duration: seconds(BubuMotionSpec.headerDurationMs))
             .delay(seconds(BubuMotionSpec.headerDelayMs))
     }
+    /// Violet board stagger: 70 ms between siblings (board .p > * nth-child delays).
+    static let boardStaggerMs: Double = 70
+
     static func enter(index: Int) -> Animation {
         BubuMotionSpec.enterEasing(duration: seconds(BubuMotionSpec.enterDurationMs))
-            .delay(seconds(BubuMotionSpec.enterDelayMs + Double(max(0, index)) * BubuMotionSpec.enterStaggerMs))
+            .delay(seconds(BubuMotionSpec.enterDelayMs + Double(max(0, index)) * boardStaggerMs))
     }
-    static var sheetUp: Animation {
-        BubuMotionSpec.sheetUpEasing(duration: seconds(BubuMotionSpec.sheetUpDurationMs))
-    }
+    /// Violet board sheet: a spring with a small overshoot (board cubic-bezier(.22,1.3,.36,1), .8 s).
+    static var sheetUp: Animation { .spring(response: 0.62, dampingFraction: 0.78) }
+    /// Board sheets rise from below the fold, not just 28 pt.
+    static let sheetRise: CGFloat = 260
     static var footer: Animation {
         BubuMotionSpec.footerEasing(duration: seconds(BubuMotionSpec.footerDurationMs))
             .delay(seconds(BubuMotionSpec.footerDelayMs))
@@ -95,7 +99,7 @@ private struct BubuAppearModifier: ViewModifier {
         switch kind {
         case .header: return BubuMotionSpec.headerFromTranslateY
         case .enter: return BubuMotionSpec.enterFromTranslateY
-        case .sheetUp: return BubuMotionSpec.sheetUpFromTranslateY
+        case .sheetUp: return BubuMotionKit.sheetRise
         case .footer: return BubuMotionSpec.footerFromTranslateY
         case .page, .popIn: return 0
         }

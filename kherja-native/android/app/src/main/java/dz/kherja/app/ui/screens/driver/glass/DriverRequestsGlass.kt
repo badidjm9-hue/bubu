@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -334,7 +338,21 @@ data class DriverQueueRow(
     /** Rides only: a one-tap "Accept" (offers the passenger's fare as-is; the passenger still makes the final choice). */
     val canAccept: Boolean = false,
     val womenOnly: Boolean = false,
+    /** Real server data for the board "Demandes" card; null = not known, nothing drawn. */
+    val riderName: String? = null, val riderRating: String? = null,
+    val pickupKm: Double? = null, val pickupEtaMin: Int? = null, val tripKm: Double? = null,
+    /** Rides the driver can counter (opens the counter-offer). */
+    val canCounter: Boolean = false,
 )
+
+enum class QueueSort { CLOSEST, BEST_PRICE, SHORTEST }
+
+/** Client-side sort of the real queue. Unknown values sort last; ties keep server order. */
+fun sortQueue(rows: List<DriverQueueRow>, sort: QueueSort): List<DriverQueueRow> = when (sort) {
+    QueueSort.CLOSEST -> rows.sortedBy { it.pickupKm ?: Double.MAX_VALUE }
+    QueueSort.BEST_PRICE -> rows.sortedByDescending { it.priceDzd }
+    QueueSort.SHORTEST -> rows.sortedBy { it.tripKm ?: Double.MAX_VALUE }
+}
 
 data class DriverQueueState(
     val rows: List<DriverQueueRow> = emptyList(),
@@ -356,6 +374,7 @@ data class DriverQueueState(
 data class DriverQueueActions(
     val onAccept: (DriverQueueRow) -> Unit = {}, val onOpen: (DriverQueueRow) -> Unit = {}, val onResume: () -> Unit = {}, val onBack: () -> Unit = {}, val onRetry: () -> Unit = {}, val onPay: () -> Unit = {},
     val onGoOnline: () -> Unit = {}, val onDocuments: () -> Unit = {}, val onRefresh: () -> Unit = {},
+    val onCounter: (DriverQueueRow) -> Unit = {},
 )
 
 @Composable
@@ -386,14 +405,102 @@ fun DriverQueueContent(state: DriverQueueState, actions: DriverQueueActions, bot
                 body = stringResource(if (state.online) R.string.gd_queue_empty_body else R.string.gd_queue_offline_body),
                 actionText = if (!state.online && state.commissionBlockedDzd == null && state.approved) stringResource(R.string.gd_go_online) else null, onAction = actions.onGoOnline
             )
-            else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset)) {
-                items(state.rows, key = { it.id }) { r ->
-                    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
-                    Box(Modifier.animateItem(fadeInSpec = m.fadeInSpec(), placementSpec = m.placementSpec(), fadeOutSpec = m.fadeOutSpec())) { QueueRow(r, accepting = state.acceptingId == r.id, onAccept = { actions.onAccept(r) }) { actions.onOpen(r) } }
-                }
-            }
+            else -> BoardQueueList(state, actions, bottomInset)
         } }
     }
+}
+
+/** Board "Chauffeur · Demandes": count + pulsing online dot, sort chips, one card per real request. */
+@Composable
+private fun BoardQueueList(state: DriverQueueState, actions: DriverQueueActions, bottomInset: androidx.compose.ui.unit.Dp) {
+    var sort by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(QueueSort.CLOSEST) }
+    val dismissed = androidx.compose.runtime.saveable.rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<String>, String>({ it.toList() }, { it.toMutableStateList() })) { androidx.compose.runtime.mutableStateListOf() }
+    val visible = sortQueue(state.rows.filter { it.id !in dismissed && (it.secondsLeft == null || it.secondsLeft > 0) }, sort)
+    val withKm = state.rows.filter { it.pickupKm != null }
+    val closestId = if (withKm.size >= 2) withKm.minByOrNull { it.pickupKm!! }?.id else null
+    val bestId = if (state.rows.size >= 2) state.rows.maxByOrNull { it.priceDzd }?.id else null
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset)) {
+        item(key = "_head") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.vq_nearby, visible.size), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f), maxLines = 2)
+                    OnlineDot(state.online)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(QueueSort.CLOSEST to R.string.vq_sort_closest, QueueSort.BEST_PRICE to R.string.vq_sort_best, QueueSort.SHORTEST to R.string.vq_sort_shortest).forEach { (k, res) ->
+                        val on = sort == k
+                        Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) BubuColor.Navy else Color.White)
+                            .border(1.dp, if (on) BubuColor.Navy else BubuColor.Hairline, RoundedCornerShape(20.dp))
+                            .pressScale({ sort = k }).semantics { role = Role.Tab; selected = on }.padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(stringResource(res), style = BubuType.labelSm.copy(color = if (on) Color.White else BubuColor.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        itemsIndexed(visible, key = { _, r -> r.id }) { i, r ->
+            Box(Modifier.animateItem(fadeInSpec = m.fadeInSpec(), placementSpec = m.placementSpec(), fadeOutSpec = m.fadeOutSpec())) {
+                BubuEnterItem(i) {
+                    BoardQueueCard(r, first = i == 0, closest = r.id == closestId, best = r.id == bestId, accepting = state.acceptingId == r.id,
+                        onAccept = { actions.onAccept(r) }, onCounter = { actions.onCounter(r) }, onDismiss = { dismissed.add(r.id) }, onClick = { actions.onOpen(r) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardQueueCard(r: DriverQueueRow, first: Boolean, closest: Boolean, best: Boolean, accepting: Boolean, onAccept: () -> Unit, onCounter: () -> Unit, onDismiss: () -> Unit, onClick: () -> Unit) {
+    val lang = java.util.Locale.getDefault().language
+    val shape = RoundedCornerShape(22.dp)
+    val surface = if (first) Modifier.whiteGlass(shape).background(Color.White.copy(alpha = 0.5f)).border(2.dp, BubuColor.Navy, shape)
+        else Modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+    Column(Modifier.fillMaxWidth().then(surface).pressScale(onClick).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (r.riderName != null) NBAvatar(r.riderName, 36.dp)
+            Column(Modifier.weight(1f)) {
+                r.riderRating?.let { Text("★ $it", style = BubuType.label.copy(fontSize = 13.sp), maxLines = 1) }
+                val away = listOfNotNull(r.pickupKm?.let { BubuFormat.distanceKm(it, lang) }, r.pickupEtaMin?.let { "$it min" }).joinToString(" · ")
+                if (away.isNotEmpty()) Text(stringResource(R.string.vq_away, away), style = BubuType.caption.copy(color = BubuColor.TextSecondary), maxLines = 1)
+                else if (r.meta.isNotBlank()) Text(r.meta, style = BubuType.caption.copy(color = BubuColor.TextSecondary), maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(money(r.priceDzd), style = BubuType.priceSm.copy(color = BubuColor.Navy, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+                if (closest) LimeBadge(stringResource(R.string.vq_sort_closest)) else if (best) LimeBadge(stringResource(R.string.vq_sort_best))
+                r.badge?.let { StatusBadge(it, BubuStatus.Info) }
+            }
+        }
+        Text(
+            "${r.from} → ${r.to}" + (r.tripKm?.let { " · " + BubuFormat.distanceKm(it, lang) } ?: ""),
+            style = BubuType.label.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        if (r.womenOnly) WomenBadge()
+        r.secondsLeft?.let { sec ->
+            val f by androidx.compose.animation.core.animateFloatAsState((sec.toFloat() / REQUEST_WINDOW_S).coerceIn(0f, 1f), androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing), label = "expiry")
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(BubuColor.Hairline).semantics { contentDescription = "" }) {
+                Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy))))
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (r.canAccept) DriverButton(stringResource(R.string.dv_accept_short), onAccept, Modifier.weight(1f), loading = accepting, compact = true)
+            else DriverButton(stringResource(R.string.gd_open), onClick, Modifier.weight(1f), compact = true)
+            if (r.canCounter) Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).border(1.dp, BubuColor.Hairline, RoundedCornerShape(24.dp))
+                .pressScale(onCounter).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.vq_propose), style = BubuType.label.copy(color = BubuColor.Navy, fontSize = 13.sp), maxLines = 1)
+            }
+            val dis = stringResource(R.string.vq_dismiss)
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White).border(1.dp, BubuColor.Hairline, CircleShape).pressScale(onDismiss).semantics { contentDescription = dis }, contentAlignment = Alignment.Center) {
+                BubuIcon("close", size = 18.dp, tint = BubuColor.TextSecondary)
+            }
+        }
+    }
+}
+
+@Suppress("unused")
+@Composable
+private fun LegacyQueueRow(r: DriverQueueRow, accepting: Boolean = false, onAccept: () -> Unit = {}, onClick: () -> Unit) {
+    QueueRow(r, accepting, onAccept, onClick)
 }
 
 @Composable
@@ -490,27 +597,28 @@ fun DriverCounterContent(state: DriverCounterUi, actions: DriverCounterActions) 
                 }
             }
         }
-        WhiteCard(padding = 20.dp) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.gd_your_counter), style = BubuType.label.copy(color = BubuColor.OnLightBlue))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        // board "Contre-offre": small-caps label, glass pill stepper (orb − · violet price · orb +), quick chips, final-choice note
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(stringResource(R.string.gd_your_counter).uppercase(), style = BubuType.labelSm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.5.sp), modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().whiteGlass(RoundedCornerShape(30.dp)).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     RoundStep("remove", false, actions.onMinus, state.myFareDzd > state.minDzd, stringResource(R.string.gd_decrease))
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(BubuFormat.number(state.myFareDzd.toLong(), bubuLang()), style = BubuType.displayLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 1)
-                        Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = BubuColor.Blue), modifier = Modifier.padding(bottom = 8.dp))
+                        Text(BubuFormat.number(state.myFareDzd.toLong(), bubuLang()), style = BubuType.displayLg.copy(color = BubuColor.Navy, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+                        Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = BubuColor.Navy), modifier = Modifier.padding(bottom = 5.dp))
                     }
                     RoundStep("add", true, actions.onPlus, state.myFareDzd < state.maxDzd, stringResource(R.string.gd_increase))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
                     state.quick.forEach { q ->
                         Box(
-                            Modifier.weight(1f).heightIn(min = DriverTouchMin).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.SurfaceLow).pressScale({ actions.onQuick(q) }).semantics { role = Role.Button },
+                            Modifier.heightIn(min = DriverTouchMin).clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, BubuColor.Hairline, RoundedCornerShape(20.dp))
+                                .pressScale({ actions.onQuick(q) }).semantics { role = Role.Button }.padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
-                        ) { Text(money(q), style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue), maxLines = 1) }
+                        ) { Text(money(q), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary, fontWeight = FontWeight.SemiBold), maxLines = 1) }
                     }
                 }
+                Text(stringResource(R.string.dv_accept_note), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), textAlign = TextAlign.Center)
                 if (state.errorText != null) BubuInlineError(state.errorText)
-            }
         }
         if (state.history.isNotEmpty()) WhiteCard(padding = 16.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -527,11 +635,11 @@ fun DriverCounterContent(state: DriverCounterUi, actions: DriverCounterActions) 
 
 @Composable
 private fun RoundStep(icon: String, primary: Boolean, onClick: () -> Unit, enabled: Boolean, description: String) {
+    @Suppress("UNUSED_VARIABLE") val unused = primary
     Box(
-        Modifier.size(DriverTouchMin).semantics { contentDescription = description; role = Role.Button }.alpha(if (enabled) 1f else 0.45f).clip(CircleShape).background(if (primary) BubuColor.Blue else BubuColor.LightBlue).border(1.5.dp, if (primary) BubuColor.Blue else BubuColor.Blue.copy(alpha = 0.55f), CircleShape)
-            .pressScale({ if (enabled) onClick() }),
+        Modifier.size(DriverTouchMin).semantics { contentDescription = description; role = Role.Button }.alpha(if (enabled) 1f else 0.45f).pressScale({ if (enabled) onClick() }),
         contentAlignment = Alignment.Center
-    ) { BubuIcon(icon, size = 24.dp, tint = if (primary) Color.White else BubuColor.Navy) }
+    ) { BubuOrb(icon, 40.dp) }
 }
 
 // ============================================================================ D27–D29 — waiting / accepted / rejected

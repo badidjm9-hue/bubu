@@ -93,14 +93,15 @@ internal fun NBHeader(
     backDescription: String? = null, header: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(
-        modifier.fillMaxWidth().clip(NBPalette.HeaderShape).background(NBPalette.Header).statusBarsPadding()
-            .padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        // board: no header slab — back orb + 20 sp title straight on the lavender ground
+        modifier.fillMaxWidth().statusBarsPadding()
+            .padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onBack != null || title.isNotBlank() || trailing != null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (onBack != null) NBDarkIconButton("arrow_back", onBack, backDescription)
+            if (onBack != null) BoardBackOrb(onBack, backDescription)
             Box(Modifier.weight(1f)) {
-                if (title.isNotBlank()) Text(title, style = BubuType.title.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+                if (title.isNotBlank()) Text(title, style = BubuType.title.copy(color = BubuColor.TextPrimary, fontSize = if (onBack != null) 20.sp else 26.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
             }
             trailing?.invoke()
         }
@@ -120,7 +121,7 @@ internal fun NBDriverPage(
     backDescription: String? = null, header: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().background(BubuColor.Background)) {
+    BoardBackground(modifier) { Column(Modifier.fillMaxSize()) {
         NBHeader(title, onBack, trailing = trailing, backDescription = backDescription, header = header)
         if (notice != null) Box(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp)) { notice() }
         val body = Modifier.weight(1f).fillMaxWidth()
@@ -131,7 +132,7 @@ internal fun NBDriverPage(
             verticalArrangement = Arrangement.spacedBy(10.dp), content = footer
         )
     }
-}
+} }
 
 /** Onboarding frame: same dark header, the subtitle sits under the title, the footer button enters last (BubuEnterItem). */
 @Composable
@@ -188,8 +189,7 @@ internal fun NBIconTile(icon: String, modifier: Modifier = Modifier, size: Dp = 
 /** White grouped card (radius 28, soft navy shadow) that holds [NBGroupRow]s. */
 @Composable
 internal fun NBGroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
-    Column(modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.06f).clip(shape).background(Color.White), content = content)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
 /** Row of a grouped card: tinted icon tile, bold title, grey value / subtitle, optional badge and chevron. [divider] draws the hairline above it. */
@@ -198,18 +198,20 @@ internal fun NBGroupRow(
     icon: String, title: String, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null, valueColor: Color = BubuColor.TextSecondary,
     danger: Boolean = false, badge: Int = 0, divider: Boolean = true,
 ) {
-    if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(NBPalette.Divider))
+    @Suppress("UNUSED_VARIABLE") val unusedDivider = divider
+    val shape = RoundedCornerShape(22.dp)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 62.dp).pressScale(onClick).padding(horizontal = 18.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        modifier.fillMaxWidth().heightIn(min = 60.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+            .pressScale(onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        NBIconTile(icon, size = 40.dp, bg = if (danger) BubuColor.DangerSoft else NBPalette.TileBg, fg = if (danger) BubuColor.Danger else BubuColor.Blue)
+        BubuOrb(icon, 40.dp, danger = danger)
         Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.bodyLg.copy(fontWeight = FontWeight.Bold, color = if (danger) BubuColor.Danger else BubuColor.Navy), maxLines = 2)
+            Text(title, style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (danger) BubuColor.Danger else BubuColor.TextPrimary), maxLines = 2)
             if (value != null) Text(value, style = BubuType.body.copy(color = valueColor), maxLines = 2)
         }
         if (badge > 0) BubuBadge(badge)
-        BubuIcon("chevron_right", size = 20.dp, tint = BubuColor.TextTertiary, mirror = true)
+        Text("›", style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.mirrorInRtl())
     }
 }
 
@@ -226,7 +228,7 @@ internal fun NBAmount(value: Double, modifier: Modifier = Modifier, size: TextUn
             BubuFormat.number(shown.value.roundToInt().toLong(), lang),
             style = BubuType.display.copy(color = color, fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03f * size.value).sp), maxLines = 1
         )
-        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = BubuColor.Blue, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = if (color == Color.White) Color(0xFFE4DCFF) else BubuColor.Navy, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -248,13 +250,14 @@ internal fun NBBarChart(values: List<Float>, labels: List<String>, modifier: Mod
             val n = values.size.coerceAtLeast(1)
             val slot = size.width / n
             val bw = (slot * 0.6f).coerceAtMost(34.dp.toPx())
-            val r = 8.dp.toPx()
+            val r = 10.dp.toPx()
             values.forEachIndexed { i, v ->
                 val f = bars.getOrNull(i)?.value ?: 1f
                 val minH = if (v > 0f) 6.dp.toPx() * f.coerceIn(0f, 1f) else 3.dp.toPx()
                 val h = (size.height * f).coerceAtLeast(minH).coerceAtMost(size.height)
+                // board "Gains": lavender bars, the current one in a violet gradient
                 drawRoundRect(
-                    if (i == values.lastIndex) BubuColor.Navy else NBPalette.BarIdle,
+                    if (i == values.lastIndex) Brush.verticalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy), startY = size.height - h, endY = size.height) else androidx.compose.ui.graphics.SolidColor(BubuColor.OutlineVariant),
                     topLeft = Offset(i * slot + (slot - bw) / 2f, size.height - h), size = Size(bw, h), cornerRadius = CornerRadius(r, r)
                 )
             }
@@ -311,7 +314,7 @@ internal fun NBListRow(
             if (subtitle != null) Text(subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 2)
         }
         if (trailing != null) trailing()
-        if (showChevron) BubuIcon("chevron_right", size = 20.dp, tint = BubuColor.TextTertiary, mirror = true)
+        if (showChevron) Text("›", style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.mirrorInRtl())
     }
 }
 

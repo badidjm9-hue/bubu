@@ -19,17 +19,20 @@ struct SupportView: View {
                 GlassListRow(title: L("ai.fab"), subtitle: L("ai.subtitle"), icon: "auto_awesome", showChevron: true,
                              onTap: { appState.openBubuChat = true })
             }
+            // Violet board "Aide et support": the live-chat entry is a violet glass card with a white orb.
             NavigationLink { SupportChatView() } label: {
                 HStack(spacing: 12) {
-                    GlassIconTile("chat", size: BubuSize.iconTileSm)
-                    Text(L("support.chat.title")).bubuText(.label)
+                    BubuOrb(icon: "chat")
+                    Text(L("support.chat.title")).bubuText(.label, color: .white)
                     Spacer()
-                    BubuIcon("chevron_right", size: 18, mirror: true)
+                    BubuIcon("chevron_right", size: 16, tint: BubuOnVioletSoft, mirror: true)
                 }
-                .padding(12).frame(maxWidth: .infinity)
-                .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+                .padding(14).frame(maxWidth: .infinity)
+                .bubuVioletGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .buttonStyle(BubuPressStyle())
+            .bubuEnter(0)
+            BubuCapsLabel(L("support.subject"))
             GlassCard(strong: true) {
                 VStack(alignment: .leading, spacing: 12) {
                     BubuTextField(L("support.subject"), text: $vm.subject, label: L("support.subject"))
@@ -55,7 +58,7 @@ struct SupportView: View {
                     if let error = vm.errorMessage { BubuNoticeBanner(text: error, status: .danger, icon: "error_circle") }
                 }
             }
-            SectionHeader(L("support.tickets"))
+            BubuCapsLabel(L("support.tickets"))
             if vm.tickets.isEmpty {
                 EmptyState(title: L("support.no_tickets"), illustration: "empty_box")
             }
@@ -111,11 +114,15 @@ struct SupportChatView: View {
                 let isAdmin = message.author == "admin"
                 HStack {
                     if !isAdmin { Spacer(minLength: 40) }
+                    let bubble = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: isAdmin ? 6 : 20,
+                                                        bottomTrailingRadius: isAdmin ? 20 : 6, topTrailingRadius: 20,
+                                                        style: .continuous)
                     Text(message.message)
-                        .bubuText(.body, color: isAdmin ? BubuColor.navy : .white)
+                        .bubuText(.body, color: isAdmin ? BubuColor.textPrimary : .white)
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                            .fill(isAdmin ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(BubuGradient.primary)))
+                        .background {
+                            if isAdmin { Color.clear.glassSurface(bubble) } else { Color.clear.bubuVioletGlass(bubble, glow: false) }
+                        }
                     if isAdmin { Spacer(minLength: 40) }
                 }
             }
@@ -169,15 +176,36 @@ struct NotificationsView: View {
             ForEach(Array(vm.notifications.enumerated()), id: \.element.id) { index, notification in
                 // BUBU AI types (AI_CONTRACT_V1 section 8) get their own icon; a tap marks read and OPENS the related list.
                 // A notification never books or accepts anything.
-                GlassListRow(title: notification.title, subtitle: notification.body,
-                             icon: AINotifications.isAIType(notification.type) ? AINotifications.icon(notification.type)
-                                : (CommissionNotifications.isCommissionType(notification.type) ? CommissionNotifications.icon(notification.type) : "notifications"),
-                             onTap: {
-                                 Task { await vm.markRead(notification) }
-                                 open(notification)
-                             }) {
-                    if !notification.isRead { Circle().fill(BubuColor.navy).frame(width: 10, height: 10) }
+                // Violet board: unread = white glass + violet orb + lime dot; read = white card + glass orb.
+                let unread = !notification.isRead
+                let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+                Button(action: {
+                    Task { await vm.markRead(notification) }
+                    open(notification)
+                }) {
+                    HStack(spacing: 10) {
+                        BubuOrb(icon: AINotifications.isAIType(notification.type) ? AINotifications.icon(notification.type)
+                                : (CommissionNotifications.isCommissionType(notification.type)
+                                   ? CommissionNotifications.icon(notification.type) : "notifications"),
+                                on: unread)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(notification.title).bubuText(.label).lineLimit(1)
+                            Text(notification.body).bubuText(.caption, color: BubuColor.textSecondary).lineLimit(2)
+                        }
+                        Spacer(minLength: 6)
+                        if unread { Circle().fill(BubuLime).frame(width: 9, height: 9).bubuPop() }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background {
+                        if unread {
+                            Color.clear.glassSurface(shape)
+                        } else {
+                            shape.fill(Color.white).shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+                        }
+                    }
                 }
+                .buttonStyle(BubuPressStyle())
                 .bubuEnter(index)
             }
         }

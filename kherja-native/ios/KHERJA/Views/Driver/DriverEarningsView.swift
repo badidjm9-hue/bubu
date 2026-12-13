@@ -20,12 +20,6 @@ struct DriverEarningsView: View {
     var body: some View {
         BubuScreen(title: L("earnings.title"), showsBack: false) {
             OfflineBanner()
-            if let summary = vm.commission {
-                HStack {
-                    Spacer()
-                    BubuChip(text: String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
-                }
-            }
             BubuSegmentedTabs(tabs: [L("earnings.daily"), L("earnings.weekly"), L("earnings.monthly")], selected: $period)
             if let e = vm.repository.earnings, e.period == periodKey {
                 content(e)
@@ -34,6 +28,9 @@ struct DriverEarningsView: View {
             } else {
                 EmptyState(title: L("earnings.empty"),
                            message: NetworkMonitor.shared.isOnline ? nil : L("earnings.offline_cached"))
+            }
+            if let summary = vm.commission {
+                BubuLimeBadge(String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
             }
             GlassListRow(title: L("withdrawal.title"), subtitle: L("driver.earnings.wallet_sub"), icon: "account_balance_wallet",
                          showChevron: true, onTap: { route = .withdrawal })
@@ -56,48 +53,52 @@ struct DriverEarningsView: View {
         loading = false
     }
 
+    // Violet board "Chauffeur · Gains": caps period label, big net amount + trip count, white bar-chart card
+    // (lavender bars, the latest one violet), then the gross / commission rows as white cards.
     @ViewBuilder private func content(_ e: EarningSummary) -> some View {
-        BubuBlueCard {
-            Text(L("earnings.net")).bubuText(.body, color: Color.white.opacity(0.9))
-            BubuCountUpText(text: formatDZD(e.netDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
-            Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
-            HStack(alignment: .top) {
-                BubuBlueKpi(label: L("driver.trips"), value: "\(e.tripsCount)")
-                BubuBlueKpi(label: L("earnings.gross"), value: formatDZD(e.grossDZD))
-                BubuBlueKpi(label: L("earnings.online_hours"), value: String(format: "%.1f", e.onlineHours))
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            BubuCapsLabel([L("earnings.daily"), L("earnings.weekly"), L("earnings.monthly")][period])
+            BubuCountUpText(text: formatDZD(e.netDZD), style: .displayLg).lineLimit(1).minimumScaleFactor(0.6)
+            Text("\(L("driver.trips")) \(e.tripsCount) \u{00B7} \(L("earnings.online_hours")) \(String(format: "%.1f", e.onlineHours))")
+                .bubuText(.caption, color: BubuColor.textSecondary)
         }
         .bubuEnter(0)
-        GlassCard {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(L("driver.earnings.summary")).bubuText(.heading)
-                BubuKeyValueRow(label: L("earnings.gross"), value: formatDZD(e.grossDZD), emphasized: false)
-                Divider()
-                BubuKeyValueRow(label: L("driver.earnings.commission_due"), value: formatDZD(e.commissionDZD),
-                                valueColor: BubuColor.burgundy)
-            }
-        }
-        .bubuEnter(1)
         if !e.trips.isEmpty {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("earnings.chart.title")).bubuText(.label)
-                    Chart(dailyTotals(e.trips)) { day in
-                        BarMark(x: .value(L("earnings.chart.day"), day.label),
-                                y: .value(L("earnings.chart.amount"), Double(day.total) * barScale))
-                            .foregroundStyle(BubuColor.navy)
-                            .cornerRadius(6)
-                    }
-                    .chartYScale(domain: 0...Double(max(dailyTotals(e.trips).map(\.total).max() ?? 1, 1)))
-                    .frame(height: 150)
-                    .chartYAxis { AxisMarks(position: .leading) }
-                    .onAppear {
-                        if reduceMotion { barScale = 1 } else { withAnimation(BubuMotionKit.surfaceIn.delay(0.15)) { barScale = 1 } }
-                    }
+            let totals = dailyTotals(e.trips)
+            let lastLabel = totals.last?.label
+            BubuWhiteCard {
+                Chart(totals) { day in
+                    BarMark(x: .value(L("earnings.chart.day"), day.label),
+                            y: .value(L("earnings.chart.amount"), Double(day.total) * barScale))
+                        .foregroundStyle(day.label == lastLabel
+                                         ? AnyShapeStyle(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy],
+                                                                        startPoint: .top, endPoint: .bottom))
+                                         : AnyShapeStyle(BubuColor.outlineVariant))
+                        .cornerRadius(10)
+                }
+                .chartYScale(domain: 0...Double(max(totals.map(\.total).max() ?? 1, 1)))
+                .chartYAxis(.hidden)
+                .frame(height: 130)
+                .accessibilityLabel(L("earnings.chart.title"))
+                .onAppear {
+                    if reduceMotion { barScale = 1 } else { withAnimation(BubuMotionKit.surfaceIn.delay(0.15)) { barScale = 1 } }
                 }
             }
-            .bubuEnter(2)
+            .bubuEnter(1)
         }
+        valueRow(L("earnings.gross"), formatDZD(e.grossDZD)).bubuEnter(2)
+        valueRow(L("driver.earnings.commission_due"), "\u{2212} " + formatDZD(e.commissionDZD)).bubuEnter(3)
+    }
+
+    private func valueRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).bubuText(.body, color: BubuColor.textSecondary)
+            Spacer()
+            Text(value).bubuText(.label)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
     }
 
     private func dailyTotals(_ trips: [EarningTrip]) -> [EarningDayTotal] {

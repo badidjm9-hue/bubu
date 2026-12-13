@@ -1,5 +1,7 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
+import dz.kherja.app.ui.glass.whiteGlass
+import dz.kherja.app.ui.glass.vehicleWell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.getValue
@@ -129,9 +131,9 @@ object QuickPlaces {
 
 @Composable
 fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeActions, bottomInset: Dp = 112.dp) {
-    Box(Modifier.fillMaxSize().background(Color(0xFFE4E9F3))) {
+    Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
         HomeMapBackdrop(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxWidth().height(300.dp).background(Brush.verticalGradient(listOf(Color(0xFFF7F9FD), Color(0xFFF7F9FD), Color(0x00F7F9FD)))))
+        Box(Modifier.fillMaxWidth().height(300.dp).background(Brush.verticalGradient(listOf(BubuColor.Background, BubuColor.Background, BubuColor.Background.copy(alpha = 0f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
             BubuEnterItem(0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -164,14 +166,13 @@ fun WhereToPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.rq_where_to)
     Row(
         modifier.fillMaxWidth().heightIn(min = 68.dp)
-            .bubuShadow(y = 14.dp, blur = 32.dp, shape = shape, color = BubuColor.Navy, alpha = 0.16f)
-            .clip(shape).background(Color.White).pressScale(onClick).semantics { contentDescription = label }
+            .whiteGlass(shape).background(Color.White.copy(alpha = 0.6f)).pressScale(onClick).semantics { contentDescription = label }
             .padding(start = 20.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         BubuIcon("location_on", size = 26.dp, tint = BubuColor.Navy)
         Text(stringResource(R.string.rq_home_sub), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.size(48.dp).clip(CircleShape).background(BubuColor.Background), contentAlignment = Alignment.Center) { BubuIcon("arrow_forward", size = 22.dp, mirror = true, tint = BubuColor.Navy) }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(BubuColor.TextPrimary), contentAlignment = Alignment.Center) { BubuIcon("arrow_forward", size = 22.dp, mirror = true, tint = Color.White) }
     }
 }
 
@@ -180,7 +181,7 @@ fun WhereToPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) {
     val shape = RoundedCornerShape(32.dp)
     Column(
-        Modifier.fillMaxWidth().bubuShadow(y = (-6).dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.14f).clip(shape).background(Color.White)
+        Modifier.fillMaxWidth().whiteGlass(shape).background(Color.White.copy(alpha = 0.5f))
             .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -192,7 +193,26 @@ private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) 
             }
         }
         state.offline?.let { OfflineCard(it, actions.onOffline) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HomeVehicleCard(dz.kherja.app.data.model.VehicleType.CAR, actions.onRides, Modifier.weight(1f))
+            HomeVehicleCard(dz.kherja.app.data.model.VehicleType.MOTORCYCLE, actions.onRides, Modifier.weight(1f))
+        }
         BubuButton(stringResource(R.string.home_order_driver), actions.onRides, height = 60.dp, trailingIcon = "arrow_forward")
+    }
+}
+
+/** Board home vehicle card: the violet CAR() / MOTO() art in a lavender well, name below. No price: the home has no quote. */
+@Composable
+private fun HomeVehicleCard(type: dz.kherja.app.data.model.VehicleType, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    val name = vehicleLabel(type)
+    Column(modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+        .pressScale(onClick).semantics { contentDescription = name }) {
+        Box(Modifier.fillMaxWidth().height(80.dp).vehicleWell(), contentAlignment = Alignment.BottomCenter) {
+            dz.kherja.app.ui.glass.BoardVehicleArt(if (type == dz.kherja.app.data.model.VehicleType.CAR) dz.kherja.app.ui.glass.BoardVehicle.Car else dz.kherja.app.ui.glass.BoardVehicle.Moto,
+                Modifier.width(108.dp).padding(bottom = 4.dp))
+        }
+        Text(name, style = BubuType.label.copy(fontSize = 15.sp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), maxLines = 1)
     }
 }
 
@@ -263,29 +283,5 @@ private fun ActiveRideBanner(r: ActiveRideUi, onOpen: () -> Unit, modifier: Modi
 /** A light schematic map (decoration only: no live data, no price) with a few cars drifting and a pulsing "you are here". */
 @Composable
 private fun HomeMapBackdrop(modifier: Modifier = Modifier) {
-    val still = dz.kherja.app.ui.glass.motion.bubuMotion().reduced || androidx.compose.ui.platform.LocalInspectionMode.current
-    val t = rememberInfiniteTransition(label = "map")
-    val drift by if (still) remember { mutableStateOf(0f) } else t.animateFloat(0f, 1f, infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
-    val pulse by if (still) remember { mutableStateOf(0f) } else t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
-        val road = Color.White
-        rotate(-18f, Offset(w / 2f, h / 2f)) {
-            for (i in -2..9) { val y = h * i / 6f; drawRoundRect(Color(0xFFECF0F8), Offset(-w, y + 14.dp.toPx()), Size(w * 3f, h / 6f - 28.dp.toPx()), CornerRadius(10.dp.toPx())) }
-            for (i in -2..9) drawLine(road, Offset(-w, h * i / 6f), Offset(w * 2f, h * i / 6f), 8.dp.toPx())
-            for (i in -2..6) drawLine(road, Offset(w * i / 3f, -h), Offset(w * i / 3f, h * 2f), 8.dp.toPx())
-        }
-        val me = Offset(w * 0.5f, h * 0.56f)
-        drawCircle(BubuColor.Blue.copy(alpha = 0.10f + 0.06f * pulse), radius = (56f + 14f * pulse).dp.toPx(), center = me)
-        drawCircle(Color.White, 15.dp.toPx(), me); drawCircle(BubuColor.Navy, 10.dp.toPx(), me)
-        data class C(val x: Float, val y: Float, val a: Float, val dx: Float, val dy: Float)
-        listOf(C(0.24f, 0.45f, 24f, 18f, -26f), C(0.78f, 0.52f, -28f, -20f, 22f), C(0.20f, 0.66f, -35f, 22f, 16f), C(0.70f, 0.70f, 40f, -16f, -20f)).forEach { c ->
-            val cx = w * c.x + c.dx.dp.toPx() * drift; val cy = h * c.y + c.dy.dp.toPx() * drift
-            rotate(c.a, Offset(cx, cy)) {
-                drawRoundRect(Color.White, Offset(cx - 11.dp.toPx(), cy - 22.dp.toPx()), Size(22.dp.toPx(), 44.dp.toPx()), CornerRadius(9.dp.toPx()))
-                drawRoundRect(Color(0xFFAEB9D0), Offset(cx - 11.dp.toPx(), cy - 22.dp.toPx()), Size(22.dp.toPx(), 44.dp.toPx()), CornerRadius(9.dp.toPx()), style = Stroke(1.2.dp.toPx()))
-                drawRoundRect(Color(0xFF14213D), Offset(cx - 8.dp.toPx(), cy - 8.dp.toPx()), Size(16.dp.toPx(), 12.dp.toPx()), CornerRadius(3.dp.toPx()))
-            }
-        }
-    }
+    dz.kherja.app.ui.glass.BoardMap(modifier)
 }

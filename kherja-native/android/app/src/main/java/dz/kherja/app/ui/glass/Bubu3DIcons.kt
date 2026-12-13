@@ -102,7 +102,7 @@ fun BubuOrb(
 ) {
     val body = when {
         danger -> listOf(androidx.compose.ui.graphics.Color(0xFFFF6B78), BubuColor.Danger)
-        active -> listOf(androidx.compose.ui.graphics.Color(0xFF2A4A93), BubuColor.NavyMid, BubuColor.Navy)
+        active -> listOf(androidx.compose.ui.graphics.Color(0xFF7B55F0), BubuColor.NavyMid, BubuColor.Navy)
         else -> listOf(androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color(0xFFF1F3F8), androidx.compose.ui.graphics.Color(0xFFE2E6EE))
     }
     val glyph = if (active || danger) androidx.compose.ui.graphics.Color.White else BubuColor.Navy

@@ -180,11 +180,18 @@ struct AIBubble: View {
                 Text(msg.text)
                     .bubuText(.body, color: msg.fromUser ? .white : BubuColor.textPrimary)
                     .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(msg.fromUser ? BubuColor.navy : Color.white.opacity(0.92)))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(msg.fromUser ? Color.clear : Color.white, lineWidth: 1))
+                    // Violet board BUBU AI: user = violet glass (tail bottom-trailing), assistant = white glass (tail bottom-leading).
+                    .background {
+                        let shape = UnevenRoundedRectangle(topLeadingRadius: 20,
+                                                           bottomLeadingRadius: msg.fromUser ? 20 : 6,
+                                                           bottomTrailingRadius: msg.fromUser ? 6 : 20,
+                                                           topTrailingRadius: 20, style: .continuous)
+                        if msg.fromUser {
+                            Color.clear.bubuVioletGlass(shape, glow: false)
+                        } else {
+                            Color.clear.glassSurface(shape)
+                        }
+                    }
                 if msg.fromUser && msg.send == .failed {
                     HStack(spacing: 6) {
                         BubuIcon("warning", size: 14, tint: BubuColor.burgundy)

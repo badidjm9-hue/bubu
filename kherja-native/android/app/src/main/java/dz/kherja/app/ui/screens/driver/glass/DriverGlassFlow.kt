@@ -281,7 +281,9 @@ private fun QueueRoute(c: Ctx, mode: String) {
         }
         reqs.filter { if (rides) it.kind == "ride" && it.ride?.id !in threadRideIds else it.kind != "ride" }.forEach { r ->
             val ui = r.toUi(now)
-            add(DriverQueueRow(r.id, ui.kind, ui.from, ui.to, listOfNotNull(ui.fromHint?.let { stringResource(R.string.dv_pickup_away, it) }, ui.distanceKm?.takeIf { ui.kind != RequestKind.RIDE }?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) }).joinToString(" • "), ui.priceDzd, ui.secondsLeft, canAccept = ui.kind == RequestKind.RIDE, womenOnly = ui.womenOnly))
+            add(DriverQueueRow(r.id, ui.kind, ui.from, ui.to, listOfNotNull(ui.fromHint?.let { stringResource(R.string.dv_pickup_away, it) }, ui.distanceKm?.takeIf { ui.kind != RequestKind.RIDE }?.let { BubuFormat.distanceKm(it, java.util.Locale.getDefault().language) }).joinToString(" • "), ui.priceDzd, ui.secondsLeft, canAccept = ui.kind == RequestKind.RIDE, womenOnly = ui.womenOnly,
+                riderName = ui.partyName, riderRating = ui.partyRating, pickupKm = r.distanceToPickupKm, pickupEtaMin = ui.pickupEtaMin,
+                tripKm = if (ui.kind == RequestKind.RIDE) ui.distanceKm else null, canCounter = ui.canCounter))
         }
         if (!rides && (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) food.value.orEmpty().forEach { o -> val ui = o.toUi(); add(DriverQueueRow(o.id, RequestKind.FOOD, ui.from, ui.to, ui.itemLine ?: "", ui.priceDzd)) }
     }
@@ -290,7 +292,7 @@ private fun QueueRoute(c: Ctx, mode: String) {
         DriverQueueState(
             rows = rows, loading = queue.loading && queue.value == null, error = if (rows.isEmpty()) err else null, offline = !c.online, online = isOnline,
             commissionBlockedDzd = blockedDzd ?: overdue ?: queue.value?.takeIf { it.commissionBlocked }?.overdueDzd, approved = approval == DriverApprovalStatus.APPROVED,
-            title = stringResource(if (rides) R.string.gd_tile_requests else R.string.gd_tile_deliveries),
+            title = stringResource(if (rides) R.string.vq_title else R.string.gd_tile_deliveries),
             acceptingId = if (negoBusy) acceptingId else null, activeTrip = liveTrip != null, actionError = if (negoErr != null && negoErr !is DriverApiError.CommissionOverdue) errText(negoErr) else null,
         ),
         DriverQueueActions(
@@ -308,6 +310,7 @@ private fun QueueRoute(c: Ctx, mode: String) {
             onResume = { c.nav.navigate(DR.TRIP) },
             onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if ((dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
             onGoOnline = c.toggle, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onRefresh = { c.gvm.loadQueue(); c.gvm.loadFood(); c.gvm.loadThreads() },
+            onCounter = { r -> c.nav.navigate(DR.nego(r.threadRideId ?: reqs.firstOrNull { it.id == r.id }?.ride?.id ?: r.id)) },
         ),
         bottomInset = 24.dp
     )

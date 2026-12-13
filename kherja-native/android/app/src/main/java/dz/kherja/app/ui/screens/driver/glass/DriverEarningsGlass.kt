@@ -69,25 +69,26 @@ data class DriverEarningsActions(
 fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomInset: Dp = 112.dp) {
     val loadingNow = s.loading && !s.hasData
     val errorNow = s.error != null && !s.hasData
-    Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
+    dz.kherja.app.ui.glass.BoardBackground {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                NBHeader(
-                    title = stringResource(R.string.gd_earnings_title), onBack = null,
-                    trailing = { s.commissionRatePercent?.let { DriverChip(stringResource(R.string.gd_commission_pct, it)) } },
-                ) {
-                    NBDarkTabs(listOf(stringResource(R.string.gd_daily), stringResource(R.string.gd_weekly), stringResource(R.string.gd_monthly)), s.period, a.onPeriod)
+                // board "Gains": 26 sp title, glass period tabs (violet glass selected), small-caps period, big total, white bar-chart card
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.gd_earnings_title), style = BubuType.title.copy(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f), maxLines = 1)
+                        s.commissionRatePercent?.let { DriverChip(stringResource(R.string.gd_commission_pct, it)) }
+                    }
+                    BubuSegmentedTabs(listOf(stringResource(R.string.gd_daily), stringResource(R.string.gd_weekly), stringResource(R.string.gd_monthly)), s.period, a.onPeriod)
                     if (!loadingNow && !errorNow) {
-                        Column(Modifier.padding(top = 6.dp)) {
+                        Column {
                             Text(
-                                stringResource(R.string.gd_earnings_for, s.rangeLabel ?: stringResource(when (s.period) { 0 -> R.string.gd_period_today; 2 -> R.string.gd_period_month; else -> R.string.gd_period_week })),
-                                style = BubuType.label.copy(color = NBPalette.Muted)
+                                stringResource(R.string.gd_earnings_for, s.rangeLabel ?: stringResource(when (s.period) { 0 -> R.string.gd_period_today; 2 -> R.string.gd_period_month; else -> R.string.gd_period_week })).uppercase(),
+                                style = BubuType.labelSm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.5.sp)
                             )
-                            Spacer(Modifier.height(6.dp))
-                            NBAmount(s.netDzd)
-                            if (s.trips > 0) Text(stringResource(R.string.gd_trips) + " " + s.trips, style = BubuType.body.copy(color = NBPalette.Muted), modifier = Modifier.padding(top = 4.dp))
+                            NBAmount(s.netDzd, size = 34.sp, color = BubuColor.TextPrimary)
+                            if (s.trips > 0) Text(stringResource(R.string.gd_trips) + " " + s.trips, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, fontSize = 12.sp))
                         }
-                        if (s.trips > 0 && s.chartValues.size > 1) NBBarChart(s.chartValues, s.chartLabels, Modifier.padding(top = 6.dp))
+                        if (s.trips > 0 && s.chartValues.size > 1) GlassCard(Modifier.fillMaxWidth(), contentPadding = 14.dp) { NBBarChart(s.chartValues, s.chartLabels, height = 120.dp) }
                     }
                 }
             }
@@ -115,25 +116,23 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
 /** White breakdown card: gross, commission (red), then the NET row on a tinted footer. */
 @Composable
 private fun EarningsBreakdown(s: DriverEarningsUi) {
-    val shape = RoundedCornerShape(28.dp)
-    Column(Modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.06f).clip(shape).background(Color.White).padding(top = 8.dp)) {
-        BreakdownRow(stringResource(R.string.gd_gross_cash_collected), money(s.grossDzd), BubuColor.Navy, false)
-        BreakdownRow(stringResource(R.string.gd_commission_due_label), "−" + money(s.commissionDzd), BubuColor.OnDangerSoft, true)
+    // board: one white card per line
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BreakdownRow(stringResource(R.string.gd_gross_cash_collected), money(s.grossDzd), BubuColor.TextPrimary, false)
+        BreakdownRow(stringResource(R.string.gd_commission_due_label), "− " + money(s.commissionDzd), BubuColor.TextPrimary, false)
         if (s.commissionEstimated && s.commissionRatePercent != null) {
-            Text(stringResource(R.string.dv_earnings_estimated, s.commissionRatePercent), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+            Text(stringResource(R.string.dv_earnings_estimated, s.commissionRatePercent), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(horizontal = 8.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp).background(NBPalette.Footer).heightIn(min = 64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.gd_net_cash), style = BubuType.bodyLg.copy(fontWeight = FontWeight.ExtraBold, fontSize = 17.sp), modifier = Modifier.weight(1f))
-            Text(money(s.netDzd), style = BubuType.heading.copy(fontWeight = FontWeight.ExtraBold, fontSize = 20.sp), maxLines = 1)
-        }
+        BreakdownRow(stringResource(R.string.gd_net_cash), money(s.netDzd), BubuColor.Navy, false)
     }
 }
 
 @Composable
 private fun BreakdownRow(label: String, value: String, valueColor: Color, divider: Boolean) {
-    if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(NBPalette.Divider))
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = BubuType.bodyLg.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+    @Suppress("UNUSED_VARIABLE") val unused = divider
+    val shape = RoundedCornerShape(22.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))
         Text(value, style = BubuType.bodyLg.copy(fontWeight = FontWeight.Bold, color = valueColor), maxLines = 1)
     }
 }
@@ -141,18 +140,18 @@ private fun BreakdownRow(label: String, value: String, valueColor: Color, divide
 /** Dark "commission balance" card with the blue Pay pill (opens the commission dashboard). */
 @Composable
 private fun CommissionDueCard(s: DriverEarningsUi, onOpen: () -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(22.dp)
     val due = s.commissionDzd > 0.005
     Row(
-        Modifier.fillMaxWidth().bubuShadow(y = 6.dp, blur = 18.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(Color.White).pressScale(onOpen).heightIn(min = 92.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White).pressScale(onOpen).heightIn(min = 92.dp).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        NBIconTile("account_balance_wallet", size = 46.dp, bg = NBPalette.Track, fg = BubuColor.Navy)
+        BubuOrb("account_balance_wallet", 40.dp)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.gd_commission_balance), style = BubuType.bodyLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
             Text(money(s.commissionDzd), style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
         }
-        if (due) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Blue).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+        if (due) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Brush.horizontalGradient(listOf(BubuColor.NavyMid, BubuColor.Navy))).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.cp_h_pay), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp), maxLines = 1)
         } else BubuIcon("chevron_right", size = 22.dp, tint = NBPalette.Muted, mirror = true)
     }

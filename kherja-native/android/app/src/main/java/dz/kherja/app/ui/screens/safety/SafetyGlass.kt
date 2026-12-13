@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.safety
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -330,10 +331,13 @@ private val SosChipLine = Color(0xFFE3E7EF)
 fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null) {
     val m = bubuMotion()
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEEF1F6))))) {
+    // board "SOS": pink glow at the button, lavender below
+    Box(Modifier.fillMaxSize().background(BubuColor.Background).drawBehind {
+        drawRect(Brush.radialGradient(listOf(Color(0xFFFFE1E5), BubuColor.Background), center = Offset(size.width / 2f, size.height * 0.38f), radius = size.width * 0.9f))
+    }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                NBRoundButton("arrow_back", stringResource(R.string.v2_back), a.onBack, bg = SosChipBg, tint = BubuColor.Navy, border = SosChipLine)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                dz.kherja.app.ui.glass.BoardBackOrb(a.onBack, stringResource(R.string.v2_back))
                 Spacer(Modifier.weight(1f))
                 NBRoundButton("contacts", stringResource(R.string.v2_sos_contacts), a.onContacts, bg = SosChipBg, tint = BubuColor.Navy, border = SosChipLine)
             }
@@ -348,7 +352,11 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
                 }
                 if (s.eventLabel != null) Text(stringResource(R.string.v2_sos_event, s.eventLabel), style = BubuType.mono.copy(color = SosMuted))
                 AnimatedContent(s.phase == SosPhase.SENT || s.phase == SosPhase.CANCELLED, transitionSpec = m.stateTransform(), label = "sosTrigger") { done ->
-                    if (!done) SosHoldButton(enabled = s.phase != SosPhase.SENDING, busy = s.phase == SosPhase.SENDING, onConfirmed = a.onSend, holdProgressOverride = holdProgressOverride)
+                    if (!done) Box(contentAlignment = Alignment.Center) {
+                        // board: a red ring pings out of the SOS button every 2.4 s (still under Reduce Motion)
+                        dz.kherja.app.ui.glass.BoardRadar(Modifier.size(260.dp), active = s.phase == SosPhase.IDLE, color = Color(0xFFD7263D), dot = false)
+                        SosHoldButton(enabled = s.phase != SosPhase.SENDING, busy = s.phase == SosPhase.SENDING, onConfirmed = a.onSend, holdProgressOverride = holdProgressOverride)
+                    }
                     else Column(Modifier.height(264.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
                         Box(Modifier.size(132.dp).clip(CircleShape).background(if (s.phase == SosPhase.SENT) BubuColor.DangerSoft else BubuColor.SuccessSoft), contentAlignment = Alignment.Center) {
                             BubuIcon(if (s.phase == SosPhase.SENT) "sos" else "check_circle", size = 52.dp, tint = if (s.phase == SosPhase.SENT) BubuColor.Danger else BubuColor.Success)
@@ -357,7 +365,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
                     }
                 }
                 // GPS fix row
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(SosPanel).border(1.dp, SosPanelLine, RoundedCornerShape(22.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().bubuShadow(y = 8.dp, blur = 22.dp, shape = RoundedCornerShape(22.dp), color = BubuColor.ShadowNavy, alpha = 0.08f).clip(RoundedCornerShape(22.dp)).background(Color.White).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.v2_sos_gps), style = BubuType.labelSm.copy(color = SosMuted))
                         Text(
@@ -404,7 +412,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
                 }
                 Text(stringResource(R.string.v2_sos_disclaimer), style = BubuType.bodySm.copy(color = SosMuted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 if (s.phase == SosPhase.SENT) SosDarkButton(stringResource(R.string.v2_sos_cancel), a.onCancelSos, loading = s.cancelling)
-                SosDarkButton(stringResource(R.string.v2_sos_call_17), a.onCall17, icon = "call")
+                BubuButton(stringResource(R.string.v2_sos_call_17), a.onCall17, style = BubuButtonStyle.Destructive, danger = true, leadingIcon = "call", height = 50.dp)
                 SosDarkButton(stringResource(R.string.v2_sos_call_14), a.onCall14, icon = "call")
             }
         }
@@ -439,10 +447,10 @@ private fun channelBadge(state: SosChannelState): Pair<String, BubuStatus> = whe
 @Composable
 private fun ChannelRow(icon: String, title: String, badge: Pair<String, BubuStatus>) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(RoundedCornerShape(22.dp)).background(SosPanel).border(1.dp, SosPanelLine, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = RoundedCornerShape(22.dp), color = BubuColor.ShadowNavy, alpha = 0.08f).clip(RoundedCornerShape(22.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(SosPanelHigh), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 22.dp, tint = BubuColor.Navy) }
+        dz.kherja.app.ui.glass.BubuOrb(icon, 40.dp)
         Text(title, style = BubuType.label.copy(color = BubuColor.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f), maxLines = 2)
         dz.kherja.app.ui.glass.StatusBadge(badge.first, badge.second)
     }

@@ -94,8 +94,8 @@ android {
         targetSdk = 34
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 8
-        versionName = "1.1.0-beta7"
+        versionCode = 9
+        versionName = "1.1.0-beta8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true

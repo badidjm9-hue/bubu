@@ -138,67 +138,94 @@ struct DriverDashboardContent: View {
                 }
                 .padding(.bottom, 24)
             }
-            .ignoresSafeArea(edges: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
     private var ratingLine: String {
-        var parts = [state.name]
+        var parts = [L("driver.dash.title")]
         if state.rating > 0 { parts.append(String(format: "%.1f \u{2605}", state.rating)) }
         return parts.filter { !$0.isEmpty }.joined(separator: " \u{2022} ")
     }
 
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour < 12 { return L("home.greeting.morning") }
+        if hour < 18 { return L("home.greeting.afternoon") }
+        return L("home.greeting.evening")
+    }
+
+    // Violet board "Chauffeur · Tableau de bord": greeting row + bell orb, white "online" card with the lime pulse
+    // dot and a violet switch, violet glass "today's earnings" card, then the 2 x 2 tiles.
     private var header: some View {
-        BubuNavyHeader {
-            HStack(spacing: 12) {
-                BubuAvatar(name: state.name, size: 44)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                BubuAvatar(name: state.name, size: 46)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6) {
-                        Text(L("driver.dash.title")).bubuText(.section, color: .white)
+                        Text(greeting + " " + (state.name.split(separator: " ").first.map(String.init) ?? ""))
+                            .font(BubuFont.font(size: 19, weight: 700, arabic: false))
+                            .foregroundColor(BubuColor.navy)
+                            .lineLimit(1)
                         if state.approval == .approved {
-                            BubuIcon("verified", size: 16, tint: .white, filled: true)
+                            BubuIcon("verified", size: 16, tint: BubuColor.navy, filled: true)
                         }
                     }
-                    Text(ratingLine).bubuText(.bodySm, color: .white).lineLimit(1)
+                    Text(ratingLine).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                ZStack(alignment: .topTrailing) {
-                    Button(action: { actions.onOpen(.notifications) }) {
-                        ZStack {
-                            Circle().fill(Color.white.opacity(0.15))
-                            Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
-                            BubuIcon("notifications", size: 20, tint: .white)
-                        }
-                        .frame(width: 40, height: 40)
+                GlassIconButton("notifications", size: 40, dot: state.unreadNotifications > 0,
+                                accessibilityText: L("notifications.title")) { actions.onOpen(.notifications) }
+            }
+            .bubuHeaderIn()
+            onlineCard.bubuEnter(0)
+            if let error = state.onlineError {
+                Text(error).bubuText(.bodySm, color: BubuColor.danger)
+            }
+            BubuVioletCard(radius: 24, padding: 18) {
+                Text(L("driver.dash.today_earnings")).bubuText(.bodySm, color: BubuOnVioletSoft)
+                BubuCountUpText(text: state.todayNet.map { formatDZD($0) } ?? "\u{2014}", style: .displayLg, color: .white)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text([state.weeklyTrips.map { "\(L("driver.dash.rides")) \($0)" },
+                      state.weeklyCommission.map { "\(L("earnings.commission")) \(formatDZD($0))" }]
+                        .compactMap { $0 }.joined(separator: " \u{00B7} "))
+                    .bubuText(.caption, color: BubuOnVioletSoft)
+            }
+            .bubuEnter(1)
+        }
+        .padding(.horizontal, BubuSpace.screen)
+        .padding(.top, 12)
+    }
+
+    private var onlineCard: some View {
+        Button(action: actions.onToggleOnline) {
+            HStack(spacing: 10) {
+                BubuOnlineDot(online: state.isOnline)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(state.isOnline ? L("driver.status.online") : L("driver.status.offline")).bubuText(.label)
+                    Text(state.isOnline ? L("driver.dash.online_hint") : L("driver.offline_note"))
+                        .bubuText(.caption, color: BubuColor.textSecondary).lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                if state.toggling {
+                    BubuSpinner(color: BubuColor.navy, size: 22)
+                } else {
+                    ZStack(alignment: state.isOnline ? .trailing : .leading) {
+                        Capsule().fill(state.isOnline ? BubuColor.navy : BubuColor.hairline)
+                        Circle().fill(Color.white).frame(width: 22, height: 22).padding(3)
                     }
-                    .buttonStyle(BubuPressStyle(pressedScale: 0.96))
-                    .accessibilityLabel(L("notifications.title"))
-                    if state.unreadNotifications > 0 {
-                        Circle().fill(BubuColor.burgundy).frame(width: 10, height: 10)
-                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
-                            .padding(6).allowsHitTesting(false)
-                    }
+                    .frame(width: 48, height: 28)
+                    .animation(BubuMotion.animationsEnabled ? BubuMotionKit.state : nil, value: state.isOnline)
                 }
             }
-            .padding(.top, 44)
-            BubuEarningsCard(label: L("driver.dash.today_earnings"),
-                             amount: state.todayNet.map { formatDZD($0) } ?? "\u{2014}",
-                             kpis: [(L("driver.dash.weekly"), state.weeklyNet.map { formatDZD($0) } ?? "\u{2014}"),
-                                    (L("driver.dash.rides"), state.weeklyTrips.map { String($0) } ?? "\u{2014}"),
-                                    (L("earnings.commission"), state.weeklyCommission.map { formatDZD($0) } ?? "\u{2014}")])
-                .bubuEnter(0)
-            BubuGoOnlinePill(title: state.isOnline ? L("driver.dash.go_offline") : L("driver.dash.go_online"),
-                             isOnline: state.isOnline, loading: state.toggling, enabled: canGoOnline,
-                             action: actions.onToggleOnline)
-                .bubuEnter(1)
-            if let error = state.onlineError {
-                Text(error).bubuText(.bodySm, color: Color.white).multilineTextAlignment(.leading)
-            } else if state.approval == .approved {
-                Text(state.isOnline ? L("driver.dash.online_hint") : L("driver.offline_note"))
-                    .bubuText(.bodySm, color: Color.white.opacity(0.85))
-            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+            .opacity(canGoOnline ? 1 : 0.6)
         }
+        .buttonStyle(BubuPressStyle())
+        .disabled(!canGoOnline || state.toggling)
+        .accessibilityLabel(state.isOnline ? L("driver.dash.go_offline") : L("driver.dash.go_online"))
     }
 
     private var mapPreview: some View {

@@ -1,5 +1,7 @@
 package dz.kherja.app.ui.screens.passenger.glass
 
+import dz.kherja.app.ui.glass.mirrorInRtl
+import dz.kherja.app.ui.glass.whiteGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,11 +214,8 @@ fun NBTile(icon: String, modifier: Modifier = Modifier, size: Dp = 40.dp, bg: Co
 /** White grouped list container: radius 28, no border, soft navy shadow. Rows inside use [NBRow] with `divider = true` after the first. */
 @Composable
 fun NBGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
-    Column(
-        modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(BubuColor.Card).padding(vertical = 4.dp),
-        content = content
-    )
+    // board lists: one white card per row, 10 dp apart (rows draw their own card)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
 /** Small-caps grey section header above a group. */
@@ -233,22 +232,26 @@ fun NBSectionLabel(text: String, modifier: Modifier = Modifier) {
 fun NBRow(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: String? = null, value: String? = null, onClick: (() -> Unit)? = null,
     showChevron: Boolean = false, divider: Boolean = false, tileSize: Dp = 40.dp, tileBg: Color = BubuColor.LightBlue, tileFg: Color = BubuColor.OnLightBlue,
-    titleColor: Color = BubuColor.Navy, bold: Boolean = true, trailing: (@Composable () -> Unit)? = null,
+    titleColor: Color = BubuColor.TextPrimary, bold: Boolean = true, trailing: (@Composable () -> Unit)? = null,
+    /** Board highlighted row (unread notification): white liquid glass and a violet orb. */
+    glass: Boolean = false,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        if (divider) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(BubuColor.Hairline))
+    @Suppress("UNUSED_VARIABLE") val unusedDivider = divider; @Suppress("UNUSED_VARIABLE") val unusedTile = tileBg to tileFg
+    val shape = RoundedCornerShape(22.dp)
+    val surface = if (glass) Modifier.whiteGlass(shape) else Modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(BubuColor.Card)
+    Column(modifier.fillMaxWidth().then(surface)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 62.dp).let { if (onClick != null) it.pressScale(onClick) else it }.padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).let { if (onClick != null) it.pressScale(onClick) else it }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (icon != null) NBTile(icon, size = tileSize, bg = tileBg, fg = tileFg)
+            if (icon != null) dz.kherja.app.ui.glass.BubuOrb(icon, 40.dp, active = glass)
             Column(Modifier.weight(1f)) {
-                Text(title, style = BubuType.bodyLg.copy(color = titleColor, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = BubuType.label.copy(color = if (titleColor == BubuColor.Navy) BubuColor.TextPrimary else titleColor, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = BubuType.body.copy(color = BubuColor.TextSecondary, fontSize = 12.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (value != null) Text(value, style = BubuType.label.copy(color = BubuColor.TextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
             if (trailing != null) trailing()
-            if (showChevron) BubuIcon("chevron_right", size = 18.dp, mirror = true, tint = BubuColor.Outline)
+            if (showChevron) Text("›", style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.mirrorInRtl())
         }
     }
 }

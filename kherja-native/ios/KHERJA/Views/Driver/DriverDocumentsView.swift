@@ -105,10 +105,36 @@ struct DriverDocumentsView: View {
         }
     }
 
+    /// Violet board "Documents": white card — folder title + lime "n / total" badge, violet progress bar.
+    private var progressCard: some View {
+        let approved = requiredKinds.filter { docState($0) == .approved }.count
+        let total = requiredKinds.count
+        return BubuWhiteCard {
+            HStack {
+                Text(L("driver.documents.title")).bubuText(.label)
+                Spacer()
+                BubuLimeBadge("\(approved) / \(total) \(L("driver.documents.status.approved").lowercased())")
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(BubuColor.outlineVariant)
+                    Capsule()
+                        .fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geo.size.width * CGFloat(approved) / CGFloat(max(total, 1)))
+                }
+            }
+            .frame(height: 8)
+            .environment(\.layoutDirection, .leftToRight)
+            .padding(.top, 2)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     var body: some View {
         BubuScreen(title: L("driver.documents.title"), subtitle: L("driver.documents.required")) {
             OfflineBanner()
             approvalBanner
+            progressCard.bubuEnter(0)
             ForEach(Array(requiredKinds.enumerated()), id: \.element) { index, kind in
                 BubuDocumentRow(icon: icon(for: kind), title: label(for: kind), state: docState(kind),
                                 note: vm.repository.documents.first(where: { $0.kind == kind })?.rejectionReason,
@@ -121,7 +147,7 @@ struct DriverDocumentsView: View {
                                     selectedKind = kind
                                     showCamera = true
                                 } : nil)
-                    .bubuEnter(index)
+                    .bubuEnter(1 + index)
             }
             if let msg = statusMessage {
                 Text(msg).bubuText(.bodySm, color: BubuColor.textSecondary).multilineTextAlignment(.center)

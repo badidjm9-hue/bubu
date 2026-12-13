@@ -105,12 +105,14 @@ fun CommissionDashboardContent(s: CommissionUi, a: CommissionActions) {
 /** Outstanding commission inside the dark header: big amount (counts up), due-date chip and the total due / paid panels. */
 @Composable
 private fun BalanceHeader(s: CommissionUi) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.gd_outstanding_commission), style = BubuType.label.copy(color = NBPalette.Muted), modifier = Modifier.weight(1f))
-            if (s.dueText != null && s.outstandingDzd > 0.005) DriverChip(stringResource(R.string.gd_due_on, s.dueText), bg = BubuColor.WarningSoft, fg = BubuColor.OnWarningSoft)
-        }
-        NBAmount(s.outstandingDzd)
+    // board "Commission": violet glass card — due-date line, the outstanding amount, the rate; then total due / paid
+    dz.kherja.app.ui.glass.VioletGlassCard(Modifier.fillMaxWidth()) {
+        Text(
+            if (s.dueText != null && s.outstandingDzd > 0.005) stringResource(R.string.gd_due_on, s.dueText) else stringResource(R.string.gd_outstanding_commission),
+            style = BubuType.label.copy(color = Color(0xFFE4DCFF), fontSize = 13.sp), maxLines = 2
+        )
+        NBAmount(s.outstandingDzd, size = 32.sp, color = Color.White)
+        s.ratePercent?.let { Text(stringResource(R.string.gd_rate_pct, it), style = BubuType.bodySm.copy(color = Color(0xFFE4DCFF), fontSize = 12.sp)) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatPanel(stringResource(R.string.gd_total_due), money(s.totalDueDzd), Modifier.weight(1f))
@@ -120,7 +122,7 @@ private fun BalanceHeader(s: CommissionUi) {
 
 @Composable
 private fun StatPanel(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(NBPalette.Panel).border(1.dp, NBPalette.PanelLine, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = RoundedCornerShape(22.dp), color = BubuColor.ShadowNavy, alpha = 0.08f).clip(RoundedCornerShape(22.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(label, style = BubuType.bodySm.copy(color = NBPalette.Muted), maxLines = 2)
         Text(value, style = BubuType.bodyLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 1)
     }
@@ -247,17 +249,17 @@ fun CommissionMethodContent(s: PayMethodUi, onSelect: (String) -> Unit, onNext: 
             }
         }
         if (s.noTarget) BubuNoticeBanner(stringResource(R.string.gd_pay_no_settlement), BubuStatus.Info, icon = "info")
-        Text(stringResource(R.string.gd_select_method), style = BubuType.label)
+        Text(stringResource(R.string.gd_select_method).uppercase(), style = BubuType.labelSm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.5.sp))
         when {
             s.loading -> { SkeletonCard(); SkeletonCard() }
             s.error != null -> ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = onRetry)
             s.methods.isEmpty() -> Text(stringResource(R.string.gd_no_methods), style = BubuType.body.copy(color = BubuColor.TextSecondary))
             else -> s.methods.forEach { m ->
                 val sel = s.selected == m.key
-                val shape = RoundedCornerShape(24.dp)
+                val shape = RoundedCornerShape(22.dp)
                 Row(
-                    Modifier.fillMaxWidth().bubuShadow(y = 4.dp, blur = 16.dp, shape = shape, color = BubuColor.Navy, alpha = 0.06f).clip(shape).background(Color.White)
-                        .border(2.dp, if (sel) BubuColor.Blue else Color.Transparent, shape)
+                    Modifier.fillMaxWidth().bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+                        .border(2.dp, if (sel) BubuColor.Navy else Color.Transparent, shape)
                         .pressScale({ if (m.enabled) onSelect(m.key) }).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -265,13 +267,14 @@ fun CommissionMethodContent(s: PayMethodUi, onSelect: (String) -> Unit, onNext: 
                         "baridimob" -> Triple("account_balance", if (sel) BubuColor.Blue else BubuColor.LightBlue, if (sel) Color.White else BubuColor.Blue)
                         else -> Triple("storefront", BubuColor.LightBlue, BubuColor.Blue)
                     }
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(bg), contentAlignment = Alignment.Center) { BubuIcon(icon, size = 24.dp, tint = fg) }
+                    @Suppress("UNUSED_VARIABLE") val unused = bg to fg
+                    BubuOrb(icon, 40.dp, active = sel)
                     Column(Modifier.weight(1f)) {
                         Text(paymentTitle(m.key), style = BubuType.section.copy(fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp)))
                         Text(stringResource(if (m.key == "baridimob") R.string.gd_pm_baridimob_s else R.string.gd_pm_flexy_s), style = BubuType.body.copy(color = BubuColor.TextSecondary))
                         if (!m.enabled) Text(stringResource(R.string.gd_method_unavailable), style = BubuType.bodySm.copy(color = BubuColor.Danger))
                     }
-                    if (sel) BubuIcon("check_circle", size = 24.dp, tint = BubuColor.Blue, filled = true) else BubuRadio(false)
+                    if (sel) dz.kherja.app.ui.glass.LimeBadge("✓") else BubuRadio(false)
                 }
             }
         }

@@ -3,6 +3,137 @@ import SwiftUI
 // BUBU glass components — iOS twin of android ui/glass/BubuGlass.kt (same names, same behaviour).
 // Use ONLY these in screens; do not style ad hoc. NOT VERIFIED (needs macOS).
 
+// MARK: - Violet board accents
+
+/// Lime accent #C8F560 (violet board). Small accents only: badges, the online dot, the PIN card; always dark text on it.
+/// Local until design/tokens.json ships `lime`; then replace with the generated BubuColor.lime.
+let BubuLime = Color(red: 200 / 255, green: 245 / 255, blue: 96 / 255)
+/// Soft lime halo (online dot ring).
+var BubuLimeSoft: Color { BubuLime.opacity(0.35) }
+
+extension View {
+    /// Violet liquid glass (board .glass-v): violet gradient over thin material, white hairline, top highlight, violet glow.
+    func bubuVioletGlass<S: InsettableShape>(_ shape: S, glow: Bool = true) -> some View {
+        self
+            .background(shape.fill(LinearGradient(colors: [Color(red: 130 / 255, green: 92 / 255, blue: 1).opacity(0.92),
+                                                           BubuColor.navy.opacity(0.88)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .background(shape.fill(.ultraThinMaterial))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)],
+                                                       startPoint: .top, endPoint: .center), lineWidth: 1))
+            .clipShape(shape)
+            .shadow(color: BubuColor.navy.opacity(glow ? 0.38 : 0), radius: 15, x: 0, y: 14)
+    }
+}
+
+/// Small lime label with dark text (board .lime); pops in like the board (scale 0 -> 1 after .7 s).
+struct BubuLimeBadge: View {
+    let text: String
+    var pops: Bool = true
+
+    init(_ text: String, pops: Bool = true) {
+        self.text = text
+        self.pops = pops
+    }
+
+    var body: some View {
+        let label = Text(text)
+            .font(BubuFont.font(size: 11, weight: 700, arabic: false))
+            .foregroundColor(BubuColor.textPrimary)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(BubuLime))
+        if pops {
+            label.bubuPop()
+        } else {
+            label
+        }
+    }
+}
+
+/// Round glass icon (board .orb): white glass, violet glyph; `on` = violet glass with a white glyph.
+struct BubuOrb: View {
+    let icon: String
+    var on: Bool = false
+    var size: CGFloat = 40
+    var filled: Bool = false
+    var tint: Color? = nil
+
+    var body: some View {
+        ZStack {
+            if on {
+                Circle().fill(Color.clear).bubuVioletGlass(Circle(), glow: false)
+                    .shadow(color: BubuColor.navy.opacity(0.35), radius: 7, x: 0, y: 6)
+            } else {
+                Circle()
+                    .fill(LinearGradient(colors: [Color.white, Color.white.opacity(0.7)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .background(Circle().fill(.ultraThinMaterial))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
+                    .shadow(color: BubuColor.shadowNavy.opacity(0.10), radius: 6, x: 0, y: 4)
+            }
+            BubuIcon(icon, size: size * 0.45, tint: tint ?? (on ? Color.white : BubuColor.navy), filled: filled)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Violet glass card (board .glass-v): balances, earnings, commission, support entry.
+struct BubuVioletCard<Content: View>: View {
+    var radius: CGFloat
+    var padding: CGFloat
+    private let content: Content
+
+    init(radius: CGFloat = 26, padding: CGFloat = 20, @ViewBuilder content: () -> Content) {
+        self.radius = radius
+        self.padding = padding
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .bubuVioletGlass(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Board small-caps section label (`<small>`: 10-11 pt, semibold, tracked, muted).
+struct BubuCapsLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased())
+            .font(BubuFont.font(size: 11, weight: 600, arabic: false))
+            .tracking(0.5)
+            .foregroundColor(BubuColor.textSecondary)
+            .padding(.top, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Board plain white card (`.card`): radius 22, soft violet shadow.
+struct BubuWhiteCard<Content: View>: View {
+    var padding: CGFloat
+    private let content: Content
+    init(padding: CGFloat = 14, @ViewBuilder content: () -> Content) {
+        self.padding = padding
+        self.content = content()
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+    }
+}
+
+/// Lavender text colour used on violet glass (board #E4DCFF).
+let BubuOnVioletSoft = Color(red: 228 / 255, green: 220 / 255, blue: 1)
+
 // MARK: - GlassCard
 
 /// Stitch card: white @ 90 %, 1 px white border, radius 24, blue shadow `0 12 28 .12` (flat, no blur material).
@@ -100,10 +231,20 @@ struct BubuButton: View {
     @ViewBuilder private var background: some View {
         switch style {
         case .primary:
-            // Navy pill with a faint top highlight (light navy design).
-            Capsule().fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .top, endPoint: .bottom))
-                .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0)],
-                                                               startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            // Board .btn: violet gradient pill, inner top highlight, glossy upper half, moving shine.
+            ZStack(alignment: .top) {
+                Capsule().fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing))
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(width: geo.size.width * 0.8, height: geo.size.height * 0.45)
+                        .position(x: geo.size.width / 2, y: 2 + geo.size.height * 0.225)
+                }
+                BubuShine()
+            }
+            .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.45), Color.white.opacity(0)],
+                                                           startPoint: .top, endPoint: .center), lineWidth: 1))
         case .burgundy:
             Capsule().fill(BubuColor.burgundy)
         case .glass:
@@ -148,7 +289,7 @@ struct BubuButton: View {
             .frame(height: height)
             .background(background)
             .clipShape(Capsule())
-            .shadow(color: glow.opacity(hasShadow ? 0.28 : 0), radius: 12, x: 0, y: 10)
+            .shadow(color: glow.opacity(hasShadow ? 0.35 : 0), radius: 12, x: 0, y: 10)
             .contentShape(Capsule())
             .animation(reduceMotion ? nil : BubuMotionKit.state, value: loading)
         }
@@ -209,19 +350,23 @@ struct GlassIconButton: View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 ZStack {
+                    // Board .orb: white glass gradient over thin material, white hairline.
                     Circle()
-                        .fill(Color.white.opacity(0.85))
-                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
-                        .shadow(color: BubuColor.shadowNavy.opacity(0.12), radius: 10, x: 0, y: 8)
+                        .fill(LinearGradient(colors: [Color.white, Color.white.opacity(0.7)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .background(Circle().fill(.ultraThinMaterial))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
+                        .shadow(color: BubuColor.shadowNavy.opacity(0.10), radius: 6, x: 0, y: 4)
                     BubuIcon(icon, size: 20, tint: tint, mirror: mirror)
                 }
                 .frame(width: size, height: size)
                 if badge > 0 {
                     BubuBadge(count: badge).offset(x: 4, y: -4)
                 } else if dot {
-                    Circle().fill(BubuColor.burgundy)
+                    Circle().fill(BubuLime)
                         .frame(width: 10, height: 10)
                         .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                        .bubuPop()
                         .padding(.top, 10).padding(.trailing, 10)
                 }
             }
@@ -268,7 +413,8 @@ struct BubuTextField: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
+        // Violet board inputs: white glass pills (radius 26), multiline fields keep a 22 pt radius.
+        let shape = RoundedRectangle(cornerRadius: multiline ? 22 : 26, style: .continuous)
         VStack(alignment: .leading, spacing: 6) {
             if let label = label {
                 Text(label)
@@ -292,10 +438,8 @@ struct BubuTextField: View {
             .padding(.horizontal, 16)
             .padding(.vertical, multiline ? 12 : 0)
             .frame(minHeight: minHeight)
-            .background(shape.fill(Color.white.opacity(0.78)))
-            .overlay(shape.strokeBorder(error != nil ? BubuColor.burgundy : Color.white.opacity(0.9), lineWidth: 1))
-            .clipShape(shape)
-            .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 7, x: 0, y: 4)
+            .glassSurface(shape)
+            .overlay(shape.strokeBorder(error != nil ? BubuColor.danger : Color.clear, lineWidth: 1.5))
             .opacity(enabled ? 1 : 0.55)
             if let error = error {
                 HStack(spacing: 6) {
@@ -468,8 +612,12 @@ struct GlassIconTile: View {
                 Bubu3DImage(asset: asset, size: size)
             }
         } else {
-            GlassTile(size: size, tint: tint, selected: selected, onTap: onTap) {
-                BubuIcon(icon, size: size * BubuTileMetrics.scale * 0.48, tint: selected ? Color.white : BubuColor.navy)
+            // Violet board: icon tiles are round glass orbs (selected = violet glass, white glyph).
+            let orb = BubuOrb(icon: icon, on: selected, size: size * BubuTileMetrics.scale)
+            if let onTap {
+                Button(action: onTap) { orb }.buttonStyle(BubuPressStyle(pressedScale: 0.96))
+            } else {
+                orb
             }
         }
     }
@@ -517,9 +665,9 @@ struct StatusBadge: View {
 
     private var colors: (Color, Color) {
         switch status {
-        case .success: return (BubuColor.successSoft, BubuColor.success)
+        case .success: return (BubuLime, BubuColor.textPrimary)
         case .warning: return (BubuColor.warningSoft, BubuColor.onWarningSoft)
-        case .danger, .burgundy: return (BubuColor.dangerSoft, BubuColor.burgundy)
+        case .danger, .burgundy: return (BubuColor.dangerSoft, BubuColor.onDangerSoft)
         case .info: return (BubuColor.lightBlue, BubuColor.navy)
         case .neutral: return (Color.white.opacity(0.8), BubuColor.textSecondary)
         }
@@ -564,19 +712,18 @@ struct BubuAvatar: View {
     }
 
     var body: some View {
+        // Board .av: violet gradient disc (#9B85EE -> violet), white initials.
         ZStack {
-            Circle().fill(BubuColor.lightBlue)
+            Circle().fill(LinearGradient(colors: [BubuColor.blueSoft, BubuColor.navy],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
             if let imageName = imageName {
                 BubuIllustration(imageName, fill: true).clipShape(Circle())
             } else {
                 Text(initials)
-                    .font(BubuFont.font(size: size * 0.36, weight: 700, arabic: false))
-                    .foregroundColor(BubuColor.navy)
+                    .font(BubuFont.font(size: size * 0.36, weight: 800, arabic: false))
+                    .foregroundColor(.white)
             }
         }
-        .frame(width: size - 6, height: size - 6)
-        .padding(3)
-        .background(Circle().fill(BubuGradient.primary))
         .frame(width: size, height: size)
         .accessibilityLabel(name)
     }
@@ -631,10 +778,11 @@ struct GlassListRow<Trailing: View>: View {
     }
 
     var body: some View {
-        GlassCard(padding: 12, onTap: onTap) {
-            HStack(spacing: 12) {
+        // Violet board list row: white card (radius 22, soft violet shadow), glass orb, title + muted subtitle.
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let row = HStack(spacing: 12) {
                 if let icon = icon {
-                    GlassIconTile(icon, size: BubuSize.iconTileSm)
+                    BubuOrb(icon: icon)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).bubuText(.label).lineLimit(1)
@@ -645,9 +793,17 @@ struct GlassListRow<Trailing: View>: View {
                 Spacer(minLength: 8)
                 trailing
                 if showChevron {
-                    BubuIcon("chevron_right", size: 18, mirror: true)
+                    BubuIcon("chevron_right", size: 16, tint: BubuColor.textSecondary, mirror: true)
                 }
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+        if let onTap = onTap {
+            Button(action: onTap) { row }.buttonStyle(BubuPressStyle())
+        } else {
+            row
         }
     }
 }
@@ -690,11 +846,9 @@ struct BubuAiEntryCard: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(BubuColor.navy)
-                    BubuIcon("auto_awesome", size: 20, tint: .white)
+                    BubuOrb(icon: "auto_awesome", on: true, size: 40)
                 }
                 .frame(width: 40, height: 40)
-                .shadow(color: BubuColor.navy.opacity(0.40), radius: 9, x: 0, y: 8)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).bubuText(.label)
                     Text(caption).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(2)
@@ -709,9 +863,7 @@ struct BubuAiEntryCard: View {
                 .background(Capsule().fill(BubuColor.lightBlue))
             }
             .padding(14)
-            .background(shape.fill(Color.white.opacity(0.90)))
-            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
-            .shadow(color: BubuColor.navy.opacity(0.14), radius: 14, x: 0, y: 12)
+            .glassSurface(shape)
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityElement(children: .combine)
@@ -860,7 +1012,7 @@ struct BubuBalanceCard: View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(label).bubuText(.body, color: Color.white.opacity(0.90))
+                Text(label).bubuText(.body, color: BubuOnVioletSoft)
                 BubuCountUpText(text: amount, style: .display, color: .white)
             }
             Spacer()
@@ -870,8 +1022,7 @@ struct BubuBalanceCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity)
-        .background(shape.fill(BubuColor.navy))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.30), radius: 14, x: 0, y: 12)
+        .bubuVioletGlass(shape)
     }
 }
 
@@ -890,8 +1041,8 @@ struct BubuNavyHeader<Content: View>: View {
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                shape.fill(LinearGradient(colors: [BubuColor.navyDeep, BubuColor.navy, BubuColor.navyMid],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape.fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy],
+                                          startPoint: .leading, endPoint: .trailing))
                     .ignoresSafeArea(edges: .top))
             .shadow(color: BubuColor.shadowNavy.opacity(0.28), radius: 20, x: 0, y: 18)
     }
@@ -933,8 +1084,7 @@ struct BubuEarningsCard: View {
             }
         }
         .padding(20)
-        .background(shape.fill(BubuColor.navyDeep.opacity(0.35)))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+        .bubuVioletGlass(shape)
     }
 }
 

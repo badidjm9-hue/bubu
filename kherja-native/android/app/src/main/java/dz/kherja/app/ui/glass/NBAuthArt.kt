@@ -158,58 +158,52 @@ fun NBHeroSheetPage(
     onBack: (() -> Unit)?, backDescription: String?, modifier: Modifier = Modifier, compact: Boolean = false, frame: Long? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
+    // board "Connexion": violet gradient header (rounded 40 dp bottom) holding the white B and the spaced BUBU word; the form sits on lavender.
     val anim = rememberNBHeroAnim(nbStatic(frame))
-    Box(modifier.fillMaxSize().background(NBDarkBrush)) {
-        NBSwoosh(Modifier.fillMaxWidth().height(360.dp))
+    BoardBackground(modifier) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = if (compact) 12.dp else 32.dp, bottom = if (compact) 20.dp else 48.dp), contentAlignment = Alignment.Center) {
-                if (compact) NBHero(anim, 72.dp, 34.sp) else NBHero(anim)
-            }
             Column(
-                Modifier.weight(1f).fillMaxWidth()
-                    .graphicsLayer { translationY = size.height * (1f - anim.sheet).coerceAtLeast(0f) }
-                    .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(Color.White)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
+                    .background(Brush.horizontalGradient(listOf(BubuColor.NavyMid, BubuColor.Navy)))
+                    .statusBarsPadding().padding(top = if (compact) 20.dp else 52.dp, bottom = if (compact) 22.dp else 36.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content
-                )
-                if (footer != null) BubuEnterItem(8, frameMs = frame) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer)
+                BubuBLogo(if (compact) 72.dp else 110.dp, Modifier.graphicsLayer { val k = 0.7f + 0.3f * anim.ring; scaleX = k; scaleY = k; alpha = anim.ring.coerceIn(0f, 1f) })
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text("BUBU", style = BubuType.label.copy(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.W600, letterSpacing = 4.8.sp),
+                        modifier = Modifier.padding(top = 14.dp).graphicsLayer { alpha = anim.word; translationY = (1f - anim.word) * 16.dp.toPx() })
                 }
             }
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp), content = content
+            )
+            if (footer != null) BubuEnterItem(8, frameMs = frame) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer)
+            }
         }
-        if (onBack != null) NBDarkBackButton(onBack, backDescription, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 20.dp, top = 8.dp))
+        if (onBack != null) Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 8.dp)) { BoardBackOrb(onBack, backDescription) }
     }
 }
 
-/** Fully dark page (OTP): content scrolls, footer pinned. */
+/** Board lavender page with the glass back orb (OTP): content scrolls, footer pinned. */
 @Composable
 fun NBDarkPage(
     onBack: (() -> Unit)?, backDescription: String?, modifier: Modifier = Modifier,
     footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) {
-    Box(modifier.fillMaxSize().background(NBDarkBrush)) {
-        NBSwoosh(Modifier.fillMaxSize(), bottom = true)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Box(Modifier.padding(start = 20.dp, top = 8.dp).size(48.dp)) { if (onBack != null) NBDarkBackButton(onBack, backDescription) }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp), content = content)
-            if (footer != null) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer)
-        }
-    }
-}
+) = NBLightPage(onBack, backDescription, modifier, footer, content)
 
-/** Light page (registration, profile, permissions): flat background, round white back button, scrolling content, pinned footer. */
+/** Light page (registration, profile, permissions, OTP): board lavender ground, glass back orb, scrolling content, pinned footer. */
 @Composable
 fun NBLightPage(
     onBack: (() -> Unit)?, backDescription: String?, modifier: Modifier = Modifier,
     footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize().background(BubuColor.Background)) {
+    BoardBackground(modifier) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Box(Modifier.padding(start = 16.dp, top = 8.dp).size(48.dp)) { if (onBack != null) GlassIconButton("arrow_back", onBack, size = 40.dp, mirror = true, contentDescription = backDescription) }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
-            if (footer != null) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer)
+            Box(Modifier.padding(start = 16.dp, top = 8.dp).size(48.dp)) { if (onBack != null) BoardBackOrb(onBack, backDescription) }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            if (footer != null) BubuEnterItem(8) { Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer) }
         }
     }
 }
@@ -228,22 +222,20 @@ fun NBDarkCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifie
         cursorBrush = SolidColor(Color.Transparent), textStyle = BubuType.title.copy(color = Color.Transparent),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { _ ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 for (i in 0 until length) {
                     val c = value.getOrNull(i)
                     val active = i == value.length && enabled
                     val shape = RoundedCornerShape(22.dp)
-                    val line = if (error) NBErrorOnDark else if (active) BubuColor.BlueSoft else NBBoxLine
+                    // board "Code SMS": white glass boxes (20 dp corners); the active one gets a 2 dp violet edge and lifts 3 dp
+                    val sh = RoundedCornerShape(20.dp)
                     Box(
-                        Modifier.weight(1f).height(84.dp)
-                            .drawBehind {
-                                if (active && !error) drawRoundRect(BubuColor.BlueSoft.copy(alpha = 0.18f), Offset(-2.5.dp.toPx(), -2.5.dp.toPx()), Size(size.width + 5.dp.toPx(), size.height + 5.dp.toPx()), CornerRadius(24.5.dp.toPx()), style = Stroke(5.dp.toPx()))
-                            }
-                            .clip(shape).background(if (active) NBBoxActive else NBBoxBg).border(if (active || error) 2.dp else 1.5.dp, line, shape),
+                        Modifier.weight(1f).height(72.dp).graphicsLayer { translationY = if (active && !error) -3.dp.toPx() else 0f }
+                            .whiteGlass(sh).then(if (active || error) Modifier.border(2.dp, if (error) NBErrorOnDark else BubuColor.Navy, sh) else Modifier),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (c != null) Text(c.toString(), color = BubuColor.Navy, style = BubuType.displayLg.copy(fontSize = 36.sp, fontWeight = FontWeight.W800, color = BubuColor.Navy))
-                        else if (active) Box(Modifier.size(width = 2.dp, height = 36.dp).graphicsLayer { alpha = caret }.background(BubuColor.BlueSoft))
+                        if (c != null) Text(c.toString(), color = BubuColor.TextPrimary, style = BubuType.displayLg.copy(fontSize = 28.sp, fontWeight = FontWeight.W800, color = BubuColor.TextPrimary))
+                        else if (active) Box(Modifier.size(width = 2.dp, height = 30.dp).graphicsLayer { alpha = caret }.background(BubuColor.Navy))
                     }
                 }
             }

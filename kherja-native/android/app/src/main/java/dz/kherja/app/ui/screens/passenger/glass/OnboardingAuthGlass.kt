@@ -59,6 +59,7 @@ import dz.kherja.app.ui.glass.StatusBadge
 import dz.kherja.app.ui.glass.Text
 import dz.kherja.app.ui.glass.bubuShadow
 import dz.kherja.app.ui.glass.pressScale
+import dz.kherja.app.ui.glass.violetGlass
 
 // ============================================================================ P08 — login (Night Blue: dark hero + white sheet)
 data class LoginUiState(val phone: String = "", val phoneError: Boolean = false, val loading: Boolean = false, val serverError: String? = null, val offline: Boolean = false, /** non-null only when GET /config/capabilities says tester_mode is on */ val testerPhone: String? = null)
@@ -90,7 +91,7 @@ private fun TermsFooter(onTerms: () -> Unit, onPrivacy: () -> Unit) {
 @Composable
 private fun AuthTitle(title: String, sub: String?, size: Int = 30) {
     Column {
-        Text(title, style = BubuType.display.copy(fontSize = size.sp, lineHeight = (size + 5).sp, fontWeight = FontWeight.W800, color = BubuColor.Navy))
+        Text(title, style = BubuType.display.copy(fontSize = size.sp, lineHeight = (size + 5).sp, fontWeight = FontWeight.W800, color = BubuColor.TextPrimary))
         if (sub != null) Text(sub, style = BubuType.bodyLg.copy(fontSize = 15.sp, color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -112,7 +113,7 @@ fun LoginContent(state: LoginUiState, actions: LoginActions) {
                 Text(stringResource(R.string.gs_phone), style = BubuType.label.copy(color = BubuColor.Navy))
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.width(92.dp).height(58.dp).clip(RoundedCornerShape(29.dp)).background(BubuColor.SurfaceLow).border(1.5.dp, BubuColor.OutlineVariant, RoundedCornerShape(29.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(84.dp).height(58.dp).clip(RoundedCornerShape(29.dp)).background(BubuColor.LightBlue), contentAlignment = Alignment.Center) {
                         Text("+213", style = BubuType.mono.copy(fontSize = 16.sp, fontWeight = FontWeight.W700, color = BubuColor.Navy))
                     }
                     BubuTextField(state.phone, actions.onPhone, Modifier.weight(1f), placeholder = "555 123 456", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), error = if (state.phoneError) stringResource(R.string.gs_phone_invalid) else null, minHeight = 58.dp)
@@ -176,13 +177,14 @@ fun RegisterContent(state: RegisterUiState, actions: RegisterActions) {
 private fun RoleCard(icon: String, title: String, body: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Row(
-        Modifier.fillMaxWidth().bubuShadow(shape = shape).clip(shape).background(BubuColor.Card).then(if (selected) Modifier.border(2.dp, BubuColor.Blue, shape) else Modifier)
+        // board "Je suis": selected = violet glass, white text; other = white card
+        Modifier.fillMaxWidth().then(if (selected) Modifier.violetGlass(RoundedCornerShape(22.dp)) else Modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(BubuColor.Card))
             .pressScale(onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        StitchIconBox(icon, size = 46.dp, bg = if (selected) BubuColor.LightBlue else BubuColor.SurfaceLow, fg = if (selected) BubuColor.OnLightBlue else BubuColor.Navy)
-        Column(Modifier.weight(1f)) { Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = FontWeight.W700)); Text(body, style = BubuType.bodySm.copy(fontSize = 13.sp, color = BubuColor.TextSecondary)) }
-        BubuIcon(if (selected) "check_circle" else "radio_button_unchecked", size = 24.dp, tint = if (selected) BubuColor.Blue else BubuColor.OutlineVariant, filled = selected)
+        BubuIcon(icon, size = 28.dp, tint = if (selected) Color.White else BubuColor.Navy)
+        Column(Modifier.weight(1f)) { Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = FontWeight.W700, color = if (selected) Color.White else BubuColor.TextPrimary)); Text(body, style = BubuType.bodySm.copy(fontSize = 13.sp, color = if (selected) Color(0xFFE4DCFF) else BubuColor.TextSecondary)) }
+        if (selected) dz.kherja.app.ui.glass.LimeBadge("✓")
     }
 }
 
@@ -195,7 +197,7 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
     NBDarkPage(
         actions.onWrongNumber, stringResource(R.string.gs_back),
         footer = {
-            BubuButton(stringResource(R.string.gs_verify), actions.onVerify, style = BubuButtonStyle.Accent, loading = state.loading, enabled = BubuValidation.otp(state.code), trailingIcon = "arrow_forward", height = 60.dp)
+            BubuButton(stringResource(R.string.gs_verify), actions.onVerify, style = BubuButtonStyle.Primary, loading = state.loading, enabled = BubuValidation.otp(state.code), trailingIcon = "arrow_forward", height = 60.dp)
             Text(
                 stringResource(R.string.gs_wrong_number), style = BubuType.labelMd.copy(fontSize = 14.sp, color = BubuColor.Blue),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(actions.onWrongNumber), textAlign = TextAlign.Center
@@ -204,11 +206,8 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
     ) {
         AuthEnter(0) {
             Column {
-                Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(NBPanel).border(1.dp, NBPanelLine, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                    BubuIcon("lock", size = 30.dp, tint = BubuColor.Blue)
-                }
-                Text(stringResource(R.string.gs_otp_title), style = BubuType.display.copy(fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.W800, color = BubuColor.Navy), modifier = Modifier.padding(top = 22.dp))
-                Text(stringResource(R.string.gs_otp_sub, state.phone), style = BubuType.bodyLg.copy(color = NBMuted), modifier = Modifier.padding(top = 12.dp))
+                Text(stringResource(R.string.gs_otp_title), style = BubuType.display.copy(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.W800, color = BubuColor.TextPrimary))
+                Text(stringResource(R.string.gs_otp_sub, state.phone), style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(top = 8.dp))
             }
         }
         AuthEnter(1) { NBDarkCodeBoxes(state.code, actions.onCode, error = state.codeError || state.serverError != null) }
@@ -218,11 +217,11 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (state.resendSeconds > 0) {
                             BubuIcon("clock", size = 20.dp, tint = NBMuted)
-                            Text(stringResource(R.string.gs_resend_in, state.resendSeconds), style = BubuType.body.copy(fontSize = 15.sp, color = NBMuted))
+                            Text(stringResource(R.string.gs_resend_in, state.resendSeconds), style = BubuType.body.copy(fontSize = 15.sp, color = BubuColor.TextSecondary))
                         }
                     }
                     Text(
-                        stringResource(R.string.gs_resend), style = BubuType.labelMd.copy(fontSize = 14.sp, color = if (state.resendSeconds == 0) BubuColor.BlueSoft else Color(0xFF8FA0C0)),
+                        stringResource(R.string.gs_resend), style = BubuType.labelMd.copy(fontSize = 14.sp, color = if (state.resendSeconds == 0) BubuColor.Navy else BubuColor.Outline),
                         modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale({ if (state.resendSeconds == 0) actions.onResend() })
                     )
                 }
@@ -231,7 +230,7 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
                         BubuIcon("error_circle", size = 16.dp, tint = NBErrorOnDark)
                         Text(state.serverError, style = BubuType.body.copy(color = NBErrorOnDark), modifier = Modifier.weight(1f))
                     }
-                    BubuValidation.otp(state.code) -> Text(stringResource(R.string.gs_otp_ready), style = BubuType.body.copy(color = Color(0xFF4ADE80)))
+                    BubuValidation.otp(state.code) -> Text(stringResource(R.string.gs_otp_ready), style = BubuType.body.copy(color = BubuColor.Success))
                 }
             }
         }

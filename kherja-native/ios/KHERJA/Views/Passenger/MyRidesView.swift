@@ -87,25 +87,34 @@ struct TripRowCard: View {
 
     var body: some View {
         let badge = rideStatusBadge(item.status)
-        GlassCard(padding: 14, onTap: onTap) {
-            VStack(alignment: .leading, spacing: 10) {
+        // Violet board "Mes courses" card: muted date, bold route + violet fare, lime / red status, "›".
+        Button(action: onTap) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(formatDate(item.date, dateStyle: .medium, timeStyle: .short))
+                    .bubuText(.caption, color: BubuColor.textSecondary)
                 HStack(alignment: .top) {
-                    GlassIconTile("car", size: BubuSize.iconTileSm)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.route).bubuText(.label).lineLimit(2)
-                        Text(formatDate(item.date, dateStyle: .medium, timeStyle: .short)).bubuText(.caption)
-                    }
+                    Text(item.route).bubuText(.label).lineLimit(2)
                     Spacer(minLength: 6)
-                    BubuIcon("chevron_right", size: 18, mirror: true)
+                    Text(formatDZD(item.fareDZD)).bubuText(.label, color: BubuColor.navy)
                 }
                 HStack(spacing: 8) {
-                    StatusBadge(badge.text, status: badge.status)
+                    if item.status == .completed {
+                        BubuLimeBadge(badge.text, pops: false)
+                    } else {
+                        StatusBadge(badge.text, status: badge.status)
+                    }
                     if item.syncState != .confirmedOnline { SyncStateBadge(state: item.syncState) }
                     Spacer()
-                    Text(formatDZD(item.fareDZD)).bubuText(.priceSm, color: BubuColor.navy)
+                    BubuIcon("chevron_right", size: 16, tint: BubuColor.navy, mirror: true)
                 }
+                .padding(.top, 2)
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
         }
+        .buttonStyle(BubuPressStyle())
     }
 }
 
@@ -156,27 +165,42 @@ struct TripDetailsView: View {
         let badge = rideStatusBadge(item.status)
         let parts = item.route.components(separatedBy: " → ")
         BubuScreen(title: L("trips.details_title")) {
-            GlassCard(strong: true) {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
+            // Violet board "Détail course": decorative map (no real positions), route, then the amounts card.
+            BubuMapArt(route: .detail)
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .bubuEnter(0)
+            BubuRouteCard(pickupTitle: L("ride.pickup"), pickup: parts.first ?? item.route,
+                          dropoffTitle: L("ride.destination"), dropoff: parts.count > 1 ? parts[1] : "")
+                .bubuEnter(1)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    if item.status == .completed {
+                        BubuLimeBadge(badge.text, pops: false)
+                    } else {
                         StatusBadge(badge.text, status: badge.status)
-                        if item.syncState != .confirmedOnline { SyncStateBadge(state: item.syncState) }
-                        Spacer()
-                        Text(formatDZD(item.fareDZD)).bubuText(.price, color: BubuColor.navy)
                     }
-                    BubuTimeline(steps: [
-                        TimelineStep(title: parts.first ?? item.route, subtitle: L("ride.pickup"), done: true),
-                        TimelineStep(title: parts.count > 1 ? parts[1] : "", subtitle: L("ride.destination"),
-                                     done: item.status == .completed),
-                    ])
-                    Divider()
-                    detailRow(L("trips.date"), formatDate(item.date, dateStyle: .medium, timeStyle: .short))
-                    if let driver = item.driverName {
-                        detailRow(L("trips.driver"), driver)
-                    }
-                    detailRow(L("payment.method"), L("payment.cash"))
+                    if item.syncState != .confirmedOnline { SyncStateBadge(state: item.syncState) }
+                    Spacer()
+                }
+                detailRow(L("trips.date"), formatDate(item.date, dateStyle: .medium, timeStyle: .short))
+                if let driver = item.driverName {
+                    detailRow(L("trips.driver"), driver)
+                }
+                detailRow(L("payment.method"), L("payment.cash"))
+                Rectangle().fill(BubuColor.hairline).frame(height: 1)
+                HStack {
+                    Text(L("ride.fare")).bubuText(.label)
+                    Spacer()
+                    Text(formatDZD(item.fareDZD))
+                        .font(BubuFont.font(size: 18, weight: 800, arabic: false))
+                        .foregroundColor(BubuColor.navy)
                 }
             }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+            .bubuEnter(2)
             NavigationLink {
                 SupportView(referenceId: item.id)
             } label: {

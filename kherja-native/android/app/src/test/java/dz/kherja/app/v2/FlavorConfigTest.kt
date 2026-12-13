@@ -28,7 +28,7 @@ class FlavorConfigTest {
         assertNotEquals(BuildConfig.APPLICATION_ID, AppFlavor.OTHER_APP_ID)
         assertEquals(AppFlavor.ROLE, AppFlavor.HEADER_VALUE) // X-Bubu-App: passenger | driver
         assertEquals(8, BuildConfig.VERSION_CODE)
-        assertEquals("1.1.0-beta7", BuildConfig.VERSION_NAME)
+        assertEquals("1.1.0-beta8", BuildConfig.VERSION_NAME)
     }
 
     @Test fun eachAppAcceptsOnlyItsRole() {

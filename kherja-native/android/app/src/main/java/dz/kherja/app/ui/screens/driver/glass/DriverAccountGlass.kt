@@ -147,25 +147,34 @@ fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> U
     val ready = !s.loading && s.error == null
     NBDriverPage(
         title = stringResource(R.string.gd_vehicle_details), onBack = onBack, centered = false, backDescription = stringResource(R.string.gd_back), notice = { DriverOfflineStrip(s.offline) },
-        header = if (ready && (s.title.isNotBlank() || s.plate.isNotBlank())) ({
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.title, style = BubuType.heading.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
-                    if (s.subtitle.isNotBlank()) Text(s.subtitle, style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
-                }
-                if (s.plate.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Navy.copy(alpha = 0.05f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(s.plate, style = BubuType.mono.copy(color = BubuColor.Navy, fontSize = 16.sp), maxLines = 1)
-                }
-            }
-        }) else null,
         footer = { NBButton(stringResource(R.string.gd_update_vehicle), onEdit, enabled = !s.offline) }
     ) {
         if (s.loading) { SkeletonCard(lines = 3); return@NBDriverPage }
         if (s.error != null) { ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = onRetry); return@NBDriverPage }
-        BubuEnterItem(0) { DriverVehicleArt(moto = s.moto, height = 140.dp, description = stringResource(R.string.dv_vehicle_art)) }
+        // board "Mon véhicule": glass hero with the art, the type (violet glass = yours), then the details as white cards
+        BubuEnterItem(0) { DriverVehicleArt(moto = s.moto, height = 150.dp, description = stringResource(R.string.dv_vehicle_art)) }
         BubuEnterItem(1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(false to R.string.vehicle_car, true to R.string.vehicle_motorcycle).forEach { (isMoto, res) ->
+                    val on = s.moto == isMoto
+                    Box(Modifier.weight(1f).heightIn(min = 48.dp).then(if (on) Modifier.violetGlass(RoundedCornerShape(20.dp)) else Modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = RoundedCornerShape(20.dp), color = BubuColor.ShadowNavy, alpha = 0.08f).clip(RoundedCornerShape(20.dp)).background(Color.White)),
+                        contentAlignment = Alignment.Center) {
+                        Text(stringResource(res), style = BubuType.label.copy(color = if (on) Color.White else BubuColor.TextPrimary, fontWeight = FontWeight.Bold), maxLines = 1)
+                    }
+                }
+            }
+        }
+        BubuEnterItem(2) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.gd_vehicle_docs), style = BubuType.section.copy(fontWeight = FontWeight.Bold))
+                if (s.title.isNotBlank()) LabeledCardRow(stringResource(if (s.moto) R.string.gd_moto_make else R.string.gd_make), s.title)
+                if (s.subtitle.isNotBlank()) LabeledCardRow(stringResource(R.string.gd_year) + " · " + stringResource(R.string.gd_color), s.subtitle)
+                if (s.plate.isNotBlank()) LabeledCardRow(stringResource(R.string.gd_plate), s.plate)
+            }
+        }
+        BubuEnterItem(3) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.gd_vehicle_docs).uppercase(), style = BubuType.labelSm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.5.sp))
+                if (false) Text(stringResource(R.string.gd_vehicle_docs), style = BubuType.section.copy(fontWeight = FontWeight.Bold))
                 s.docs.forEach { d ->
                     NBListRow(
                         stringResource(d.titleRes), icon = "description",
@@ -236,4 +245,17 @@ fun DriverSecurityContent(s: DriverSecurityUi, onSignOut: () -> Unit, onConfirmS
         stringResource(R.string.gd_sign_out_q), onDismiss, message = stringResource(R.string.gd_sign_out_body), icon = "logout", destructive = true,
         confirmText = stringResource(R.string.gd_sign_out), onConfirm = onConfirmSignOut, dismissText = stringResource(R.string.gd_cancel)
     )
+}
+
+/** Board detail row: muted label left, bold value right, on a white card. */
+@Composable
+private fun LabeledCardRow(label: String, value: String) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(label, style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f), maxLines = 2)
+        Text(value, style = BubuType.label.copy(fontWeight = FontWeight.Bold), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
 }

@@ -85,18 +85,22 @@ struct ActiveTripContent: View {
 
     @ViewBuilder private var tracking: some View {
         if state.stage == .approaching {
-            // "Your driver is arriving" hero: navy car tile (prototype "Chauffeur arrive").
-            ZStack {
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .fill(RadialGradient(colors: [BubuColor.navyMid, BubuColor.navy], center: UnitPoint(x: 0.3, y: 0.2),
-                                         startRadius: 0, endRadius: 160))
-                BubuIcon("directions_car", size: 54, tint: .white)
+            // Violet board "Chauffeur arrive": ETA in violet over a glass well where the car drives in, then bobs.
+            VStack(spacing: 8) {
+                Text(String(format: L("trip.arriving_in"), state.etaMinutes))
+                    .font(BubuFont.font(size: 30, weight: 800, arabic: false))
+                    .foregroundColor(BubuColor.navy)
+                    .multilineTextAlignment(.center)
+                ZStack(alignment: .bottom) {
+                    RadialGradient(colors: [BubuArtColor.glassBottom.opacity(0.55), Color.white.opacity(0.6)],
+                                   center: .bottom, startRadius: 0, endRadius: 200)
+                    BubuCarDriveIn(type: state.ride?.vehicleType ?? .car, width: 190).padding(.bottom, 10)
+                }
+                .frame(width: 240, height: 130)
+                .glassSurface(RoundedRectangle(cornerRadius: 34, style: .continuous))
             }
-            .frame(width: 150, height: 96)
-            .shadow(color: BubuColor.shadowNavy.opacity(0.30), radius: 18, x: 0, y: 18)
             .frame(maxWidth: .infinity)
             .bubuPopIn()
-            .accessibilityHidden(true)
         }
         LiveMapView(driverLatitude: state.ride?.driver == nil ? nil : state.driverLatitude,
                     driverLongitude: state.ride?.driver == nil ? nil : state.driverLongitude, height: 200)
@@ -134,19 +138,12 @@ struct ActiveTripContent: View {
     @ViewBuilder private var payment: some View {
         // Trip completed: navy check pops in, the fare counts up (prototype "Arrivée et note").
         VStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [BubuColor.navyMid, BubuColor.navy], center: UnitPoint(x: 0.3, y: 0.2),
-                                         startRadius: 0, endRadius: 80))
-                BubuIcon("check", size: 54, tint: .white)
-            }
-            .frame(width: 110, height: 110)
-            .shadow(color: BubuColor.shadowNavy.opacity(0.35), radius: 20, x: 0, y: 18)
-            .bubuPopIn()
-            .accessibilityHidden(true)
+            // Violet glass disc pops, then the check draws (board "Arrivée et note").
+            BubuCheckBadge(size: 104)
             Text(L("trip.completed_title")).bubuText(.heading).multilineTextAlignment(.center).bubuEnter(0)
-            BubuCountUpText(text: formatDZD(state.fareDZD), style: .displayLg)
+            BubuCountUpText(text: formatDZD(state.fareDZD), style: .displayLg, color: BubuColor.navy)
                 .bubuEnter(1)
+            BubuLimeBadge(L("payment.cash"))
             Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
                 .bubuEnter(2)
         }
@@ -191,29 +188,8 @@ struct ActiveTripContent: View {
         GlassCard(strong: true) {
             VStack(spacing: 14) {
                 Text(L("payment.rate_driver")).bubuText(.heading)
-                HStack(spacing: 10) {
-                    ForEach(1...5, id: \.self) { value in
-                        let lit = value <= stars
-                        Button(action: {
-                            BubuHaptics.tap()
-                            stars = value
-                        }) {
-                            ZStack {
-                                Circle().fill(lit ? BubuColor.navy : BubuColor.surfaceLow)
-                                Circle().strokeBorder(lit ? Color.clear : BubuColor.hairline, lineWidth: 1)
-                                BubuIcon("star", size: 22, tint: lit ? .white : BubuColor.textSecondary, filled: true)
-                            }
-                            .frame(width: 50, height: 50)
-                            .scaleEffect(lit && !reduceMotion ? 1.08 : 1)
-                            // Stars light one after another (60 ms apart); Reduce Motion: instant.
-                            .animation(reduceMotion ? nil : BubuMotionKit.state.delay(Double(value - 1) * 0.06), value: stars)
-                        }
-                        .buttonStyle(BubuPressStyle())
-                        .accessibilityLabel("\(value) \(L("rating.stars"))")
-                        .accessibilityAddTraits(value == stars ? [.isSelected] : [])
-                    }
-                }
-                .bubuPopIn()
+                // Stars pop in one after another (board .st); selected = violet glass orbs.
+                BubuStarRating(rating: $stars, size: 46)
                 BubuTextField(L("rating.comment"), text: $comment, multiline: true)
             }
             .frame(maxWidth: .infinity)

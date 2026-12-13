@@ -49,7 +49,8 @@ private fun DrawScope.wheel(c: Offset, r: Float, deg: Float, alpha: Float) {
 }
 
 /** Side-view BUBU sedan facing +x (right). */
-fun DrawScope.drawBubuCar(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = unitBox(CAR_W, CAR_H, width) {
+fun DrawScope.drawBubuCar(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = translate(-width / 2f, -width / 4f) { drawBoardCar(width) }
+@Suppress("unused") private fun DrawScope.legacyCar(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = unitBox(CAR_W, CAR_H, width) {
     // ground shadow
     drawOval(BubuColor.ShadowNavy.a(0.14f * alpha), Offset(22f, 86f), Size(156f, 10f))
     val body = Brush.verticalGradient(listOf(BubuColor.BlueSoft.a(alpha), BubuColor.Blue.a(alpha)), startY = 26f, endY = 86f)
@@ -77,7 +78,8 @@ fun DrawScope.drawBubuCar(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f)
 }
 
 /** Side-view delivery scooter with a rear box, facing +x. */
-fun DrawScope.drawBubuScooter(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = unitBox(SCOOTER_W, SCOOTER_H, width) {
+fun DrawScope.drawBubuScooter(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = translate(-width / 2f, -width / 4f) { drawBoardMoto(width) }
+@Suppress("unused") private fun DrawScope.legacyScooter(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f) = unitBox(SCOOTER_W, SCOOTER_H, width) {
     drawOval(BubuColor.ShadowNavy.a(0.14f * alpha), Offset(26f, 86f), Size(148f, 10f))
     // delivery box (amber accent)
     val box = Brush.verticalGradient(listOf(BubuColor.BurgundySoft.a(alpha), BubuColor.Burgundy.a(alpha)), startY = 14f, endY = 46f)

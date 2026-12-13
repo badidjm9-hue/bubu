@@ -2,6 +2,10 @@
 
 package dz.kherja.app.ui.screens.passenger.glass
 
+import dz.kherja.app.ui.glass.whiteGlass
+import dz.kherja.app.ui.glass.vehicleWell
+import dz.kherja.app.ui.glass.BoardArrivingVehicle
+import dz.kherja.app.ui.glass.BoardVehicle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -481,11 +485,11 @@ private fun ArrivingScreen(state: ActiveTripUiState, actions: ActiveTripActions)
                 if (state.driver != null) Box(Modifier.padding(horizontal = 20.dp)) { DarkDriverCard(state.driver, state.phase != TripPhase.COMPLETED, actions) }
                 // prototype: a navy glass card holding the white car glyph (no dark night scene on the light theme)
                 Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {
+                    // board "Chauffeur arrive": white glass well, the violet car drives in from the left then bobs
                     Box(
-                        Modifier.size(width = 150.dp, height = 96.dp).bubuShadow(y = 18.dp, blur = 36.dp, shape = RoundedCornerShape(32.dp), color = BubuColor.Navy, alpha = 0.30f)
-                            .clip(RoundedCornerShape(32.dp)).background(Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.Navy))),
-                        contentAlignment = Alignment.Center,
-                    ) { BubuIcon(if (state.vehicle == VehicleType.MOTORCYCLE) "two_wheeler" else "directions_car", size = 54.dp, tint = Color.White) }
+                        Modifier.size(width = 240.dp, height = 130.dp).whiteGlass(RoundedCornerShape(34.dp)).vehicleWell(RoundedCornerShape(34.dp)),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) { BoardArrivingVehicle(if (state.vehicle == VehicleType.MOTORCYCLE) BoardVehicle.Moto else BoardVehicle.Car, Modifier.width(190.dp).padding(bottom = 6.dp), key = state.phase) }
                 }
             }
             NBSheet(Modifier.heightIn(min = sheetMin)) {
@@ -517,12 +521,11 @@ private fun ArrivingScreen(state: ActiveTripUiState, actions: ActiveTripActions)
 @Composable
 private fun PinCard(pin: String) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(NBPage).padding(horizontal = 18.dp, vertical = 14.dp).semantics(mergeDescendants = true) { contentDescription = pin.toList().joinToString(" ") },
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BubuColor.Lime).padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = pin.toList().joinToString(" ") },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BubuIcon("lock", size = 24.dp, tint = BubuColor.Blue)
-        Text(stringResource(R.string.nbr_pin_title), style = BubuType.body.copy(color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))
-        Text(pin, style = BubuType.mono.copy(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp, color = BubuColor.Navy), maxLines = 1)
+        Text(stringResource(R.string.nbr_pin_title), style = BubuType.body.copy(color = BubuColor.OnLime, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+        Text(pin, style = BubuType.mono.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp, color = BubuColor.OnLime), maxLines = 1)
     }
 }
 
@@ -658,12 +661,7 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
                             drawCircle(BubuColor.Navy.copy(alpha = 0.05f), 62.dp.toPx() * pop.value.coerceAtLeast(0f))
                             drawCircle(BubuColor.Navy.copy(alpha = 0.09f), 54.dp.toPx() * pop.value.coerceAtLeast(0f))
                         }
-                        Box(
-                            Modifier.size(96.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                                .bubuShadow(y = 18.dp, blur = 40.dp, shape = CircleShape, color = BubuColor.Navy, alpha = 0.35f)
-                                .clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.Navy))),
-                            contentAlignment = Alignment.Center,
-                        ) { DrawCheck(Modifier.size(52.dp), still) }
+                        dz.kherja.app.ui.glass.GlassCheckCircle(size = 104.dp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(stringResource(R.string.gs_arrived_title), style = BubuType.title.copy(color = BubuColor.Navy, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold), textAlign = TextAlign.Center)
@@ -674,6 +672,7 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(sub, style = BubuType.body.copy(color = NBInkMuted, fontSize = 14.sp), textAlign = TextAlign.Center)
+                    if (state.paymentConfirmed) { Spacer(Modifier.height(8.dp)); dz.kherja.app.ui.glass.LimeBadge(stringResource(R.string.vb_paid_cash)) }
                 }
             }
             NBSheet(Modifier.weight(1f)) {

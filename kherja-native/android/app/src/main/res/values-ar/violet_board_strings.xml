@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vq_title">الطلبات</string>
+    <string name="vq_nearby">%1$d رحلات بالقرب منك · اختر</string>
+    <string name="vq_sort_closest">الأقرب</string>
+    <string name="vq_sort_best">أفضل سعر</string>
+    <string name="vq_sort_shortest">الأقصر</string>
+    <string name="vq_propose">اقترح</string>
+    <string name="vq_dismiss">إخفاء هذا الطلب</string>
+    <string name="vq_away">على بعد %1$s</string>
+    <string name="vq_trip">%1$s</string>
+    <string name="vb_popular">الأكثر طلبًا</string>
+    <string name="vb_validated">مقبول</string>
+    <string name="vb_paid_cash">دُفع نقدًا</string>
+    <string name="vb_completed">منتهية</string>
+    <string name="vb_docs_file">الملف</string>
+    <string name="vb_docs_progress">%1$d / %2$d مقبولة</string>
+    <string name="vb_send">إرسال ›</string>
+</resources>

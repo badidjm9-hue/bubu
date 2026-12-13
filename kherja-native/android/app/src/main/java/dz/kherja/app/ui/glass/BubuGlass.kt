@@ -72,7 +72,8 @@ import androidx.compose.ui.unit.sp
 /** The Night Blue page: flat cool mist, no decoration behind content. */
 @Composable
 fun BubuBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().background(BubuColor.Background), content = content)
+    // board phone ground: lavender glow top-right fading into #F6F3FC
+    BoardBackground(modifier, content)
 }
 
 // ============================================================================ helpers
@@ -108,8 +109,23 @@ fun GlassCard(
     contentPadding: Dp = BubuSpace.Lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val cardShape = if (shape == RoundedCornerShape(BubuRadius.Card)) RoundedCornerShape(28.dp) else shape
-    val b = modifier.bubuShadow(y = 10.dp, blur = 26.dp, shape = cardShape, color = BubuColor.Navy, alpha = 0.10f).clip(cardShape).background(BubuColor.Card)
+    // board `.card`: solid white, 22 dp corners, 0 8 22 violet-ink shadow @ 8 %
+    val cardShape = if (shape == RoundedCornerShape(BubuRadius.Card)) RoundedCornerShape(22.dp) else shape
+    val b = modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = cardShape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(cardShape).background(BubuColor.Card)
+    Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
+}
+
+/** Board `.glass` card: white liquid glass (search fields, PIN boxes, highlighted rows, chat bubbles). */
+@Composable
+fun WhiteGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(22.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
+    val b = modifier.whiteGlass(shape)
+    Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
+}
+
+/** Board `.glass-v` card: violet liquid glass with white text (earnings, payment mode, support, selected role). */
+@Composable
+fun VioletGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(26.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
+    val b = modifier.violetGlass(shape)
     Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
 }
 
@@ -188,7 +204,7 @@ fun BubuButton(
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val (bg0, fg0, border0) = when (style) {
-        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Navy), BubuColor.OnPrimary, null)
+        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(Brush.horizontalGradient(listOf(BubuColor.NavyMid, BubuColor.Navy)), BubuColor.OnPrimary, null)
         BubuButtonStyle.Accent -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
         BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), BubuColor.OnPrimary, null)
         // visible edge on light glass (white-on-white borders vanished): 1.5 dp aqua-teal @ 45 %
@@ -205,6 +221,11 @@ fun BubuButton(
         .fillMaxWidth().heightIn(min = height.coerceAtLeast(48.dp))
         .then(if (hasShadow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = glow, alpha = 0.30f) else Modifier)
         .clip(shape).background(bg)
+        .then(if (enabled && style == BubuButtonStyle.Primary) Modifier.drawBehind {
+            // board `.btn::after`: glossy top highlight
+            drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), startY = 2.dp.toPx(), endY = size.height * 0.47f),
+                topLeft = Offset(size.width * 0.1f, 2.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width * 0.8f, size.height * 0.45f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
+        }.shineSweep() else Modifier)
         .let { if (border != null) it.border(border, shape) else it }
         .pressScale(onClick = { if (enabled && !loading) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick() } }, enabled = enabled, pressed = BubuMotion.PressScale, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
         .semantics { contentDescription = text }
@@ -267,10 +288,9 @@ fun BubuTextField(
         }
         Row(
             Modifier.fillMaxWidth().height(minHeight)
-                .bubuShadow(y = 4.dp, blur = 14.dp, shape = shape)
-                .clip(shape)
-                .background(BubuColor.Card)
-                .border(2.dp, borderColor, shape)
+                // board input: white liquid glass pill; violet edge only on error
+                .whiteGlass(shape).background(Color.White.copy(alpha = 0.55f))
+                .then(if (error != null) Modifier.border(2.dp, borderColor, shape) else Modifier)
                 .padding(horizontal = 22.dp).alpha(if (enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -419,7 +439,7 @@ enum class BubuStatus { Success, Warning, Danger, Info, Neutral, Burgundy }
 @Composable
 fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier) {
     val (bg, fg) = when (status) {
-        BubuStatus.Success -> BubuColor.SuccessSoft to BubuColor.Success
+        BubuStatus.Success -> BubuColor.Lime to BubuColor.OnLime
         BubuStatus.Warning -> BubuColor.WarningSoft to Color(0xFF9A6A00)
         BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.Burgundy
         BubuStatus.Info -> BubuColor.LightBlue to BubuColor.Blue

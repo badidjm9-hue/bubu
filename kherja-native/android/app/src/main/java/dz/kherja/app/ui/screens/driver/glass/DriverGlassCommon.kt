@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import androidx.compose.ui.text.font.FontWeight
 import dz.kherja.app.ui.glass.BubuColor
 import dz.kherja.app.ui.glass.motion.drawTrimmedPath
 import androidx.compose.foundation.Canvas
@@ -141,7 +142,8 @@ fun DriverMapBackdrop(
     val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(start to end)
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6))))) {
         if (live) { liveMap!!(Modifier.fillMaxSize()); return@Box }
-        Canvas(Modifier.fillMaxSize()) {
+        dz.kherja.app.ui.glass.BoardMap(Modifier.fillMaxSize(), route = if (start != null && end != null) dz.kherja.app.ui.glass.BOARD_ROUTE_DRIVER else null)
+        if (false) Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             // faint street grid
             val road = Color(0xFFFFFFFF)
@@ -380,9 +382,10 @@ fun DeclineAcceptRow(
 @Composable
 fun DriverTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, backDescription: String? = null, centered: Boolean = true) {
     Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen).padding(top = 16.dp, bottom = 8.dp).height(DriverTouchMin)) {
-        if (onBack != null) Box(Modifier.align(Alignment.CenterStart)) { GlassIconButton("arrow_back", onBack, size = DriverTouchMin, mirror = true, contentDescription = backDescription) }
-        if (centered) Text(title, style = BubuType.section, modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp), maxLines = 1, textAlign = TextAlign.Center)
-        else Text(title, style = BubuType.heading, modifier = Modifier.align(Alignment.CenterStart).padding(start = if (onBack != null) 56.dp else 0.dp), maxLines = 1)
+        // board: back orb + left-aligned 20 sp title ([centered] kept for callers; the board never centres titles)
+        @Suppress("UNUSED_VARIABLE") val unused = centered
+        if (onBack != null) Box(Modifier.align(Alignment.CenterStart)) { GlassIconButton("arrow_back", onBack, size = 40.dp, mirror = true, contentDescription = backDescription) }
+        Text(title, style = BubuType.title.copy(fontSize = if (onBack != null) 20.sp else 26.sp, fontWeight = FontWeight.ExtraBold, color = BubuColor.TextPrimary), modifier = Modifier.align(Alignment.CenterStart).padding(start = if (onBack != null) 56.dp else 0.dp, end = 56.dp), maxLines = 1)
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
@@ -454,8 +457,8 @@ fun DriverCurvedPage(
 
 /** White card shell (rounded-24, p20) used by summary / list sections. */
 @Composable
-fun WhiteCard(modifier: Modifier = Modifier, padding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
-    GlassCard(modifier.fillMaxWidth(), contentPadding = padding, content = content)
+fun WhiteCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
+    GlassCard(modifier.fillMaxWidth(), contentPadding = minOf(padding, 16.dp), content = content)
 }
 
 /** Label left, value right (Stitch "Financial Summary" rows). */
@@ -490,19 +493,16 @@ fun DriverStatusHero(icon: String, title: String, modifier: Modifier = Modifier,
  */
 @Composable
 fun DriverVehicleArt(modifier: Modifier = Modifier, moto: Boolean? = null, height: Dp = 140.dp, description: String? = null) {
-    val shape = RoundedCornerShape(BubuRadius.Card)
+    // board "Mon véhicule": white glass well with the violet CAR() / MOTO() art
+    val shape = RoundedCornerShape(28.dp)
     Box(
-        modifier.fillMaxWidth().height(height).clip(shape).background(Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.BlueDeep, BubuColor.Blue)))
+        modifier.fillMaxWidth().height(height).whiteGlass(shape).vehicleWell(shape)
             .semantics { if (description != null) contentDescription = description },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(BubuColor.Navy.copy(alpha = 0.05f), radius = size.height * 0.9f, center = Offset(size.width * 0.15f, size.height * 1.1f))
-            drawCircle(Color.White.copy(alpha = 0.06f), radius = size.height * 0.7f, center = Offset(size.width * 0.9f, -size.height * 0.1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (moto != true) BubuIcon("directions_car", size = height * 0.42f, tint = Color.White, filled = true)
-            if (moto != false) BubuIcon("two_wheeler", size = height * 0.42f, tint = Color.White, filled = true)
+        Row(Modifier.padding(bottom = 10.dp, start = 12.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+            if (moto != true) BoardVehicleArt(BoardVehicle.Car, Modifier.height(height * 0.62f))
+            if (moto != false) BoardVehicleArt(BoardVehicle.Moto, Modifier.height(height * 0.62f))
         }
     }
 }

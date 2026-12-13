@@ -157,15 +157,20 @@ extension View {
     /// Liquid-glass surface: .ultraThinMaterial under a white tint (82 → 62 %, 95 → 80 % when `strong`),
     /// white hairline edge, soft navy shadow.
     func glassSurface<S: InsettableShape>(_ shape: S, strong: Bool = false, shadowed: Bool = true) -> some View {
-        let top = strong ? 0.95 : 0.82
-        let bottom = strong ? 0.80 : 0.62
+        let top = strong ? 0.92 : 0.78
+        let bottom = strong ? 0.75 : 0.42
         return self
             .background(shape.fill(LinearGradient(colors: [Color.white.opacity(top), Color.white.opacity(bottom)],
                                                   startPoint: .top, endPoint: .bottom)))
             .background(shape.fill(.ultraThinMaterial))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
+            // Board .glass: faint violet glow at the bottom edge, white hairline, bright top highlight.
+            .overlay(shape.fill(LinearGradient(colors: [BubuColor.navy.opacity(0), BubuColor.navy.opacity(0.05)],
+                                               startPoint: .center, endPoint: .bottom)).allowsHitTesting(false))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.85), lineWidth: 1))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white, Color.white.opacity(0)],
+                                                       startPoint: .top, endPoint: .center), lineWidth: 1.5))
             .clipShape(shape)
-            .shadow(color: BubuColor.glassShadow.opacity(shadowed ? BubuElevation.cardAlpha : 0), radius: 14, x: 0, y: 12)
+            .shadow(color: BubuColor.glassShadow.opacity(shadowed ? 0.14 : 0), radius: 15, x: 0, y: 12)
     }
 
     /// Mirrors directional glyphs (chevrons, back arrows) under RTL.

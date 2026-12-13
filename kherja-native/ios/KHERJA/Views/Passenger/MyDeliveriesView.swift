@@ -280,13 +280,12 @@ struct PINCard: View {
                 HStack(spacing: pin.count > 4 ? 8 : 14) {
                     ForEach(Array(pin.enumerated()), id: \.offset) { index, digit in
                         Text(String(digit))
-                            .bubuText(.display, color: BubuColor.navy)
+                            .bubuText(.display, color: BubuColor.textPrimary)
                             .frame(maxWidth: pin.count > 4 ? 48 : 56)
                             .frame(height: 64)
+                            // Violet board PIN card: lime with dark digits.
                             .background(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
-                                .fill(BubuColor.lightBlue))
-                            .overlay(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
-                                .strokeBorder(BubuColor.navy.opacity(0.35), lineWidth: 1))
+                                .fill(BubuLime))
                             .bubuEnter(index)
                     }
                 }

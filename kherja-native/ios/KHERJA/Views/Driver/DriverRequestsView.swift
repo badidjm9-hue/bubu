@@ -24,8 +24,8 @@ struct DriverRouteMap: View {
         if let a = coordinate(from), let b = coordinate(to) {
             Map(initialPosition: .automatic) {
                 Marker(from?.name ?? "", coordinate: a).tint(BubuColor.navy)
-                Marker(to?.name ?? "", coordinate: b).tint(BubuColor.burgundy)
-                MapPolyline(coordinates: [a, b]).stroke(BubuColor.burgundy, lineWidth: 4)
+                Marker(to?.name ?? "", coordinate: b).tint(BubuColor.textPrimary)
+                MapPolyline(coordinates: [a, b]).stroke(BubuColor.navy, lineWidth: 6)
             }
             .accessibilityLabel(L("ride.route_preview"))
         } else {
@@ -49,12 +49,13 @@ struct DriverMapTopRow: View {
                 Color.clear.frame(width: 44, height: 44)
             }
             Spacer()
+            // Violet board: white glass status pill over the map; the dot keeps the status colour.
             HStack(spacing: 6) {
-                Circle().fill(Color.white).frame(width: 8, height: 8)
-                Text(pill).bubuText(.label, color: .white).lineLimit(1)
+                Circle().fill(pillColor == BubuColor.success ? BubuLime : pillColor).frame(width: 8, height: 8)
+                Text(pill).bubuText(.label).lineLimit(1)
             }
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(Capsule().fill(pillColor))
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .glassSurface(Capsule())
             Spacer()
             Color.clear.frame(width: 44, height: 44)
         }
@@ -128,9 +129,29 @@ enum DriverRequestRoute: Hashable {
     case ride(UUID), counter(UUID), pay, activeTrip, activeDelivery, deliveries
 }
 
+/// Client-side sort of the real request list (violet board "Chauffeur · Demandes").
+enum DriverRequestSort: CaseIterable, Hashable {
+    case closest, bestPrice, shortest
+    var labelKey: String {
+        switch self {
+        case .closest: return "driver.requests.sort.closest"
+        case .bestPrice: return "driver.requests.sort.best_price"
+        case .shortest: return "driver.requests.sort.shortest"
+        }
+    }
+}
+
+private func requestFare(_ ride: Ride) -> Int { ride.proposedFare ?? ride.fareDZD }
+
 struct DriverRequestsView: View {
     @EnvironmentObject private var vm: DriverViewModel
     @State private var route: DriverRequestRoute?
+    @State private var sort: DriverRequestSort = .closest
+    /// Requests the driver dismissed with ✕ (local only, nothing is sent to the server).
+    @State private var hiddenIds: Set<UUID> = []
+    /// Ticks every second so expired requests drop out (and fade) without a refresh.
+    @State private var now = Date()
+    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     /// Rides from the unified queue, falling back to the legacy list (same endpoint) before the queue loads.
     private var rides: [DriverRideEntry] {
@@ -142,9 +163,74 @@ struct DriverRequestsView: View {
         return vm.repository.requests.map { DriverRideEntry(ride: $0, item: nil) }
     }
 
+    /// Not hidden, not expired, sorted by the chosen chip.
+    private var visible: [DriverRideEntry] {
+        _ = now
+        let live = rides.filter { entry in
+            guard !hiddenIds.contains(entry.id) else { return false }
+            guard let expires = entry.item?.expiresAt else { return true }
+            return BubuServerDate.secondsUntil(expires) > 0
+        }
+        switch sort {
+        case .closest:
+            return live.sorted { ($0.item?.distanceToPickupKm ?? .greatestFiniteMagnitude) < ($1.item?.distanceToPickupKm ?? .greatestFiniteMagnitude) }
+        case .bestPrice:
+            return live.sorted { requestFare($0.ride) > requestFare($1.ride) }
+        case .shortest:
+            return live.sorted { ($0.ride.distanceKm ?? .greatestFiniteMagnitude) < ($1.ride.distanceKm ?? .greatestFiniteMagnitude) }
+        }
+    }
+
+    private var closestId: UUID? {
+        visible.filter { $0.item?.distanceToPickupKm != nil }
+            .min { ($0.item?.distanceToPickupKm ?? 0) < ($1.item?.distanceToPickupKm ?? 0) }?.id
+    }
+
+    private var bestPaidId: UUID? {
+        visible.count > 1 ? visible.max { requestFare($0.ride) < requestFare($1.ride) }?.id : nil
+    }
+
+    private var requestsHeader: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("driver.requests.list_title"))
+                    .font(BubuFont.font(size: 24, weight: 800, arabic: false))
+                    .foregroundColor(BubuColor.textPrimary)
+                Text(vm.isOnline ? String(format: L("driver.requests.nearby_count"), visible.count) : L("driver.offline_note"))
+                    .bubuText(.bodySm, color: BubuColor.textSecondary)
+            }
+            Spacer()
+            BubuOnlineDot(online: vm.isOnline)
+        }
+    }
+
+    private var sortChips: some View {
+        HStack(spacing: 6) {
+            ForEach(DriverRequestSort.allCases, id: \.self) { option in
+                let on = option == sort
+                Button(action: {
+                    BubuHaptics.tap()
+                    withAnimation(BubuMotion.animationsEnabled ? BubuMotionKit.surfaceIn : nil) { sort = option }
+                }) {
+                    Text(L(option.labelKey))
+                        .bubuText(.labelMd, color: on ? .white : BubuColor.textSecondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(on ? BubuColor.navy : Color.white))
+                        .overlay(Capsule().strokeBorder(on ? BubuColor.navy : BubuColor.hairline, lineWidth: 1))
+                }
+                .buttonStyle(BubuPressStyle())
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     var body: some View {
-        BubuScreen(title: L("driver.requests.title"),
-                   subtitle: vm.isOnline ? L("driver.dash.online_hint") : L("driver.offline_note")) {
+        BubuScreen(title: nil) {
+            requestsHeader.bubuEnter(0)
+            sortChips.bubuEnter(1)
             OfflineBanner()
             if vm.commissionBlocked {
                 DriverCommissionBlockedBanner(overdueDZD: vm.overdueDZD) { route = .pay }
@@ -154,23 +240,30 @@ struct DriverRequestsView: View {
             }
             if vm.isLoadingQueue && !vm.queueLoaded && rides.isEmpty {
                 SkeletonList(count: 3)
-            } else if rides.isEmpty {
+            } else if visible.isEmpty {
                 EmptyState(title: L("driver.requests.empty_title"),
                            message: vm.isOnline ? L("driver.requests.empty") : L("driver.offline_note"),
                            illustration: "empty_box")
             } else {
-                ForEach(rides) { entry in
-                    DriverRideCard(ride: entry.ride, expiresAt: entry.item?.expiresAt,
-                                   distanceKm: entry.item?.distanceToPickupKm,
-                                   blocked: vm.commissionBlocked,
-                                   onOpen: { route = .ride(entry.ride.id) },
-                                   onAccept: {
-                                       // Agree to the passenger's fare as-is: opens MY thread (driver_accepted); the passenger confirms.
-                                       Task { if await vm.offer(entry.ride, fare: nil) != nil { route = .counter(entry.ride.id) } }
-                                   },
-                                   onDecline: { Task { await vm.decline(entry.ride) } },
-                                   onCounter: { route = .counter(entry.ride.id) })
-                        .transition(BubuMotionKit.listItem)
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, entry in
+                    DriverRequestChoiceCard(
+                        ride: entry.ride, expiresAt: entry.item?.expiresAt,
+                        distanceKm: entry.item?.distanceToPickupKm,
+                        highlighted: index == 0,
+                        isClosest: entry.id == closestId,
+                        isBestPaid: entry.id == bestPaidId,
+                        blocked: vm.commissionBlocked,
+                        onOpen: { route = .ride(entry.ride.id) },
+                        onAccept: {
+                            // Agree to the passenger's fare as-is: opens MY thread (driver_accepted); the passenger confirms.
+                            Task { if await vm.offer(entry.ride, fare: nil) != nil { route = .counter(entry.ride.id) } }
+                        },
+                        onCounter: { route = .counter(entry.ride.id) },
+                        onHide: { hiddenIds.insert(entry.id) })
+                    .bubuEnter(2 + index)
+                    // New requests slide in at the top; expired / hidden ones fade out.
+                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
+                                            removal: .opacity))
                 }
             }
             if LaunchConfig.delivery && (!vm.queue.filter({ $0.kind != "ride" }).isEmpty || !vm.repository.parcelRequests.isEmpty) {
@@ -178,7 +271,8 @@ struct DriverRequestsView: View {
                                  actionTitle: L("driver.dash.deliveries"), action: { route = .deliveries })
             }
         }
-        .bubuListAnimation(value: rides.map(\.id))
+        .bubuListAnimation(value: visible.map(\.id))
+        .onReceive(ticker) { now = $0 }
         .refreshable { await vm.refresh() }
         .task { await vm.refresh() }
         .navigationDestination(item: $route) { destination in
@@ -205,47 +299,126 @@ struct DriverRequestsView: View {
     }
 }
 
-/// One incoming ride in the list (Stitch card: icon tile, fare, route panel, Decline | Offer, "Propose different price").
-struct DriverRideCard: View {
+/// Violet board request card: rider avatar + rating, distance / ETA to pickup, violet fare, lime badges,
+/// "pickup → dropoff · km", expiry bar, Accepter · Proposer · ✕. The first card is glass with a violet border.
+struct DriverRequestChoiceCard: View {
     let ride: Ride
-    var expiresAt: String? = nil
-    var distanceKm: Double? = nil
-    var blocked: Bool = false
+    var expiresAt: String?
+    var distanceKm: Double?
+    var highlighted: Bool
+    var isClosest: Bool
+    var isBestPaid: Bool
+    var blocked: Bool
     let onOpen: () -> Void
     let onAccept: () -> Void
-    let onDecline: () -> Void
     let onCounter: () -> Void
+    let onHide: () -> Void
+    @State private var left = 0
+    @State private var total = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private var fare: Int { ride.proposedFare ?? ride.fareDZD }
+    private var pickupLine: String? {
+        let km = distanceKm.map { String(format: "%.1f km", $0) }
+        if let km = km, let eta = ride.etaMinutes { return String(format: L("driver.requests.pickup_eta"), km, eta) }
+        if let d = distanceKm { return String(format: L("driver.requests.away"), d) }
+        return ride.etaMinutes.map { String(format: L("ride.eta_min"), $0) }
+    }
 
-    private var detail: String {
-        let parts: [String?] = [ride.distanceKm.map { String(format: "%.1f km", $0) },
-                                ride.durationMinutes.map { "~\($0) min" },
-                                vehicleLabel(ride.vehicleType)]
-        return parts.compactMap { $0 }.joined(separator: " \u{2022} ")
+    private var routeLine: String {
+        var line = ride.pickup.name + " → " + ride.destination.name
+        if let km = ride.distanceKm { line += " · " + String(format: "%.1f km", km) }
+        return line
     }
 
     var body: some View {
-        BubuRequestCard(icon: ride.vehicleType == .car ? "directions_car" : "two_wheeler",
-                        kindLabel: L("driver.requests.new_ride"),
-                        fare: formatDZD(fare),
-                        pickup: ride.pickup.name, dropoff: ride.destination.name,
-                        detail: detail,
-                        distance: distanceKm.map { String(format: L("driver.requests.away"), $0) },
-                        secondsLeft: nil, onOpen: onOpen) {
-            VStack(spacing: 10) {
-                if ride.preferFemaleDriver {
-                    HStack { WomanDriverBadge(driverSide: true); Spacer() }
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        BubuAvatar(name: ride.rider?.fullName ?? "?", size: 36)
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let rating = ride.rider?.rating, rating > 0 {
+                                Text(String(format: "\u{2605} %.1f", rating)).bubuText(.labelMd)
+                            } else {
+                                Text(ride.rider?.fullName ?? L("driver.requests.passenger")).bubuText(.labelMd).lineLimit(1)
+                            }
+                            if let pickupLine = pickupLine {
+                                Text(pickupLine).bubuText(.caption, color: BubuColor.textSecondary).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 6)
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text(formatDZD(requestFare(ride)))
+                                .font(BubuFont.font(size: 20, weight: 800, arabic: false))
+                                .foregroundColor(BubuColor.navy)
+                                .lineLimit(1)
+                            if isClosest {
+                                BubuLimeBadge(L("driver.requests.sort.closest"))
+                            } else if isBestPaid {
+                                BubuLimeBadge(L("driver.requests.sort.best_price"))
+                            }
+                        }
+                    }
+                    Text(routeLine).bubuText(.labelMd).lineLimit(2)
+                    if ride.preferFemaleDriver {
+                        WomanDriverBadge(driverSide: true)
+                    }
                 }
-                HStack(spacing: 12) {
-                    BubuButton(L("driver.requests.decline"), style: .destructive, height: 48, action: onDecline)
-                    BubuButton(String(format: L("driver.requests.offer"), formatDZD(fare)), enabled: !blocked,
-                               height: 48, action: onAccept)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if expiresAt != nil && total > 0 {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(BubuColor.outlineVariant)
+                        Capsule()
+                            .fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: geo.size.width * CGFloat(left) / CGFloat(max(total, 1)))
+                            .animation(reduceMotion ? nil : .linear(duration: 1), value: left)
+                    }
                 }
-                BubuButton(L("driver.requests.propose_other"), style: .ghost, enabled: !blocked, height: 44, action: onCounter)
-                HStack { Spacer(); DriverCountdownChip(expiresAt: expiresAt) }
+                .frame(height: 5)
+                .environment(\.layoutDirection, .leftToRight)
+                .accessibilityLabel(String(format: "%d:%02d", left / 60, left % 60))
+            }
+            HStack(spacing: 8) {
+                BubuButton(L("driver.requests.accept"), enabled: !blocked, height: 40, action: onAccept)
+                Button(action: onCounter) {
+                    Text(L("driver.requests.propose")).bubuText(.labelMd, color: BubuColor.navy)
+                        .padding(.horizontal, 14)
+                        .frame(height: 40)
+                        .background(Capsule().fill(Color.white))
+                        .overlay(Capsule().strokeBorder(BubuColor.hairline, lineWidth: 1))
+                }
+                .buttonStyle(BubuPressStyle())
+                .disabled(blocked)
+                .opacity(blocked ? 0.5 : 1)
+                Button(action: onHide) {
+                    Text("✕").bubuText(.labelMd, color: BubuColor.textSecondary)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Color.white))
+                        .overlay(Circle().strokeBorder(BubuColor.hairline, lineWidth: 1))
+                }
+                .buttonStyle(BubuPressStyle())
+                .accessibilityLabel(L("driver.requests.hide"))
             }
         }
+        .padding(12)
+        .background {
+            if highlighted {
+                Color.clear.glassSurface(shape)
+            } else {
+                shape.fill(Color.white).shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+            }
+        }
+        .overlay(shape.strokeBorder(highlighted ? BubuColor.navy : Color.clear, lineWidth: 2))
+        .onAppear {
+            left = BubuServerDate.secondsUntil(expiresAt)
+            total = left
+        }
+        .onReceive(timer) { _ in left = BubuServerDate.secondsUntil(expiresAt) }
     }
 }
 
@@ -363,7 +536,7 @@ struct DriverCounterOfferView: View {
 
     var body: some View {
         BubuScreen(title: L("driver.counter.title"), scrolls: true) {
-            GlassCard {
+            BubuWhiteCard {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("negotiation.passenger_offer")).bubuText(.labelMd, color: BubuColor.textSecondary)
@@ -439,13 +612,12 @@ struct DriverCounterOfferView: View {
     }
 
     private var composeCard: some View {
-        GlassCard {
-            VStack(spacing: 16) {
-                Text(L("driver.counter.your")).bubuText(.label, color: BubuColor.onLightBlue).frame(maxWidth: .infinity)
-                BubuAmountStepper(value: $fare, step: 50, minValue: 0,
-                                  quickPicks: [passengerOffer + 50, passengerOffer + 100, passengerOffer + 150])
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            BubuCapsLabel(L("driver.counter.your"))
+            BubuAmountStepper(value: $fare, step: 50, minValue: 0,
+                              quickPicks: [passengerOffer + 50, passengerOffer + 100, passengerOffer + 150])
         }
+        .bubuEnter(1)
     }
 
     @ViewBuilder private var footer: some View {
@@ -482,7 +654,7 @@ struct DriverCounterOfferView: View {
     }
 
     @ViewBuilder private var history: some View {
-        GlassCard(padding: 16) {
+        BubuWhiteCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(L("driver.counter.history")).bubuText(.label)
@@ -558,17 +730,32 @@ struct DriverActiveTripView: View {
                                          pillColor: BubuColor.navy, onBack: { dismiss() })
                      },
                      sheet: {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L(goingToPickup ? "driver.trip.pickup_at" : "driver.trip.dropoff_at"))
-                        .bubuText(.body, color: BubuColor.textSecondary)
-                    Text(target.name).bubuText(.title).lineLimit(2)
+            // Violet board "Chauffeur · Course": passenger row with the violet fare, target, route, stats, actions.
+            HStack(spacing: 10) {
+                BubuAvatar(name: ride.rider?.fullName ?? "?", size: 46)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(ride.rider?.fullName ?? L("driver.trip.passenger")).bubuText(.label).lineLimit(1)
+                    if let rating = ride.rider?.rating, rating > 0 {
+                        Text(String(format: "%@ \u{00B7} \u{2605} %.1f", L("driver.trip.passenger"), rating))
+                            .bubuText(.caption, color: BubuColor.textSecondary)
+                    }
                 }
                 Spacer()
-                BubuChip(text: "\(formatDZD(ride.fareDZD)) \(L("payment.cash"))")
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(formatDZD(ride.fareDZD))
+                        .font(BubuFont.font(size: 20, weight: 800, arabic: false))
+                        .foregroundColor(BubuColor.navy)
+                    BubuLimeBadge(L("payment.cash"))
+                }
             }
-            BubuRouteDrive(progress: goingToPickup ? 0.35 : 0.8).bubuEnter(0)
-            BubuPanel {
+            .bubuEnter(0)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L(goingToPickup ? "driver.trip.pickup_at" : "driver.trip.dropoff_at"))
+                    .bubuText(.caption, color: BubuColor.textSecondary)
+                Text(target.name).bubuText(.heading).lineLimit(2)
+            }
+            BubuRouteDrive(progress: goingToPickup ? 0.35 : 0.8).bubuEnter(1)
+            BubuPanel(tint: Color.white) {
                 HStack {
                     stat(L("driver.trip.passenger"), ride.rider?.fullName ?? "\u{2014}")
                     stat(L("driver.trip.distance"), ride.distanceKm.map { String(format: "%.1f km", $0) } ?? "\u{2014}")
@@ -608,8 +795,12 @@ struct DriverActiveTripView: View {
     // D35 / D36 summary + cash handover confirmation
     @ViewBuilder private func completed(_ ride: Ride) -> some View {
         BubuScreen(title: L("driver.trip.completed_title"), showsBack: false) {
-            SuccessState(title: L("driver.trip.completed_title"), message: L("driver.trip.completed_sub")).bubuPopIn()
-            BubuCountUpText(text: formatDZD(finishedFare ?? vm.lastCompletedFare ?? ride.fareDZD), style: .displayLg)
+            BubuCheckBadge(size: 96).frame(maxWidth: .infinity)
+            Text(L("driver.trip.completed_title")).bubuText(.heading).frame(maxWidth: .infinity)
+            Text(L("driver.trip.completed_sub")).bubuText(.body, color: BubuColor.textSecondary)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            BubuCountUpText(text: formatDZD(finishedFare ?? vm.lastCompletedFare ?? ride.fareDZD), style: .displayLg,
+                            color: BubuColor.navy)
                 .frame(maxWidth: .infinity)
                 .bubuEnter(0)
             GlassCard {

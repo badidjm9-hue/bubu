@@ -22,13 +22,12 @@ struct ProfileContent: View {
         BubuScreen(title: L("profile.title"), showsBack: false) {
             OfflineBanner()
             VStack(spacing: 8) {
-                BubuAvatar(name: name, size: 96)
-                Text(name).bubuText(.title)
+                BubuAvatar(name: name, size: 84)
+                Text(name).font(BubuFont.font(size: 22, weight: 800, arabic: false)).foregroundColor(BubuColor.textPrimary)
                 Text(phone).bubuText(.body, color: BubuColor.textSecondary)
                 if ratingsCount > 0 {
                     HStack(spacing: 4) {
-                        BubuIcon("star", size: 16)
-                        Text("\(String(format: "%.1f", rating)) (\(ratingsCount))").bubuText(.bodySm)
+                        BubuLimeBadge("★ \(String(format: "%.1f", rating)) (\(ratingsCount))")
                     }
                 }
             }
@@ -74,16 +73,18 @@ struct ProfileContent: View {
         NavigationLink {
             destination()
         } label: {
+            // Violet board "Profil" row: white card, glass orb, bold title, muted chevron.
             HStack(spacing: 12) {
-                GlassIconTile(icon, size: BubuSize.iconTileSm)
+                BubuOrb(icon: icon)
                 Text(title).bubuText(.label)
                 Spacer()
-                if badge > 0 { BubuBadge(count: badge) }
-                BubuIcon("chevron_right", size: 18, mirror: true)
+                if badge > 0 { BubuLimeBadge("\(badge)", pops: false) }
+                BubuIcon("chevron_right", size: 16, tint: BubuColor.textSecondary, mirror: true)
             }
-            .padding(12)
+            .padding(10)
             .frame(maxWidth: .infinity)
-            .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
         }
         .buttonStyle(BubuPressStyle())
     }
@@ -204,17 +205,24 @@ struct WalletContent: View {
         BubuScreen(title: L("wallet.title"), showsBack: showsBack) {
             OfflineBanner()
             // Honest hero: the payment method, never a balance.
-            BubuBalanceCard(label: L("wallet.pay_with"), amount: L("payment.cash"))
-            GlassCard {
-                HStack(alignment: .top, spacing: 12) {
-                    BubuIllustration("money_cash").frame(width: 56, height: 56)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("wallet.explainer_title")).bubuText(.label)
-                        Text(L("wallet.explainer_body")).bubuText(.bodySm)
-                    }
-                }
+            // Violet board "Portefeuille": violet glass method card, cash row with a lime check, card row "soon".
+            BubuVioletCard {
+                Text(L("wallet.pay_with")).bubuText(.bodySm, color: BubuOnVioletSoft)
+                Text(L("payment.cash"))
+                    .font(BubuFont.font(size: 30, weight: 800, arabic: false))
+                    .foregroundColor(.white)
+                Text(L("wallet.explainer_body")).bubuText(.caption, color: BubuOnVioletSoft)
             }
-            SectionHeader(L("wallet.recent"))
+            .bubuEnter(0)
+            methodRow(icon: "wallet", title: L("payment.cash"), subtitle: nil, on: true).bubuEnter(1)
+            methodRow(icon: "payment", title: L("payment.digital"), subtitle: L("payment.digital_placeholder"), on: false)
+                .opacity(0.6)
+                .bubuEnter(2)
+            Text(L("wallet.recent").uppercased())
+                .font(BubuFont.font(size: 11, weight: 600, arabic: false))
+                .tracking(0.5)
+                .foregroundColor(BubuColor.textSecondary)
+                .padding(.top, 4)
             switch state {
             case .loading:
                 SkeletonList(count: 3)
@@ -247,6 +255,21 @@ struct WalletContent: View {
         } else {
             transactionRow(title, subtitle, transaction.amountDZD, showChevron: false)
         }
+    }
+
+    private func methodRow(icon: String, title: String, subtitle: String?, on: Bool) -> some View {
+        HStack(spacing: 10) {
+            BubuOrb(icon: icon, on: on)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).bubuText(.label)
+                if let subtitle = subtitle { Text(subtitle).bubuText(.caption, color: BubuColor.textSecondary) }
+            }
+            Spacer()
+            if on { BubuLimeBadge("✓") }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
     }
 
     private func transactionRow(_ title: String, _ subtitle: String?, _ amount: Int, showChevron: Bool) -> some View {

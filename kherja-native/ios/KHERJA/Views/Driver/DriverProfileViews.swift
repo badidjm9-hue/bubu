@@ -159,6 +159,15 @@ struct DriverVehicleView: View {
     var body: some View {
         BubuScreen(title: L("driver.profile.vehicle")) {
             if let v = vm.driver?.vehicle {
+                // Violet board "Mon véhicule": the CAR / MOTO art in a lavender glass well.
+                ZStack {
+                    RadialGradient(colors: [BubuArtColor.glassBottom.opacity(0.55), Color.white.opacity(0.6)],
+                                   center: .bottom, startRadius: 0, endRadius: 220)
+                    BubuCarDriveIn(type: v.type, width: 220).padding(.vertical, 10)
+                }
+                .frame(maxWidth: .infinity)
+                .glassSurface(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .bubuEnter(0)
                 GlassCard {
                     VStack(spacing: 12) {
                         HStack {

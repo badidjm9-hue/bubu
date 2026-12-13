@@ -1,5 +1,9 @@
 package dz.kherja.app.ui.screens.driver.glass
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.Brush
 import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -191,24 +195,47 @@ fun DriverVerificationContent(s: DriverVerificationUi, a: DriverVerificationActi
         Column(Modifier.bubuDeblur(s.loading && s.rows.isEmpty())) {
         if (s.loading && s.rows.isEmpty()) SkeletonCard(lines = 3)
         else if (s.error != null && s.rows.isEmpty()) ErrorState(s.error, retryText = stringResource(R.string.gd_retry), onRetry = a.onRefresh)
-        else BubuEnterItem(1) { NBGroupCard {
+        else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // board "Documents": progress card (lime count + violet bar), then one white card per document
+            val done = s.rows.count { it.status == "approved" }
+            BubuEnterItem(1) {
+                WhiteCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.vb_docs_file), style = BubuType.label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+                        dz.kherja.app.ui.glass.LimeBadge(stringResource(R.string.vb_docs_progress, done, s.rows.size))
+                    }
+                    val f by androidx.compose.animation.core.animateFloatAsState(if (s.rows.isEmpty()) 0f else done.toFloat() / s.rows.size, dz.kherja.app.ui.glass.motion.bubuMotion().counter(), label = "docs")
+                    Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(BubuColor.OutlineVariant)) {
+                        Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy))))
+                    }
+                }
+            }
             s.rows.forEachIndexed { i, r ->
+                val ok = r.status == "approved"
+                val shape = RoundedCornerShape(22.dp)
+                BubuEnterItem(2 + i) {
                 Row(
-                    Modifier.fillMaxWidth().let { if (!approved && !reviewing) it.pressScale({ a.onOpenDoc(r.key) }) else it }.padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier.fillMaxWidth().bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
+                        .let { if (!approved && !reviewing) it.pressScale({ a.onOpenDoc(r.key) }) else it }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    BubuOrb("description", 40.dp, active = ok)
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(r.titleRes), style = BubuType.label.copy(fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)))
+                        Text(stringResource(r.titleRes), style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
                         if (!r.reason.isNullOrBlank() && r.status == "rejected") Text(r.reason, style = BubuType.bodySm.copy(color = BubuColor.Danger), maxLines = 2)
                     }
-                    StatusBadge(
-                        stringResource(when (r.status) { "approved" -> R.string.gd_doc_st_approved; "rejected" -> R.string.gd_doc_st_rejected; "pending" -> R.string.gd_doc_st_review; else -> R.string.gd_doc_st_missing }),
-                        when (r.status) { "approved" -> BubuStatus.Success; "rejected" -> BubuStatus.Danger; "pending" -> BubuStatus.Warning; else -> BubuStatus.Neutral }
-                    )
+                    when {
+                        ok -> dz.kherja.app.ui.glass.LimeBadge(stringResource(R.string.gd_doc_st_approved))
+                        r.status == null && !approved && !reviewing -> Text(stringResource(R.string.vb_send), style = BubuType.label.copy(color = BubuColor.Navy, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                        else -> StatusBadge(
+                            stringResource(when (r.status) { "rejected" -> R.string.gd_doc_st_rejected; "pending" -> R.string.gd_doc_st_review; else -> R.string.gd_doc_st_missing }),
+                            when (r.status) { "rejected" -> BubuStatus.Danger; "pending" -> BubuStatus.Warning; else -> BubuStatus.Neutral }
+                        )
+                    }
                 }
-                if (i < s.rows.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(BubuColor.OutlineVariant.copy(alpha = 0.35f)))
+                }
             }
-        } }
+        }
         }
     }
 }

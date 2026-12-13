@@ -19,13 +19,8 @@ struct BubuGoOnlinePill: View {
                 if loading {
                     BubuSpinner(color: BubuColor.navy, size: 16)
                 } else {
-                    ZStack {
-                        // Online: a soft ring pings around the green dot (hidden with Reduce Motion).
-                        if isOnline { BubuRipple(color: BubuColor.success, size: 12) }
-                        Circle()
-                            .fill(isOnline ? BubuColor.success : BubuColor.textTertiary)
-                            .frame(width: 12, height: 12)
-                    }
+                    // Board: lime online dot with a soft pulse (still with Reduce Motion).
+                    BubuOnlineDot(online: isOnline)
                 }
                 Text(title).bubuText(.bodyLg, color: BubuColor.navy)
             }
@@ -61,30 +56,25 @@ struct DriverActionTile: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
         Button(action: action) {
-            HStack(spacing: 12) {
+            // Violet board dashboard tile: white card, glass orb, bold title, muted subtitle.
+            VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .topTrailing) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(iconBackground)
-                        BubuIcon(icon, size: 20, tint: iconColor)
-                    }
-                    .frame(width: 40, height: 40)
+                    BubuOrb(icon: icon)
                     if badge > 0 {
-                        BubuBadge(count: badge).offset(x: 8, y: -8)
+                        BubuLimeBadge("\(badge)").offset(x: 10, y: -6)
                     }
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).bubuText(.labelMd).lineLimit(1)
+                    Text(title).bubuText(.label).lineLimit(1)
                     if let subtitle = subtitle {
                         Text(subtitle).bubuText(.bodySm, color: subtitleColor).lineLimit(1)
                     }
                 }
-                Spacer(minLength: 0)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity)
-            .background(shape.fill(Color.white.opacity(0.90)))
-            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
-            .shadow(color: BubuColor.navy.opacity(0.10), radius: 14, x: 0, y: 10)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(Color.white))
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityElement(children: .combine)
@@ -116,7 +106,7 @@ struct BubuRouteCard: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 12) {
-                Circle().fill(BubuColor.burgundy).frame(width: 12, height: 12)
+                Circle().fill(BubuColor.textPrimary).frame(width: 12, height: 12)
                 Text(dropoff).bubuText(.bodyLg).lineLimit(2)
                     .accessibilityLabel(dropoffTitle + ": " + dropoff)
                 Spacer(minLength: 0)
@@ -124,8 +114,8 @@ struct BubuRouteCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(BubuColor.surfaceLow))
-        .overlay(shape.strokeBorder(BubuColor.outlineVariant.opacity(0.8), lineWidth: 1))
+        .background(shape.fill(Color.white))
+        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
     }
 }
 
@@ -314,10 +304,11 @@ struct BubuDocumentRow: View {
     }
 
     var body: some View {
-        GlassCard(padding: 14) {
+        // Violet board document row: white card, doc orb (violet when validated), lime "validated" badge.
+        BubuWhiteCard(padding: 12) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
-                    GlassIconTile(state == .rejected ? "rejected_doc" : icon, size: BubuSize.iconTileSm)
+                    BubuOrb(icon: state == .rejected ? "rejected_doc" : icon, on: state == .approved)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).bubuText(.label).lineLimit(2)
                         if let note = note { Text(note).bubuText(.bodySm, color: state == .rejected ? BubuColor.burgundy : BubuColor.textSecondary) }
@@ -371,23 +362,24 @@ struct BubuOptionCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                GlassIconTile(icon, size: BubuSize.iconTile, tint: selected ? BubuColor.lightBlue : nil)
+            // Violet board option row: white card, glass orb, violet 2 pt edge + lime check when selected.
+            HStack(spacing: 12) {
+                BubuOrb(icon: icon, on: selected)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).bubuText(.heading)
-                    if let subtitle = subtitle { Text(subtitle).bubuText(.bodySm) }
+                    Text(title).bubuText(.label)
+                    if let subtitle = subtitle { Text(subtitle).bubuText(.caption, color: BubuColor.textSecondary) }
                 }
                 Spacer(minLength: 8)
-                BubuIcon("check_circle", size: 24, tint: BubuColor.navy, filled: true)
-                    .opacity(selected ? 1 : 0.0)
+                if selected { BubuLimeBadge("✓") }
             }
-            .padding(BubuSpace.lg)
+            .padding(12)
             .frame(maxWidth: .infinity)
-            .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous), strong: selected)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
             .overlay(
-                RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2)
             )
+            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
             .opacity(enabled ? 1 : 0.5)
         }
         .buttonStyle(BubuPressStyle())
@@ -407,9 +399,7 @@ struct BubuBlueCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 16) { content }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .shadow(color: BubuColor.shadowNavy.opacity(0.25), radius: 16, x: 0, y: 12)
+            .bubuVioletGlass(shape)
     }
 }
 
@@ -487,8 +477,7 @@ struct BubuMapSheet<MapContent: View, Sheet: View, Overlay: View>: View {
                     .padding(.top, 8)
                 Spacer()
             }
-            let shape = UnevenRoundedRectangle(topLeadingRadius: BubuRadius.card, topTrailingRadius: BubuRadius.card,
-                                               style: .continuous)
+            let shape = UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
             VStack(alignment: .leading, spacing: 16) {
                 Capsule().fill(BubuColor.outlineVariant).frame(width: 38, height: 5).frame(maxWidth: .infinity)
                 sheet
@@ -500,7 +489,7 @@ struct BubuMapSheet<MapContent: View, Sheet: View, Overlay: View>: View {
                 .background(
                     ZStack {
                         shape.fill(.ultraThinMaterial)
-                        shape.fill(LinearGradient(colors: [Color.white.opacity(0.92), Color.white.opacity(0.80)],
+                        shape.fill(LinearGradient(colors: [Color.white.opacity(0.86), Color.white.opacity(0.96)],
                                                   startPoint: .top, endPoint: .bottom))
                     }
                     .ignoresSafeArea(edges: .bottom))
@@ -629,48 +618,40 @@ struct BubuAmountStepper: View {
     var quickPicks: [Int] = []
 
     var body: some View {
-        VStack(spacing: 16) {
+        // Violet board "Contre-offre": glass pill with - / + orbs and the violet price, then white "+n" chips.
+        VStack(spacing: 14) {
             HStack {
-                Button(action: { value = max(minValue, value - step) }) {
-                    ZStack {
-                        Circle().fill(BubuColor.lightBlue)
-                        BubuIcon("remove", size: 24, tint: BubuColor.onLightBlue)
-                    }
-                    .frame(width: 48, height: 48)
-                }
-                .buttonStyle(BubuPressStyle(pressedScale: 0.96))
-                .accessibilityLabel("-\(step)")
-                Spacer()
-                HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    Text("\(value)").bubuText(.displayLg).lineLimit(1).minimumScaleFactor(0.6)
-                        .bubuPriceTransition(value)
-                        .bubuPriceTransition(value)
-                    Text(currency).bubuText(.bodyLg, color: BubuColor.textSecondary)
-                }
-                Spacer()
-                Button(action: { value += step }) {
-                    ZStack {
-                        Circle().fill(BubuColor.navy)
-                        BubuIcon("add", size: 24, tint: .white)
-                    }
-                    .frame(width: 48, height: 48)
-                    .shadow(color: BubuColor.shadowNavy.opacity(0.28), radius: 8, x: 0, y: 6)
-                }
-                .buttonStyle(BubuPressStyle(pressedScale: 0.96))
-                .accessibilityLabel("+\(step)")
+                Button(action: { value = max(minValue, value - step) }) { BubuOrb(icon: "remove", size: 44) }
+                    .buttonStyle(BubuPressStyle(pressedScale: 0.94))
+                    .accessibilityLabel("-\(step)")
+                Spacer(minLength: 4)
+                Text("\(value) \(currency)")
+                    .font(BubuFont.font(size: 32, weight: 800, arabic: false))
+                    .foregroundColor(BubuColor.navy)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .bubuPriceTransition(value)
+                Spacer(minLength: 4)
+                Button(action: { value += step }) { BubuOrb(icon: "add", size: 44) }
+                    .buttonStyle(BubuPressStyle(pressedScale: 0.94))
+                    .accessibilityLabel("+\(step)")
             }
+            .padding(8)
+            .glassSurface(Capsule())
             if !quickPicks.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(quickPicks, id: \.self) { amount in
                         Button(action: { value = amount }) {
-                            Text("\(amount) \(currency)").bubuText(.labelMd, color: BubuColor.onLightBlue)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Capsule().fill(BubuColor.surfaceLow))
+                            Text("\(amount) \(currency)")
+                                .bubuText(.labelMd, color: amount == value ? .white : BubuColor.textSecondary)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(Capsule().fill(amount == value ? BubuColor.navy : Color.white))
+                                .overlay(Capsule().strokeBorder(amount == value ? BubuColor.navy : BubuColor.hairline, lineWidth: 1))
                         }
                         .buttonStyle(BubuPressStyle())
                     }
                 }
+                .frame(maxWidth: .infinity)
             }
         }
     }
