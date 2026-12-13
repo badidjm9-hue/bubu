@@ -148,7 +148,7 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
                                 },
                                 subColor = if (state.online && (state.nearbyRequests ?: 0) > 0) NbGreen else NbMuted
                             )
-                            ShortcutTile(
+                            if (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.DELIVERY) ShortcutTile(
                                 stringResource(R.string.gd_tile_deliveries), "two_wheeler", actions.onDeliveries, Modifier.weight(1f),
                                 sub = stringResource(R.string.gd_tile_deliveries_sub), subColor = NbMuted
                             )

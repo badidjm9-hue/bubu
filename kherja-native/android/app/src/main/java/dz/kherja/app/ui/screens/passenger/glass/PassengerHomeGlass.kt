@@ -186,8 +186,10 @@ private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) 
         }
         state.offline?.let { OfflineCard(it, actions.onOffline) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ServiceChip(stringResource(R.string.glass_service_delivery), "deliveries", actions.onDelivery, Modifier.weight(1f))
-            ServiceChip(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels, Modifier.weight(1f))
+            if (LaunchConfig.DELIVERY) {
+                ServiceChip(stringResource(R.string.glass_service_delivery), "deliveries", actions.onDelivery, Modifier.weight(1f))
+                ServiceChip(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels, Modifier.weight(1f))
+            }
             if (state.showAssistant) ServiceChip("BUBU AI", "ai", actions.onAi, Modifier.weight(1f))
         }
         BubuButton(stringResource(R.string.home_order_driver), actions.onRides, height = 60.dp, trailingIcon = "arrow_forward")

@@ -47,7 +47,7 @@ class PassengerWomenOutboxTest {
         assertFalse(WomenDriver.visible("female", capabilityOn = false))
         val off = Capabilities(Json.parseToJsonElement("""{"features":{"women_driver_option":false}}""").jsonObject)
         assertFalse(PassengerFeatures(off).womenDriver)
-        assertTrue(PassengerFeatures(Capabilities()).womenDriver) // unknown = available
+        assertFalse(PassengerFeatures(Capabilities()).womenDriver) // first release: LaunchConfig.WOMEN_DRIVER is off whatever the server says
     }
     @Test fun aStaleRememberedChoiceNeverLeaksForANonFemaleProfile() {
         assertTrue(WomenDriver.effective("female", true)); assertFalse(WomenDriver.effective("female", false))
@@ -95,7 +95,7 @@ class PassengerWomenOutboxTest {
     @Test fun smsFallbackNeedsAConfiguredGatewayAndAServerThatTakesIt() {
         assertFalse(PassengerFeatures(Capabilities(), smsGateway = null).smsFallback)
         assertFalse(PassengerFeatures(Capabilities(), smsGateway = " ").smsFallback)
-        assertTrue(PassengerFeatures(Capabilities(), smsGateway = "+213700000000").smsFallback)
+        assertFalse(PassengerFeatures(Capabilities(), smsGateway = "+213700000000").smsFallback) // first release: LaunchConfig.OFFLINE is off
         val off = Capabilities(Json.parseToJsonElement("""{"features":{"offline_sms_intake":false,"mesh_sync":false,"food_ordering":false}}""").jsonObject)
         val f = PassengerFeatures(off, smsGateway = "+213700000000")
         assertFalse(f.smsFallback); assertFalse(f.mesh); assertFalse(f.food)

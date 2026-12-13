@@ -244,7 +244,7 @@ private fun HomeRoute(c: Ctx) {
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
         offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
         scheduledEntry = c.caps.isAvailable("night_dispatch"), docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
-        commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0, showMesh = c.caps.isAvailable("mesh_sync"),
+        commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0, showMesh = dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.OFFLINE && c.caps.isAvailable("mesh_sync"),
     )
     DriverDashboardContent(
         state,
@@ -853,7 +853,7 @@ private fun ProfileRoute(c: Ctx) {
             if (docs.value == null) null else stringResource(if (docsOk) R.string.gd_tile_docs_ok else R.string.gd_tile_docs_todo), docsOk,
             comm.value?.outstandingDzd?.takeIf { it > 0.005 }?.let { BubuFormat.money(it, java.util.Locale.getDefault().language) },
             "English, Français, العربية", offline = !c.online, unread = unread,
-            gender = if (c.caps.isAvailable("women_driver_option") && driver != null) (driver?.gender ?: "") else null, genderVerified = driver?.womenDriverEligible == true || driver?.genderVerified == true,
+            gender = if (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.WOMEN_DRIVER && c.caps.isAvailable("women_driver_option") && driver != null) (driver?.gender ?: "") else null, genderVerified = driver?.womenDriverEligible == true || driver?.genderVerified == true,
             genderBusy = gBusy, genderError = gErr != null, genderSaved = gSaved,
         ),
         DriverProfileActions(onEmergencyContacts = { c.nav.navigate(Routes.EMERGENCY_CONTACTS) },

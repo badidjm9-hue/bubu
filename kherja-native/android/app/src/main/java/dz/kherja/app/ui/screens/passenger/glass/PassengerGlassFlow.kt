@@ -204,7 +204,6 @@ fun PassengerGlassFlow(
     val items = listOf(
         BubuNavItem(Routes.PASSENGER_HOME, stringResource(R.string.glass_nav_home), "home"),
         BubuNavItem(Routes.MY_RIDES, stringResource(R.string.glass_nav_trips), "directions_car"),
-        BubuNavItem(Routes.ACTIVITY, stringResource(R.string.glass_nav_deliveries), "local_shipping"),
         BubuNavItem(Routes.PROFILE, stringResource(R.string.glass_nav_profile), "person"),
     )
     // Reference `pageIn` / surface-exit for every inner page (ui/glass/motion); Reduce Motion → none.
