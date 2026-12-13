@@ -154,7 +154,7 @@ struct RestaurantMenuView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name).bubuText(.label)
-                    Text(formatDZD(item.priceDZD)).bubuText(.bodySm, color: BubuColor.blue)
+                    Text(formatDZD(item.priceDZD)).bubuText(.bodySm, color: BubuColor.navy)
                 }
                 Spacer()
                 if foodVM.quantity(of: item) > 0 {
@@ -207,7 +207,7 @@ struct FoodCartView: View {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(line.item.name).bubuText(.label)
-                                Text(formatDZD(line.item.priceDZD * line.quantity)).bubuText(.bodySm, color: BubuColor.blue)
+                                Text(formatDZD(line.item.priceDZD * line.quantity)).bubuText(.bodySm, color: BubuColor.navy)
                             }
                             Spacer()
                             GlassIconButton("minus", size: 40, accessibilityText: L("food.remove")) { foodVM.remove(line.item) }
@@ -229,7 +229,7 @@ struct FoodCartView: View {
                                     ForEach(placesVM.places) { place in
                                         Button { foodVM.deliveryAddress = place.addressText } label: {
                                             Text(place.name ?? L(place.label.labelKey))
-                                                .bubuText(.label, color: BubuColor.blue)
+                                                .bubuText(.label, color: BubuColor.navy)
                                                 .padding(.horizontal, 14).frame(minHeight: 44)
                                                 .background(Capsule().fill(BubuColor.lightBlue))
                                         }
@@ -259,7 +259,7 @@ struct FoodCartView: View {
                         HStack {
                             Text(L("food.cart.total")).bubuText(.label)
                             Spacer()
-                            Text(formatDZD(grandTotalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                            Text(formatDZD(grandTotalDZD)).bubuText(.priceSm, color: BubuColor.navy)
                         }
                         Text(L("food.cart.server_note")).bubuText(.caption)
                     }
@@ -312,7 +312,7 @@ struct FoodOrderPlacedView: View {
                     HStack {
                         Text(L("food.cart.total")).bubuText(.label)
                         Spacer()
-                        Text(formatDZD(order.totalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                        Text(formatDZD(order.totalDZD)).bubuText(.priceSm, color: BubuColor.navy)
                     }
                     StatusBadge(DeliveryStatusInfo.label(order.status), status: DeliveryStatusInfo.badge(order.status))
                 }
@@ -347,7 +347,7 @@ struct FoodOrderTrackingView: View {
                     }
                     Text(current.items.map { "\($0.name) ×\($0.quantity)" }.joined(separator: ", "))
                         .bubuText(.bodySm)
-                    Text(formatDZD(current.totalDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                    Text(formatDZD(current.totalDZD)).bubuText(.priceSm, color: BubuColor.navy)
                     Divider()
                     BubuTimeline(steps: DeliveryStatusInfo.timeline(steps: DeliveryStatusInfo.foodSteps,
                                                                     current: current.status))

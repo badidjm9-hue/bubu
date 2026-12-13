@@ -109,7 +109,7 @@ struct DriverDocumentsView: View {
         BubuScreen(title: L("driver.documents.title"), subtitle: L("driver.documents.required")) {
             OfflineBanner()
             approvalBanner
-            ForEach(requiredKinds, id: \.self) { kind in
+            ForEach(Array(requiredKinds.enumerated()), id: \.element) { index, kind in
                 BubuDocumentRow(icon: icon(for: kind), title: label(for: kind), state: docState(kind),
                                 note: vm.repository.documents.first(where: { $0.kind == kind })?.rejectionReason,
                                 actionTitle: L("driver.documents.gallery"),
@@ -121,6 +121,7 @@ struct DriverDocumentsView: View {
                                     selectedKind = kind
                                     showCamera = true
                                 } : nil)
+                    .bubuEnter(index)
             }
             if let msg = statusMessage {
                 Text(msg).bubuText(.bodySm, color: BubuColor.textSecondary).multilineTextAlignment(.center)

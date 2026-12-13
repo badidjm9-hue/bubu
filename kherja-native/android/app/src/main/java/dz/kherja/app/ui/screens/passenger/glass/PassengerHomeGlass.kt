@@ -136,12 +136,15 @@ fun PassengerHomeContent(state: PassengerHomeState, actions: PassengerHomeAction
             BubuEnterItem(0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     GlassIconButton("person", actions.onAvatar, contentDescription = stringResource(R.string.tab_profile))
-                    GlassIconButton("notifications", actions.onBell, badge = state.unreadNotifications, contentDescription = stringResource(R.string.notifications_title))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (state.showAssistant) GlassIconButton("auto_awesome", actions.onAi, contentDescription = "BUBU AI")
+                        GlassIconButton("notifications", actions.onBell, badge = state.unreadNotifications, contentDescription = stringResource(R.string.notifications_title))
+                    }
                 }
             }
             BubuEnterItem(1) {
                 Column(Modifier.padding(top = 18.dp)) {
-                    Text(if (state.userName.isBlank()) state.greeting.trimEnd(',', '،', ' ') else state.greeting.trimEnd(',', '،', ' ') + ", " + state.userName.substringBefore(' '), style = BubuType.display, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.greeting.trimEnd(',', '،', ' '), style = BubuType.display, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.rq_where_to), style = BubuType.title.copy(color = BubuColor.TextSecondary))
                 }
             }
@@ -181,17 +184,14 @@ private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) 
             .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (state.quickPlaces.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.quickPlaces.take(3).forEach { q -> QuickPlaceChip(q, Modifier.weight(1f)) { actions.onQuickPlace(q.id) } }
+        // Reference: "Home | Work" side by side on the white card, split by a hairline (only places the passenger saved).
+        if (state.quickPlaces.isNotEmpty()) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+            state.quickPlaces.take(2).forEachIndexed { i, q ->
+                if (i > 0) Box(Modifier.width(1.dp).height(34.dp).background(BubuColor.Hairline))
+                QuickPlaceChip(q, Modifier.weight(1f)) { actions.onQuickPlace(q.id) }
+            }
         }
         state.offline?.let { OfflineCard(it, actions.onOffline) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (LaunchConfig.DELIVERY) {
-                ServiceChip(stringResource(R.string.glass_service_delivery), "deliveries", actions.onDelivery, Modifier.weight(1f))
-                ServiceChip(stringResource(R.string.glass_service_parcels), "parcel", actions.onParcels, Modifier.weight(1f))
-            }
-            if (state.showAssistant) ServiceChip("BUBU AI", "ai", actions.onAi, Modifier.weight(1f))
-        }
         BubuButton(stringResource(R.string.home_order_driver), actions.onRides, height = 60.dp, trailingIcon = "arrow_forward")
     }
 }
@@ -200,11 +200,11 @@ private fun HomeSheet(state: PassengerHomeState, actions: PassengerHomeActions) 
 private fun QuickPlaceChip(q: QuickPlaceUi, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Row(
-        modifier.heightIn(min = 48.dp).clip(shape).background(BubuColor.Background).pressScale(onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier.heightIn(min = 48.dp).clip(shape).pressScale(onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
-        BubuIcon(q.icon, size = 20.dp, tint = BubuColor.Navy)
-        Text(q.title, style = BubuType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BubuIcon(q.icon, size = 24.dp, tint = BubuColor.Navy)
+        Text(q.title, style = BubuType.bodyLg.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -215,8 +215,7 @@ private fun ServiceChip(label: String, icon: String, onClick: () -> Unit, modifi
         modifier.heightIn(min = 84.dp).clip(shape).background(BubuColor.LightBlue).pressScale(onClick).padding(vertical = 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
     ) {
-        val id3d = Bubu3D.id(icon)
-        if (id3d != null) Bubu3DImage(id3d, 36.dp) else BubuIcon(icon, size = 28.dp, tint = BubuColor.Blue)
+        dz.kherja.app.ui.glass.BubuOrb(icon, 36.dp)
         Text(label, style = BubuType.label.copy(color = BubuColor.Navy), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

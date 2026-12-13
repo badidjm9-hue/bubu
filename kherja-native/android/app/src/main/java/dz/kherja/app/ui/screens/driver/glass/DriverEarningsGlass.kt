@@ -144,12 +144,12 @@ private fun CommissionDueCard(s: DriverEarningsUi, onOpen: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     val due = s.commissionDzd > 0.005
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(BubuColor.Navy).pressScale(onOpen).heightIn(min = 92.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().bubuShadow(y = 6.dp, blur = 18.dp, shape = shape, color = BubuColor.Navy, alpha = 0.08f).clip(shape).background(Color.White).pressScale(onOpen).heightIn(min = 92.dp).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        NBIconTile("account_balance_wallet", size = 46.dp, bg = NBPalette.Track, fg = BubuColor.BlueSoft)
+        NBIconTile("account_balance_wallet", size = 46.dp, bg = NBPalette.Track, fg = BubuColor.Navy)
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.gd_commission_balance), style = BubuType.bodyLg.copy(color = Color.White, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+            Text(stringResource(R.string.gd_commission_balance), style = BubuType.bodyLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
             Text(money(s.commissionDzd), style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
         }
         if (due) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Blue).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
@@ -161,8 +161,8 @@ private fun CommissionDueCard(s: DriverEarningsUi, onOpen: () -> Unit) {
 @Composable
 fun HeroStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(label, style = BubuType.body.copy(color = Color.White.copy(alpha = 0.85f)), maxLines = 1)
-        Text(value, style = BubuType.label.copy(color = Color.White), maxLines = 1)
+        Text(label, style = BubuType.body.copy(color = BubuColor.Navy.copy(alpha = 0.85f)), maxLines = 1)
+        Text(value, style = BubuType.label.copy(color = BubuColor.Navy), maxLines = 1)
     }
 }
 

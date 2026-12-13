@@ -165,7 +165,7 @@ struct ProposalCard: View {
 
     private func place(_ icon: String, _ label: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            BubuIcon(icon, size: 18, tint: BubuColor.blue)
+            BubuIcon(icon, size: 18, tint: BubuColor.navy)
             VStack(alignment: .leading, spacing: 0) {
                 Text(label).bubuText(.labelSm, color: BubuColor.textSecondary)
                 Text(text).bubuText(.body)
@@ -208,11 +208,11 @@ struct AcceptedRideCard: View {
                 }
                 Text(ride.date).bubuText(.bodySm)
                 HStack(alignment: .top, spacing: 8) {
-                    BubuIcon("my_location", size: 18, tint: BubuColor.blue)
+                    BubuIcon("my_location", size: 18, tint: BubuColor.navy)
                     Text(ride.pickup.addressText).bubuText(.body)
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    BubuIcon("location_on", size: 18, tint: BubuColor.blue)
+                    BubuIcon("location_on", size: 18, tint: BubuColor.navy)
                     Text(ride.dropoff.addressText).bubuText(.body)
                 }
                 if let f = ride.fareEstimateDZD {

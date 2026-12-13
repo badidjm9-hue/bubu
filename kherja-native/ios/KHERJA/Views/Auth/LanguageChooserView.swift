@@ -35,7 +35,7 @@ struct LanguageChooserView: View {
                             Text(lang.displayName).bubuText(.section)
                             Spacer()
                             if settings.language == lang {
-                                BubuIcon("success_circle", size: 22, tint: BubuColor.blue)
+                                BubuIcon("success_circle", size: 22, tint: BubuColor.navy)
                             }
                         }
                         .padding(.vertical, 16).padding(.horizontal, 18)

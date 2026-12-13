@@ -113,7 +113,7 @@ fun BubuBalanceCard(label: String, amount: String, modifier: Modifier = Modifier
                 Spacer(Modifier.height(4.dp))
                 Text(amount, style = BubuType.display.copy(color = Color.White))
             }
-            if (onAction != null) GlassIconButton(actionIcon, onAction, size = 56.dp)
+            if (onAction != null) GlassIconButton(actionIcon, onAction, size = 48.dp)
         }
     }
 }

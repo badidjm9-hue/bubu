@@ -10,7 +10,8 @@ const { uuid, nowIso, withTransaction } = require('./db');
 
 const TESTER_MODE = process.env.TESTER_MODE === 'true';
 const OTP_RE = /^\d{4}$/;
-const TESTER_OTP = OTP_RE.test(process.env.TESTER_OTP || '') ? process.env.TESTER_OTP : '2468';
+// No built-in default: without an explicit TESTER_OTP the tester sign-in stays off, even with TESTER_MODE=true.
+const TESTER_OTP = OTP_RE.test(process.env.TESTER_OTP || '') ? process.env.TESTER_OTP : null;
 function hasExplicitOtp() { return OTP_RE.test(process.env.TESTER_OTP || ''); }
 
 const TESTERS = [
@@ -23,7 +24,7 @@ const TESTERS = [
 ];
 const TESTER_PHONES = new Set(TESTERS.map((t) => t.phone));
 // True only when the mode is on AND the phone is one of the listed fictional numbers.
-function isTesterPhone(phone) { return TESTER_MODE && TESTER_PHONES.has(phone); }
+function isTesterPhone(phone) { return TESTER_MODE && TESTER_OTP !== null && TESTER_PHONES.has(phone); }
 
 const DOC_TYPES = ['driving_licence', 'vehicle_registration', 'insurance', 'national_id', 'profile_photo'];
 const PLACES = [

@@ -108,12 +108,14 @@ struct FindingDriverContent: View {
     @ViewBuilder private var searching: some View {
         GlassCard(strong: true) {
             VStack(spacing: 14) {
-                SearchPulse()
-                Text(L("ride.finding_driver")).bubuText(.heading).multilineTextAlignment(.center)
+                SearchPulse().bubuPopIn()
+                Text(L("ride.finding_driver")).bubuText(.heading).multilineTextAlignment(.center).bubuEnter(0)
                 Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                    .bubuEnter(1)
                 AmountPill(text: formatDZD(state.proposedFare), positive: true)
                     .bubuPriceTransition(state.proposedFare)
-                Text(L("negotiation.waiting")).bubuText(.caption).multilineTextAlignment(.center)
+                    .bubuEnter(2)
+                Text(L("negotiation.waiting")).bubuText(.caption).multilineTextAlignment(.center).bubuEnter(3)
             }
             .frame(maxWidth: .infinity)
         }
@@ -136,6 +138,7 @@ struct FindingDriverContent: View {
                     .bubuPriceTransition(state.proposedFare)
             }
         }
+        .bubuEnter(0)
         threadCards
         NegotiationContent(offers: state.offers, canPropose: state.canPropose, currentFare: state.proposedFare,
                            onAccept: actions.onAccept, onDecline: actions.onDecline,
@@ -171,30 +174,31 @@ struct FindingDriverContent: View {
     }
 }
 
-/// Pulsing rings around the vehicle glyph while searching (static under Reduce Motion).
+/// Radar while searching: three soft blue discs ping out from a navy car tile (prototype "Recherche").
+/// Reduce Motion: no rings, the tile stays still.
 struct SearchPulse: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
+
+    private var period: Double { BubuMotionKit.seconds(BubuMotionSpec.radarPeriodMs) }
 
     var body: some View {
         ZStack {
-            ForEach(0..<2, id: \.self) { index in
-                Circle()
-                    .stroke(BubuColor.blue.opacity(0.25), lineWidth: 2)
-                    .scaleEffect(expanded ? 1.0 : 0.55)
-                    .opacity(expanded ? 0 : 0.9)
-                    .animation(BubuMotion.animationsEnabled
-                               ? .easeOut(duration: 1.8).repeatForever(autoreverses: false).delay(Double(index) * 0.7)
-                               : nil, value: expanded)
+            if !reduceMotion {
+                ForEach(0..<3, id: \.self) { index in
+                    Circle()
+                        .fill(BubuColor.blue.opacity(0.14))
+                        .overlay(Circle().stroke(BubuColor.blue.opacity(0.40), lineWidth: 1))
+                        .scaleEffect(expanded ? 1.0 : 0.2)
+                        .opacity(expanded ? 0 : 0.6)
+                        .animation(.easeOut(duration: period).repeatForever(autoreverses: false)
+                                   .delay(Double(index) * period / 3), value: expanded)
+                }
             }
-            ZStack {
-                Circle().fill(BubuGradient.primary)
-                BubuIcon("car", size: 30, tint: .white)
-            }
-            .frame(width: 64, height: 64)
-            .shadow(color: BubuColor.blue.opacity(0.35), radius: 8, x: 0, y: 5)
+            GlassIconTile("directions_car", size: 64, selected: true)
         }
-        .frame(width: 140, height: 140)
-        .onAppear { expanded = BubuMotion.animationsEnabled }
+        .frame(width: 160, height: 160)
+        .onAppear { expanded = !reduceMotion }
         .accessibilityHidden(true)
     }
 }

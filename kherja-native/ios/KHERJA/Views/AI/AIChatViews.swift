@@ -251,7 +251,7 @@ struct AIChatBody: View {
                 Button { vm.setVoiceMode(true) } label: {
                     ZStack {
                         Circle().fill(BubuColor.lightBlue)
-                        BubuIcon("mic", size: 22, tint: BubuColor.blue)
+                        BubuIcon("mic", size: 22, tint: BubuColor.navy)
                     }
                     .frame(width: 48, height: 48)
                 }
@@ -261,7 +261,7 @@ struct AIChatBody: View {
             Button { vm.sendInput() } label: {
                 ZStack {
                     Circle().fill(vm.s.canSend && !vm.s.input.trimmingCharacters(in: .whitespaces).isEmpty
-                                  ? BubuColor.blue : BubuColor.textTertiary.opacity(0.5))
+                                  ? BubuColor.navy : BubuColor.textTertiary.opacity(0.5))
                     BubuIcon("arrow_upward", size: 20, tint: .white)
                 }
                 .frame(width: 48, height: 48)
@@ -320,7 +320,7 @@ struct AIVoicePanel: View {
                         Text(L("ai.voice_live_hint")).bubuText(.caption)
                     }
                 }
-                .tint(BubuColor.blue)
+                .tint(BubuColor.navy)
                 .frame(minHeight: 44)
                 Text(L("ai.voice_confirm_tap")).bubuText(.caption).multilineTextAlignment(.center)
                 BubuButton(L("ai.voice_to_text"), style: .ghost, leadingIcon: "edit", height: 48) { vm.setVoiceMode(false) }
@@ -425,8 +425,8 @@ struct AIFab: View {
     var body: some View {
         Button(action: onTap) {
             ZStack {
-                Circle().fill(BubuColor.blue)
-                    .shadow(color: BubuColor.blue.opacity(0.4), radius: 10, x: 0, y: 8)
+                Circle().fill(BubuColor.navy)
+                    .shadow(color: BubuColor.navy.opacity(0.4), radius: 10, x: 0, y: 8)
                 BubuIcon("auto_awesome", size: 26, tint: .white)
             }
             .frame(width: 56, height: 56)

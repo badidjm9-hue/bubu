@@ -77,7 +77,7 @@ struct MeshConsentCard: View {
                         Text(L("mesh.consent.body")).bubuText(.bodySm, color: BubuColor.textSecondary)
                     }
                 }
-                .tint(BubuColor.blue)
+                .tint(BubuColor.navy)
                 if let error = mesh.consentError {
                     Text(String(format: L("mesh.consent.sync_failed"), error)).bubuText(.caption, color: BubuColor.danger)
                 }
@@ -176,8 +176,8 @@ struct PassengerMeshHubView: View {
     private func infoTile(icon: String, title: String, value: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                BubuIcon(icon, size: 18, tint: BubuColor.blue)
-                Text(title).bubuText(.labelMd, color: BubuColor.blue)
+                BubuIcon(icon, size: 18, tint: BubuColor.navy)
+                Text(title).bubuText(.labelMd, color: BubuColor.navy)
             }
             Text(value).bubuText(.label).lineLimit(1).minimumScaleFactor(0.7)
             if let detail { Text(detail).bubuText(.caption, color: BubuColor.textSecondary).lineLimit(1) }
@@ -259,7 +259,7 @@ struct DriverMeshHubView: View {
                             Text(L("mesh.driver.accept_body")).bubuText(.bodySm, color: BubuColor.textSecondary)
                         }
                     }
-                    .tint(BubuColor.blue)
+                    .tint(BubuColor.navy)
                     Divider()
                     Toggle(isOn: Binding(get: { mesh.consentEnabled }, set: { v in Task { await mesh.setConsent(v) } })) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -267,7 +267,7 @@ struct DriverMeshHubView: View {
                             Text(L("mesh.driver.rate_limit")).bubuText(.bodySm, color: BubuColor.textSecondary)
                         }
                     }
-                    .tint(BubuColor.blue)
+                    .tint(BubuColor.navy)
                 }
             }
             .bubuEnter(1)
@@ -281,7 +281,7 @@ struct DriverMeshHubView: View {
                 carriedCard(req).transition(BubuMotionKit.listItem)
             }
             NavigationLink { MeshDiscoveryView() } label: {
-                Text(L("mesh.ble_peers")).bubuText(.label, color: BubuColor.blue)
+                Text(L("mesh.ble_peers")).bubuText(.label, color: BubuColor.navy)
             }
             MeshQueueLink()
             MeshLimitationsCard()
@@ -311,7 +311,7 @@ struct DriverMeshHubView: View {
                                        ttlText(req.envelope.secondsLeft(nowMs: MeshClock.ms()))), status: .burgundy)
                     Spacer()
                     if let fare = req.ride?.proposedFareDzd ?? req.delivery?.proposedFareDzd {
-                        Text(formatDZD(fare)).bubuText(.priceSm, color: BubuColor.blue).bubuPriceTransition(fare)
+                        Text(formatDZD(fare)).bubuText(.priceSm, color: BubuColor.navy).bubuPriceTransition(fare)
                     }
                 }
                 Text("\(req.ride?.pickupLabel ?? req.delivery?.pickupLabel ?? L("mesh.gps_pickup")) → \(req.ride?.destinationLabel ?? req.delivery?.dropoffLabel ?? "")")
@@ -345,7 +345,7 @@ struct BubuNavyHeaderStats: View {
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
-            .fill(LinearGradient(colors: [BubuColor.navyDeep, BubuColor.blue], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .fill(LinearGradient(colors: [BubuColor.navyDeep, BubuColor.navy], startPoint: .topLeading, endPoint: .bottomTrailing)))
     }
 
     private func stat(_ title: String, _ value: Int) -> some View {
@@ -429,7 +429,7 @@ struct MeshRequestProgressView: View {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("MSG-" + String(item.envelope.messageId.prefix(6)).uppercased()).bubuText(.mono, color: BubuColor.blue)
+                            Text("MSG-" + String(item.envelope.messageId.prefix(6)).uppercased()).bubuText(.mono, color: BubuColor.navy)
                             Spacer()
                             StatusBadge("TTL " + ttlText(item.envelope.secondsLeft(nowMs: MeshClock.ms(now))), status: .warning)
                         }
@@ -450,7 +450,7 @@ struct MeshRequestProgressView: View {
                                 HStack {
                                     Text(L("mesh.progress.driver_fare")).bubuText(.label)
                                     Spacer()
-                                    Text(formatDZD(fare)).bubuText(.price, color: BubuColor.blue).bubuPriceTransition(fare)
+                                    Text(formatDZD(fare)).bubuText(.price, color: BubuColor.navy).bubuPriceTransition(fare)
                                 }
                             }
                             Text(L("mesh.progress.confirm_note")).bubuText(.bodySm, color: BubuColor.textSecondary)
@@ -469,7 +469,7 @@ struct MeshRequestProgressView: View {
                 }
                 if snap.state == .waitingForSync || snap.state == .confirmedByBackend {
                     NavigationLink { MeshTripSyncView() } label: {
-                        Text(L("mesh.trip.open")).bubuText(.label, color: BubuColor.blue)
+                        Text(L("mesh.trip.open")).bubuText(.label, color: BubuColor.navy)
                     }
                 }
             } else {
@@ -511,7 +511,7 @@ struct MeshOfferResponseView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(L("vehicle." + (request.ride?.vehicle == "motorcycle" ? "motorcycle" : "car"))) • \(L("payment.method.cash"))")
-                                .bubuText(.labelMd, color: BubuColor.blue)
+                                .bubuText(.labelMd, color: BubuColor.navy)
                             if let fare = request.ride?.proposedFareDzd ?? request.delivery?.proposedFareDzd {
                                 Text(formatDZD(fare)).bubuText(.display)
                             }
@@ -581,7 +581,7 @@ struct MeshTripSyncView: View {
                             StatusBadge(L(item.snapshot.state.labelKey), status: stateStatus(item.snapshot.state))
                             Spacer()
                             if let fare = item.snapshot.ackFareDzd {
-                                Text(formatDZD(fare) + " " + L("payment.method.cash")).bubuText(.priceSm, color: BubuColor.blue)
+                                Text(formatDZD(fare) + " " + L("payment.method.cash")).bubuText(.priceSm, color: BubuColor.navy)
                             }
                         }
                         Text("\(ride.pickupLabel ?? L("mesh.gps_pickup")) → \(ride.destinationLabel)").bubuText(.heading)

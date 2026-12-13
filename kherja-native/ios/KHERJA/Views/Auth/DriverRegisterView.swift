@@ -83,13 +83,13 @@ struct DriverRegisterView: View {
     private func typeCard(_ option: VehicleType, icon: String, title: String) -> some View {
         Button(action: { type = option }) {
             VStack(spacing: 8) {
-                BubuIcon(icon, size: 32, tint: type == option ? BubuColor.blue : BubuColor.navy, filled: type == option)
-                Text(title).bubuText(.label, color: type == option ? BubuColor.blue : BubuColor.navy)
+                BubuIcon(icon, size: 32, tint: type == option ? BubuColor.navy : BubuColor.navy, filled: type == option)
+                Text(title).bubuText(.label, color: type == option ? BubuColor.navy : BubuColor.navy)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 18)
             .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous), strong: type == option)
             .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
-                .strokeBorder(type == option ? BubuColor.blue : Color.clear, lineWidth: 2))
+                .strokeBorder(type == option ? BubuColor.navy : Color.clear, lineWidth: 2))
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityAddTraits(type == option ? [.isSelected] : [])

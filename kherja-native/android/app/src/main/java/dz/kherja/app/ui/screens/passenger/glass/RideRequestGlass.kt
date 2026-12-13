@@ -431,8 +431,8 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
                         } else ErrorState(stringResource(R.string.gp_estimate_error), body = stringResource(R.string.gp_estimate_error_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
                     }
                     else -> {
-                        state.options.forEach { o -> VehicleRow(o, o.type == state.selected, state.distanceUnknown, actions.onSelect) }
-                        PriceCard(state, estimate, actions)
+                        state.options.forEachIndexed { i, o -> dz.kherja.app.ui.glass.NBStagger(i) { VehicleRow(o, o.type == state.selected, state.distanceUnknown, actions.onSelect) } }
+                        dz.kherja.app.ui.glass.NBStagger(state.options.size) { PriceCard(state, estimate, actions) }
                         if (state.womenOption) WomenOnlyRow(state.preferWomen, actions.onPreferWomen, state.womenNotAllowed)
                         PaymentNote()
                     }

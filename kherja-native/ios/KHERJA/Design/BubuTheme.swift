@@ -130,9 +130,9 @@ extension View {
         modifier(BubuTextModifier(style: style, color: color))
     }
 
-    /// Apply once at the root: BUBU is a light, glass-on-periwinkle design (no dark mode).
+    /// Apply once at the root: BUBU is a light white / grey / navy liquid-glass design (no dark mode).
     func bubuTheme() -> some View {
-        self.preferredColorScheme(.light).tint(BubuColor.blue)
+        self.preferredColorScheme(.light).tint(BubuColor.navy)
     }
 }
 
@@ -154,13 +154,16 @@ extension View {
         self.shadow(color: color.opacity(alpha), radius: blur / 2, x: 0, y: y)
     }
 
-    /// Stitch card surface: white @ 90 % (95 % when `strong`), 1 px white border, blue-tinted shadow.
-    /// No blur material (Stitch cards are flat translucent white).
+    /// Liquid-glass surface: .ultraThinMaterial under a white tint (82 → 62 %, 95 → 80 % when `strong`),
+    /// white hairline edge, soft navy shadow.
     func glassSurface<S: InsettableShape>(_ shape: S, strong: Bool = false, shadowed: Bool = true) -> some View {
-        let fill = strong ? 0.95 : BubuAlpha.glassStrong
+        let top = strong ? 0.95 : 0.82
+        let bottom = strong ? 0.80 : 0.62
         return self
-            .background(shape.fill(Color.white.opacity(fill)))
-            .overlay(shape.strokeBorder(Color.white, lineWidth: 1))
+            .background(shape.fill(LinearGradient(colors: [Color.white.opacity(top), Color.white.opacity(bottom)],
+                                                  startPoint: .top, endPoint: .bottom)))
+            .background(shape.fill(.ultraThinMaterial))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
             .clipShape(shape)
             .shadow(color: BubuColor.glassShadow.opacity(shadowed ? BubuElevation.cardAlpha : 0), radius: 14, x: 0, y: 12)
     }
@@ -210,7 +213,7 @@ struct BubuBackground<Content: View>: View {
                 .ignoresSafeArea()
             GeometryReader { geo in
                 ZStack {
-                    bloom(BubuColor.blue, alpha: 0.16, radius: geo.size.width * 0.55)
+                    bloom(BubuColor.navy, alpha: 0.16, radius: geo.size.width * 0.55)
                         .position(x: geo.size.width * 0.95, y: geo.size.height * 0.06)
                     bloom(BubuColor.burgundy, alpha: 0.10, radius: geo.size.width * 0.5)
                         .position(x: geo.size.width * 0.02, y: geo.size.height * 0.55)

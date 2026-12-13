@@ -30,7 +30,7 @@ struct AIAvatar: View {
     var size: CGFloat = 32
     var body: some View {
         ZStack {
-            Circle().fill(BubuColor.blue)
+            Circle().fill(BubuColor.navy)
             BubuIcon("auto_awesome", size: size * 0.5, tint: .white)
         }
         .frame(width: size, height: size)
@@ -72,9 +72,9 @@ struct AIOrb: View {
                     .scaleEffect(pulse ? 1.3 : 0.85)
                     .opacity(pulse ? 0 : 0.9)
             }
-            Circle().fill(phase == .listening ? BubuColor.burgundy : BubuColor.blue)
+            Circle().fill(phase == .listening ? BubuColor.burgundy : BubuColor.navy)
                 .frame(width: 72, height: 72)
-                .shadow(color: BubuColor.blue.opacity(0.35), radius: 10, x: 0, y: 8)
+                .shadow(color: BubuColor.navy.opacity(0.35), radius: 10, x: 0, y: 8)
             BubuIcon(phase == .speaking ? "graphic_eq" : "mic", size: 30, tint: .white)
         }
         .frame(width: 96, height: 96)
@@ -182,7 +182,7 @@ struct AIBubble: View {
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(msg.fromUser ? BubuColor.blue : Color.white.opacity(0.92)))
+                            .fill(msg.fromUser ? BubuColor.navy : Color.white.opacity(0.92)))
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(msg.fromUser ? Color.clear : Color.white, lineWidth: 1))
                 if msg.fromUser && msg.send == .failed {
@@ -194,7 +194,7 @@ struct AIBubble: View {
                 }
                 if !msg.fromUser && showSpeaker && msg.pending == nil {
                     Button(action: onSpeak) {
-                        BubuIcon("graphic_eq", size: 18, tint: BubuColor.blue)
+                        BubuIcon("graphic_eq", size: 18, tint: BubuColor.navy)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }

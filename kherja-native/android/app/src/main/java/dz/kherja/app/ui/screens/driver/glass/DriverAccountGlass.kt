@@ -77,11 +77,11 @@ fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInse
                         contentAlignment = Alignment.Center
                     ) { Text(initialsOf(s.name), style = BubuType.title.copy(color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp), maxLines = 1) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(s.name.ifBlank { dash }, style = BubuType.title.copy(color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp), maxLines = 2)
+                        Text(s.name.ifBlank { dash }, style = BubuType.title.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp), maxLines = 2)
                         if (s.phone.isNotBlank()) Text(s.phone, style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
                         val meta = listOfNotNull(s.rating?.takeIf { it > 0 }?.let { "%.1f \u2605".format(java.util.Locale.US, it) }, s.trips.takeIf { it > 0 }?.let { stringResource(R.string.gd_trips_count, it) }).joinToString(" \u00B7 ")
-                        if (meta.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
-                            Text(meta, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1)
+                        if (meta.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Navy.copy(alpha = 0.05f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                            Text(meta, style = BubuType.label.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp), maxLines = 1)
                         }
                         if (s.approvalText != null) StatusBadge(s.approvalText, if (s.verified) BubuStatus.Success else BubuStatus.Warning)
                     }
@@ -150,11 +150,11 @@ fun DriverVehicleContent(s: DriverVehicleUi, onEdit: () -> Unit, onBack: () -> U
         header = if (ready && (s.title.isNotBlank() || s.plate.isNotBlank())) ({
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(s.title, style = BubuType.heading.copy(color = Color.White, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+                    Text(s.title, style = BubuType.heading.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
                     if (s.subtitle.isNotBlank()) Text(s.subtitle, style = BubuType.body.copy(color = NBPalette.Muted), maxLines = 1)
                 }
-                if (s.plate.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(s.plate, style = BubuType.mono.copy(color = Color.White, fontSize = 16.sp), maxLines = 1)
+                if (s.plate.isNotBlank()) Box(Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Navy.copy(alpha = 0.05f)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(s.plate, style = BubuType.mono.copy(color = BubuColor.Navy, fontSize = 16.sp), maxLines = 1)
                 }
             }
         }) else null,

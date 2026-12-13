@@ -1,105 +1,71 @@
 import SwiftUI
 
-/// P01 splash — 'Aqua Splash' reference (design-reference/png/p01_bubu_animated_splash_aqua_splash.png).
+/// BUBU splash — the B logo on its navy ground (brand artwork traced to a vector path).
 ///
-/// Two modes (shown once per cold start by RootView):
-/// - **Intro** (first launch only, `bubu.hasSeenIntro` == false): aqua ripple behind the logo tile, logo pops in,
-///   "BuBu" wordmark rises, tagline, TEMPORARY photo panel (the reference 3D sedan is not exported yet), three
-///   pulsing dots + "Preparing your ride…". Tap to skip.
-/// - **Normal splash** (every later launch): logo tile + wordmark only, short, no loops, no sound.
-/// Reduce Motion: static frame, no ripple / pop / rise / dot pulse; dismissed after a short pause.
-/// Every timing comes from BubuMotionSpec through BubuMotionKit. The legacy video intro is no longer played
-/// (replaced by this design); SplashVideoPlayer + the mp4 stay in the bundle, unused. NOT VERIFIED (needs macOS).
+/// Same story as Android's BubuSplash: the B is revealed along a diagonal like a road being traced, settles with a
+/// small pop inside a soft blue halo, a light glint crosses it, then "BUBU" and the tagline rise beneath.
+/// First launch ~2.2 s, returning ~1.3 s, tap to skip. Reduce Motion: the final frame, dismissed after a short pause.
+/// NOT VERIFIED (needs macOS).
 struct SplashIntroView: View {
     var onFinished: () -> Void
 
     @AppStorage("bubu.hasSeenIntro") private var hasSeenIntro = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var isIntro = false
-    @State private var logoIn = false
-    @State private var wordmarkIn = false
-    @State private var detailsIn = false
-    @State private var routeProgress: CGFloat = 0
-    @State private var dotPhase = 0
+    @State private var reveal: CGFloat = 0
+    @State private var settled = false
+    @State private var halo = false
+    @State private var shine: CGFloat = -0.4
+    @State private var wordIn = false
+    @State private var tagIn = false
     @State private var finished = false
 
-    /// First launch <= 2.2 s, returning ~0.8 s (both skippable; Reduce Motion dismisses sooner).
-    private var introSeconds: Double {
-        reduceMotion ? 0.9 : min(2.2, BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs
-                              + BubuMotionSpec.sheetUpDurationMs + BubuMotionSpec.floatPeriodMs * 0.5))
-    }
-    private var normalSeconds: Double {
-        reduceMotion ? 0.5 : min(0.8, BubuMotionKit.seconds(BubuMotionSpec.popInDurationMs
-                              + BubuMotionSpec.headerDurationMs))
-    }
+    private static let navy = Color(red: 0, green: 9 / 255, blue: 46 / 255)
+    private static let glow = Color(red: 91 / 255, green: 140 / 255, blue: 1)
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [BubuColor.aqua.opacity(0.35), BubuColor.backgroundTop, BubuColor.background],
+            LinearGradient(colors: [Self.navy, Color(red: 0, green: 6 / 255, blue: 34 / 255), Color(red: 0, green: 3 / 255, blue: 26 / 255)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            // Curved aqua header — the same shape the language/welcome screen opens with, so the splash
-            // hands off into it instead of cutting. Settles down as the intro finishes.
-            SplashCurvedHeader()
-                .fill(LinearGradient(colors: [BubuColor.aqua.opacity(0.9), BubuColor.blue.opacity(0.85)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(height: 260)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .opacity(logoIn || reduceMotion ? 1 : 0)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
             VStack(spacing: 0) {
-                Spacer().frame(height: 96)
+                Spacer()
                 ZStack {
-                    if isIntro {
-                        BubuRipple(color: BubuColor.aqua, size: 160)
-                        BubuRipple(color: BubuColor.aqua, size: 120)
-                    }
-                    RoundedRectangle(cornerRadius: 40, style: .continuous)
-                        .fill(Color.white)
-                        .frame(width: 118, height: 118)
-                        .shadow(color: BubuColor.blue.opacity(0.18), radius: 24, x: 0, y: 12)
-                    Image("BubuAppLogo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 58, height: 58)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Circle()
+                        .fill(RadialGradient(colors: [Self.glow.opacity(0.32), .clear], center: .center, startRadius: 0, endRadius: 230))
+                        .frame(width: 460, height: 460)
+                        .opacity(halo || reduceMotion ? 1 : 0)
+                    BubuLogoShape()
+                        .fill(Color(red: 243 / 255, green: 246 / 255, blue: 1), style: FillStyle(eoFill: true))
+                        .overlay(
+                            GeometryReader { geo in
+                                LinearGradient(colors: [.clear, .white.opacity(0.95), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    .frame(width: geo.size.width * 0.6)
+                                    .offset(x: shine * geo.size.width * 1.6)
+                            }
+                            .mask(BubuLogoShape().fill(style: FillStyle(eoFill: true)))
+                        )
+                        .mask(DiagonalReveal(progress: reduceMotion ? 1 : reveal))
+                        .frame(width: 160, height: 210)
+                        .scaleEffect(settled || reduceMotion ? 1 : 0.86)
                         .accessibilityLabel("BUBU")
                 }
-                .scaleEffect(logoIn || reduceMotion ? 1 : BubuMotionSpec.splashAquaRippleFromScale)
-                .opacity(logoIn || reduceMotion ? 1 : 0)
-                VStack(spacing: 8) {
-                    Text("BuBu").bubuText(.displayLg, color: BubuColor.textPrimary)
-                    Text(L("splash.tagline")).bubuText(.bodyLg, color: BubuColor.navyMid)
-                }
-                .padding(.top, 20)
-                .offset(y: wordmarkIn || reduceMotion ? 0 : BubuMotionSpec.splashWordmarkRiseFromTranslateY)
-                .opacity(wordmarkIn || reduceMotion ? 1 : BubuMotionSpec.splashWordmarkRiseFromOpacity)
+                .frame(height: 300)
+                Text("BUBU")
+                    .font(.system(size: 34, weight: .semibold))
+                    .kerning(10)
+                    .foregroundStyle(.white)
+                    .padding(.top, 20)
+                    .offset(y: wordIn || reduceMotion ? 0 : 18)
+                    .opacity(wordIn || reduceMotion ? 1 : 0)
+                Text(L("splash.tagline"))
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .padding(.top, 10)
+                    .offset(y: tagIn || reduceMotion ? 0 : 12)
+                    .opacity(tagIn || reduceMotion ? 1 : 0)
                 Spacer()
-                if isIntro {
-                    VStack(spacing: 20) {
-                        // Vector-drawn route line (pickup -> dropoff) that draws itself in — no photo asset.
-                        SplashRouteCard(progress: reduceMotion ? 1 : routeProgress)
-                            .frame(height: 150)
-                            .frame(maxWidth: .infinity)
-                        HStack(spacing: 10) {
-                            ForEach(0..<3, id: \.self) { i in
-                                Circle()
-                                    .fill(i == 1 ? BubuColor.blue : BubuColor.aqua)
-                                    .frame(width: 10, height: 10)
-                                    .opacity(reduceMotion ? 1 : (dotPhase == i ? 1 : 0.45))
-                                    .scaleEffect(reduceMotion ? 1 : (dotPhase == i ? 1.15 : 0.85))
-                            }
-                        }
-                        .accessibilityHidden(true)
-                        Text(L("splash.preparing")).bubuText(.body, color: BubuColor.textSecondary)
-                    }
-                    .padding(.horizontal, BubuSpace.screen)
-                    .padding(.bottom, 32)
-                    .offset(y: detailsIn || reduceMotion ? 0 : BubuMotionSpec.sheetUpFromTranslateY)
-                    .opacity(detailsIn || reduceMotion ? 1 : 0)
-                }
+                Spacer()
             }
         }
         .statusBar(hidden: true)
@@ -109,29 +75,18 @@ struct SplashIntroView: View {
     }
 
     private func run() async {
-        isIntro = !hasSeenIntro
+        let first = !hasSeenIntro
+        let k = first ? 1.0 : 0.6
         if !reduceMotion {
-            withAnimation(BubuMotionKit.popIn) { logoIn = true }
-            withAnimation(BubuMotionKit.header.delay(BubuMotionKit.seconds(BubuMotionSpec.popInDelayMs))) { wordmarkIn = true }
-            if isIntro {
-                withAnimation(BubuMotionKit.sheetUp.delay(BubuMotionKit.seconds(BubuMotionSpec.sheetUpDelayMs))) { detailsIn = true }
-                withAnimation(BubuMotionKit.header.delay(BubuMotionKit.seconds(BubuMotionSpec.sheetUpDelayMs))) { routeProgress = 1 }
-            }
-        } else {
-            routeProgress = 1
+            withAnimation(.easeOut(duration: 1.4 * k)) { halo = true }
+            withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 1.1 * k)) { reveal = 1 }
+            withAnimation(.spring(response: 0.7 * k, dampingFraction: 0.55)) { settled = true }
+            withAnimation(.linear(duration: 0.75 * k).delay(1.15 * k)) { shine = 1.2 }
+            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.65 * k).delay(1.25 * k)) { wordIn = true }
+            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.6 * k).delay(1.5 * k)) { tagIn = true }
         }
-        let total = isIntro ? introSeconds : normalSeconds
-        if isIntro && !reduceMotion {
-            let step = BubuMotionKit.seconds(BubuMotionSpec.stateDurationMs * 2)
-            var elapsed = 0.0
-            while elapsed < total && !finished {
-                try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
-                elapsed += step
-                withAnimation(BubuMotionKit.state) { dotPhase = (dotPhase + 1) % 3 }
-            }
-        } else {
-            try? await Task.sleep(nanoseconds: UInt64(total * 1_000_000_000))
-        }
+        let total = reduceMotion ? 0.9 : (first ? 2.6 : 1.6)
+        try? await Task.sleep(nanoseconds: UInt64(total * 1_000_000_000))
         finish()
     }
 
@@ -140,6 +95,60 @@ struct SplashIntroView: View {
         finished = true
         hasSeenIntro = true
         onFinished()
+    }
+}
+
+/// Reveals its content from the bottom-left corner to the top-right, like a road being traced.
+private struct DiagonalReveal: Shape {
+    var progress: CGFloat
+    var animatableData: CGFloat { get { progress } set { progress = newValue } }
+    func path(in rect: CGRect) -> Path {
+        if progress >= 1 { return Path(rect.insetBy(dx: -20, dy: -20)) }
+        let reach = (rect.width + rect.height) * progress
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX + reach, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - reach))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The BUBU "B" logo traced from the brand artwork (box 463 x 606), scaled to fit its frame. Fill with eoFill.
+struct BubuLogoShape: Shape {
+    private static let w: CGFloat = 463, h: CGFloat = 606
+    private static let d = "M41.0 582.9 L41.0 563.7L52.2 564.4 C70.3 565.6 78.7 567.5 109.0 577.6 C163.4 595.7 186.9 600.4 229.5 601.7 C280.2 603.1 319.3 595.7 359.0 577.3 C383.1 566.0 408.5 546.0 424.5 525.5 C467.5 470.6 470.6 400.8 431.9 354.7 C416.7 336.6 396.0 323.5 369.7 315.6 C333.0 304.5 289.1 304.7 233.2 316.1 C204.2 322.0 204.1 321.6 234.0 322.3 C266.7 323.0 282.6 325.3 305.5 332.7 C336.0 342.5 361.0 362.0 372.3 384.5 C381.4 402.7 382.9 427.0 376.4 449.8 C372.8 462.5 362.4 482.9 353.7 494.6 C326.4 531.1 281.9 557.9 240.0 563.1 C221.7 565.4 208.3 563.0 150.0 546.6 C120.3 538.2 98.9 533.3 82.5 530.9 C78.1 530.3 58.9 529.6 39.8 529.3 L5.0 528.8L5.0 565.4 L5.0 602.0L23.0 602.0 L41.0 602.0L41.0 582.9 Z M23.5 398.2 L40.5 392.4L41.0 379.7 L41.5 366.9L60.0 360.6 C70.2 357.1 92.2 349.4 109.0 343.6 C143.9 331.5 175.4 321.2 259.5 294.5 C332.3 271.5 356.6 259.5 381.6 234.6 C401.4 214.7 413.8 191.3 419.1 163.8 C420.9 154.1 421.2 150.2 420.7 135.5 C420.3 120.9 419.8 116.9 417.2 107.0 C412.1 87.2 405.8 74.4 393.4 58.4 C373.5 32.7 344.6 15.0 309.5 6.9 C297.8 4.3 266.3 3.2 251.0 4.9 C205.6 10.2 146.0 27.9 32.1 69.9 C17.1 75.5 4.6 80.0 4.4 80.0 C4.2 80.0 4.0 103.6 4.0 132.5 L4.0 185.0L6.2 184.5 C7.5 184.2 15.5 181.5 24.0 178.6 L39.5 173.2L40.0 144.5 L40.5 115.7L47.5 113.3 C56.2 110.3 128.2 87.8 148.5 81.7 C206.9 64.1 241.8 56.3 273.0 54.0 C329.5 49.7 365.2 73.3 369.6 117.8 C370.8 131.0 366.8 150.0 359.4 165.5 C357.6 169.3 352.9 176.8 349.0 182.0 C316.3 225.6 253.4 260.3 127.5 304.2 C105.3 311.9 55.6 328.5 45.8 331.5 L41.0 332.9L41.0 313.9 C41.0 303.5 40.8 295.0 40.6 295.0 C39.9 295.0 10.8 305.1 7.3 306.6 L4.0 307.9L4.0 355.9 C4.0 393.7 4.3 404.0 5.2 404.0 C5.9 404.0 14.1 401.4 23.5 398.2 Z"
+    func path(in rect: CGRect) -> Path {
+        let sc = min(rect.width / Self.w, rect.height / Self.h)
+        let ox = rect.minX + (rect.width - Self.w * sc) / 2, oy = rect.minY + (rect.height - Self.h * sc) / 2
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * sc, y: oy + y * sc) }
+        var p = Path()
+        var cmd: Character = "M"
+        var nums: [CGFloat] = []
+        func flush() {
+            switch cmd {
+            case "M": if nums.count >= 2 { p.move(to: pt(nums[0], nums[1])) }
+            case "L": if nums.count >= 2 { p.addLine(to: pt(nums[0], nums[1])) }
+            case "C": if nums.count >= 6 { p.addCurve(to: pt(nums[4], nums[5]), control1: pt(nums[0], nums[1]), control2: pt(nums[2], nums[3])) }
+            case "Z": p.closeSubpath()
+            default: break
+            }
+            nums.removeAll()
+        }
+        var token = ""
+        for ch in Self.d {
+            if "MLCZ".contains(ch) {
+                if !token.isEmpty, let v = Double(token) { nums.append(CGFloat(v)) }
+                token = ""
+                flush(); cmd = ch
+            } else if ch == " " || ch == "," {
+                if !token.isEmpty, let v = Double(token) { nums.append(CGFloat(v)) }
+                token = ""
+            } else { token.append(ch) }
+        }
+        if !token.isEmpty, let v = Double(token) { nums.append(CGFloat(v)) }
+        flush()
+        return p
     }
 }
 

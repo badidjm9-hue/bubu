@@ -33,6 +33,7 @@ struct ProfileContent: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            .bubuPopIn()
             VStack(spacing: 10) {
                 menuLink("profile", L("profile.edit")) { EditProfileView() }
                 menuLink("wallet", L("wallet.title")) { WalletView() }
@@ -48,14 +49,18 @@ struct ProfileContent: View {
                 if capabilities.capabilities.aiEnabled {
                     menuLink("auto_awesome", L("ai.menu_memory")) { AIMemoryView() }
                 }
-                menuLink("bluetooth_searching", L("mesh.hub.title")) { PassengerMeshHubView() }
+                if capabilities.capabilities.meshAvailable {
+                    menuLink("bluetooth_searching", L("mesh.hub.title")) { PassengerMeshHubView() }
+                }
                 menuLink("sos", L("sos.title")) { SOSView() }
                 menuLink("contacts", L("sos.contacts.title")) { EmergencyContactsScreen() }
                 menuLink("notifications", L("notifications.title"), badge: unreadNotifications) { NotificationsView() }
                 menuLink("support", L("support.title")) { SupportView() }
                 menuLink("security", L("privacy.title")) { PrivacySecurityView() }
                 menuLink("settings", L("settings.title")) { SettingsView() }
-                menuLink("offline", L("sync.title")) { PendingSyncListView() }
+                if LaunchConfig.offline {
+                    menuLink("offline", L("sync.title")) { PendingSyncListView() }
+                }
             }
             BubuButton(L("settings.sign_out"), style: .destructive) { showSignOut = true }
         }
@@ -192,9 +197,11 @@ enum PaymentsLoadState {
 struct WalletContent: View {
     let state: PaymentsLoadState
     let onRetry: () -> Void
+    /// false when the wallet is a tab root (keeps the floating tab bar visible).
+    var showsBack: Bool = true
 
     var body: some View {
-        BubuScreen(title: L("wallet.title")) {
+        BubuScreen(title: L("wallet.title"), showsBack: showsBack) {
             OfflineBanner()
             // Honest hero: the payment method, never a balance.
             BubuBalanceCard(label: L("wallet.pay_with"), amount: L("payment.cash"))
@@ -250,10 +257,11 @@ struct WalletContent: View {
 }
 
 struct WalletView: View {
+    var showsBack: Bool = true
     @State private var state: PaymentsLoadState = .loading
 
     var body: some View {
-        WalletContent(state: state, onRetry: { Task { await load() } })
+        WalletContent(state: state, onRetry: { Task { await load() } }, showsBack: showsBack)
             .task { await load() }
     }
 

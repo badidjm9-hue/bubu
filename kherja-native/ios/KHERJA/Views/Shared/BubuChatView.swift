@@ -44,6 +44,7 @@ struct BubuChatView: View {
                     ForEach(vm.messages) { item in
                         messageRow(item)
                             .id(item.id)
+                            .transition(BubuMotionKit.listItem)
                     }
                     if vm.isTyping {
                         typingRow.id("typing")
@@ -57,6 +58,7 @@ struct BubuChatView: View {
                     }
                 }
                 .padding()
+                .bubuListAnimation(value: vm.messages.count)
             }
             .onChange(of: vm.messages.count) { _, _ in
                 guard let last = vm.messages.last else { return }
@@ -78,7 +80,7 @@ struct BubuChatView: View {
         HStack(alignment: .bottom, spacing: 8) {
             if item.role == .bubu {
                 ZStack {
-                    Circle().fill(BubuColor.blue)
+                    Circle().fill(BubuColor.navy)
                     BubuIcon("auto_awesome", size: 16, tint: .white)
                 }
                 .frame(width: 32, height: 32)
@@ -89,7 +91,7 @@ struct BubuChatView: View {
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(item.role == .user ? BubuColor.blue : BubuColor.card.opacity(0.9)))
+                            .fill(item.role == .user ? BubuColor.navy : BubuColor.card.opacity(0.9)))
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(item.role == .user ? Color.clear : Color.white, lineWidth: 1))
                 if item.isOfflineCached {
@@ -157,7 +159,7 @@ struct BubuChatView: View {
                 .onSubmit { vm.sendInput() }
             Button(action: { vm.sendInput() }) {
                 ZStack {
-                    Circle().fill(vm.canSend ? BubuColor.blue : BubuColor.textTertiary.opacity(0.5))
+                    Circle().fill(vm.canSend ? BubuColor.navy : BubuColor.textTertiary.opacity(0.5))
                     BubuIcon("arrow_upward", size: 20, tint: .white)
                 }
                 .frame(width: 44, height: 44)
@@ -173,7 +175,7 @@ struct BubuChatView: View {
     private var typingRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             ZStack {
-                Circle().fill(BubuColor.blue)
+                Circle().fill(BubuColor.navy)
                 BubuIcon("auto_awesome", size: 16, tint: .white)
             }
             .frame(width: 32, height: 32)
@@ -195,7 +197,7 @@ private struct TypingDots: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<3) { index in
-                Circle().fill(Color.secondary).frame(width: 7, height: 7)
+                Circle().fill(BubuColor.navy).frame(width: 7, height: 7)
                     .opacity(animationsAllowed && animating ? 1 : 0.35)
                     .animation(
                         animationsAllowed

@@ -114,7 +114,7 @@ struct ScheduledRideCard: View {
 
     private func routeRow(_ icon: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            BubuIcon(icon, size: 18, tint: BubuColor.blue)
+            BubuIcon(icon, size: 18, tint: BubuColor.navy)
             Text(text).bubuText(.body)
         }
     }
@@ -289,11 +289,11 @@ struct RoutineCard: View {
                 if !(routine.name ?? "").isEmpty { Text(RoutineText.schedule(routine)).bubuText(.label) }
                 Text(RoutineText.window(routine)).bubuText(.bodySm)
                 HStack(alignment: .top, spacing: 8) {
-                    BubuIcon("my_location", size: 18, tint: BubuColor.blue)
+                    BubuIcon("my_location", size: 18, tint: BubuColor.navy)
                     Text(routine.pickup.addressText).bubuText(.body)
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    BubuIcon("location_on", size: 18, tint: BubuColor.blue)
+                    BubuIcon("location_on", size: 18, tint: BubuColor.navy)
                     Text(routine.dropoff.addressText).bubuText(.body)
                 }
                 if !routine.upcoming.isEmpty {
@@ -433,7 +433,7 @@ struct RoutineFormView: View {
                 } label: {
                     Text(RoutineText.weekday(n)).bubuText(.labelMd, color: on ? .white : BubuColor.onLightBlue)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Capsule().fill(on ? BubuColor.blue : BubuColor.lightBlue))
+                        .background(Capsule().fill(on ? BubuColor.navy : BubuColor.lightBlue))
                 }
                 .buttonStyle(BubuPressStyle())
                 .accessibilityAddTraits(on ? [.isSelected] : [])
@@ -498,7 +498,7 @@ struct AIMemoryView: View {
                     Text(L("mem.toggle_sub")).bubuText(.caption)
                 }
             }
-            .tint(BubuColor.blue)
+            .tint(BubuColor.navy)
             .frame(minHeight: 44)
             .disabled(vm.busy || !monitor.isOnline)
         }
@@ -511,7 +511,7 @@ struct AIMemoryView: View {
                         Text(L("mem.proactive_sub")).bubuText(.caption)
                     }
                 }
-                .tint(BubuColor.blue)
+                .tint(BubuColor.navy)
                 .frame(minHeight: 44)
                 .disabled(vm.busy || !monitor.isOnline)
                 let q = AIPrefsView.quiet(vm.prefs)
@@ -567,7 +567,7 @@ struct AIMemoryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if (key == "home" || key == "work") && vm.prefs.memoryEnabled {
                     Button { editText = AIPrefsView.place(vm.prefs, key) ?? ""; editKey = key } label: {
-                        BubuIcon("edit", size: 22, tint: BubuColor.blue).frame(width: 44, height: 44)
+                        BubuIcon("edit", size: 22, tint: BubuColor.navy).frame(width: 44, height: 44)
                     }
                     .buttonStyle(BubuPressStyle())
                     .accessibilityLabel(L("mem.edit"))

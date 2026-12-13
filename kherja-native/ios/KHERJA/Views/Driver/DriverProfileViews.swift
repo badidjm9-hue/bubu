@@ -11,12 +11,15 @@ struct DriverTripsView: View {
     @StateObject private var hvm = DriverHistoryViewModel()
     @State private var segment = 0
 
-    private var kind: String { ["all", "ride", "goods", "parcel"][segment] }
+    private var kind: String { LaunchConfig.delivery ? ["all", "ride", "goods", "parcel"][segment] : "ride" }
 
     var body: some View {
         BubuScreen(title: L("tab.my_trips"), showsBack: showsBack) {
             OfflineBanner()
-            BubuSegmentedTabs(tabs: [L("trips.all"), L("trips.rides"), L("trips.deliveries"), L("trips.parcels")], selected: $segment)
+            // Deliveries / parcels filters only exist when that product is in the release (LaunchConfig.delivery).
+            if LaunchConfig.delivery {
+                BubuSegmentedTabs(tabs: [L("trips.all"), L("trips.rides"), L("trips.deliveries"), L("trips.parcels")], selected: $segment)
+            }
             if hvm.isLoading && hvm.items.isEmpty {
                 SkeletonList(count: 4)
             } else if hvm.failed {
@@ -25,7 +28,9 @@ struct DriverTripsView: View {
             } else if hvm.items.isEmpty {
                 EmptyState(title: L("driver.history.empty"), illustration: "empty_box")
             } else {
-                ForEach(hvm.items) { item in historyRow(item) }
+                ForEach(Array(hvm.items.enumerated()), id: \.element.id) { index, item in
+                    historyRow(item).bubuEnter(index)
+                }
             }
         }
         .onChange(of: segment) { _, _ in Task { await hvm.load(kind: kind) } }

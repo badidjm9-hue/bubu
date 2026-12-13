@@ -59,17 +59,17 @@ import kotlin.math.roundToInt
 // Used by the earnings, account, commission, onboarding and scheduled screens of the driver app.
 
 internal object NBPalette {
-    val DarkTop = Color(0xFF0E1A33)
-    val DarkBottom = Color(0xFF0A1530)
-    val Panel = Color(0xFF13223F)
-    val PanelLine = Color(0xFF26385F)
-    val Track = Color(0xFF16264A)
-    val Muted = Color(0xFFC5D1E8)
-    val BarIdle = Color(0xFF26427A)
-    val TileBg = Color(0xFFEEF5FF)
+    val DarkTop = Color(0xFFFFFFFF)
+    val DarkBottom = Color(0xFFEEF1F6)
+    val Panel = Color(0xFFFFFFFF)
+    val PanelLine = Color(0xFFE3E7EF)
+    val Track = Color(0xFFEEF1F6)
+    val Muted = Color(0xFF5B6782)
+    val BarIdle = Color(0xFFE3E7EF)
+    val TileBg = Color(0xFFEEF1F6)
     val Divider = Color(0xFFEDF0F6)
     val Footer = Color(0xFFF7F9FD)
-    val Header: Brush get() = Brush.verticalGradient(listOf(DarkTop, DarkBottom))
+    val Header: Brush get() = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F7FA)))
     val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
 }
 
@@ -81,7 +81,7 @@ internal fun NBDarkIconButton(icon: String, onClick: () -> Unit, contentDescript
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(NBPalette.Track), contentAlignment = Alignment.Center) {
-            BubuIcon(icon, size = 22.dp, tint = Color.White, mirror = mirror)
+            BubuIcon(icon, size = 22.dp, tint = BubuColor.Navy, mirror = mirror)
         }
     }
 }
@@ -100,7 +100,7 @@ internal fun NBHeader(
         if (onBack != null || title.isNotBlank() || trailing != null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (onBack != null) NBDarkIconButton("arrow_back", onBack, backDescription)
             Box(Modifier.weight(1f)) {
-                if (title.isNotBlank()) Text(title, style = BubuType.title.copy(color = Color.White, fontWeight = FontWeight.ExtraBold), maxLines = 2)
+                if (title.isNotBlank()) Text(title, style = BubuType.title.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 2)
             }
             trailing?.invoke()
         }
@@ -165,7 +165,7 @@ internal fun NBDarkTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Un
         modifier.fillMaxWidth().clip(pill).background(NBPalette.Track).padding(4.dp).drawBehind {
             val w = size.width / n
             val p = if (layoutDirection == LayoutDirection.Rtl) (n - 1 - pos) else pos
-            drawRoundRect(BubuColor.Blue, topLeft = Offset(p * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2f, size.height / 2f))
+            drawRoundRect(BubuColor.Navy, topLeft = Offset(p * w, 0f), size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2f, size.height / 2f))
         }
     ) {
         tabs.forEachIndexed { i, label ->
@@ -215,7 +215,7 @@ internal fun NBGroupRow(
 
 /** Big money amount: the number counts up to [value] (jumps with Reduce Motion), the currency is smaller and blue. */
 @Composable
-internal fun NBAmount(value: Double, modifier: Modifier = Modifier, size: TextUnit = 46.sp, color: Color = Color.White) {
+internal fun NBAmount(value: Double, modifier: Modifier = Modifier, size: TextUnit = 46.sp, color: Color = BubuColor.Navy) {
     val lang = bubuLang()
     val m = bubuMotion()
     val static = m.reduced || LocalInspectionMode.current
@@ -226,7 +226,7 @@ internal fun NBAmount(value: Double, modifier: Modifier = Modifier, size: TextUn
             BubuFormat.number(shown.value.roundToInt().toLong(), lang),
             style = BubuType.display.copy(color = color, fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03f * size.value).sp), maxLines = 1
         )
-        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = BubuColor.BlueSoft, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = BubuColor.Blue, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -254,7 +254,7 @@ internal fun NBBarChart(values: List<Float>, labels: List<String>, modifier: Mod
                 val minH = if (v > 0f) 6.dp.toPx() * f.coerceIn(0f, 1f) else 3.dp.toPx()
                 val h = (size.height * f).coerceAtLeast(minH).coerceAtMost(size.height)
                 drawRoundRect(
-                    if (i == values.lastIndex) BubuColor.BlueSoft else NBPalette.BarIdle,
+                    if (i == values.lastIndex) BubuColor.Navy else NBPalette.BarIdle,
                     topLeft = Offset(i * slot + (slot - bw) / 2f, size.height - h), size = Size(bw, h), cornerRadius = CornerRadius(r, r)
                 )
             }
@@ -262,7 +262,7 @@ internal fun NBBarChart(values: List<Float>, labels: List<String>, modifier: Mod
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             labels.forEachIndexed { i, l ->
                 Text(
-                    l, style = BubuType.caption.copy(color = if (i == labels.lastIndex) Color.White else NBPalette.Muted, fontWeight = FontWeight.SemiBold),
+                    l, style = BubuType.caption.copy(color = if (i == labels.lastIndex) BubuColor.Navy else NBPalette.Muted, fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1
                 )
             }
@@ -275,12 +275,12 @@ internal fun NBBarChart(values: List<Float>, labels: List<String>, modifier: Mod
 internal fun NBStatusHeader(icon: String, title: String, body: String? = null, tone: BubuTone = BubuTone.Info, modifier: Modifier = Modifier) {
     val fg = when (tone) {
         BubuTone.Success -> BubuColor.SuccessSoft; BubuTone.Warning -> BubuColor.WarningSoft; BubuTone.Danger -> BubuColor.DangerSoft
-        BubuTone.Info -> BubuColor.BlueSoft; BubuTone.Neutral -> Color.White
+        BubuTone.Info -> BubuColor.Blue; BubuTone.Neutral -> BubuColor.Navy
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        NBIconTile(icon, size = 56.dp, bg = Color.White.copy(alpha = 0.12f), fg = fg)
+        NBIconTile(icon, size = 56.dp, bg = BubuColor.Navy.copy(alpha = 0.05f), fg = fg)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = BubuType.heading.copy(color = Color.White, fontWeight = FontWeight.ExtraBold))
+            Text(title, style = BubuType.heading.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold))
             if (body != null) Text(body, style = BubuType.body.copy(color = NBPalette.Muted))
         }
     }
@@ -324,7 +324,7 @@ internal fun NBStepBar(step: Int, total: Int, label: String, modifier: Modifier 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = BubuType.label.copy(color = NBPalette.Muted))
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(NBPalette.Track)) {
-            Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(BubuColor.BlueSoft))
+            Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(BubuColor.Navy))
         }
     }
 }

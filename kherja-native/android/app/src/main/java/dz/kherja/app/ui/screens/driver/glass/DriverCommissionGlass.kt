@@ -122,7 +122,7 @@ private fun BalanceHeader(s: CommissionUi) {
 private fun StatPanel(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(NBPalette.Panel).border(1.dp, NBPalette.PanelLine, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(label, style = BubuType.bodySm.copy(color = NBPalette.Muted), maxLines = 2)
-        Text(value, style = BubuType.bodyLg.copy(color = Color.White, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+        Text(value, style = BubuType.bodyLg.copy(color = BubuColor.Navy, fontWeight = FontWeight.ExtraBold), maxLines = 1)
     }
 }
 

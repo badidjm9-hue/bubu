@@ -139,12 +139,12 @@ fun DriverMapBackdrop(
 ) {
     val live = liveMap != null && !LocalInspectionMode.current
     val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(start to end)
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF0E1A33), Color(0xFF0B152B))))) {
+    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6))))) {
         if (live) { liveMap!!(Modifier.fillMaxSize()); return@Box }
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             // faint street grid
-            val road = Color(0xFF1D3158)
+            val road = Color(0xFFFFFFFF)
             for (i in 1..5) drawLine(road, Offset(0f, h * i / 6f), Offset(w, h * i / 6f), 5.dp.toPx())
             for (i in 1..4) drawLine(road, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 5.dp.toPx())
             if (start != null && end != null) {
@@ -184,7 +184,7 @@ fun DriverMapSheetScreen(
     sheet: @Composable ColumnScope.() -> Unit,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFF0B152B))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFFEEF1F6))) {
         val large = LocalDensity.current.fontScale > 1.15f
         val h = minOf(mapHeight, maxHeight * (if (large) 0.24f else 0.34f))
         map(Modifier.fillMaxWidth().height(h))
@@ -199,7 +199,7 @@ fun DriverMapSheetScreen(
                 .bubuShadow(y = (-8).dp, blur = 30.dp, shape = shape, color = Color.Black, alpha = 0.35f)
                 .clip(shape).background(Color.White).navigationBarsPadding()
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).size(width = 44.dp, height = 5.dp).clip(CircleShape).background(Color(0xFFD4DBEA)))
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).size(width = 44.dp, height = 5.dp).clip(CircleShape).background(Color(0xFFE3E7EF)))
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp), content = sheet
@@ -497,7 +497,7 @@ fun DriverVehicleArt(modifier: Modifier = Modifier, moto: Boolean? = null, heigh
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Color.White.copy(alpha = 0.08f), radius = size.height * 0.9f, center = Offset(size.width * 0.15f, size.height * 1.1f))
+            drawCircle(BubuColor.Navy.copy(alpha = 0.05f), radius = size.height * 0.9f, center = Offset(size.width * 0.15f, size.height * 1.1f))
             drawCircle(Color.White.copy(alpha = 0.06f), radius = size.height * 0.7f, center = Offset(size.width * 0.9f, -size.height * 0.1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {

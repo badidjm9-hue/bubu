@@ -37,8 +37,8 @@ struct DeliveryHomeView: View {
                 Text(title).bubuText(.heading)
                 Text(subtitle).bubuText(.bodySm)
                 HStack {
-                    Text(cta).bubuText(.label, color: BubuColor.blue)
-                    BubuIcon("chevron_right", size: 14, tint: BubuColor.blue, mirror: true)
+                    Text(cta).bubuText(.label, color: BubuColor.navy)
+                    BubuIcon("chevron_right", size: 14, tint: BubuColor.navy, mirror: true)
                 }
                 .padding(.top, 4)
             }
@@ -93,14 +93,14 @@ struct GoodsFormContent: View {
                             Button(action: { category = option }) {
                                 VStack(spacing: 4) {
                                     BubuIcon(icon(option), size: 28)
-                                    Text(L(option.labelKey)).bubuText(.caption, color: selected ? BubuColor.blue : BubuColor.navy)
+                                    Text(L(option.labelKey)).bubuText(.caption, color: selected ? BubuColor.navy : BubuColor.navy)
                                         .lineLimit(1).minimumScaleFactor(0.7)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 64)
                                 .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
                                     .fill(selected ? BubuColor.lightBlue : Color.white.opacity(0.6)))
                                 .overlay(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                                    .strokeBorder(selected ? BubuColor.blue : Color.white.opacity(0.8),
+                                    .strokeBorder(selected ? BubuColor.navy : Color.white.opacity(0.8),
                                                   lineWidth: selected ? 2 : 1))
                             }
                             .buttonStyle(BubuPressStyle())
@@ -125,7 +125,7 @@ struct GoodsFormContent: View {
                                 Button(saved.name ?? saved.addressText) { dropoff = saved.addressText }
                             }
                         } label: {
-                            Text(L("places.saved")).bubuText(.label, color: BubuColor.blue).frame(minHeight: 44)
+                            Text(L("places.saved")).bubuText(.label, color: BubuColor.navy).frame(minHeight: 44)
                         }
                     }
                     BubuTextField(L("goods.description"), text: $descriptionText, label: L("goods.description"),
@@ -216,7 +216,7 @@ struct GoodsDeliveryPINView: View {
                 GlassCard(strong: true) {
                     VStack(spacing: 4) {
                         Text(L("goods.fare")).bubuText(.caption)
-                        Text(formatDZD(delivery.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                        Text(formatDZD(delivery.fareDZD)).bubuText(.price, color: BubuColor.navy)
                         Text(L("goods.fare_server_confirmed")).bubuText(.caption)
                     }
                     .frame(maxWidth: .infinity)
@@ -265,7 +265,7 @@ struct DeliveryTrackingContent: View {
                         StatusBadge(DeliveryStatusInfo.label(delivery.status),
                                     status: DeliveryStatusInfo.badge(delivery.status))
                         Spacer()
-                        Text(formatDZD(delivery.fareDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                        Text(formatDZD(delivery.fareDZD)).bubuText(.priceSm, color: BubuColor.navy)
                     }
                     Text("\(delivery.pickupAddress) → \(delivery.dropoffAddress)")
                         .bubuText(.body, color: BubuColor.textSecondary)

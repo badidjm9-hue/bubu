@@ -65,9 +65,9 @@ struct CommissionCopyRow: View {
             Spacer(minLength: 8)
             Button(action: copy) {
                 HStack(spacing: 4) {
-                    BubuIcon(copied ? "check" : "content_copy", size: 18, tint: BubuColor.blue)
+                    BubuIcon(copied ? "check" : "content_copy", size: 18, tint: BubuColor.navy)
                     Text(copied ? L("driver.commission.copied") : L("driver.commission.copy"))
-                        .bubuText(.labelMd, color: BubuColor.blue)
+                        .bubuText(.labelMd, color: BubuColor.navy)
                 }
                 .frame(minWidth: 44, minHeight: 44)
             }
@@ -312,7 +312,7 @@ struct DriverCommissionPayView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L("driver.commission.payable_now")).bubuText(.body, color: BubuColor.textSecondary)
-                Text(formatDZD(i.payableDZD)).bubuText(.display, color: BubuColor.blue).lineLimit(1).minimumScaleFactor(0.6)
+                BubuCountUpText(text: formatDZD(i.payableDZD), style: .display, color: BubuColor.navy).lineLimit(1).minimumScaleFactor(0.6)
                 if i.pendingReservedDZD > 0 {
                     Text(String(format: L("driver.commission.reserved_note"), formatDZD(i.pendingReservedDZD)))
                         .bubuText(.bodySm, color: BubuColor.textSecondary)
@@ -500,7 +500,7 @@ struct CommissionPaymentDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(formatDZD(p.amountDZD)).bubuText(.display, color: BubuColor.blue).lineLimit(1).minimumScaleFactor(0.6)
+                    BubuCountUpText(text: formatDZD(p.amountDZD), style: .display, color: BubuColor.navy).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer()
                     StatusBadge(badge.0, status: badge.1)
                 }
@@ -653,7 +653,7 @@ struct CommissionReceiptView: View {
     @ViewBuilder private func receipt(_ r: CommissionReceipt) -> some View {
         BubuBlueCard {
             Text(L("driver.commission.receipt_amount")).bubuText(.body, color: Color.white.opacity(0.9))
-            Text(formatDZD(r.amountDZD)).bubuText(.displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+            BubuCountUpText(text: formatDZD(r.amountDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
             Text(r.receiptNo).bubuText(.mono, color: .white)
         }
         GlassCard {

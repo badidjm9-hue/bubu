@@ -2,11 +2,11 @@
 import SwiftUI
 
 enum BubuMotionSpec {
-    static let pageInDurationMs: Double = 360.0
+    static let pageInDurationMs: Double = 500.0
     static let pageInDelayMs: Double = 0.0
     static func pageInEasing(duration: Double) -> Animation { .timingCurve(0.16, 1, 0.3, 1, duration: duration) }
     static let pageInFromOpacity: Double = 0.0
-    static let pageInFromScale: Double = 0.992
+    static let pageInFromScale: Double = 1.04
     static let headerDurationMs: Double = 380.0
     static let headerDelayMs: Double = 0.0
     static func headerEasing(duration: Double) -> Animation { .timingCurve(0.2, 0, 0, 1, duration: duration) }
@@ -15,7 +15,7 @@ enum BubuMotionSpec {
     static let enterDurationMs: Double = 420.0
     static let enterDelayMs: Double = 50.0
     static func enterEasing(duration: Double) -> Animation { .timingCurve(0.2, 0, 0, 1, duration: duration) }
-    static let enterStaggerMs: Double = 60.0
+    static let enterStaggerMs: Double = 70.0
     static let enterFromOpacity: Double = 0.0
     static let enterFromTranslateY: Double = 14.0
     static let sheetUpDurationMs: Double = 440.0
@@ -45,7 +45,7 @@ enum BubuMotionSpec {
     static let rippleFromOpacity: Double = 0.45
     static let rippleToScale: Double = 2.6
     static let rippleColorAlpha: Double = 0.28
-    static let pressScale: Double = 0.96
+    static let pressScale: Double = 0.97
     static let pressDurationMs: Double = 220.0
     static func pressEasing(duration: Double) -> Animation { .timingCurve(0.22, 1, 0.36, 1, duration: duration) }
     static let hoverLiftY: Double = -1.0

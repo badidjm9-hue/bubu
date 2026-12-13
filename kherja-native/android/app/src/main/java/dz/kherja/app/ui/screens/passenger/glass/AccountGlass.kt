@@ -384,10 +384,12 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ProfileShortcut("directions_car", stringResource(R.string.gs_tab_trips), actions.onTrips, Modifier.weight(1f))
-                        Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
-                        ProfileShortcut("local_shipping", stringResource(R.string.gs_tab_deliveries), actions.onDeliveries, Modifier.weight(1f))
-                        Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
-                        ProfileShortcut("inventory_2", stringResource(R.string.gp_my_parcels), actions.onParcels, Modifier.weight(1f))
+                        if (LaunchConfig.DELIVERY) {
+                            Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
+                            ProfileShortcut("local_shipping", stringResource(R.string.gs_tab_deliveries), actions.onDeliveries, Modifier.weight(1f))
+                            Box(Modifier.width(1.dp).height(42.dp).background(BubuColor.Hairline))
+                            ProfileShortcut("inventory_2", stringResource(R.string.gp_my_parcels), actions.onParcels, Modifier.weight(1f))
+                        }
                     }
                 }
             }

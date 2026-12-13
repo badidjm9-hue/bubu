@@ -187,9 +187,11 @@ struct DriverDashboardContent: View {
                              kpis: [(L("driver.dash.weekly"), state.weeklyNet.map { formatDZD($0) } ?? "\u{2014}"),
                                     (L("driver.dash.rides"), state.weeklyTrips.map { String($0) } ?? "\u{2014}"),
                                     (L("earnings.commission"), state.weeklyCommission.map { formatDZD($0) } ?? "\u{2014}")])
+                .bubuEnter(0)
             BubuGoOnlinePill(title: state.isOnline ? L("driver.dash.go_offline") : L("driver.dash.go_online"),
                              isOnline: state.isOnline, loading: state.toggling, enabled: canGoOnline,
                              action: actions.onToggleOnline)
+                .bubuEnter(1)
             if let error = state.onlineError {
                 Text(error).bubuText(.bodySm, color: Color.white).multilineTextAlignment(.leading)
             } else if state.approval == .approved {
@@ -217,7 +219,7 @@ struct DriverDashboardContent: View {
                     }
                     Spacer(minLength: 8)
                     HStack(spacing: 6) {
-                        BubuIcon("navigation", size: 16, tint: BubuColor.blue)
+                        BubuIcon("navigation", size: 16, tint: BubuColor.navy)
                         Text(L("driver.dash.open_map")).bubuText(.labelSm)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
@@ -278,17 +280,23 @@ struct DriverDashboardContent: View {
         return LazyVGrid(columns: columns, spacing: 12) {
             DriverActionTile(icon: "directions_car", title: L("driver.dash.ride_requests"),
                              subtitle: String(format: L("driver.dash.nearby"), state.rideRequests),
-                             subtitleColor: BubuColor.blue, badge: 0) { actions.onOpen(.requests) }
-            DriverActionTile(icon: "two_wheeler", title: L("driver.dash.deliveries"),
-                             subtitle: L("driver.dash.deliveries_sub"),
-                             iconBackground: BubuColor.lightBurgundy, iconColor: BubuColor.burgundy) { actions.onOpen(.deliveries) }
+                             subtitleColor: BubuColor.navy, badge: 0) { actions.onOpen(.requests) }
+                .bubuEnter(2)
+            // Delivery / parcel / food courier jobs are not part of the first release (LaunchConfig.delivery).
+            if LaunchConfig.delivery {
+                DriverActionTile(icon: "two_wheeler", title: L("driver.dash.deliveries"),
+                                 subtitle: L("driver.dash.deliveries_sub"),
+                                 iconBackground: BubuColor.lightBurgundy, iconColor: BubuColor.burgundy) { actions.onOpen(.deliveries) }
+            }
             DriverActionTile(icon: "account_balance_wallet", title: L("driver.dash.my_balance"),
                              subtitle: L("driver.dash.settlements"),
                              iconBackground: BubuColor.surfaceContainer, iconColor: BubuColor.navy) { actions.onOpen(.commission) }
+                .bubuEnter(3)
             DriverActionTile(icon: "badge", title: L("tab.profile"),
                              subtitle: state.approval == .approved ? L("driver.dash.docs_verified") : L(state.approval.labelKey),
                              subtitleColor: state.approval == .approved ? BubuColor.success : BubuColor.textSecondary,
                              iconBackground: BubuColor.surfaceContainer, iconColor: BubuColor.navy) { actions.onSelectTab("profile") }
+                .bubuEnter(4)
         }
     }
 }

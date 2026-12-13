@@ -197,7 +197,7 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
         footer = {
             BubuButton(stringResource(R.string.gs_verify), actions.onVerify, style = BubuButtonStyle.Accent, loading = state.loading, enabled = BubuValidation.otp(state.code), trailingIcon = "arrow_forward", height = 60.dp)
             Text(
-                stringResource(R.string.gs_wrong_number), style = BubuType.labelMd.copy(fontSize = 14.sp, color = BubuColor.BlueSoft),
+                stringResource(R.string.gs_wrong_number), style = BubuType.labelMd.copy(fontSize = 14.sp, color = BubuColor.Blue),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(actions.onWrongNumber), textAlign = TextAlign.Center
             )
         },
@@ -205,9 +205,9 @@ fun OtpContent(state: OtpUiState, actions: OtpActions) {
         AuthEnter(0) {
             Column {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(NBPanel).border(1.dp, NBPanelLine, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                    BubuIcon("lock", size = 30.dp, tint = BubuColor.BlueSoft)
+                    BubuIcon("lock", size = 30.dp, tint = BubuColor.Blue)
                 }
-                Text(stringResource(R.string.gs_otp_title), style = BubuType.display.copy(fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.W800, color = Color.White), modifier = Modifier.padding(top = 22.dp))
+                Text(stringResource(R.string.gs_otp_title), style = BubuType.display.copy(fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.W800, color = BubuColor.Navy), modifier = Modifier.padding(top = 22.dp))
                 Text(stringResource(R.string.gs_otp_sub, state.phone), style = BubuType.bodyLg.copy(color = NBMuted), modifier = Modifier.padding(top = 12.dp))
             }
         }

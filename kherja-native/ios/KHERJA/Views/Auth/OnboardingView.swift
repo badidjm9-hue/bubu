@@ -25,11 +25,15 @@ struct OnboardingContent: View {
         let subtitleKey: String
     }
 
-    private let pages: [PageInfo] = [
-        PageInfo(art: "photo_car_road", titleKey: "onboarding.move.title", subtitleKey: "onboarding.move.subtitle"),
-        PageInfo(art: "photo_courier_panel", titleKey: "onboarding.food.title", subtitleKey: "onboarding.food.subtitle"),
-        PageInfo(art: "photo_parcel_panel", titleKey: "onboarding.parcel.title", subtitleKey: "onboarding.parcel.subtitle"),
-    ]
+    /// Delivery / parcel pages only exist when that product is in the release (LaunchConfig.delivery).
+    private var pages: [PageInfo] {
+        var list = [PageInfo(art: "photo_car_road", titleKey: "onboarding.move.title", subtitleKey: "onboarding.move.subtitle")]
+        if LaunchConfig.delivery {
+            list.append(PageInfo(art: "photo_courier_panel", titleKey: "onboarding.food.title", subtitleKey: "onboarding.food.subtitle"))
+            list.append(PageInfo(art: "photo_parcel_panel", titleKey: "onboarding.parcel.title", subtitleKey: "onboarding.parcel.subtitle"))
+        }
+        return list
+    }
 
     var body: some View {
         BubuBackground {
@@ -81,10 +85,11 @@ struct OnboardingContent: View {
             Text(L(info.subtitleKey)).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
             HStack(spacing: 8) {
                 ForEach(0..<pages.count, id: \.self) { i in
-                    Capsule().fill(i == index ? BubuColor.blue : BubuColor.blue.opacity(0.25))
+                    Capsule().fill(i == index ? BubuColor.navy : BubuColor.outlineVariant)
                         .frame(width: i == index ? 22 : 8, height: 8)
                 }
             }
+            .opacity(pages.count > 1 ? 1 : 0)
             .accessibilityHidden(true)
             Spacer(minLength: 0)
             BubuButton(L("onboarding.next"), trailingIcon: "chevron_right") {
@@ -110,13 +115,13 @@ struct OnboardingContent: View {
                     HStack {
                         Text(option.displayName).bubuText(.bodyLg)
                         Spacer()
-                        if selected { BubuIcon("check", size: 22, tint: BubuColor.blue) }
+                        if selected { BubuIcon("check", size: 22, tint: BubuColor.navy) }
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 60)
                     .glassSurface(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous), strong: selected)
                     .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
-                        .strokeBorder(selected ? BubuColor.blue : Color.clear, lineWidth: 2))
+                        .strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2))
                 }
                 .buttonStyle(BubuPressStyle())
                 .accessibilityAddTraits(selected ? [.isSelected] : [])

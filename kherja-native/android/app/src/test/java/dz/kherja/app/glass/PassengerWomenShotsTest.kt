@@ -22,7 +22,7 @@ internal abstract class PassengerWomenShots(private val t: Txt, private val tag:
     abstract val paparazzi: Paparazzi
     private val rtl get() = tag.startsWith("ar")
     private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot("w_${tag}_$name") {
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalEnterFrame provides 2_000L) { BubuTheme { content() } }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
     }
     private val route get() = RouteSummary(t.pickup, t.dest, 3.8, 11)
     private val both get() = listOf(VehicleOption(VehicleType.CAR, 401.0, 4), VehicleOption(VehicleType.MOTORCYCLE, 301.0, 3))

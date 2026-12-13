@@ -56,8 +56,8 @@ struct BubuNavItem: Identifiable {
     var id: String { key }
 }
 
-/// Floating tab bar ('Aqua Splash'): full pill, white @ 95 %, white border, 22 pt glyph + label-sm.
-/// Selected = BUBU blue + FILLED symbol + an aqua indicator that slides between tabs (matchedGeometryEffect).
+/// Floating glass tab bar: full pill, thin material under a white tint, white hairline, 22 pt glyph + label-sm.
+/// Selected = navy + FILLED symbol + a navy indicator that slides between tabs (matchedGeometryEffect).
 /// Layout: a full-width container centres the pill; horizontal padding = page margin (never edge-glued, never
 /// shifted by the companion overlay). Reduce Motion: the indicator jumps, no slide.
 struct BubuBottomBar: View {
@@ -71,7 +71,7 @@ struct BubuBottomBar: View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let selected = item.key == selectedKey
-                let tint = selected ? BubuColor.blue : BubuColor.textSecondary
+                let tint = selected ? BubuColor.navy : BubuColor.textSecondary
                 Button(action: {
                     guard item.key != selectedKey else { return }
                     BubuHaptics.tap()
@@ -98,7 +98,7 @@ struct BubuBottomBar: View {
                         ZStack {
                             Capsule().fill(Color.clear).frame(width: 18, height: 3)
                             if selected {
-                                Capsule().fill(BubuColor.aqua).frame(width: 18, height: 3)
+                                Capsule().fill(BubuColor.navy).frame(width: 18, height: 3)
                                     .matchedGeometryEffect(id: "tab-indicator", in: indicator)
                             }
                         }
@@ -113,8 +113,10 @@ struct BubuBottomBar: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Capsule().fill(Color.white.opacity(0.95)))
-        .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+        .background(Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.82), Color.white.opacity(0.62)],
+                                                  startPoint: .top, endPoint: .bottom)))
+        .background(Capsule().fill(.ultraThinMaterial))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
         .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 20, x: 0, y: 16)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity, alignment: .center)
@@ -322,7 +324,7 @@ struct BubuSegmentedTabs: View {
                         .padding(.vertical, 11)
                         .background {
                             if isSelected {
-                                Capsule().fill(BubuColor.blue)
+                                Capsule().fill(BubuColor.navy)
                                     .matchedGeometryEffect(id: "segment-pill", in: pill)
                             }
                         }
@@ -352,22 +354,22 @@ struct BubuRouteProgress: View {
             let w = geo.size.width
             let puck: CGFloat = 36
             ZStack(alignment: .leading) {
-                Capsule().fill(BubuColor.blue.opacity(0.18)).frame(height: 4)
-                Capsule().fill(BubuColor.blue).frame(width: max(0, w * p), height: 4)
+                Capsule().fill(BubuColor.navy.opacity(0.18)).frame(height: 4)
+                Capsule().fill(BubuColor.navy).frame(width: max(0, w * p), height: 4)
                 Circle().fill(BubuColor.burgundy).frame(width: 16, height: 16)
                     .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                 HStack {
                     Spacer()
-                    Circle().fill(BubuColor.blue.opacity(0.55)).frame(width: 16, height: 16)
+                    Circle().fill(BubuColor.navy.opacity(0.55)).frame(width: 16, height: 16)
                         .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
                 }
                 ZStack {
-                    Circle().fill(BubuColor.blue)
+                    Circle().fill(BubuColor.navy)
                     Circle().strokeBorder(Color.white, lineWidth: 2)
                     BubuIcon(icon, size: 20, tint: .white)
                 }
                 .frame(width: puck, height: puck)
-                .shadow(color: BubuColor.blue.opacity(0.35), radius: 6, x: 0, y: 4)
+                .shadow(color: BubuColor.navy.opacity(0.35), radius: 6, x: 0, y: 4)
                 .padding(.leading, (w - puck) * p)
             }
             .frame(maxHeight: .infinity)
@@ -395,7 +397,7 @@ struct BubuTimeline: View {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 0) {
-                        let dot: Color = step.current ? BubuColor.blue
+                        let dot: Color = step.current ? BubuColor.navy
                             : (step.done ? BubuColor.success : BubuColor.textTertiary.opacity(0.5))
                         ZStack {
                             Circle().fill(dot)

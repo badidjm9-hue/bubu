@@ -7,6 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import dz.kherja.app.R
 
 /**
@@ -87,3 +90,36 @@ object Bubu3D {
 fun Bubu3DImage(id: Int, size: Dp, modifier: Modifier = Modifier) {
     Image(painterResource(id), contentDescription = null, modifier = modifier.size(size), contentScale = ContentScale.Fit)
 }
+
+/**
+ * Light liquid-glass icon orb (prototype `.ic`): soft radial white -> light grey body, a narrow soft white highlight on top and a
+ * small soft navy shadow. [active] = navy body with a white glyph (selected / primary). Visual only; callers own the touch target.
+ */
+@Composable
+fun BubuOrb(
+    icon: String, size: Dp, modifier: Modifier = Modifier, active: Boolean = false, danger: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape, mirror: Boolean = false,
+) {
+    val body = when {
+        danger -> listOf(androidx.compose.ui.graphics.Color(0xFFFF6B78), BubuColor.Danger)
+        active -> listOf(androidx.compose.ui.graphics.Color(0xFF2A4A93), BubuColor.NavyMid, BubuColor.Navy)
+        else -> listOf(androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color(0xFFF1F3F8), androidx.compose.ui.graphics.Color(0xFFE2E6EE))
+    }
+    val glyph = if (active || danger) androidx.compose.ui.graphics.Color.White else BubuColor.Navy
+    androidx.compose.foundation.layout.Box(
+        modifier.size(size)
+            .bubuShadow(y = 3.dp, blur = 8.dp, shape = shape, color = BubuColor.Navy, alpha = if (active) 0.22f else 0.10f)
+            .clip(shape)
+            .drawBehind {
+                drawRect(androidx.compose.ui.graphics.Brush.radialGradient(body, center = androidx.compose.ui.geometry.Offset(this.size.width * 0.3f, this.size.height * 0.2f), radius = this.size.maxDimension * 1.05f))
+                // narrow soft top highlight
+                val w = this.size.width * 0.48f; val h = this.size.height * 0.26f
+                drawOval(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = if (active) 0.28f else 0.9f), androidx.compose.ui.graphics.Color.Transparent), startY = this.size.height * 0.09f, endY = this.size.height * 0.09f + h),
+                    topLeft = androidx.compose.ui.geometry.Offset(this.size.width * 0.22f, this.size.height * 0.09f), size = androidx.compose.ui.geometry.Size(w, h)
+                )
+            },
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) { BubuIcon(icon, size = size * 0.45f, tint = glyph, mirror = mirror) }
+}
+

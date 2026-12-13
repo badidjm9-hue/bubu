@@ -38,6 +38,7 @@ struct SOSView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmSend = false
     @State private var showContacts = false
+    @State private var holdProgress: CGFloat = 0
 
     init(rideId: String? = nil, tripId: String? = nil) {
         _vm = StateObject(wrappedValue: SOSViewModel(rideId: rideId, tripId: tripId))
@@ -71,26 +72,43 @@ struct SOSView: View {
                         if vm.clientEventId == nil {
                             BubuRipple(color: BubuColor.danger, size: 150)
                         }
-                        Button {
-                            BubuHaptics.warning()
-                            confirmSend = true
-                        } label: {
-                            VStack(spacing: 4) {
-                                if vm.isSending {
-                                    BubuSpinner(color: .white, size: 30)
-                                } else {
-                                    Text("SOS").bubuText(.displayLg, color: .white)
-                                }
-                                Text(vm.clientEventId == nil ? L("sos.send") : L("sos.send_again"))
-                                    .bubuText(.label, color: .white)
+                        // Hold to confirm (1.5 s): a white ring fills around the button, then the SOS is sent.
+                        // Releasing early cancels. VoiceOver: the activate action opens the confirmation dialog.
+                        VStack(spacing: 4) {
+                            if vm.isSending {
+                                BubuSpinner(color: .white, size: 30)
+                            } else {
+                                Text("SOS").bubuText(.displayLg, color: .white)
                             }
-                            .frame(width: 168, height: 168)
-                            .background(Circle().fill(BubuColor.danger))
-                            .shadow(color: BubuColor.danger.opacity(0.35), radius: 24, x: 0, y: 14)
+                            Text(vm.clientEventId == nil ? L("sos.send") : L("sos.send_again"))
+                                .bubuText(.label, color: .white)
                         }
-                        .buttonStyle(BubuPressStyle())
-                        .disabled(vm.isSending)
+                        .frame(width: 168, height: 168)
+                        .background(Circle().fill(BubuColor.danger))
+                        .overlay(
+                            Circle().trim(from: 0, to: holdProgress)
+                                .stroke(Color.white, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .padding(6))
+                        .shadow(color: BubuColor.danger.opacity(0.35), radius: 24, x: 0, y: 14)
+                        .scaleEffect(holdProgress > 0 && !reduceMotion ? 0.97 : 1)
+                        .contentShape(Circle())
+                        .onLongPressGesture(minimumDuration: 1.5, perform: {
+                            guard !vm.isSending else { return }
+                            BubuHaptics.warning()
+                            holdProgress = 0
+                            Task { await vm.send() }
+                        }, onPressingChanged: { pressing in
+                            guard !vm.isSending else { return }
+                            if pressing { BubuHaptics.tap() }
+                            withAnimation(pressing ? .linear(duration: 1.5) : BubuMotionKit.state) {
+                                holdProgress = pressing ? 1 : 0
+                            }
+                        })
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L("sos.send"))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { confirmSend = true }
                         .bubuLoop(.pulseSoft)
                     }
                     .frame(maxWidth: .infinity)
@@ -185,7 +203,7 @@ struct SOSView: View {
 
     private func channelRow(_ icon: String, _ title: String, _ value: String, _ status: BubuStatus) -> some View {
         HStack(spacing: 10) {
-            BubuIcon(icon, size: 20, tint: BubuColor.blue)
+            BubuIcon(icon, size: 20, tint: BubuColor.navy)
             Text(title).bubuText(.label).lineLimit(2)
             Spacer(minLength: 8)
             StatusBadge(value, status: status)
@@ -258,7 +276,7 @@ struct EmergencyContactsView: View {
         BubuScreen(title: L("sos.contacts.title")) {
             GlassCard {
                 HStack(alignment: .top, spacing: 10) {
-                    BubuIcon("privacy_tip", size: 22, tint: BubuColor.blue)
+                    BubuIcon("privacy_tip", size: 22, tint: BubuColor.navy)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("sos.contacts.what_title")).bubuText(.label, color: BubuColor.navy)
                         Text(L("sos.contacts.what_body")).bubuText(.bodySm, color: BubuColor.textSecondary)

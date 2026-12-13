@@ -29,10 +29,10 @@ class MotionSpecTest {
         assertSame(BubuMotionSpec.PageInEasing, BubuMotionTokens.PageIn)
     }
 
-    @Test fun staggerIsFiftyPlusSixtyPerItemCapped() {
+    @Test fun staggerIsFiftyPlusSeventyPerItemCapped() {
         assertEquals(50, BubuMotionTokens.staggerDelay(0))
-        assertEquals(110, BubuMotionTokens.staggerDelay(1))
-        assertEquals(290, BubuMotionTokens.staggerDelay(4))
+        assertEquals(120, BubuMotionTokens.staggerDelay(1))
+        assertEquals(330, BubuMotionTokens.staggerDelay(4))
         assertEquals(BubuMotionTokens.staggerDelay(BubuMotionTokens.STAGGER_MAX_ITEMS), BubuMotionTokens.staggerDelay(40))
     }
 

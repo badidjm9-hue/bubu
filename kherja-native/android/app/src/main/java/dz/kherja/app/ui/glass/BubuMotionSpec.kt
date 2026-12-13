@@ -4,11 +4,11 @@ package dz.kherja.app.ui.glass
 import androidx.compose.animation.core.CubicBezierEasing
 
 object BubuMotionSpec {
-    const val PageInDurationMs = 360.0f
+    const val PageInDurationMs = 500.0f
     const val PageInDelayMs = 0.0f
     val PageInEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
     const val PageInFromOpacity = 0.0f
-    const val PageInFromScale = 0.992f
+    const val PageInFromScale = 1.04f
     const val HeaderDurationMs = 380.0f
     const val HeaderDelayMs = 0.0f
     val HeaderEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -17,7 +17,7 @@ object BubuMotionSpec {
     const val EnterDurationMs = 420.0f
     const val EnterDelayMs = 50.0f
     val EnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    const val EnterStaggerMs = 60.0f
+    const val EnterStaggerMs = 70.0f
     const val EnterFromOpacity = 0.0f
     const val EnterFromTranslateY = 14.0f
     const val SheetUpDurationMs = 440.0f
@@ -47,7 +47,7 @@ object BubuMotionSpec {
     const val RippleFromOpacity = 0.45f
     const val RippleToScale = 2.6f
     const val RippleColorAlpha = 0.28f
-    const val PressScale = 0.96f
+    const val PressScale = 0.97f
     const val PressDurationMs = 220.0f
     val PressEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     const val HoverLiftY = -1.0f

@@ -283,9 +283,9 @@ fun BubuStepper(
 ) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Box(Modifier.alpha50(canMinus)) { GlassIconButton("minus", { if (canMinus) onMinus() }, size = 52.dp, contentDescription = minusDescription) }
+            Box(Modifier.alpha50(canMinus)) { GlassIconButton("minus", { if (canMinus) onMinus() }, size = 44.dp, contentDescription = minusDescription) }
             Text(valueText, style = BubuType.price.copy(color = BubuColor.Navy), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
-            Box(Modifier.alpha50(canPlus)) { GlassIconButton("plus", { if (canPlus) onPlus() }, size = 52.dp, contentDescription = plusDescription) }
+            Box(Modifier.alpha50(canPlus)) { GlassIconButton("plus", { if (canPlus) onPlus() }, size = 44.dp, contentDescription = plusDescription) }
         }
         if (caption != null) Text(caption, style = BubuType.caption, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }

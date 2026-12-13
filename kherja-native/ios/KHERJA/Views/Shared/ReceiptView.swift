@@ -34,7 +34,7 @@ struct ReceiptContent: View {
                             StatusBadge(L("payment.status.\(receipt.payment.status.rawValue)"),
                                         status: receipt.payment.status == .paid ? .success : .warning)
                         }
-                        Text(formatDZD(receipt.payment.amountDZD)).bubuText(.display, color: BubuColor.blue)
+                        BubuCountUpText(text: formatDZD(receipt.payment.amountDZD), style: .display, color: BubuColor.navy)
                         Divider()
                         row(L("payment.method"), L("payment.method.\(receipt.payment.method.rawValue)"))
                         if let issued = receipt.issuedAt {

@@ -1,13 +1,13 @@
 import SwiftUI
 import MapKit
 
-// P13 Home · P14 All services · tab shell (Home · My Trips · My Deliveries · Profile).
-// Visual layer = BUBU glass design system (Design/). All view models / API wiring unchanged.
+// P13 Home · P14 All services · tab shell (Accueil · Courses · Portefeuille · Profil, as Android PassengerGlassFlow).
+// Light "white / grey / navy liquid glass" design (spec: bubu-light prototype). View models / API wiring unchanged.
+// Launch scope (LaunchConfig): rides only (car or motorcycle) + BUBU AI; delivery, parcels, food and offline entries are removed.
 // Visual check: NOT VERIFIED (needs macOS).
 
 // MARK: - Tab shell
 
-/// Passenger tabs: Home · My Trips · My Deliveries · Profile (spec order; there is no passenger wallet backend).
 /// BUBU AI sheets reachable from a deep link / notification tap (the profile rows push the same screens).
 enum PassengerAIRoute: Identifiable {
     case scheduled(String?)
@@ -28,8 +28,6 @@ struct PassengerTabView: View {
     @StateObject private var passengerVM = PassengerViewModel()
     @StateObject private var parcelVM = ParcelViewModel()
     @State private var selectedTab = "home"
-    /// 0 = Deliveries, 1 = Parcels (segmented inside My Deliveries).
-    @State private var deliveriesSegment = 0
 
     var body: some View {
         let pages: [BubuTabPage] = [
@@ -37,10 +35,10 @@ struct PassengerTabView: View {
                         content: AnyView(NavigationStack {
                             PassengerHomeView(onOpenProfile: { selectedTab = "profile" })
                         })),
-            BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "trips"),
+            BubuTabPage(item: BubuNavItem(key: "trips", label: L("glass.service.rides"), icon: "directions_car"),
                         content: AnyView(NavigationStack { MyRidesView() })),
-            BubuTabPage(item: BubuNavItem(key: "deliveries", label: L("tab.deliveries"), icon: "deliveries"),
-                        content: AnyView(NavigationStack { MyDeliveriesView(segment: $deliveriesSegment) })),
+            BubuTabPage(item: BubuNavItem(key: "wallet", label: L("tab.wallet"), icon: "wallet"),
+                        content: AnyView(NavigationStack { WalletView(showsBack: false) })),
             BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "profile"),
                         content: AnyView(NavigationStack { ProfileView() })),
         ]
@@ -82,13 +80,10 @@ struct PassengerTabView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { appState.openBubuChat = true }
     }
 
-    /// Deep-link routing: ride → My Trips, parcel → My Deliveries (Parcels segment), bubu → chat sheet.
+    /// Deep-link routing: ride (and a legacy parcel link) → Courses, bubu → chat.
     private func routeDeepLink(_ link: DeepLink) {
         switch link {
-        case .ride: selectedTab = "trips"
-        case .parcel:
-            deliveriesSegment = 1
-            selectedTab = "deliveries"
+        case .ride, .parcel: selectedTab = "trips"
         case .bubu: appState.openBubuChat = true
         case .scheduled(let id): aiRoute = .scheduled(id)
         case .routines: aiRoute = .routines
@@ -107,155 +102,159 @@ struct PassengerHomeState {
     var isOffline: Bool = false
     /// Real server-saved places only (never the demo fallback).
     var savedPlaces: [Place] = []
-    /// Real per-km delivery rate from the server; nil hides the price (never invented).
-    var deliveryPerKmDZD: Int? = nil
-    /// BUBU AI card: shown only when the server says `bubu_ai == true` (strict).
+    /// BUBU AI entry: shown only when the server says `bubu_ai == true` (strict).
     var aiAvailable: Bool = false
-    /// The offline way to order (SMS or Bluetooth mesh) sits on the home screen itself; nil removes the card.
-    var offlineKind: OfflineEntryKind? = nil
+    /// Car or motorcycle, preselected for the booking flow.
+    var vehicle: VehicleType = .car
 }
-
-enum OfflineEntryKind { case sms, mesh }
 
 struct PassengerHomeActions {
     var onBell: () -> Void = {}
     var onAvatar: () -> Void = {}
     var onSearch: () -> Void = {}
-    var onFilter: () -> Void = {}
     var onAi: () -> Void = {}
     var onBookRide: () -> Void = {}
-    var onRides: () -> Void = {}
-    var onDelivery: () -> Void = {}
-    var onParcels: () -> Void = {}
-    var onBusiness: () -> Void = {}
-    var onSeeAllServices: () -> Void = {}
+    var onVehicle: (VehicleType) -> Void = { _ in }
     var onSavedPlace: (Place) -> Void = { _ in }
-    var onOffline: () -> Void = {}
 }
 
 struct PassengerHomeContent: View {
     let state: PassengerHomeState
     let actions: PassengerHomeActions
 
-    var body: some View { mapBody }
-}
-
-// MARK: - Night Blue layout
-extension PassengerHomeContent {
-    /// Map-first home: a light map backdrop (decoration only, no route or price is drawn), the greeting, a white "Where to" pill and a
-    /// bottom sheet with one-tap places, the offline way to order, the services and the order button.
-    fileprivate var mapBody: some View {
+    var body: some View {
         ZStack(alignment: .bottom) {
-            BubuColor.background.ignoresSafeArea()
-            NightMapBackdrop().frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea()
+            BubuColor.backgroundBottom.ignoresSafeArea()
+            LightMapBackdrop().ignoresSafeArea()
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(state.greeting.uppercased()).bubuText(.labelSm, color: BubuColor.textTertiary).lineLimit(1)
-                        Text(state.userName).bubuText(.section).lineLimit(1)
-                    }
-                    Spacer()
-                    Button(action: actions.onBell) {
-                        ZStack(alignment: .topTrailing) {
-                            if let asset = Bubu3D.name(for: "notifications") { Bubu3DImage(asset: asset, size: 40) }
-                            if state.unreadNotifications > 0 { Circle().fill(BubuColor.blue).frame(width: 10, height: 10) }
-                        }
-                    }.buttonStyle(.plain)
-                }
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(BubuColor.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(BubuColor.outlineVariant, lineWidth: 1))
-                .padding(.horizontal, 16).padding(.top, 8)
+                topBar.padding(.horizontal, 18).padding(.top, 8).bubuHeaderIn()
                 Spacer(minLength: 0)
             }
-            VStack(spacing: 14) {
-                Capsule().fill(BubuColor.outlineVariant).frame(width: 40, height: 5)
-                OfflineBanner()
-                BubuSearchLauncher(placeholder: L("glass.search_placeholder"), onFilter: actions.onFilter, action: actions.onSearch)
-                if let kind = state.offlineKind { offlineCard(kind) }
-                ForEach(state.savedPlaces.prefix(3)) { place in
-                    GlassListRow(title: place.name, subtitle: place.address, icon: "pickup_location",
-                                 showChevron: true, onTap: { actions.onSavedPlace(place) })
-                }
-                HStack(alignment: .top, spacing: 12) {
-                    nightService(L("glass.service.rides"), icon: "trips", action: actions.onRides)
-                    nightService(L("glass.service.delivery"), icon: "deliveries", action: actions.onDelivery)
-                    nightService(L("glass.service.parcels"), icon: "parcel", action: actions.onParcels)
-                }
-                if state.aiAvailable {
-                    BubuAiEntryCard(title: L("glass.ai_title"), caption: L("glass.ai_caption"),
-                                    openTitle: L("glass.open"), action: actions.onAi)
-                }
-                BubuButton(L("home.order_driver"), height: 60, action: actions.onBookRide)
-            }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
-            .background(BubuColor.card.opacity(0.94), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
-            .overlay(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).stroke(BubuColor.outlineVariant, lineWidth: 1))
+            sheet.bubuSheetUp()
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// The offline way to order, up front on the home screen: dark card, bright edge, one tap.
-    private func offlineCard(_ kind: OfflineEntryKind) -> some View {
-        let sub = L(kind == .sms ? "home.offline.sub_sms" : "home.offline.sub_mesh")
-        return Button(action: actions.onOffline) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous).fill(BubuColor.blue)
-                    Image(systemName: kind == .sms ? "message.fill" : "dot.radiowaves.left.and.right")
-                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                }
-                .frame(width: 46, height: 46)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("home.offline.title")).bubuText(.label, color: .white).lineLimit(1)
-                    Text(sub).bubuText(.caption, color: Color.white.opacity(0.78)).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(BubuColor.blueSoft)
+    /// Avatar on the leading side; BUBU AI (navy) and notifications on the trailing side.
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            GlassIconTile("profile", onTap: actions.onAvatar)
+                .accessibilityLabel(L("tab.profile"))
+            Spacer()
+            if state.aiAvailable {
+                GlassIconTile("auto_awesome", selected: true, onTap: actions.onAi)
+                    .accessibilityLabel(L("glass.ai_title"))
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 72)
-            .background(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navyDeep], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(BubuColor.blueSoft, lineWidth: 1.5))
+            ZStack(alignment: .topTrailing) {
+                GlassIconTile("notifications", onTap: actions.onBell)
+                if state.unreadNotifications > 0 {
+                    Circle().fill(BubuColor.blue).frame(width: 9, height: 9)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.5))
+                }
+            }
+            .accessibilityLabel(L("notifications.title"))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L("home.offline.title") + ". " + sub)
     }
 
-    private func nightService(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                if let asset = Bubu3D.name(for: icon) { Bubu3DImage(asset: asset, size: 64) }
-                Text(label).bubuText(.label).lineLimit(1)
+    /// Glass sheet: greeting, "Where to" field, car / moto choice, saved places, order button.
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Capsule().fill(BubuColor.outlineVariant).frame(width: 38, height: 5)
+                .frame(maxWidth: .infinity)
+            OfflineBanner()
+            Text(state.greeting + ", " + state.userName).bubuText(.heading).lineLimit(1)
+                .bubuEnter(0)
+            whereTo.bubuEnter(1)
+            HStack(spacing: 10) {
+                vehicleCard(.car, icon: "directions_car")
+                vehicleCard(.motorcycle, icon: "two_wheeler")
             }
-            .frame(maxWidth: .infinity)
-        }.buttonStyle(.plain)
+            .bubuEnter(2)
+            if !state.savedPlaces.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(state.savedPlaces.prefix(4)) { place in
+                            Button(action: { actions.onSavedPlace(place) }) {
+                                Text(place.name).bubuText(.label).lineLimit(1)
+                                    .padding(.horizontal, 14).padding(.vertical, 9)
+                                    .background(Capsule().fill(BubuColor.surfaceLow))
+                                    .overlay(Capsule().strokeBorder(BubuColor.hairline, lineWidth: 1))
+                            }
+                            .buttonStyle(BubuPressStyle())
+                        }
+                    }
+                }
+                .bubuEnter(3)
+            }
+            BubuButton(L("home.order_driver"), height: 56, action: actions.onBookRide)
+                .bubuEnter(4)
+        }
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 24)
+        .glassSurface(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
+    }
+
+    private var whereTo: some View {
+        Button(action: actions.onSearch) {
+            HStack(spacing: 10) {
+                GlassIconTile("search", size: BubuSize.iconTileSm)
+                Text(L("home.where_to")).bubuText(.body, color: BubuColor.textSecondary).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 56)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BubuColor.hairline, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityLabel(L("home.where_to"))
+    }
+
+    private func vehicleCard(_ type: VehicleType, icon: String) -> some View {
+        let selected = state.vehicle == type
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return Button(action: { actions.onVehicle(type) }) {
+            VStack(alignment: .leading, spacing: 8) {
+                GlassIconTile(icon, selected: selected)
+                Text(L(type.labelKey)).bubuText(.label).lineLimit(1)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(selected ? Color.white : BubuColor.surfaceLow))
+            .overlay(shape.strokeBorder(selected ? BubuColor.navy : BubuColor.hairline, lineWidth: selected ? 2 : 1))
+            .shadow(color: BubuColor.shadowNavy.opacity(selected ? 0.12 : 0), radius: 12, x: 0, y: 10)
+            .offset(y: selected ? -2 : 0)
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityLabel(L(type.labelKey))
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }
 
-/// Decorative dark map: faint street grid and a soft green glow. Draws no route and no marker positions (those need real data).
-private struct NightMapBackdrop: View {
+/// Decorative pale city map (blocks, white roads, one park). Draws no route and no marker positions (those need real data).
+private struct LightMapBackdrop: View {
     var body: some View {
         Canvas { ctx, size in
-            let w = size.width, h = size.height * 0.62
-            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)),
-                     with: .linearGradient(Gradient(colors: [BubuColor.backgroundTop, BubuColor.background]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
-            let road = BubuColor.outlineVariant.opacity(0.55)
-            func line(_ a: CGPoint, _ b: CGPoint, _ width: CGFloat) {
-                var p = Path(); p.move(to: a); p.addLine(to: b)
-                ctx.stroke(p, with: .color(road), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            let w = size.width, h = size.height
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(BubuColor.backgroundBottom))
+            for i in 0..<26 {
+                let x = CGFloat((i * 71) % 380) / 390 * w
+                let y = CGFloat((i * 131) % 820) / 844 * h
+                let rect = CGRect(x: x, y: y, width: CGFloat(40 + (i * 13) % 50), height: CGFloat(30 + (i * 17) % 40))
+                ctx.fill(Path(roundedRect: rect, cornerRadius: 6), with: .color(BubuColor.outlineVariant))
             }
-            line(CGPoint(x: 0, y: h * 0.30), CGPoint(x: w, y: h * 0.22), 7)
-            line(CGPoint(x: 0, y: h * 0.62), CGPoint(x: w, y: h * 0.70), 5)
-            line(CGPoint(x: w * 0.22, y: 0), CGPoint(x: w * 0.30, y: h), 6)
-            line(CGPoint(x: w * 0.68, y: 0), CGPoint(x: w * 0.60, y: h), 7)
-            let c = CGPoint(x: w * 0.45, y: h * 0.55)
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - w * 0.5, y: c.y - w * 0.5, width: w, height: w)),
-                     with: .radialGradient(Gradient(colors: [BubuColor.blue.opacity(0.30), .clear]), center: c, startRadius: 0, endRadius: w * 0.5))
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14)), with: .color(BubuColor.blue))
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3, y: c.y - 3, width: 6, height: 6)), with: .color(.white))
+            ctx.fill(Path(roundedRect: CGRect(x: w * 0.54, y: h * 0.30, width: 110, height: 80), cornerRadius: 20),
+                     with: .color(BubuColor.successSoft))
+            func road(_ a: CGPoint, _ b: CGPoint) {
+                var p = Path(); p.move(to: a); p.addLine(to: b)
+                ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+            }
+            road(CGPoint(x: 0, y: h * 0.24), CGPoint(x: w, y: h * 0.14))
+            road(CGPoint(x: 0, y: h * 0.56), CGPoint(x: w, y: h * 0.50))
+            road(CGPoint(x: w * 0.20, y: 0), CGPoint(x: w * 0.15, y: h))
+            road(CGPoint(x: w * 0.69, y: 0), CGPoint(x: w * 0.77, y: h))
         }
+        .accessibilityHidden(true)
     }
 }
 
@@ -274,8 +273,8 @@ struct PassengerHomeView: View {
     @StateObject private var supportVM = SupportViewModel()
     @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var showBookRide = false
-    @State private var showBusiness = false
     @State private var route: PassengerHomeRoute?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onOpenProfile: () -> Void = {}
 
     private var greeting: String {
@@ -302,7 +301,7 @@ struct PassengerHomeView: View {
                                    isOffline: !monitor.isOnline,
                                    savedPlaces: serverPlaces)
         s.aiAvailable = capabilities.capabilities.aiEnabled
-        if capabilities.capabilities.smsIntakeAvailable { s.offlineKind = .sms } else if capabilities.capabilities.meshAvailable { s.offlineKind = .mesh }
+        s.vehicle = passengerVM.vehicleType
         return s
     }
 
@@ -313,67 +312,28 @@ struct PassengerHomeView: View {
                 onBell: { route = .notifications },
                 onAvatar: onOpenProfile,
                 onSearch: { showBookRide = true },
-                onFilter: { route = .allServices },
                 onAi: { appState.openBubuChat = true },
                 onBookRide: { showBookRide = true },
-                onRides: { showBookRide = true },
-                onDelivery: { route = .delivery },
-                onParcels: { route = .parcels },
-                onBusiness: { showBusiness = true },
-                onSeeAllServices: { route = .allServices },
+                onVehicle: { type in
+                    BubuHaptics.tap()
+                    withAnimation(reduceMotion ? nil : BubuMotionKit.state) { passengerVM.vehicleType = type }
+                },
                 onSavedPlace: { place in
                     passengerVM.destination = place
                     showBookRide = true
-                },
-                onOffline: { route = capabilities.capabilities.smsIntakeAvailable ? .offline : .mesh }))
+                }))
         .navigationDestination(item: $route) { destination in
             switch destination {
-            case .allServices:
-                AllServicesView(onBookRide: { route = nil; showBookRide = true },
-                                onBusiness: { showBusiness = true },
-                                onNavigate: { route = $0 })
-            case .delivery: DeliveryHomeView()
-            case .parcels: ParcelHomeView()
             case .notifications: NotificationsView()
-            case .food: RestaurantsView()
-            case .goods: GoodsDeliveryView()
-            case .offline: OfflineRequestView()
             case .places: SavedPlacesView()
-            case .mesh: PassengerMeshHubView()
+            // Delivery, parcels, food and offline entries are not part of the first release (LaunchConfig).
+            case .allServices, .delivery, .parcels, .food, .goods, .offline, .mesh: EmptyView()
             }
         }
         .sheet(isPresented: $showBookRide) { BookRideView() }
-        .bubuSheet(isPresented: $showBusiness) {
-            BubuComingSoonSheet(title: L("glass.business.title"), message: L("glass.business.body")) {
-                showBusiness = false
-            }
-        }
         .task {
             await savedPlacesVM.refresh()
             await supportVM.refreshNotifications()
-        }
-    }
-}
-
-// MARK: - P14 All services
-
-struct AllServicesView: View {
-    var onBookRide: () -> Void
-    var onBusiness: () -> Void
-    var onNavigate: (PassengerHomeRoute) -> Void
-
-    var body: some View {
-        BubuScreen(title: L("services.all_title")) {
-            GlassListRow(title: L("services.rides"), subtitle: L("services.rides_sub"), icon: "car",
-                         showChevron: true, onTap: onBookRide)
-            GlassListRow(title: L("services.goods"), subtitle: L("services.goods_sub"), icon: "goods_delivery",
-                         showChevron: true, onTap: { onNavigate(.goods) })
-            GlassListRow(title: L("services.parcels"), subtitle: L("services.parcels_sub"), icon: "parcel",
-                         showChevron: true, onTap: { onNavigate(.parcels) })
-            GlassListRow(title: L("offline.title"), subtitle: L("services.offline_sub"), icon: "offline",
-                         showChevron: true, onTap: { onNavigate(.offline) })
-            GlassListRow(title: L("glass.service.business"), subtitle: L("common.coming_soon"), icon: "business",
-                         showChevron: true, onTap: onBusiness)
         }
     }
 }

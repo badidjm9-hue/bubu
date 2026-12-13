@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -233,8 +234,8 @@ fun BubuTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 
 @Composable
 fun GlassIconButton(
-    icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp, badge: Int = 0,
-    contentDescription: String? = null, mirror: Boolean = false, dot: Boolean = false,
+    icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 38.dp, badge: Int = 0,
+    contentDescription: String? = null, mirror: Boolean = false, dot: Boolean = false, active: Boolean = false,
 ) {
     // Stitch button-icon: 44px round, bg-surface/85, white border, shadow 0 8 20 -6 navy .12, 20px glyph.
     // The TOUCH target is always >= 48 dp (the visual circle may be smaller): press + semantics live on the outer box.
@@ -243,12 +244,7 @@ fun GlassIconButton(
         modifier.size(target).pressScale(onClick).semantics { if (contentDescription != null) this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.size(size)
-                .bubuShadow(shape = CircleShape, y = 8.dp, blur = 20.dp, color = BubuColor.ShadowNavy, alpha = 0.12f)
-                .clip(CircleShape).background(BubuColor.Card.copy(alpha = 0.95f)),
-            contentAlignment = Alignment.Center
-        ) { BubuIcon(icon, size = 20.dp, mirror = mirror) }
+        BubuOrb(icon, size, active = active, mirror = mirror)
         if (badge > 0) BubuBadge(badge, Modifier.align(Alignment.TopEnd))
         if (dot && badge == 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(10.dp).clip(CircleShape).background(BubuColor.Burgundy).border(2.dp, Color.White, CircleShape))
     }
@@ -324,7 +320,7 @@ fun BubuSearchBar(
                 )
             }
         }
-        if (onFilter != null) GlassIconButton("tune", onFilter, size = 44.dp)
+        if (onFilter != null) GlassIconButton("tune", onFilter, size = 38.dp)
     }
 }
 
@@ -394,13 +390,15 @@ fun GlassTile(
 }
 
 @Composable
-fun GlassIconTile(icon: String, modifier: Modifier = Modifier, size: Dp = BubuSize.IconTile, tint: Color? = null, onClick: (() -> Unit)? = null) {
-    val id3d = Bubu3D.id(icon)
-    if (id3d != null) {
-        // Night theme: the 3D glass icon IS the tile (no second glass frame behind it).
-        val m = modifier.size(size)
-        Bubu3DImage(id3d, size, if (onClick != null) m.pressScale(onClick) else m)
-    } else GlassTile(modifier, size, tint, onClick = onClick) { BubuIcon(icon, size = size * 0.55f) }
+fun GlassIconTile(icon: String, modifier: Modifier = Modifier, size: Dp = BubuSize.IconTile, tint: Color? = null, onClick: (() -> Unit)? = null, active: Boolean = false) {
+    // Light liquid-glass orb (soft radial white->grey, narrow top highlight, small shadow); navy + white glyph when active.
+    // Large hero tiles (>= 64 dp) keep a rounded square; small tiles are round. Tappable tiles keep a 48 dp touch target.
+    val shape = if (size >= 64.dp) RoundedCornerShape(size * 0.3f) else CircleShape
+    if (onClick != null) {
+        Box(modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressScale(onClick), contentAlignment = Alignment.Center) {
+            BubuOrb(icon, size, active = active, shape = shape)
+        }
+    } else BubuOrb(icon, size, modifier, active = active, shape = shape)
 }
 
 /** Service shortcut (Rides / Delivery / Parcels / Business): 3D art in a tile with a caption below. */

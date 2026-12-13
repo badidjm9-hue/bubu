@@ -72,8 +72,9 @@ struct MyTripsContent: View {
                 EmptyState(title: L("rides.empty"), message: L("trips.empty_body"),
                            actionTitle: L("home.book_ride"), action: onBook, illustration: "sedan_white")
             } else {
-                ForEach(visible) { item in
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, item in
                     TripRowCard(item: item, onTap: { onSelect(item.id) })
+                        .bubuEnter(index)
                 }
             }
         }
@@ -101,7 +102,7 @@ struct TripRowCard: View {
                     StatusBadge(badge.text, status: badge.status)
                     if item.syncState != .confirmedOnline { SyncStateBadge(state: item.syncState) }
                     Spacer()
-                    Text(formatDZD(item.fareDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                    Text(formatDZD(item.fareDZD)).bubuText(.priceSm, color: BubuColor.navy)
                 }
             }
         }
@@ -161,7 +162,7 @@ struct TripDetailsView: View {
                         StatusBadge(badge.text, status: badge.status)
                         if item.syncState != .confirmedOnline { SyncStateBadge(state: item.syncState) }
                         Spacer()
-                        Text(formatDZD(item.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                        Text(formatDZD(item.fareDZD)).bubuText(.price, color: BubuColor.navy)
                     }
                     BubuTimeline(steps: [
                         TimelineStep(title: parts.first ?? item.route, subtitle: L("ride.pickup"), done: true),

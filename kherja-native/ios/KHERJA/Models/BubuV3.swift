@@ -89,15 +89,29 @@ struct AppCapabilities: Decodable, Equatable {
 
     /// The assistant card is hidden only if either name is present and false.
     var assistantAvailable: Bool { isAvailable(.bubuAssistant) && isAvailable(.bubuAI) }
-    var womenOptionAvailable: Bool { isAvailable(.womenDriverOption) }
-    var smsIntakeAvailable: Bool { isAvailable(.offlineSmsIntake) }
-    var meshAvailable: Bool { isAvailable(.meshSync) }
+    var womenOptionAvailable: Bool { LaunchConfig.womenDriver && isAvailable(.womenDriverOption) }
+    var smsIntakeAvailable: Bool { LaunchConfig.offline && isAvailable(.offlineSmsIntake) }
+    var meshAvailable: Bool { LaunchConfig.offline && isAvailable(.meshSync) }
+    /// Goods delivery and parcels (passenger booking + driver delivery jobs).
+    var deliveryAvailable: Bool { LaunchConfig.delivery }
     /// Restaurant ordering is not part of the first release: its entries are removed whatever the server says.
-    static let foodAtLaunch = false
+    static let foodAtLaunch = LaunchConfig.foodOrdering
     var foodAvailable: Bool { Self.foodAtLaunch && isAvailable(.foodOrdering) }
     var withdrawalsAvailable: Bool { isAvailable(.driverWithdrawals) }
     var goodsEstimateAvailable: Bool { isAvailable(.goodsEstimate) }
     var testerMode: Bool { features["tester_mode"]?.isTruthy ?? false }
+}
+
+// MARK: - Launch scope
+
+/// Launch switches that no server flag can turn back on (twin of Android `LaunchConfig` in PassengerFeatures.kt).
+/// First release = rides only (car or motorcycle) + BUBU AI. Delivery, parcels, restaurants, offline (SMS / Bluetooth mesh)
+/// and the women-driver option are removed from the passenger and driver UI, never greyed out.
+enum LaunchConfig {
+    static let foodOrdering = false
+    static let delivery = false
+    static let offline = false
+    static let womenDriver = false
 }
 
 // MARK: - Gender (women-driver option; self-declared, optional, sensitive)

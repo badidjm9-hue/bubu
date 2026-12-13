@@ -11,7 +11,7 @@ struct SettingsView: View {
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).bubuText(.label) }
-            .tint(BubuColor.blue)
+            .tint(BubuColor.navy)
             .frame(minHeight: 44)
     }
 
@@ -87,8 +87,10 @@ struct SettingsView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            NavigationLink { PendingSyncListView() } label: { navRow("offline", L("sync.title")) }
-                .buttonStyle(BubuPressStyle())
+            if LaunchConfig.offline {
+                NavigationLink { PendingSyncListView() } label: { navRow("offline", L("sync.title")) }
+                    .buttonStyle(BubuPressStyle())
+            }
             NavigationLink { DeleteAccountView() } label: { navRow("trash", L("account.delete_title")) }
                 .buttonStyle(BubuPressStyle())
             BubuButton(L("settings.sign_out"), style: .destructive) { appState.signOut() }

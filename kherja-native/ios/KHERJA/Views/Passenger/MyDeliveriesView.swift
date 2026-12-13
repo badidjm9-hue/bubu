@@ -80,7 +80,7 @@ struct MyDeliveriesContent: View {
                             StatusBadge(DeliveryStatusInfo.label(delivery.status),
                                         status: DeliveryStatusInfo.badge(delivery.status))
                             Spacer()
-                            Text(formatDZD(delivery.fareDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                            Text(formatDZD(delivery.fareDZD)).bubuText(.priceSm, color: BubuColor.navy)
                         }
                     }
                 }
@@ -109,7 +109,7 @@ struct MyDeliveriesContent: View {
                             StatusBadge(L(parcel.stage.labelKey), status: parcel.stage == .delivered ? .success : .info)
                             if parcel.syncState != .confirmedOnline { SyncStateBadge(state: parcel.syncState) }
                             Spacer()
-                            Text(formatDZD(parcel.priceDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                            Text(formatDZD(parcel.priceDZD)).bubuText(.priceSm, color: BubuColor.navy)
                         }
                     }
                 }
@@ -180,7 +180,7 @@ struct DeliveryDetailsView: View {
                         StatusBadge(DeliveryStatusInfo.label(delivery.status),
                                     status: DeliveryStatusInfo.badge(delivery.status))
                         Spacer()
-                        Text(formatDZD(delivery.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                        Text(formatDZD(delivery.fareDZD)).bubuText(.price, color: BubuColor.navy)
                     }
                     Text(L(delivery.category.labelKey)).bubuText(.heading)
                     Text("\(delivery.pickupAddress) → \(delivery.dropoffAddress)")
@@ -231,7 +231,7 @@ struct ParcelDetailsView: View {
                         HStack {
                             StatusBadge(L(parcel.stage.labelKey), status: parcel.stage == .delivered ? .success : .info)
                             Spacer()
-                            Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.blue)
+                            Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.navy)
                         }
                         Text(parcel.recipientName).bubuText(.heading)
                         Text("\(parcel.pickup.name) → \(parcel.destination.name)")
@@ -286,7 +286,7 @@ struct PINCard: View {
                             .background(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
                                 .fill(BubuColor.lightBlue))
                             .overlay(RoundedRectangle(cornerRadius: BubuRadius.lg, style: .continuous)
-                                .strokeBorder(BubuColor.blue.opacity(0.35), lineWidth: 1))
+                                .strokeBorder(BubuColor.navy.opacity(0.35), lineWidth: 1))
                             .bubuEnter(index)
                     }
                 }

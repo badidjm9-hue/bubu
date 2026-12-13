@@ -14,6 +14,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,19 +52,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
-import dz.kherja.app.ui.glass.drawBubuMark
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.pow
 
-// Night Blue splash colours. Fixed on purpose: the splash is brand art on its own dark ground.
-private val Navy1 = Color(0xFF0E1A33)
-private val Navy2 = Color(0xFF080F1F)
-private val Navy3 = Color(0xFF05080F)
-private val SkyBlue = Color(0xFF4DA3FF)
+// Splash colours. Fixed on purpose: the splash is brand art on the logo's own navy ground.
+private val Navy1 = Color(0xFF00092E)
+private val Navy2 = Color(0xFF000622)
+private val Navy3 = Color(0xFF00031A)
+private val SkyBlue = Color(0xFF5B8CFF)
 private val Shell = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 private val Decel = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 private val Pop = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+
+/** The BUBU "B" logo, traced from the brand artwork. Box: 463 x 606. */
+private const val LOGO_W = 463f
+private const val LOGO_H = 606f
+private const val LOGO_D = "M41.0 582.9 L41.0 563.7L52.2 564.4 C70.3 565.6 78.7 567.5 109.0 577.6 C163.4 595.7 186.9 600.4 229.5 601.7 C280.2 603.1 319.3 595.7 359.0 577.3 C383.1 566.0 408.5 546.0 424.5 525.5 C467.5 470.6 470.6 400.8 431.9 354.7 C416.7 336.6 396.0 323.5 369.7 315.6 C333.0 304.5 289.1 304.7 233.2 316.1 C204.2 322.0 204.1 321.6 234.0 322.3 C266.7 323.0 282.6 325.3 305.5 332.7 C336.0 342.5 361.0 362.0 372.3 384.5 C381.4 402.7 382.9 427.0 376.4 449.8 C372.8 462.5 362.4 482.9 353.7 494.6 C326.4 531.1 281.9 557.9 240.0 563.1 C221.7 565.4 208.3 563.0 150.0 546.6 C120.3 538.2 98.9 533.3 82.5 530.9 C78.1 530.3 58.9 529.6 39.8 529.3 L5.0 528.8L5.0 565.4 L5.0 602.0L23.0 602.0 L41.0 602.0L41.0 582.9 Z M23.5 398.2 L40.5 392.4L41.0 379.7 L41.5 366.9L60.0 360.6 C70.2 357.1 92.2 349.4 109.0 343.6 C143.9 331.5 175.4 321.2 259.5 294.5 C332.3 271.5 356.6 259.5 381.6 234.6 C401.4 214.7 413.8 191.3 419.1 163.8 C420.9 154.1 421.2 150.2 420.7 135.5 C420.3 120.9 419.8 116.9 417.2 107.0 C412.1 87.2 405.8 74.4 393.4 58.4 C373.5 32.7 344.6 15.0 309.5 6.9 C297.8 4.3 266.3 3.2 251.0 4.9 C205.6 10.2 146.0 27.9 32.1 69.9 C17.1 75.5 4.6 80.0 4.4 80.0 C4.2 80.0 4.0 103.6 4.0 132.5 L4.0 185.0L6.2 184.5 C7.5 184.2 15.5 181.5 24.0 178.6 L39.5 173.2L40.0 144.5 L40.5 115.7L47.5 113.3 C56.2 110.3 128.2 87.8 148.5 81.7 C206.9 64.1 241.8 56.3 273.0 54.0 C329.5 49.7 365.2 73.3 369.6 117.8 C370.8 131.0 366.8 150.0 359.4 165.5 C357.6 169.3 352.9 176.8 349.0 182.0 C316.3 225.6 253.4 260.3 127.5 304.2 C105.3 311.9 55.6 328.5 45.8 331.5 L41.0 332.9L41.0 313.9 C41.0 303.5 40.8 295.0 40.6 295.0 C39.9 295.0 10.8 305.1 7.3 306.6 L4.0 307.9L4.0 355.9 C4.0 393.7 4.3 404.0 5.2 404.0 C5.9 404.0 14.1 401.4 23.5 398.2 Z"
+private val LogoPath: Path by lazy { androidx.compose.ui.graphics.vector.PathParser().parsePathString(LOGO_D).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd } }
 
 /** Set by the splash right before it hands over: [SplashWipeHost] then opens the next screen through a growing ring. */
 object SplashWipe {
@@ -67,12 +79,44 @@ object SplashWipe {
 /** Every animated value of the opening. All 1 = the final frame the wipe starts from. */
 private class SplashValues(final: Boolean) {
     private val v = if (final) 1f else 0f
-    val ring = Animatable(v); val car = Animatable(v); val swoosh = Animatable(v); val bg = Animatable(v)
-    val left = Animatable(v); val right = Animatable(v); val tag = Animatable(v)
-    val sky = Animatable(v); val lit = Animatable(v); val vehicle = Animatable(v); val glow = Animatable(v)
+    val reveal = Animatable(v); val settle = Animatable(v); val shine = Animatable(v); val halo = Animatable(v)
+    val word = Animatable(v); val tag = Animatable(v); val cta = Animatable(v)
 }
 
-private fun DrawScope.drawSkyline(k: Float, lit: Float) {
+// Stage geometry (390 x 844 design stage): the B is 210 tall, centred at (195, LOGO_CY).
+private const val LOGO_HEIGHT = 210f
+private const val LOGO_CY = 350f
+
+/** Draws the B at stage scale [k]: revealed along a diagonal "road" sweep, settling with a pop, then a light glint crosses it. */
+private fun DrawScope.drawLogo(k: Float, v: SplashValues) {
+    val sc = LOGO_HEIGHT / LOGO_H * k
+    val w = LOGO_W * sc; val h = LOGO_H * sc
+    val cx = 195f * k; val cy = LOGO_CY * k
+    // soft blue halo behind the mark
+    val ha = v.halo.value.coerceIn(0f, 1f)
+    if (ha > 0f) drawCircle(Brush.radialGradient(listOf(SkyBlue.copy(alpha = 0.32f * ha), Color.Transparent), Offset(cx, cy), 230f * k), 230f * k, Offset(cx, cy))
+    val st = 0.86f + 0.14f * v.settle.value
+    withTransform({ scale(st, st, pivot = Offset(cx, cy)); translate(cx - w / 2f, cy - h / 2f); scale(sc, sc, pivot = Offset.Zero) }) {
+        // diagonal reveal: bottom-left to top-right, like a road being traced
+        val r = v.reveal.value.coerceIn(0f, 1f)
+        val reach = (LOGO_W + LOGO_H) * r
+        val clip = Path().apply { moveTo(0f, LOGO_H); lineTo(reach, LOGO_H); lineTo(0f, LOGO_H - reach); close()
+            if (r >= 1f) { reset(); addRect(androidx.compose.ui.geometry.Rect(-10f, -10f, LOGO_W + 10f, LOGO_H + 10f)) } }
+        clipPath(clip) {
+            drawPath(LogoPath, Color(0xFFF3F6FF))
+            // leading edge glow while revealing
+            if (r in 0.01f..0.99f) drawPath(LogoPath, Brush.linearGradient(listOf(Color.Transparent, SkyBlue, Color.White), Offset(reach - 140f, LOGO_H), Offset(reach, LOGO_H - 0f)))
+        }
+        // glint crossing the finished mark
+        val sh = v.shine.value
+        if (sh > 0f && sh < 1f) {
+            val x = -200f + (LOGO_W + 400f) * sh
+            drawPath(LogoPath, Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.95f), Color.Transparent), Offset(x - 90f, 0f), Offset(x + 90f, 120f)))
+        }
+    }
+}
+
+internal fun DrawScope.drawSkyline(k: Float, lit: Float) {
     val b = listOf(floatArrayOf(6f, 90f, 44f), floatArrayOf(56f, 60f, 30f), floatArrayOf(92f, 108f, 40f), floatArrayOf(138f, 40f, 34f), floatArrayOf(178f, 96f, 46f), floatArrayOf(230f, 70f, 36f), floatArrayOf(272f, 112f, 42f), floatArrayOf(320f, 52f, 32f), floatArrayOf(356f, 100f, 40f))
     scale(k, k, pivot = Offset.Zero) {
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF2D6BD8).copy(alpha = 0.55f)), 0f, 230f), size = Size(390f, 230f))
@@ -96,40 +140,9 @@ private fun DrawScope.drawSkyline(k: Float, lit: Float) {
     }
 }
 
-private fun DrawScope.drawCarFront(k: Float, glow: Float) {
-    scale(k, k, pivot = Offset.Zero) {
-        drawOval(Brush.verticalGradient(listOf(SkyBlue.copy(alpha = 0.30f), Color.Transparent), 139f, 165f), Offset(10f, 139f), Size(340f, 26f))
-        drawOval(Color.Black.copy(alpha = 0.35f), Offset(30f, 143f), Size(300f, 14f))
-        drawRoundRect(Color(0xFF070B14), Offset(38f, 116f), Size(40f, 36f), CornerRadius(11f)); drawRoundRect(Color(0xFF070B14), Offset(282f, 116f), Size(40f, 36f), CornerRadius(11f))
-        val cabin = Path().apply { moveTo(92f, 80f); lineTo(112f, 40f); quadraticBezierTo(116f, 33f, 125f, 33f); lineTo(235f, 33f); quadraticBezierTo(244f, 33f, 248f, 40f); lineTo(268f, 80f); close() }
-        drawPath(cabin, Color(0xFFF4F7FC))
-        val glass = Path().apply { moveTo(104f, 78f); lineTo(120f, 44f); quadraticBezierTo(122f, 41f, 127f, 41f); lineTo(233f, 41f); quadraticBezierTo(238f, 41f, 240f, 44f); lineTo(256f, 78f); close() }
-        drawPath(glass, Brush.verticalGradient(listOf(Color(0xFF1B2A4A), Color(0xFF0B1426)), 41f, 78f))
-        val body = Path().apply { moveTo(30f, 118f); cubicTo(30f, 96f, 40f, 83f, 64f, 78f); lineTo(296f, 78f); cubicTo(320f, 83f, 330f, 96f, 330f, 118f); lineTo(330f, 132f); quadraticBezierTo(330f, 138f, 324f, 138f); lineTo(36f, 138f); quadraticBezierTo(30f, 138f, 30f, 132f); close() }
-        drawPath(body, Brush.verticalGradient(listOf(Color.White, Color(0xFFEEF2F8), Color(0xFFC9D2E2)), 78f, 138f))
-        val hood = Path().apply { moveTo(62f, 78f); lineTo(92f, 63f); lineTo(268f, 63f); lineTo(298f, 78f) }
-        drawPath(hood, Color(0xFFD2DAE8), style = Stroke(2f))
-        fun light() {
-            val p = Path().apply { moveTo(42f, 96f); quadraticBezierTo(74f, 86f, 118f, 95f); lineTo(113f, 109f); quadraticBezierTo(74f, 104f, 44f, 108f); close() }
-            drawPath(p, Color.White); drawPath(p, Color(0xFFBCC7DB), style = Stroke(1.5f))
-            val q = Path().apply { moveTo(52f, 98f); quadraticBezierTo(78f, 92f, 106f, 98f); lineTo(104f, 103f); quadraticBezierTo(78f, 100f, 53f, 103f); close() }
-            drawPath(q, Color(0xFFCFE6FF))
-        }
-        light(); withTransform({ translate(360f, 0f); scale(-1f, 1f, pivot = Offset.Zero) }) { light() }
-        if (glow > 0f) {
-            val r = 30f * glow
-            listOf(82f, 278f).forEach { cx -> drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9CCBFF).copy(alpha = 0.55f), SkyBlue.copy(alpha = 0f)), Offset(cx, 101f), r), r, Offset(cx, 101f)) }
-        }
-        drawRoundRect(Color(0xFF0F172A), Offset(128f, 100f), Size(104f, 24f), CornerRadius(9f))
-        drawCircle(Color(0xFFD5DCE9), 8f, Offset(180f, 94f)); drawCircle(Color(0xFF9AA6BD), 8f, Offset(180f, 94f), style = Stroke(1.5f))
-        drawRoundRect(Color.White, Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f)); drawRoundRect(Color(0xFF9AA6BD), Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f), style = Stroke(1.2f))
-    }
-}
-
 /**
- * The opening of the BUBU film on its 390 x 844 stage, scaled to the screen width: the ring draws itself, the car pops inside it
- * and the road sweeps through, BU and BU slide in from both sides, the skyline rises and lights its windows one by one, and the
- * white car drives in and lights its headlights.
+ * The opening on its 390 x 844 stage, scaled to the screen width: the B is traced in along a diagonal like a road,
+ * settles with a small pop inside a blue halo, a glint crosses it, then BUBU and the tagline rise beneath.
  */
 @Composable
 private fun SplashScene(v: SplashValues) {
@@ -139,24 +152,14 @@ private fun SplashScene(v: SplashValues) {
         val d = LocalDensity.current.density
         val tag = stringResource(R.string.brand_tagline)
         Canvas(Modifier.fillMaxSize()) {
-            val k = s * d
-            // diagonal road glow behind everything
-            val sw = Path().apply { moveTo(-20f, 620f); cubicTo(120f, 560f, 260f, 470f, 410f, 380f); lineTo(410f, 430f); cubicTo(270f, 520f, 130f, 600f, -20f, 680f); close() }
-            withTransform({ translate(0f, top * d); scale(k, k, pivot = Offset.Zero) }) { drawPath(sw, Brush.linearGradient(listOf(Color(0xFF1E6FE0).copy(alpha = 0f), SkyBlue.copy(alpha = 0.55f)), Offset(-20f, 680f), Offset(410f, 380f)), alpha = v.bg.value.coerceIn(0f, 1f)) }
-            // mark
-            withTransform({ translate(115f * k, (top + 96f * s) * d) }) { drawBubuMark(k, v.ring.value, v.car.value, v.swoosh.value) }
-            // skyline + car
-            withTransform({ translate(0f, (top + 440f * s + (1f - v.sky.value) * 110f * s) * d) }) { drawSkyline(k, v.lit.value) }
-            withTransform({ translate((-14f - (1f - v.vehicle.value) * 470f) * k, (top + 520f * s) * d) }) { drawCarFront(418f / 360f * k, v.glow.value) }
+            withTransform({ translate(0f, top * d) }) { drawLogo(s * d, v) }
         }
-        Row(Modifier.align(Alignment.TopCenter).offset(y = (top + 262f * s).dp)) {
-            Text("BU", color = Color.White, fontSize = (72f * s).sp, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, letterSpacing = (-2f * s).sp,
-                modifier = Modifier.graphicsLayer { alpha = v.left.value.coerceIn(0f, 1f); translationX = (1f - v.left.value) * -70f * s * d })
-            Text("BU", color = SkyBlue, fontSize = (72f * s).sp, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, letterSpacing = (-2f * s).sp,
-                modifier = Modifier.graphicsLayer { alpha = v.right.value.coerceIn(0f, 1f); translationX = (1f - v.right.value) * 70f * s * d })
-        }
-        Text(tag, color = Color.White, fontSize = (19f * s).sp, fontWeight = FontWeight.Medium,
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = (top + 352f * s).dp).graphicsLayer { alpha = v.tag.value; translationY = (1f - v.tag.value) * 12f * s * d })
+        Text("BUBU", color = Color.White, fontSize = (34f * s).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (10f * s).sp,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = (top + 490f * s).dp)
+                .graphicsLayer { alpha = v.word.value.coerceIn(0f, 1f); translationY = (1f - v.word.value) * 18f * s * d })
+        Text(tag, color = Color.White.copy(alpha = 0.72f), fontSize = (17f * s).sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = (top + 545f * s).dp)
+                .graphicsLayer { alpha = v.tag.value.coerceIn(0f, 1f); translationY = (1f - v.tag.value) * 12f * s * d })
     }
 }
 
@@ -172,22 +175,48 @@ fun BubuSplash(onFinished: () -> Unit, fast: Boolean = false, reduced: Boolean =
         if (still) { delay(900); onFinished(); return@LaunchedEffect }
         val k = if (fast) 0.6f else 1f
         fun ms(x: Int) = (x * k).toInt()
-        launch { v.bg.animateTo(1f, tween(ms(1200), easing = Shell)) }
-        launch { v.ring.animateTo(1f, tween(ms(1000), easing = FastOutSlowInEasing)) }
-        launch { delay(ms(420).toLong()); v.car.animateTo(1f, tween(ms(600), easing = Pop)) }
-        launch { delay(ms(700).toLong()); v.swoosh.animateTo(1f, tween(ms(800), easing = FastOutSlowInEasing)) }
-        launch { delay(ms(800).toLong()); v.left.animateTo(1f, tween(ms(700), easing = FastOutSlowInEasing)) }
-        launch { delay(ms(800).toLong()); v.right.animateTo(1f, tween(ms(700), easing = FastOutSlowInEasing)) }
-        launch { delay(ms(1350).toLong()); v.tag.animateTo(1f, tween(ms(600), easing = FastOutSlowInEasing)) }
-        launch { delay(ms(900).toLong()); v.sky.animateTo(1f, tween(ms(1000), easing = Shell)) }
-        launch { delay(ms(1500).toLong()); v.lit.animateTo(1.2f, tween(ms(1100), easing = LinearEasing)) }
-        launch { delay(ms(1100).toLong()); v.vehicle.animateTo(1f, tween(ms(1300), easing = Decel)) }
-        launch { delay(ms(2100).toLong()); v.glow.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 120f)) }
-        delay(ms(3500).toLong())
-        SplashWipe.pending = true
-        onFinished()
+        launch { v.halo.animateTo(1f, tween(ms(1400), easing = Shell)) }
+        launch { v.reveal.animateTo(1f, tween(ms(1100), easing = FastOutSlowInEasing)) }
+        launch { v.settle.animateTo(1f, tween(ms(900), easing = Pop)) }
+        launch { delay(ms(1150).toLong()); v.shine.animateTo(1f, tween(ms(750), easing = LinearEasing)) }
+        launch { delay(ms(1250).toLong()); v.word.animateTo(1f, tween(ms(650), easing = Decel)) }
+        launch { delay(ms(1500).toLong()); v.tag.animateTo(1f, tween(ms(600), easing = Decel)) }
+        if (fast) {
+            delay(ms(2600).toLong())
+            SplashWipe.pending = true
+            onFinished()
+        } else {
+            delay(2000)
+            launch { v.cta.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 300f)) }
+        }
     }
-    SplashScene(v)
+    Box(Modifier.fillMaxSize()) {
+        SplashScene(v)
+        // First launch (reference): an outlined "Get started" pill and the page dots; the user starts the app, the splash never times out on them.
+        if (!fast) {
+            val label = stringResource(R.string.gs_get_started)
+            androidx.compose.foundation.layout.Column(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp)
+                    .graphicsLayer { alpha = v.cta.value.coerceIn(0f, 1f); translationY = (1f - v.cta.value) * 40f },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).background(Color.White)
+                        
+                        .clickable(enabled = v.cta.value > 0.5f, onClickLabel = label) { SplashWipe.pending = true; onFinished() },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                ) {
+                    Text(label, color = Navy1, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                    dz.kherja.app.ui.glass.BubuIcon("arrow_forward", size = 24.dp, tint = Navy1, mirror = true)
+                }
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    repeat(3) { i -> Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == 0) Color.White else Color(0xFF3A4766))) }
+                }
+            }
+        }
+    }
 }
 
 /** Sits above the whole app. While [SplashWipe.pending] it draws the splash's final frame with a circular hole that grows from the mark. */
@@ -214,7 +243,7 @@ internal fun SplashWipeFrame(progress: () -> Float) {
             val t = progress().coerceIn(0f, 1f)
             val e = 1f - (1f - t).pow(3)
             val r = (4f + e * 1100f) * s * d
-            val c = Offset(195f * s * d, (top + 176f * s) * d)
+            val c = Offset(195f * s * d, (top + LOGO_CY * s) * d)
             val hole = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
             clipPath(hole, clipOp = ClipOp.Difference) { this@drawWithContent.drawContent() }
             val a = (1f - ((t - 0.75f) / 0.25f).coerceIn(0f, 1f)) * 0.9f

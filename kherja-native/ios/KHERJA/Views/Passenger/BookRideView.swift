@@ -141,7 +141,7 @@ struct BookRideContent: View {
                 Button(action: actions.onUseGPS) {
                     HStack(spacing: 8) {
                         BubuIcon("location_permission", size: 20)
-                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.blue)
+                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.navy)
                     }
                     .frame(minHeight: 44)
                 }
@@ -153,9 +153,10 @@ struct BookRideContent: View {
         }
         if !state.savedPlaces.isEmpty {
             SectionHeader(L("places.saved"))
-            ForEach(state.savedPlaces) { place in
+            ForEach(Array(state.savedPlaces.enumerated()), id: \.element.id) { index, place in
                 GlassListRow(title: place.name ?? L(place.label.labelKey), subtitle: place.addressText,
                              icon: "favorites", showChevron: true, onTap: { actions.onPickSaved(place) })
+                    .bubuEnter(index)
             }
         }
     }
@@ -170,9 +171,10 @@ struct BookRideContent: View {
         if state.isEstimating {
             SkeletonList(count: 3)
         } else {
-            ForEach(state.tiers) { row in
+            ForEach(Array(state.tiers.enumerated()), id: \.element.id) { index, row in
                 RideTierCard(row: row, selected: state.selectedTier == row.tier,
                              onTap: { actions.onSelectTier(row.tier) })
+                    .bubuEnter(index)
             }
             if state.selectedTier == .comfort {
                 Text(L("ride.tier.comfort_note")).bubuText(.caption)
@@ -201,16 +203,17 @@ struct BookRideContent: View {
                     .accessibilityLabel(L("ride.fare.decrease"))
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text("\(fare)").bubuText(.displayLg).lineLimit(1).minimumScaleFactor(0.6)
+                            .bubuPriceTransition(fare)
                         Text("DZD").bubuText(.bodyLg, color: BubuColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
                     Button(action: { adjust(50) }) {
                         ZStack {
-                            Circle().fill(BubuColor.blue)
+                            Circle().fill(BubuColor.navy)
                             BubuIcon("add", size: 24, tint: .white)
                         }
                         .frame(width: 48, height: 48)
-                        .shadow(color: BubuColor.blue.opacity(0.30), radius: 8, x: 0, y: 6)
+                        .shadow(color: BubuColor.shadowNavy.opacity(0.28), radius: 8, x: 0, y: 6)
                     }
                     .buttonStyle(BubuPressStyle(pressedScale: 0.96))
                     .accessibilityLabel(L("ride.fare.increase"))
@@ -218,7 +221,7 @@ struct BookRideContent: View {
                 Slider(value: Binding(get: { Double(fare) },
                                       set: { fare = Int($0) }),
                        in: Double(state.fareRange.lowerBound)...Double(state.fareRange.upperBound), step: 50)
-                    .tint(BubuColor.blue)
+                    .tint(BubuColor.navy)
                     .accessibilityLabel(L("negotiation.your_price"))
                 Text(String(format: L("ride.fare.range"),
                             "\(formatDZD(state.fareRange.lowerBound)) – \(formatDZD(state.fareRange.upperBound))"))
@@ -227,6 +230,7 @@ struct BookRideContent: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .bubuEnter(0)
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("payment.method")).bubuText(.label, color: BubuColor.textSecondary)
@@ -238,6 +242,7 @@ struct BookRideContent: View {
                     .bubuText(.caption)
             }
         }
+        .bubuEnter(1)
         if showWomenToggle {
             WomenPreferenceCard(isOn: womenPreference)
         }
@@ -256,14 +261,14 @@ struct BookRideContent: View {
         return Button(action: { payment = method }) {
             HStack(spacing: 8) {
                 BubuIcon(icon, size: 22)
-                Text(title).bubuText(.label, color: selected ? BubuColor.blue : BubuColor.navy).lineLimit(1)
+                Text(title).bubuText(.label, color: BubuColor.navy).lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                .fill(selected ? BubuColor.lightBlue : Color.white.opacity(0.6)))
+                .fill(selected ? Color.white : BubuColor.surfaceLow))
             .overlay(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                .strokeBorder(selected ? BubuColor.blue : Color.white.opacity(0.8), lineWidth: selected ? 2 : 1))
+                .strokeBorder(selected ? BubuColor.navy : BubuColor.hairline, lineWidth: selected ? 2 : 1))
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -304,8 +309,8 @@ struct RoutePreviewCard: View {
             if let from = pickupCoordinate, let to = destinationCoordinate {
                 Map(initialPosition: .automatic) {
                     Marker(pickup, coordinate: from).tint(BubuColor.burgundy)
-                    Marker(destination, coordinate: to).tint(BubuColor.blue)
-                    MapPolyline(coordinates: [from, to]).stroke(BubuColor.blue, lineWidth: 4)
+                    Marker(destination, coordinate: to).tint(BubuColor.navy)
+                    MapPolyline(coordinates: [from, to]).stroke(BubuColor.navy, lineWidth: 4)
                 }
                 .frame(height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
@@ -318,9 +323,9 @@ struct RoutePreviewCard: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 routeLine(color: BubuColor.burgundy, text: pickup)
-                routeLine(color: BubuColor.blue, text: destination)
+                routeLine(color: BubuColor.navy, text: destination)
                 if let distanceText = distanceText {
-                    Text(distanceText).bubuText(.label, color: BubuColor.blue)
+                    Text(distanceText).bubuText(.label, color: BubuColor.navy)
                 }
             }
             .padding(.top, 10)
@@ -340,6 +345,7 @@ struct RideTierCard: View {
     let row: RideTierRow
     let selected: Bool
     let onTap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
@@ -354,6 +360,7 @@ struct RideTierCard: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(formatDZD(row.priceDZD)).bubuText(.priceSm)
+                        .bubuPriceTransition(row.priceDZD)
                     if row.isReference {
                         Text(L("ride.tier.reference")).bubuText(.caption)
                     }
@@ -362,7 +369,10 @@ struct RideTierCard: View {
             .padding(12)
             .frame(maxWidth: .infinity)
             .glassSurface(shape, strong: selected)
-            .overlay(shape.strokeBorder(selected ? BubuColor.blue : Color.clear, lineWidth: 2))
+            .overlay(shape.strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2))
+            // Selected tier lifts slightly (prototype "Choix du trajet").
+            .offset(y: selected ? -2 : 0)
+            .animation(reduceMotion ? nil : BubuMotionKit.state, value: selected)
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -468,6 +478,8 @@ struct BookRideView: View {
                 womenPreference: $vm.preferFemaleDriver)
             .toolbar(.hidden, for: .navigationBar)
             .task { await savedPlacesVM.refresh() }
+            // Car / moto chosen on the home sheet preselects the tier.
+            .onAppear { if vm.vehicleType == .motorcycle { tier = .moto } else if tier == .moto { tier = .economy } }
             .sheet(isPresented: $showFindingDriver) { FindingDriverView() }
             .onChange(of: showFindingDriver) { _, shown in
                 // Ride cancelled from the finding-driver sheet: close the booking flow as well.
@@ -528,7 +540,7 @@ struct PlaceField: View {
                             }
                         }
                     } label: {
-                        Text(L("places.saved")).bubuText(.label, color: BubuColor.blue).frame(minHeight: 44)
+                        Text(L("places.saved")).bubuText(.label, color: BubuColor.navy).frame(minHeight: 44)
                     }
                 }
                 if isPickup, let location = location {
@@ -542,7 +554,7 @@ struct PlaceField: View {
                             place.address = L("ride.gps_pickup")
                         }
                     } label: {
-                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.blue).frame(minHeight: 44)
+                        Text(L("ride.use_gps")).bubuText(.label, color: BubuColor.navy).frame(minHeight: 44)
                     }
                     .accessibilityHint(L("ride.gps_pickup"))
                 }

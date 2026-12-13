@@ -105,11 +105,11 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         RequestKind.RIDE -> stringResource(R.string.gd_status_online)
                     }
                     Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp),
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF7FD6A5)))
-                        Text(label, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1)
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF15803D)))
+                        Text(label, style = BubuType.label.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 },
                 trailing = { DarkRoundButton("notifications", actions.onBell, stringResource(R.string.gd_notifications), dot = state.unread > 0) },
@@ -192,12 +192,12 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
 @Composable
 internal fun DarkRoundButton(icon: String, onClick: () -> Unit, description: String, mirror: Boolean = false, dot: Boolean = false) {
     Box(
-        Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), CircleShape).pressScale(onClick)
+        Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), CircleShape).pressScale(onClick)
             .semantics { contentDescription = description; role = Role.Button },
         contentAlignment = Alignment.Center
     ) {
-        BubuIcon(icon, size = 22.dp, tint = Color.White, mirror = mirror)
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(9.dp).clip(CircleShape).background(BubuColor.BurgundySoft).border(2.dp, Color(0xFF13223F), CircleShape))
+        BubuIcon(icon, size = 22.dp, tint = BubuColor.Navy, mirror = mirror)
+        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(9.dp).clip(CircleShape).background(BubuColor.BurgundySoft).border(2.dp, Color(0xFFFFFFFF), CircleShape))
     }
 }
 

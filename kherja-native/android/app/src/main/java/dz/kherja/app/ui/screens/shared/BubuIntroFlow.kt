@@ -264,14 +264,14 @@ fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext:
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BubuMark(40.dp, ring = anim.ring)
-                        Text(stringResource(R.string.app_name), style = BubuType.label.copy(color = BubuColor.BlueSoft, fontWeight = FontWeight.W800))
+                        Text(stringResource(R.string.app_name), style = BubuType.label.copy(color = BubuColor.Blue, fontWeight = FontWeight.W800))
                     }
                     val skip = stringResource(R.string.gs_skip)
                     Box(
                         Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(NBPanel)
                             .border(1.dp, NBPanelLine, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text(skip, style = BubuType.labelMd.copy(fontSize = 14.sp, color = Color.White)) }
+                    ) { Text(skip, style = BubuType.labelMd.copy(fontSize = 14.sp, color = BubuColor.Navy)) }
                 }
             }
             Column(
@@ -333,7 +333,7 @@ fun BubuIntroScene(kind: Int, modifier: Modifier = Modifier, frame: Long? = null
         // road
         val roadTop = h * 0.66f
         drawRoundRect(BubuColor.BlueDeep.copy(alpha = 0.92f), Offset(-20f, roadTop), Size(w + 40f, h - roadTop + 20f), CornerRadius(24f * d))
-        drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, roadTop + 2f), Size(w, 3f * d))
+        drawRect(BubuColor.Navy.copy(alpha = 0.05f), Offset(0f, roadTop + 2f), Size(w, 3f * d))
         val dash = 34f * d; val gap = 26f * d
         val shift = if (kind == 2) 0f else ((t * 0.18f * d) % (dash + gap)) * (if (rtl) 1f else -1f)
         var x = shift - (dash + gap)

@@ -131,7 +131,7 @@ fun BubuGreetingHeader(
             Text(greeting, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
             Text(name, style = BubuType.heading, maxLines = 1)
         }
-        GlassIconButton("notifications", onBell, size = 44.dp, dot = notifications > 0)
+        GlassIconButton("notifications", onBell, size = 38.dp, dot = notifications > 0)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.pressScale(onAvatar)) { BubuAvatar(name, size = 44.dp) }
     }

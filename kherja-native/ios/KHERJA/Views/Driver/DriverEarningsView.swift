@@ -10,6 +10,9 @@ struct DriverEarningsView: View {
     @State private var period = 1            // 0 daily, 1 weekly, 2 monthly
     @State private var loading = false
     @State private var route: Route?
+    /// Bars grow from 0 to their value (instant with Reduce Motion).
+    @State private var barScale: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Route: Hashable { case withdrawal, commission }
     private var periodKey: String { ["today", "week", "month"][period] }
@@ -56,7 +59,7 @@ struct DriverEarningsView: View {
     @ViewBuilder private func content(_ e: EarningSummary) -> some View {
         BubuBlueCard {
             Text(L("earnings.net")).bubuText(.body, color: Color.white.opacity(0.9))
-            Text(formatDZD(e.netDZD)).bubuText(.displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+            BubuCountUpText(text: formatDZD(e.netDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
             HStack(alignment: .top) {
                 BubuBlueKpi(label: L("driver.trips"), value: "\(e.tripsCount)")
@@ -64,6 +67,7 @@ struct DriverEarningsView: View {
                 BubuBlueKpi(label: L("earnings.online_hours"), value: String(format: "%.1f", e.onlineHours))
             }
         }
+        .bubuEnter(0)
         GlassCard {
             VStack(alignment: .leading, spacing: 14) {
                 Text(L("driver.earnings.summary")).bubuText(.heading)
@@ -73,20 +77,26 @@ struct DriverEarningsView: View {
                                 valueColor: BubuColor.burgundy)
             }
         }
+        .bubuEnter(1)
         if !e.trips.isEmpty {
             GlassCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("earnings.chart.title")).bubuText(.label)
                     Chart(dailyTotals(e.trips)) { day in
                         BarMark(x: .value(L("earnings.chart.day"), day.label),
-                                y: .value(L("earnings.chart.amount"), day.total))
-                            .foregroundStyle(BubuColor.blue)
+                                y: .value(L("earnings.chart.amount"), Double(day.total) * barScale))
+                            .foregroundStyle(BubuColor.navy)
                             .cornerRadius(6)
                     }
+                    .chartYScale(domain: 0...Double(max(dailyTotals(e.trips).map(\.total).max() ?? 1, 1)))
                     .frame(height: 150)
                     .chartYAxis { AxisMarks(position: .leading) }
+                    .onAppear {
+                        if reduceMotion { barScale = 1 } else { withAnimation(BubuMotionKit.surfaceIn.delay(0.15)) { barScale = 1 } }
+                    }
                 }
             }
+            .bubuEnter(2)
         }
     }
 

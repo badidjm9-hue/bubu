@@ -1,5 +1,6 @@
 package dz.kherja.app.ui.glass
 
+import dz.kherja.app.ui.screens.shared.drawSkyline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -67,21 +68,35 @@ import dz.kherja.app.ui.glass.motion.rememberRouteDraw
 // Everything here is decoration or layout: it never draws a price, a route or a driver that has no data behind it.
 // =====================================================================================================================
 
-internal val NBDarkTop = Color(0xFF0E1A33)
-internal val NBDarkBottom = Color(0xFF070D1A)
-internal val NBPanel = Color(0xFF13223F)
-internal val NBPanelBorder = Color(0xFF26385F)
-internal val NBPanelHigh = Color(0xFF223559)
-internal val NBMuted = Color(0xFFC5D1E8)
-internal val NBHandle = Color(0xFFD4DBEA)
-internal val NBBlue = Color(0xFF1E6FE0)
+internal val NBDarkTop = Color(0xFFFFFFFF)
+internal val NBDarkBottom = Color(0xFFEEF1F6)
+internal val NBPanel = Color(0xFFFFFFFF)
+internal val NBPanelBorder = Color(0xFFE3E7EF)
+internal val NBPanelHigh = Color(0xFFEEF1F6)
+internal val NBMuted = Color(0xFF5B6782)
+internal val NBHandle = Color(0xFFE3E7EF)
+internal val NBBlue = Color(0xFF1F4FD1)
 internal val NBSky = Color(0xFF4DA3FF)
-internal val NBTrack = Color(0xFFE4E9F3)
-internal val NBPage = Color(0xFFF2F5FB)
-internal val NBFieldBorder = Color(0xFFD6DDEB)
+internal val NBTrack = Color(0xFFE3E7EF)
+internal val NBPage = Color(0xFFF5F7FA)
+internal val NBFieldBorder = Color(0xFFE3E7EF)
 internal val NBDanger = Color(0xFFC0262D)
 
 internal fun nbDarkBrush(): Brush = Brush.verticalGradient(listOf(NBDarkTop, NBDarkBottom))
+
+// Light liquid-glass ride palette (white / grey / navy): hero pages, map, muted text, the small blue accent.
+internal val NBLightTop = Color.White
+internal val NBLightBottom = Color(0xFFEEF1F6)
+internal val NBMap = Color(0xFFEEF1F6)
+internal val NBMapBlock = Color(0xFFE2E6EE)
+internal val NBInkMuted = Color(0xFF5B6782)
+internal val NBGrey3 = Color(0xFF9AA3B5)
+internal fun nbLightBrush(): Brush = Brush.verticalGradient(listOf(NBLightTop, NBLightBottom))
+
+/** Staggered entrance of a sheet row (prototype `.stag`): fade + 14 dp rise, 70 ms apart. Reduce Motion / snapshots: final frame. */
+@Composable
+internal fun NBStagger(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    dz.kherja.app.ui.glass.motion.BubuEnterItem(index, modifier, content = content)
 
 /** True when nothing should loop or travel (Reduce Motion, previews, screenshot tests). */
 @Composable
@@ -93,13 +108,15 @@ internal fun nbStill(): Boolean = bubuMotion().reduced || LocalInspectionMode.cu
 internal fun NBSheet(modifier: Modifier = Modifier, handle: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val still = nbStill()
     val rise = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!still) rise.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 200f)) }
+    // prototype sheet: cubic-bezier(.22,1.25,.36,1) 700 ms -> an under-damped spring (small overshoot)
+    LaunchedEffect(Unit) { if (!still) rise.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 170f)) }
     val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     Column(
         modifier.fillMaxWidth()
             .graphicsLayer { translationY = (1f - rise.value) * 360.dp.toPx(); alpha = rise.value.coerceIn(0f, 1f) }
             .bubuShadow(y = (-8).dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.14f)
-            .clip(shape).background(Color.White).padding(top = 14.dp),
+            .clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.96f))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White, NBHandle.copy(alpha = 0.4f))), shape).padding(top = 14.dp),
     ) {
         if (handle) Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(NBHandle))
         content()
@@ -138,17 +155,17 @@ internal fun DrawScope.nbPin(c: Offset, r: Float, color: Color, dot: Color) {
 
 /** 1 → 0 once per [key] with a small bounce (the pin falls onto the map). Still → 0 immediately. */
 @Composable
-internal fun rememberPinDrop(key: Any?): Float {
+internal fun rememberPinDrop(key: Any?, delayMs: Long = 0L): Float {
     val still = nbStill()
     val a = remember(key) { Animatable(if (still) 0f else 1f) }
-    LaunchedEffect(key) { if (!still) a.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 380f)) }
+    LaunchedEffect(key) { if (!still) { if (delayMs > 0) kotlinx.coroutines.delay(delayMs); a.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 380f)) } }
     return a.value
 }
 
 /** A decorative pin icon (drops in once). */
 @Composable
 internal fun NBPinIcon(modifier: Modifier = Modifier, size: Dp = 26.dp, color: Color = BubuColor.Navy, dot: Color = Color.White, key: Any? = Unit) {
-    val drop = rememberPinDrop(key)
+    val drop = rememberPinDrop(key, dz.kherja.app.ui.glass.motion.BubuMotionTokens.SURFACE_IN_MS * 3L)
     Canvas(modifier.size(size, size * 1.2f)) {
         val r = this.size.width * 0.34f
         nbPin(Offset(this.size.width / 2f, r + 3.dp.toPx() + drop * -26.dp.toPx()), r, color, dot)
@@ -201,6 +218,9 @@ internal fun NBArrivingCar(modifier: Modifier = Modifier, key: Any? = Unit) {
     Canvas(modifier.fillMaxWidth().aspectRatio(360f / 172f)) {
         val k = size.width / 360f * 1.06f
         val x = -size.width * 0.03f - (1f - drive.value) * size.width * 1.25f
+        // Reference: the night skyline stands behind the car.
+        val ks = size.width / 390f
+        withTransform({ translate(0f, size.height * 0.80f - 230f * ks) }) { drawSkyline(ks, 1.2f) }
         withTransform({ translate(x, 0f) }) { nbDrawCarFront(k, glow.value.coerceAtLeast(0f)) }
     }
 }
@@ -209,22 +229,22 @@ internal fun NBArrivingCar(modifier: Modifier = Modifier, key: Any? = Unit) {
 private fun DrawScope.nbCar(c: Offset, angle: Float, s: Float) {
     rotate(angle, c) {
         val w = 22.dp.toPx() * s; val h = 48.dp.toPx() * s
-        drawRoundRect(Color(0xFFEAF2FF), Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h), CornerRadius(9.dp.toPx() * s))
+        drawRoundRect(BubuColor.Navy, Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h), CornerRadius(9.dp.toPx() * s))
         val gp = Path().apply {
             moveTo(c.x - w * 0.32f, c.y - h * 0.16f); lineTo(c.x + w * 0.32f, c.y - h * 0.16f)
             lineTo(c.x + w * 0.27f, c.y + h * 0.10f); lineTo(c.x - w * 0.27f, c.y + h * 0.10f); close()
         }
-        drawPath(gp, Color(0xFF14213D))
+        drawPath(gp, Color(0xFFDCE4F5))
     }
 }
 
-/** Dark radar: rings pulse out of the user dot and four cars converge on it. Still → rings and cars drawn at rest. */
+/** Light radar: rings pulse out of the user dot and four cars converge on it. Still → rings and cars drawn at rest. */
 @Composable
 internal fun NBRadar(modifier: Modifier = Modifier, active: Boolean = true) {
     val still = nbStill() || !active
     val ring = if (still) 0f else {
         val t = rememberInfiniteTransition(label = "nbRadar")
-        val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "ring"); v
+        val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "ring"); v
     }
     val conv = if (still) 0f else {
         val t = rememberInfiniteTransition(label = "nbCars")
@@ -233,13 +253,18 @@ internal fun NBRadar(modifier: Modifier = Modifier, active: Boolean = true) {
     Canvas(modifier) {
         val c = Offset(size.width / 2f, size.height * 0.52f)
         val maxR = minOf(size.width * 0.44f, size.height * 0.48f)
-        drawCircle(Brush.radialGradient(listOf(NBSky.copy(alpha = 0.35f), Color.Transparent), c, maxR), maxR, c)
+        // prototype radar: three blue discs ping out (scale .2 -> 1, opacity .6 -> 0), 0.8 s apart
         if (still) {
-            listOf(1f, 0.66f, 0.33f).forEachIndexed { i, f -> drawCircle(NBSky.copy(alpha = 0.25f + 0.17f * i), maxR * f, c, style = Stroke(1.5.dp.toPx())) }
+            listOf(1f, 0.66f, 0.33f).forEachIndexed { i, f ->
+                drawCircle(NBBlue.copy(alpha = 0.06f + 0.03f * i), maxR * f, c)
+                drawCircle(NBBlue.copy(alpha = 0.18f + 0.08f * i), maxR * f, c, style = Stroke(1.5.dp.toPx()))
+            }
         } else {
             for (i in 0..2) {
                 val q = (ring + i / 3f) % 1f
-                drawCircle(NBSky.copy(alpha = 0.55f * (1f - q)), maxR * (0.15f + 0.85f * q), c, style = Stroke(1.5.dp.toPx()))
+                val a = 0.6f * (1f - q)
+                drawCircle(NBBlue.copy(alpha = 0.14f * a / 0.6f), maxR * (0.2f + 0.8f * q), c)
+                drawCircle(NBBlue.copy(alpha = 0.4f * a / 0.6f), maxR * (0.2f + 0.8f * q), c, style = Stroke(1.5.dp.toPx()))
             }
         }
         val u = size.width / 390f
@@ -248,8 +273,8 @@ internal fun NBRadar(modifier: Modifier = Modifier, active: Boolean = true) {
             val f = 1f - 0.38f * conv
             nbCar(Offset(c.x + cs.dx * f * u, c.y + cs.dy * f * u), cs.a, 1f)
         }
-        drawCircle(Color.White, 13.dp.toPx(), c)
-        drawCircle(NBBlue, 13.dp.toPx(), c, style = Stroke(6.dp.toPx()))
+        drawCircle(Color.White, 14.dp.toPx(), c)
+        drawCircle(BubuColor.Navy, 10.dp.toPx(), c)
     }
 }
 
@@ -273,10 +298,10 @@ internal fun NBSearchBar(modifier: Modifier = Modifier) {
 @Composable
 internal fun NBDarkMap(modifier: Modifier = Modifier, progress: Float = 0f) {
     val draw = rememberRouteDraw(true)
-    val drop = rememberPinDrop("dest")
-    Canvas(modifier.background(Color(0xFF0B152B))) {
+    val drop = rememberPinDrop("dest", dz.kherja.app.ui.glass.motion.BubuMotionTokens.SURFACE_IN_MS * 3L)
+    Canvas(modifier.background(NBMap)) {
         val w = size.width; val h = size.height
-        val road = Color(0xFF1D3158)
+        val road = Color.White
         for (i in 1..5) drawLine(road, Offset(0f, h * i / 6f), Offset(w, h * i / 6f), 5.dp.toPx())
         for (i in 1..4) drawLine(road, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 5.dp.toPx())
         // route in the 390 x 600 frame of the artboard
@@ -287,18 +312,18 @@ internal fun NBDarkMap(modifier: Modifier = Modifier, progress: Float = 0f) {
             cubicTo(pt(120f, 400f).x, pt(120f, 400f).y, pt(160f, 380f).x, pt(160f, 380f).y, b.x, b.y)
             cubicTo(pt(250f, 270f).x, pt(250f, 270f).y, pt(250f, 200f).x, pt(250f, 200f).y, c.x, c.y)
         }
-        drawTrimmedPath(route, draw, NBBlue.copy(alpha = 0.35f), 12.dp.toPx())
-        drawTrimmedPath(route, draw, NBSky, 5.dp.toPx())
+        drawTrimmedPath(route, draw, Color.White, 12.dp.toPx())
+        drawTrimmedPath(route, draw, BubuColor.Navy, 6.dp.toPx())
         val m = PathMeasure().apply { setPath(route, false) }
         val d = m.length * progress.coerceIn(0f, 1f)
         val pos = m.getPosition(d); val tan = m.getTangent(d)
         val ang = Math.toDegrees(kotlin.math.atan2(tan.y.toDouble(), tan.x.toDouble())).toFloat() + 90f
         rotate(ang, pos) {
             val cw = 26.dp.toPx(); val ch = 54.dp.toPx()
-            drawRoundRect(Color.White, Offset(pos.x - cw / 2f, pos.y - ch / 2f), Size(cw, ch), CornerRadius(11.dp.toPx()))
-            drawRoundRect(Color(0xFF14213D), Offset(pos.x - cw * 0.31f, pos.y - ch * 0.2f), Size(cw * 0.62f, ch * 0.22f), CornerRadius(3.dp.toPx()))
+            drawRoundRect(BubuColor.Navy, Offset(pos.x - cw / 2f, pos.y - ch / 2f), Size(cw, ch), CornerRadius(11.dp.toPx()))
+            drawRoundRect(Color(0xFFDCE4F5), Offset(pos.x - cw * 0.31f, pos.y - ch * 0.2f), Size(cw * 0.62f, ch * 0.22f), CornerRadius(3.dp.toPx()))
         }
-        nbPin(Offset(c.x, c.y - 14.dp.toPx() + drop * -28.dp.toPx()), 16.dp.toPx(), Color.White, BubuColor.Navy)
+        nbPin(Offset(c.x, c.y - 14.dp.toPx() + drop * -28.dp.toPx()), 16.dp.toPx(), BubuColor.Navy, Color.White)
     }
 }
 
@@ -322,11 +347,20 @@ internal fun NBPopStars(filledUpTo: Int, size: Dp, onPick: ((Int) -> Unit)?, des
             LaunchedEffect(Unit) { if (!still) { kotlinx.coroutines.delay(350L + i * 90L); pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) } }
             val on = i <= filledUpTo
             val desc = description(i)
+            val lit = remember { Animatable(if (on) 1f else 0f) }
+            LaunchedEffect(on) { if (still) lit.snapTo(if (on) 1f else 0f) else { kotlinx.coroutines.delay(60L * (i - 1)); lit.animateTo(if (on) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f)) } }
             Box(
                 Modifier.size(maxOf(size, 48.dp)).graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = pop.value.coerceIn(0f, 1f) }
                     .let { m -> if (onPick != null) m.pressScale({ onPick(i) }) else m }.semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center,
-            ) { BubuIcon("star", size = size, filled = on, tint = if (on) BubuColor.Star else Color(0xFF9AA8C4)) }
+            ) {
+                val l = lit.value.coerceIn(0f, 1f)
+                Box(
+                    Modifier.size(size + 10.dp).graphicsLayer { val k = 1f + 0.08f * lit.value; scaleX = k; scaleY = k }
+                        .clip(CircleShape).background(androidx.compose.ui.graphics.lerp(NBPage, BubuColor.Navy, l)).border(1.dp, NBHandle.copy(alpha = 1f - l), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { BubuIcon("star", size = size * 0.55f, filled = true, tint = androidx.compose.ui.graphics.lerp(NBGrey3, Color.White, l)) }
+            }
         }
     }
 }
@@ -342,7 +376,7 @@ internal fun NBRouteGlyph(modifier: Modifier = Modifier, key: Any? = Unit) {
         nbPin(Offset(cx, r + 6.dp.toPx() + drop * -20.dp.toPx()), r, BubuColor.Navy, Color.White)
         val y0 = 38.dp.toPx(); val y1 = size.height - 34.dp.toPx()
         val dash = Path().apply { moveTo(cx, y0); lineTo(cx, y1.coerceAtLeast(y0 + 1f)) }
-        drawTrimmedPath(dash, draw, Color(0xFF9AA8C4), 2.dp.toPx())
+        drawTrimmedPath(dash, draw, NBGrey3, 2.dp.toPx())
         drawCircle(NBBlue, 8.dp.toPx(), Offset(cx, size.height - 20.dp.toPx()))
     }
 }
@@ -351,7 +385,7 @@ internal fun NBRouteGlyph(modifier: Modifier = Modifier, key: Any? = Unit) {
 @Composable
 internal fun NBAvatar(name: String, size: Dp, modifier: Modifier = Modifier, gradient: Boolean = true, ring: Boolean = false) {
     val initials = name.trim().split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "B" }
-    val fill = if (gradient) Brush.linearGradient(listOf(NBSky, NBBlue)) else Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.Navy))
+    val fill = if (gradient) Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.NavyMid, BubuColor.Navy)) else Brush.linearGradient(listOf(BubuColor.Navy, BubuColor.Navy))
     Box(
         modifier.size(size).clip(CircleShape).background(fill).let { if (ring) it.border(3.dp, Color.White, CircleShape) else it },
         contentAlignment = Alignment.Center,
@@ -382,11 +416,11 @@ internal fun NBTile(icon: String, bg: Color, tint: Color, modifier: Modifier = M
 @Composable
 internal fun NBLightMap(modifier: Modifier = Modifier, showRoute: Boolean = true) {
     val draw = rememberRouteDraw(showRoute)
-    val drop = rememberPinDrop("pin")
-    Canvas(modifier.background(Color(0xFFE4E9F3))) {
+    val drop = rememberPinDrop("pin", dz.kherja.app.ui.glass.motion.BubuMotionTokens.SURFACE_IN_MS * 3L)
+    Canvas(modifier.background(NBMap)) {
         val w = size.width; val h = size.height
         rotate(-14f, Offset(w / 2f, h / 2f)) {
-            for (i in -2..9) { val y = h * i / 6f; drawRoundRect(Color(0xFFDCE3F0), Offset(-w, y + 12.dp.toPx()), Size(w * 3f, h / 6f - 24.dp.toPx()), CornerRadius(10.dp.toPx())) }
+            for (i in -2..9) { val y = h * i / 6f; drawRoundRect(NBMapBlock, Offset(-w, y + 12.dp.toPx()), Size(w * 3f, h / 6f - 24.dp.toPx()), CornerRadius(10.dp.toPx())) }
             for (i in -2..9) drawLine(Color.White, Offset(-w, h * i / 6f), Offset(w * 2f, h * i / 6f), 8.dp.toPx())
             for (i in -2..6) drawLine(Color.White, Offset(w * i / 3f, -h), Offset(w * i / 3f, h * 2f), 8.dp.toPx())
         }
@@ -399,8 +433,8 @@ internal fun NBLightMap(modifier: Modifier = Modifier, showRoute: Boolean = true
             cubicTo(pt(250f, 206f).x, pt(250f, 206f).y, pt(250f, 150f).x, pt(250f, 150f).y, e.x, e.y)
         }
         drawTrimmedPath(route, draw, Color.White, 12.dp.toPx())
-        drawTrimmedPath(route, draw, NBBlue, 6.dp.toPx())
-        drawCircle(Color.White, 13.dp.toPx(), a); drawCircle(NBBlue, 7.dp.toPx(), a)
+        drawTrimmedPath(route, draw, BubuColor.Navy, 6.dp.toPx())
+        drawCircle(Color.White, 13.dp.toPx(), a); drawCircle(BubuColor.Navy, 8.dp.toPx(), a, style = Stroke(4.dp.toPx()))
         nbPin(Offset(e.x, e.y - 24.dp.toPx() + drop * -30.dp.toPx()), 16.dp.toPx(), BubuColor.Navy, Color.White)
     }
 }
@@ -416,7 +450,7 @@ internal fun NBChatBackdrop(modifier: Modifier = Modifier, content: @Composable 
                 moveTo(-20f * u, size.height - 204f * u); cubicTo(120f * u, size.height - 254f * u, 260f * u, size.height - 344f * u, 410f * u, size.height - 434f * u)
                 lineTo(410f * u, size.height - 384f * u); cubicTo(270f * u, size.height - 294f * u, 130f * u, size.height - 214f * u, -20f * u, size.height - 134f * u); close()
             }
-            drawPath(p, Brush.linearGradient(listOf(NBBlue.copy(alpha = 0f), NBSky.copy(alpha = 0.35f)), Offset(0f, size.height), Offset(size.width, size.height - 430f * u)))
+            drawPath(p, Brush.linearGradient(listOf(NBBlue.copy(alpha = 0f), NBBlue.copy(alpha = 0.10f)), Offset(0f, size.height), Offset(size.width, size.height - 430f * u)))
         }
         content()
     }
@@ -430,10 +464,10 @@ internal fun NBChatHeader(title: String, status: String, online: Boolean, backDe
             .statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
     ) {
-        NBRoundButton("arrow_back", backDescription, onBack, bg = NBPanel, tint = Color.White, border = NBPanelBorder)
+        NBRoundButton("arrow_back", backDescription, onBack, bg = NBPanel, tint = BubuColor.Navy, border = NBPanelBorder, shadow = true)
         BubuMark(46.dp)
         Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.heading.copy(color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 1)
+            Text(title, style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 1)
             Text(status, style = BubuType.labelMd.copy(color = if (online) Color(0xFF7FD6A5) else Color(0xFFFFC46B), fontSize = 12.5.sp), maxLines = 1)
         }
     }
@@ -444,10 +478,18 @@ internal fun NBChatHeader(title: String, status: String, online: Boolean, backDe
 internal fun NBChatBubble(text: String, fromUser: Boolean, modifier: Modifier = Modifier) {
     val shape = if (fromUser) RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 6.dp, bottomStart = 22.dp)
     else RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 6.dp)
+    // message slides in from its own side and fades up once (spring); still -> in place
+    val still = nbStill()
+    val inP = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) inP.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 320f)) }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Box(
-        modifier.widthIn(max = 310.dp).clip(shape).background(if (fromUser) NBBlue else NBPanel).let { if (fromUser) it else it.border(1.dp, NBPanelBorder, shape) }
+        modifier.graphicsLayer {
+            val side = (if (fromUser) 1f else -1f) * (if (rtl) -1f else 1f)
+            translationX = (1f - inP.value) * 24.dp.toPx() * side; translationY = (1f - inP.value) * 10.dp.toPx(); alpha = inP.value.coerceIn(0f, 1f)
+        }.widthIn(max = 310.dp).clip(shape).background(if (fromUser) BubuColor.Navy else NBPanel).let { if (fromUser) it else it.border(1.dp, NBPanelBorder, shape) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) { Text(text, style = BubuType.bodyLg.copy(color = Color.White, fontSize = 15.5.sp, lineHeight = 23.sp)) }
+    ) { Text(text, style = BubuType.bodyLg.copy(color = if (fromUser) Color.White else BubuColor.Navy, fontSize = 15.5.sp, lineHeight = 23.sp)) }
 }
 
 /** The three typing dots in a BUBU bubble. They pulse in turn unless motion is reduced or [animate] is false. */
@@ -464,7 +506,7 @@ internal fun NBTypingBubble(description: String, modifier: Modifier = Modifier, 
         val base = listOf(Color(0xFF8FA0C0), Color(0xFF6B7C9E), Color(0xFF4B5C80))
         for (i in 0..2) {
             val on = !still && phase.toInt() == i
-            Box(Modifier.size(9.dp).clip(CircleShape).background(if (on) Color.White else base[i]))
+            Box(Modifier.size(9.dp).clip(CircleShape).background(if (on) BubuColor.Navy else base[i]))
         }
     }
 }
@@ -474,10 +516,10 @@ internal fun NBTypingBubble(description: String, modifier: Modifier = Modifier, 
 internal fun NBChatChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Boolean = true) {
     val shape = RoundedCornerShape(21.dp)
     Box(
-        modifier.heightIn(min = 48.dp).clip(shape).background(if (accent) Color(0xFF0F2347) else NBPanel)
-            .border(if (accent) 1.5.dp else 1.dp, if (accent) NBSky else NBPanelBorder, shape).pressScale(onClick).padding(horizontal = 16.dp),
+        modifier.heightIn(min = 48.dp).clip(shape).background(if (accent) NBPage else NBPanel)
+            .border(if (accent) 1.5.dp else 1.dp, if (accent) BubuColor.Navy else NBPanelBorder, shape).pressScale(onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = BubuType.label.copy(color = if (accent) Color.White else NBMuted, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2) }
+    ) { Text(text, style = BubuType.label.copy(color = if (accent) BubuColor.Navy else NBMuted, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2) }
 }
 
 /** The pill input of the chat: text field, optional round mic, round blue send button. */
@@ -496,12 +538,12 @@ internal fun NBChatInput(
             if (value.isEmpty()) Text(placeholder, style = BubuType.bodyLg.copy(color = NBMuted.copy(alpha = 0.8f)), maxLines = 1)
             androidx.compose.foundation.text.BasicTextField(
                 value = value, onValueChange = onChange, enabled = enabled, maxLines = maxLines,
-                textStyle = BubuType.bodyLg.copy(color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(NBSky), modifier = Modifier.fillMaxWidth(),
+                textStyle = BubuType.bodyLg.copy(color = BubuColor.Navy), cursorBrush = androidx.compose.ui.graphics.SolidColor(BubuColor.Navy), modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (onMic != null && micDescription != null) NBRoundButton("mic", micDescription, onMic, bg = NBPanelHigh, tint = Color.White)
+        if (onMic != null && micDescription != null) NBRoundButton("mic", micDescription, onMic, bg = NBPanelHigh, tint = BubuColor.Navy)
         Box(Modifier.graphicsLayer { alpha = if (canSend) 1f else 0.45f }) {
-            NBRoundButton("arrow_upward", sendDescription, { if (canSend) onSend() }, bg = NBBlue, tint = Color.White)
+            NBRoundButton("arrow_upward", sendDescription, { if (canSend) onSend() }, bg = BubuColor.Navy, tint = Color.White)
         }
     }
 }

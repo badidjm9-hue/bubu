@@ -117,6 +117,8 @@ class BubuMotionSpecs(val reduced: Boolean) {
     fun <T> pressDown(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(BubuMotionTokens.PRESS_MS, easing = BubuMotionTokens.Press)
     fun <T> pressReturn(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(BubuMotionTokens.PRESS_MS, easing = BubuMotionTokens.Press)
     fun <T> ripple(): FiniteAnimationSpec<T> = if (reduced) snap() else tween(BubuMotionTokens.RIPPLE_MS, easing = BubuMotionTokens.Ripple)
+    /** Prototype sheet rise: cubic-bezier(.22,1.25,.36,1) -> a slightly under-damped spring. */
+    fun <T> sheetSpring(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 170f)
     /** Bottom-bar indicator / selection glide. */
     fun <T> indicatorSpring(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
     /** For numbers / progress (earnings counters, countdown ring). */
@@ -150,7 +152,7 @@ class BubuMotionSpecs(val reduced: Boolean) {
     /** Reference `sheetUp` (bottom sheets, map sheets): 440 ms, delay 120, from translateY 28 dp. */
     fun sheetEnter(density: androidx.compose.ui.unit.Density? = null): EnterTransition = if (reduced) EnterTransition.None else {
         val dy = ((density?.density ?: 2.75f) * dz.kherja.app.ui.glass.BubuMotionSpec.SheetUpFromTranslateY).toInt()
-        fadeIn(tween(BubuMotionTokens.SHEET_MS, BubuMotionTokens.SHEET_DELAY_MS, BubuMotionTokens.Sheet)) + slideInVertically(tween(BubuMotionTokens.SHEET_MS, BubuMotionTokens.SHEET_DELAY_MS, BubuMotionTokens.Sheet)) { dy }
+        fadeIn(tween(BubuMotionTokens.SHEET_MS, BubuMotionTokens.SHEET_DELAY_MS, BubuMotionTokens.Sheet)) + slideInVertically(spring(dampingRatio = 0.72f, stiffness = 170f, visibilityThreshold = IntOffset(1, 1))) { dy * 4 }
     }
     fun sheetExit(): ExitTransition = if (reduced) ExitTransition.None else
         fadeOut(tween(BubuMotionTokens.SURFACE_OUT_MS, easing = BubuMotionTokens.SurfaceOut)) + slideOutVertically(tween(BubuMotionTokens.SURFACE_OUT_MS, easing = BubuMotionTokens.SurfaceOut)) { it / 4 }
@@ -168,7 +170,9 @@ class BubuMotionSpecs(val reduced: Boolean) {
     /** Leaving page: surface-exit fade (180 ms) + a short drift against the travel direction (w/40); finishes before the new page is half in. */
     fun pageExit(): ExitTransition = if (reduced) ExitTransition.None else {
         val d = dir()
+        // prototype `.scr.out`: the old screen recedes (scale .96) while it fades
         fadeOut(tween(BubuMotionTokens.SURFACE_OUT_MS, easing = BubuMotionTokens.SurfaceOut)) +
+            androidx.compose.animation.scaleOut(tween(BubuMotionTokens.SURFACE_OUT_MS, easing = BubuMotionTokens.SurfaceOut), targetScale = 0.96f) +
             slideOutHorizontally(tween(BubuMotionTokens.SURFACE_OUT_MS, easing = BubuMotionTokens.SurfaceOut)) { w -> -d * w / 40 }
     }
 

@@ -16,7 +16,7 @@ struct OfflineRequestView: View {
                 Toggle(isOn: $vm.simulateOffline) {
                     Text(L("offline.simulate")).bubuText(.label)
                 }
-                .tint(BubuColor.blue)
+                .tint(BubuColor.navy)
             }
             if let manual = vm.manualSMSText {
                 GlassCard(strong: true) {

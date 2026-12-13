@@ -61,11 +61,11 @@ fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap
                 leading = a.onSos?.let { sos -> { dz.kherja.app.ui.screens.safety.SosChip(sos) } },
                 center = {
                     Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEB13223F)).border(1.dp, Color(0xFF26385F), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        BubuIcon(if (parcel) "inventory_2" else "two_wheeler", size = 18.dp, tint = BubuColor.BlueSoft)
-                        Text(stringResource(if (s.atPickup) R.string.gd_pill_pickup else R.string.gd_pill_dropoff), style = BubuType.labelMd.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 2)
+                        BubuIcon(if (parcel) "inventory_2" else "two_wheeler", size = 18.dp, tint = BubuColor.Blue)
+                        Text(stringResource(if (s.atPickup) R.string.gd_pill_pickup else R.string.gd_pill_dropoff), style = BubuType.labelMd.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold), maxLines = 2)
                     }
                 },
                 trailing = { if (s.canCall) DarkRoundButton("call", a.onCall, stringResource(R.string.gd_call)) else DarkRoundButton("navigation", a.onNavigate, stringResource(R.string.gd_navigate)) },

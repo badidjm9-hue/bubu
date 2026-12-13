@@ -20,7 +20,7 @@ struct WomenPreferenceCard: View {
                     }
                 }
             }
-            .tint(BubuColor.blue)
+            .tint(BubuColor.navy)
             Text(L("women.prefer.note")).bubuText(.caption, color: BubuColor.textSecondary)
         }
         .padding(16)
@@ -68,7 +68,7 @@ struct GenderPickerCard: View {
                         HStack {
                             Text(L(g.labelKey)).bubuText(.body)
                             Spacer()
-                            if selected == g { BubuIcon("success_circle", size: 20, tint: BubuColor.blue) }
+                            if selected == g { BubuIcon("success_circle", size: 20, tint: BubuColor.navy) }
                         }
                         .padding(.vertical, 12)
                         .padding(.horizontal, 14)
@@ -81,7 +81,7 @@ struct GenderPickerCard: View {
             }
             if driverSide {
                 Text(L(verified && eligible ? "gender.driver.eligible" : "gender.driver.not_verified"))
-                    .bubuText(.caption, color: verified && eligible ? BubuColor.blue : BubuColor.textSecondary)
+                    .bubuText(.caption, color: verified && eligible ? BubuColor.navy : BubuColor.textSecondary)
             }
         }
         .padding(16)

@@ -58,7 +58,7 @@ fun BubuDriverWordmark(driverWord: String, modifier: Modifier = Modifier) {
 fun BubuDriverTopRow(driverWord: String, bellDescription: String, unread: Int, onBell: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { BubuDriverWordmark(driverWord) }
-        GlassIconButton("notifications", onBell, size = 44.dp, badge = unread, contentDescription = bellDescription)
+        GlassIconButton("notifications", onBell, size = 38.dp, badge = unread, contentDescription = bellDescription)
     }
 }
 

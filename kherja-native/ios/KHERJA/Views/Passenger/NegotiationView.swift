@@ -21,7 +21,7 @@ struct OfferRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(offer.isDriverCounter ? L("negotiation.driver_counter") : L("negotiation.your_offer"))
                             .bubuText(.caption)
-                        Text(formatDZD(offer.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                        Text(formatDZD(offer.fareDZD)).bubuText(.price, color: BubuColor.navy)
                     }
                     Spacer()
                     StatusBadge(offer.isDriverCounter ? L("negotiation.counter_badge") : L("negotiation.pending_badge"),
@@ -92,7 +92,7 @@ struct DriverThreadCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             Text(thread.driver?.fullName ?? L("negotiation.driver")).bubuText(.label).lineLimit(1)
-                            BubuIcon("verified", size: 16, tint: BubuColor.blue, filled: true)
+                            BubuIcon("verified", size: 16, tint: BubuColor.navy, filled: true)
                         }
                         HStack(spacing: 4) {
                             Text(String(format: "%.1f", thread.driver?.averageRating ?? 0)).bubuText(.bodySm)
@@ -106,7 +106,7 @@ struct DriverThreadCard: View {
                             }
                         }
                         if let plate = thread.driver?.vehicle?.plateNumber {
-                            Text(plate).bubuText(.caption, color: BubuColor.blue).lineLimit(1)
+                            Text(plate).bubuText(.caption, color: BubuColor.navy).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 6)
@@ -334,7 +334,7 @@ struct DriverFoundContent: View {
     }
 
     @ViewBuilder private func agreedFareText(_ fare: Int) -> some View {
-        let text = Text(formatDZD(fare)).bubuText(.price, color: BubuColor.blue)
+        let text = Text(formatDZD(fare)).bubuText(.price, color: BubuColor.navy)
         if let ns = fareNamespace {
             text.matchedGeometryEffect(id: "agreed-fare", in: ns)
         } else {

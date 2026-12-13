@@ -266,8 +266,10 @@ struct BubuSheetBody<SheetContent: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+            .background(Color.white.opacity(0.62).ignoresSafeArea())
             .presentationCornerRadius(BubuRadius.sheet)
-            .presentationBackground(Color.white.opacity(0.96))
+            // Glass sheet: thin material with a white tint (the background above).
+            .presentationBackground(.ultraThinMaterial)
     }
 }
 

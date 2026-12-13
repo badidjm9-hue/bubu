@@ -36,13 +36,13 @@ const PICK = { address_text: 'Hydra', latitude: 36.7448, longitude: 3.0455 }, DR
   }
 
   // ---- 2. TESTER_MODE on, DEMO_OTP off: fixed OTP only for the 4 listed + seeded phones
-  const sC = await startServer({ TESTER_MODE: 'true' }, dbA); let req = makeApi(sC.base);
+  const sC = await startServer({ TESTER_MODE: 'true', TESTER_OTP: '2468' }, dbA); let req = makeApi(sC.base);
   const send = await req('POST', '/auth/phone/send-otp', { phone: P.passenger, purpose: 'login' });
   check('tester phone: send-otp 200 and the code is NOT echoed', send.status === 200 && !('demo_otp' in send.json), JSON.stringify(send.json));
   const bad = await req('POST', '/auth/phone/verify-otp', { phone: P.passenger, otp: '1234' });
   check('tester phone: wrong code 401', bad.status === 401);
   const good = await req('POST', '/auth/phone/verify-otp', { phone: P.passenger, otp: '2468' });
-  check('tester phone: documented OTP 2468 signs in; profile is_tester + male', good.status === 200 && good.json.user.is_tester === true && good.json.user.gender === 'male', good.status);
+  check('tester phone: explicit TESTER_OTP 2468 signs in; profile is_tester + male', good.status === 200 && good.json.user.is_tester === true && good.json.user.gender === 'male', good.status);
   const other = await req('POST', '/auth/phone/send-otp', { phone: '+213555777001', purpose: 'login' });
   check('NON-tester phone cannot use the fixed code path: OTP cannot be delivered (503 SMS_NOT_CONFIGURED, no demo code)', other.status === 503 && other.json.code === 'SMS_NOT_CONFIGURED', other.status + ' ' + (other.json && other.json.code));
   const o2 = await req('POST', '/auth/phone/verify-otp', { phone: '+213555777001', otp: '2468' });
@@ -57,14 +57,14 @@ const PICK = { address_text: 'Hydra', latitude: 36.7448, longitude: 3.0455 }, DR
   await sOff.stop();
   // unseeded: a fresh DB has no tester rows -> the fixed OTP does not exist
   const dbB = tmpDb('tB'); all.push(dbB);
-  const sB = await startServer({ TESTER_MODE: 'true' }, dbB); const reqB = makeApi(sB.base);
+  const sB = await startServer({ TESTER_MODE: 'true', TESTER_OTP: '2468' }, dbB); const reqB = makeApi(sB.base);
   const un = await reqB('POST', '/auth/phone/send-otp', { phone: P.passenger, purpose: 'login' });
   check('tester phone NOT seeded: no fixed OTP (503), nothing auto-created as tester', un.status === 503 && dbCount(dbB, 'SELECT COUNT(*) AS c FROM users WHERE is_tester = 1') === 0, un.status);
   await sB.stop();
 
   // ---- 3. full tester journeys + exclusions (TESTER_MODE + DEMO_OTP so a real driver/passenger can exist next to them)
   const dbD = tmpDb('tD'); all.push(dbD);
-  const s = await startServer({ TESTER_MODE: 'true', DEMO_OTP: 'true' }, dbD); req = makeApi(s.base);
+  const s = await startServer({ TESTER_MODE: 'true', TESTER_OTP: '2468', DEMO_OTP: 'true' }, dbD); req = makeApi(s.base);
   const login = async (ph, otp) => { await req('POST', '/auth/phone/send-otp', { phone: ph, purpose: 'login' }); const x = await req('POST', '/auth/phone/verify-otp', { phone: ph, otp: otp || '1234' }); return x.json && x.json.access_token; };
   const admin = await login('+213555000000');
   const statsBefore = (await req('GET', '/admin/stats', null, admin)).json, finBefore = (await req('GET', '/admin/finance', null, admin)).json;

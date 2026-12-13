@@ -72,7 +72,18 @@ fun <S> BubuStateContent(target: S, modifier: Modifier = Modifier, label: String
  */
 @Composable
 fun AnimatedAmount(value: Double, text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    AnimatedContent(AmountKey(value, text), modifier, transitionSpec = bubuMotion().odometerTransform(), label = "amount") { k ->
+    // prototype `.price.bump`: on every change the amount hops up 4 dp and grows to 1.06, then settles (350 ms)
+    val m = bubuMotion()
+    val bump = remember { Animatable(0f) }
+    val first = remember { booleanArrayOf(true) }
+    LaunchedEffect(value) {
+        if (first[0]) { first[0] = false; return@LaunchedEffect }
+        if (!m.reduced) { bump.snapTo(0f); bump.animateTo(1f, tween(350, easing = LinearEasing)) }
+    }
+    AnimatedContent(AmountKey(value, text), modifier.graphicsLayer {
+        val k = if (bump.value <= 0f || bump.value >= 1f) 0f else kotlin.math.sin(bump.value * Math.PI).toFloat()
+        scaleX = 1f + 0.06f * k; scaleY = 1f + 0.06f * k; translationY = -4f * density * k
+    }, transitionSpec = m.odometerTransform(), label = "amount") { k ->
         Text(k.text, style = style, maxLines = 1)
     }
 }

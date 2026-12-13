@@ -38,6 +38,7 @@ struct ActiveTripContent: View {
     @State private var stars = 5
     @State private var comment = ""
     @State private var showCancelDialog = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var title: String {
         switch state.stage {
@@ -84,16 +85,23 @@ struct ActiveTripContent: View {
 
     @ViewBuilder private var tracking: some View {
         if state.stage == .approaching {
-            // "Your ride is on the way" hero (photoreal white sedan).
-            BubuIllustration("photo_car_road", fill: true)
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+            // "Your driver is arriving" hero: navy car tile (prototype "Chauffeur arrive").
+            ZStack {
+                RoundedRectangle(cornerRadius: 32, style: .continuous)
+                    .fill(RadialGradient(colors: [BubuColor.navyMid, BubuColor.navy], center: UnitPoint(x: 0.3, y: 0.2),
+                                         startRadius: 0, endRadius: 160))
+                BubuIcon("directions_car", size: 54, tint: .white)
+            }
+            .frame(width: 150, height: 96)
+            .shadow(color: BubuColor.shadowNavy.opacity(0.30), radius: 18, x: 0, y: 18)
+            .frame(maxWidth: .infinity)
+            .bubuPopIn()
+            .accessibilityHidden(true)
         }
         LiveMapView(driverLatitude: state.ride?.driver == nil ? nil : state.driverLatitude,
                     driverLongitude: state.ride?.driver == nil ? nil : state.driverLongitude, height: 200)
-        if let driver = state.ride?.driver { DriverCard(driver: driver) }
+            .bubuEnter(0)
+        if let driver = state.ride?.driver { DriverCard(driver: driver).bubuEnter(1) }
         GlassCard(strong: true) {
             VStack(spacing: 12) {
                 switch state.stage {
@@ -111,7 +119,8 @@ struct ActiveTripContent: View {
             }
             .frame(maxWidth: .infinity)
         }
-        if let ride = state.ride { SafetyRow(ride: ride) }
+        .bubuEnter(2)
+        if let ride = state.ride { SafetyRow(ride: ride).bubuEnter(3) }
         if state.stage == .started {
             BubuButton(L("trip.arrived"), action: actions.onFinishTrip)
         }
@@ -123,13 +132,32 @@ struct ActiveTripContent: View {
     // MARK: P28 completed + cash payment
 
     @ViewBuilder private var payment: some View {
-        SuccessState(title: L("trip.completed_title"), message: state.route)
+        // Trip completed: navy check pops in, the fare counts up (prototype "Arrivée et note").
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [BubuColor.navyMid, BubuColor.navy], center: UnitPoint(x: 0.3, y: 0.2),
+                                         startRadius: 0, endRadius: 80))
+                BubuIcon("check", size: 54, tint: .white)
+            }
+            .frame(width: 110, height: 110)
+            .shadow(color: BubuColor.shadowNavy.opacity(0.35), radius: 20, x: 0, y: 18)
+            .bubuPopIn()
+            .accessibilityHidden(true)
+            Text(L("trip.completed_title")).bubuText(.heading).multilineTextAlignment(.center).bubuEnter(0)
+            BubuCountUpText(text: formatDZD(state.fareDZD), style: .displayLg)
+                .bubuEnter(1)
+            Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
+                .bubuEnter(2)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
         GlassCard(strong: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text(L("payment.title")).bubuText(.section)
                     Spacer()
-                    Text(formatDZD(state.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                    Text(formatDZD(state.fareDZD)).bubuText(.price, color: BubuColor.navy)
                 }
                 HStack(spacing: 12) {
                     GlassIconTile("cash", size: BubuSize.iconTileSm)
@@ -150,6 +178,7 @@ struct ActiveTripContent: View {
                 .opacity(0.6)
             }
         }
+        .bubuEnter(3)
         if let error = state.paymentError {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
         }
@@ -162,21 +191,34 @@ struct ActiveTripContent: View {
         GlassCard(strong: true) {
             VStack(spacing: 14) {
                 Text(L("payment.rate_driver")).bubuText(.heading)
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     ForEach(1...5, id: \.self) { value in
-                        Button(action: { stars = value }) {
-                            BubuIcon("star", size: 40).opacity(value <= stars ? 1 : 0.25)
-                                .frame(width: 48, height: 48)
+                        let lit = value <= stars
+                        Button(action: {
+                            BubuHaptics.tap()
+                            stars = value
+                        }) {
+                            ZStack {
+                                Circle().fill(lit ? BubuColor.navy : BubuColor.surfaceLow)
+                                Circle().strokeBorder(lit ? Color.clear : BubuColor.hairline, lineWidth: 1)
+                                BubuIcon("star", size: 22, tint: lit ? .white : BubuColor.textSecondary, filled: true)
+                            }
+                            .frame(width: 50, height: 50)
+                            .scaleEffect(lit && !reduceMotion ? 1.08 : 1)
+                            // Stars light one after another (60 ms apart); Reduce Motion: instant.
+                            .animation(reduceMotion ? nil : BubuMotionKit.state.delay(Double(value - 1) * 0.06), value: stars)
                         }
                         .buttonStyle(BubuPressStyle())
                         .accessibilityLabel("\(value) \(L("rating.stars"))")
                         .accessibilityAddTraits(value == stars ? [.isSelected] : [])
                     }
                 }
+                .bubuPopIn()
                 BubuTextField(L("rating.comment"), text: $comment, multiline: true)
             }
             .frame(maxWidth: .infinity)
         }
+        .bubuEnter(0)
         if let error = state.ratingError {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
         }
@@ -186,7 +228,7 @@ struct ActiveTripContent: View {
     // MARK: P30 receipt / done
 
     @ViewBuilder private var done: some View {
-        SuccessState(title: L("rating.thanks"), message: L("trip.done_body"))
+        SuccessState(title: L("rating.thanks"), message: L("trip.done_body")).bubuPopIn()
         if state.receiptPaymentId != nil {
             BubuButton(L("payment.receipt"), style: .glass, leadingIcon: "receipt", action: actions.onShowReceipt)
         }

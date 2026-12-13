@@ -155,12 +155,12 @@ struct ParcelBookingContent: View {
                             onSizeOrWeightChanged()
                         }) {
                             Text(L(option.labelKey))
-                                .bubuText(.label, color: selected ? BubuColor.blue : BubuColor.navy)
+                                .bubuText(.label, color: selected ? BubuColor.navy : BubuColor.navy)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
                                     .fill(selected ? BubuColor.lightBlue : Color.white.opacity(0.6)))
                                 .overlay(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                                    .strokeBorder(selected ? BubuColor.blue : Color.white.opacity(0.8),
+                                    .strokeBorder(selected ? BubuColor.navy : Color.white.opacity(0.8),
                                                   lineWidth: selected ? 2 : 1))
                         }
                         .buttonStyle(BubuPressStyle())
@@ -224,7 +224,7 @@ struct ParcelBookingContent: View {
             VStack(spacing: 8) {
                 Text(L("parcel.price")).bubuText(.label, color: BubuColor.textSecondary)
                 if let price = state.priceDZD {
-                    Text(formatDZD(price)).bubuText(.price, color: BubuColor.blue)
+                    Text(formatDZD(price)).bubuText(.price, color: BubuColor.navy)
                     Text(L("parcel.price_note")).bubuText(.caption).multilineTextAlignment(.center)
                 } else {
                     Text("—").bubuText(.price)
@@ -334,7 +334,7 @@ struct ParcelTrackingContent: View {
                             Spacer()
                             SyncStateBadge(state: parcel.syncState)
                         }
-                        Text(formatDZD(parcel.priceDZD)).bubuText(.priceSm, color: BubuColor.blue)
+                        Text(formatDZD(parcel.priceDZD)).bubuText(.priceSm, color: BubuColor.navy)
                         Divider()
                         BubuTimeline(steps: ParcelStage.allCases.map { stage in
                             TimelineStep(title: L(stage.labelKey), done: stage.order <= parcel.stage.order,

@@ -23,7 +23,7 @@ struct DriverRouteMap: View {
     var body: some View {
         if let a = coordinate(from), let b = coordinate(to) {
             Map(initialPosition: .automatic) {
-                Marker(from?.name ?? "", coordinate: a).tint(BubuColor.blue)
+                Marker(from?.name ?? "", coordinate: a).tint(BubuColor.navy)
                 Marker(to?.name ?? "", coordinate: b).tint(BubuColor.burgundy)
                 MapPolyline(coordinates: [a, b]).stroke(BubuColor.burgundy, lineWidth: 4)
             }
@@ -61,22 +61,40 @@ struct DriverMapTopRow: View {
     }
 }
 
-/// Counts down to an ISO `expires_at` (queue items) - chip text "18s". Hidden when unknown / passed.
+/// Counts down to an ISO `expires_at` (queue items): a navy ring that drains each second, seconds in the middle
+/// (red in the last 10 s). Hidden when unknown / passed. Reduce Motion: the ring steps without easing.
 struct DriverCountdownChip: View {
     let expiresAt: String?
     var tint: Color = BubuColor.lightBlue
     var fg: Color = BubuColor.onLightBlue
     @State private var left = 0
+    @State private var total = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Group {
             if expiresAt != nil && left > 0 {
-                BubuChip(text: left >= 60 ? String(format: "%d:%02d", left / 60, left % 60) : "\(left)s",
-                         background: tint, foreground: fg)
+                ZStack {
+                    Circle().stroke(BubuColor.outlineVariant, lineWidth: 4)
+                    Circle()
+                        .trim(from: 0, to: CGFloat(left) / CGFloat(max(total, left, 1)))
+                        .stroke(left <= 10 ? BubuColor.danger : BubuColor.navy,
+                                style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(reduceMotion ? nil : .linear(duration: 1), value: left)
+                    Text(left >= 60 ? String(format: "%d:%02d", left / 60, left % 60) : "\(left)")
+                        .bubuText(.labelSm, color: BubuColor.navy)
+                        .monospacedDigit()
+                }
+                .frame(width: 44, height: 44)
+                .accessibilityLabel(String(format: "%d:%02d", left / 60, left % 60))
             }
         }
-        .onAppear { left = BubuServerDate.secondsUntil(expiresAt) }
+        .onAppear {
+            left = BubuServerDate.secondsUntil(expiresAt)
+            total = left
+        }
         .onReceive(timer) { _ in left = BubuServerDate.secondsUntil(expiresAt) }
     }
 }
@@ -155,7 +173,7 @@ struct DriverRequestsView: View {
                         .transition(BubuMotionKit.listItem)
                 }
             }
-            if !vm.queue.filter({ $0.kind != "ride" }).isEmpty || !vm.repository.parcelRequests.isEmpty {
+            if LaunchConfig.delivery && (!vm.queue.filter({ $0.kind != "ride" }).isEmpty || !vm.repository.parcelRequests.isEmpty) {
                 BubuNoticeBanner(text: L("driver.requests.deliveries_waiting"), status: .info, icon: "local_shipping",
                                  actionTitle: L("driver.dash.deliveries"), action: { route = .deliveries })
             }
@@ -349,7 +367,7 @@ struct DriverCounterOfferView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("negotiation.passenger_offer")).bubuText(.labelMd, color: BubuColor.textSecondary)
-                        Text(formatDZD(passengerOffer)).bubuText(.display)
+                        BubuCountUpText(text: formatDZD(passengerOffer), style: .display)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -476,7 +494,7 @@ struct DriverCounterOfferView: View {
                 if let t = thread {
                     ForEach(t.events) { e in
                         Text("\(time(e.createdAt)) \u{2022} \(eventText(e))")
-                            .bubuText(.body, color: e.actorRole == "passenger" ? BubuColor.blue : BubuColor.textSecondary)
+                            .bubuText(.body, color: e.actorRole == "passenger" ? BubuColor.navy : BubuColor.textSecondary)
                     }
                 }
             }
@@ -549,6 +567,7 @@ struct DriverActiveTripView: View {
                 Spacer()
                 BubuChip(text: "\(formatDZD(ride.fareDZD)) \(L("payment.cash"))")
             }
+            BubuRouteDrive(progress: goingToPickup ? 0.35 : 0.8).bubuEnter(0)
             BubuPanel {
                 HStack {
                     stat(L("driver.trip.passenger"), ride.rider?.fullName ?? "\u{2014}")
@@ -589,7 +608,10 @@ struct DriverActiveTripView: View {
     // D35 / D36 summary + cash handover confirmation
     @ViewBuilder private func completed(_ ride: Ride) -> some View {
         BubuScreen(title: L("driver.trip.completed_title"), showsBack: false) {
-            SuccessState(title: L("driver.trip.completed_title"), message: L("driver.trip.completed_sub"))
+            SuccessState(title: L("driver.trip.completed_title"), message: L("driver.trip.completed_sub")).bubuPopIn()
+            BubuCountUpText(text: formatDZD(finishedFare ?? vm.lastCompletedFare ?? ride.fareDZD), style: .displayLg)
+                .frame(maxWidth: .infinity)
+                .bubuEnter(0)
             GlassCard {
                 VStack(spacing: 10) {
                     BubuKeyValueRow(label: L("ride.fare"),
@@ -788,7 +810,7 @@ struct DriverActiveDeliveryView: View {
                         HStack {
                             StatusBadge(L("driver.delivery.pin_only"), status: .burgundy)
                             Spacer()
-                            Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.blue)
+                            Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.navy)
                         }
                         Text(parcel.recipientName).bubuText(.heading)
                         Text(L(parcel.stage.labelKey)).bubuText(.body, color: BubuColor.textSecondary)
@@ -808,7 +830,7 @@ struct DriverActiveDeliveryView: View {
                         HStack {
                             StatusBadge(L("driver.delivery.pin_only"), status: .burgundy)
                             Spacer()
-                            Text(formatDZD(goods.fareDZD)).bubuText(.price, color: BubuColor.blue)
+                            Text(formatDZD(goods.fareDZD)).bubuText(.price, color: BubuColor.navy)
                         }
                         Text(L(goods.category.labelKey)).bubuText(.heading)
                         BubuRouteCard(pickupTitle: L("driver.req.pickup"), pickup: goods.pickupAddress,
@@ -895,7 +917,7 @@ struct DriverParcelRow: View {
                         Text(L(parcel.stage.labelKey)).bubuText(.bodySm, color: BubuColor.textSecondary)
                     }
                     Spacer()
-                    Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.blue)
+                    Text(formatDZD(parcel.priceDZD)).bubuText(.price, color: BubuColor.navy)
                 }
                 BubuButton(L("parcel.stage.advance"), style: .glass, enabled: parcel.stage != .delivered, height: 44) {
                     Task { if await vm.advanceParcelStage(parcel) != nil { message = L("parcel.stage.advanced") } }

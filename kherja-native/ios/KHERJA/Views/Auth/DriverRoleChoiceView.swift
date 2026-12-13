@@ -24,8 +24,11 @@ struct DriverRoleChoiceView: View {
                 .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
             BubuOptionCard(icon: "directions_car", title: L("driver.role.ride"), subtitle: L("driver.role.ride_desc"),
                            selected: selected == .rideDriver) { BubuMotion.animate(BubuMotion.spring) { selected = .rideDriver } }
-            BubuOptionCard(icon: "two_wheeler", title: L("driver.role.courier"), subtitle: L("driver.role.courier_desc"),
-                           selected: selected == .courier) { BubuMotion.animate(BubuMotion.spring) { selected = .courier } }
+            // Courier (parcel) drivers are not part of the first release (LaunchConfig.delivery).
+            if LaunchConfig.delivery {
+                BubuOptionCard(icon: "two_wheeler", title: L("driver.role.courier"), subtitle: L("driver.role.courier_desc"),
+                               selected: selected == .courier) { BubuMotion.animate(BubuMotion.spring) { selected = .courier } }
+            }
         }
         .bubuFooter {
             BubuButton(L("driver.role.continue"), trailingIcon: "arrow_forward") { onContinue(selected) }

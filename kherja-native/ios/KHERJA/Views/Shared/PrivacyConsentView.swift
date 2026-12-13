@@ -34,7 +34,7 @@ struct PrivacyConsentView: View {
                         Text(doc?.body ?? L("privacy.body")).bubuText(.body, color: BubuColor.textSecondary)
                     }
                     if let urlString = doc?.htmlURL, let url = URL(string: urlString) {
-                        Link(L("privacy.read_full"), destination: url).bubuText(.body, color: BubuColor.blue)
+                        Link(L("privacy.read_full"), destination: url).bubuText(.body, color: BubuColor.navy)
                     }
                 }
                 .padding(BubuSpace.screen)

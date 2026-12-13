@@ -76,12 +76,12 @@ import kotlinx.coroutines.launch
 
 // Night Blue sign-in / first-run anatomy: a dark hero (BubuMark + BUBU wordmark) with a white sheet (radius 36) that springs up and holds the form.
 
-val NBDarkBrush: Brush = Brush.verticalGradient(listOf(Color(0xFF0E1A33), Color(0xFF070D1A)))
-val NBPanelLine = Color(0xFF26385F)
-val NBBoxBg = Color(0xFF101E3B)
-val NBBoxLine = Color(0xFF2B3F68)
-val NBBoxActive = Color(0xFF0F2347)
-val NBErrorOnDark = Color(0xFFFF8A8A)
+val NBDarkBrush: Brush = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6)))
+val NBPanelLine = Color(0xFFE3E7EF)
+val NBBoxBg = Color(0xFFF5F7FA)
+val NBBoxLine = Color(0xFFE3E7EF)
+val NBBoxActive = Color(0xFFEEF1F6)
+val NBErrorOnDark = Color(0xFFC0262D)
 
 /** True when nothing should move (system Reduce Motion, previews, still frames). */
 @Composable
@@ -116,7 +116,7 @@ fun NBSwoosh(modifier: Modifier = Modifier, bottom: Boolean = false) {
             else { moveTo(-20f * k, size.height - 144f * k); cubicTo(120f * k, size.height - 194f * k, 260f * k, size.height - 284f * k, 410f * k, size.height - 374f * k); lineTo(410f * k, size.height - 324f * k); cubicTo(270f * k, size.height - 234f * k, 130f * k, size.height - 154f * k, -20f * k, size.height - 74f * k) }
             close()
         }
-        drawPath(p, Brush.linearGradient(listOf(Color(0xFF1E6FE0).copy(alpha = 0f), Color(0xFF4DA3FF).copy(alpha = 0.45f)), Offset(0f, size.height), Offset(size.width, 0f)))
+        drawPath(p, Brush.linearGradient(listOf(Color(0xFF1E6FE0).copy(alpha = 0f), Color(0xFF1F4FD1).copy(alpha = 0.10f)), Offset(0f, size.height), Offset(size.width, 0f)))
     }
 }
 
@@ -125,12 +125,16 @@ fun NBSwoosh(modifier: Modifier = Modifier, bottom: Boolean = false) {
 fun NBHero(anim: NBHeroAnim, markSize: Dp = 104.dp, wordSize: TextUnit = 44.sp, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val tail = ((anim.ring - 0.35f) / 0.65f).coerceIn(0f, 1f)
-        BubuMark(markSize, ring = anim.ring, car = tail, swoosh = tail)
+        // light theme: the white mark sits on a navy glass disc so it stays visible on the white page
+        Box(Modifier.size(markSize).bubuShadow(y = 10.dp, blur = 24.dp, shape = CircleShape, color = BubuColor.Navy, alpha = 0.25f).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.Navy))), contentAlignment = Alignment.Center) {
+            BubuMark(markSize * 0.82f, ring = anim.ring, car = tail, swoosh = tail)
+        }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             val st = BubuType.displayLg.copy(fontSize = wordSize, lineHeight = wordSize, fontWeight = FontWeight.W800, fontStyle = FontStyle.Italic, letterSpacing = (-0.03f * wordSize.value).sp)
             Row(Modifier.graphicsLayer { alpha = anim.word }) {
-                Text("BU", color = Color.White, style = st.copy(color = Color.White), modifier = Modifier.graphicsLayer { translationX = -(1f - anim.word) * 40.dp.toPx() })
-                Text("BU", color = BubuColor.BlueSoft, style = st.copy(color = BubuColor.BlueSoft), modifier = Modifier.graphicsLayer { translationX = (1f - anim.word) * 40.dp.toPx() })
+                Text("BU", color = BubuColor.Navy, style = st.copy(color = BubuColor.Navy), modifier = Modifier.graphicsLayer { translationX = -(1f - anim.word) * 40.dp.toPx() })
+                Text("BU", color = BubuColor.Blue, style = st.copy(color = BubuColor.Blue), modifier = Modifier.graphicsLayer { translationX = (1f - anim.word) * 40.dp.toPx() })
             }
         }
     }
@@ -142,7 +146,7 @@ fun NBDarkBackButton(onBack: () -> Unit, description: String?, modifier: Modifie
         modifier.size(48.dp).clip(CircleShape).background(NBPanel).border(1.dp, NBPanelLine, CircleShape).pressScale(onBack)
             .semantics { if (description != null) contentDescription = description },
         contentAlignment = Alignment.Center
-    ) { BubuIcon("arrow_back", size = 24.dp, tint = Color.White, mirror = true) }
+    ) { BubuIcon("arrow_back", size = 24.dp, tint = BubuColor.Navy, mirror = true) }
 }
 
 /**
@@ -203,7 +207,7 @@ fun NBLightPage(
 ) {
     Box(modifier.fillMaxSize().background(BubuColor.Background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Box(Modifier.padding(start = 16.dp, top = 8.dp).size(48.dp)) { if (onBack != null) GlassIconButton("arrow_back", onBack, size = 48.dp, mirror = true, contentDescription = backDescription) }
+            Box(Modifier.padding(start = 16.dp, top = 8.dp).size(48.dp)) { if (onBack != null) GlassIconButton("arrow_back", onBack, size = 40.dp, mirror = true, contentDescription = backDescription) }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
             if (footer != null) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = footer)
         }
@@ -238,7 +242,7 @@ fun NBDarkCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifie
                             .clip(shape).background(if (active) NBBoxActive else NBBoxBg).border(if (active || error) 2.dp else 1.5.dp, line, shape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (c != null) Text(c.toString(), color = Color.White, style = BubuType.displayLg.copy(fontSize = 36.sp, fontWeight = FontWeight.W800, color = Color.White))
+                        if (c != null) Text(c.toString(), color = BubuColor.Navy, style = BubuType.displayLg.copy(fontSize = 36.sp, fontWeight = FontWeight.W800, color = BubuColor.Navy))
                         else if (active) Box(Modifier.size(width = 2.dp, height = 36.dp).graphicsLayer { alpha = caret }.background(BubuColor.BlueSoft))
                     }
                 }
@@ -295,7 +299,7 @@ fun NBIntroArt(kind: Int, modifier: Modifier = Modifier, frame: Long? = null) {
         val k = w / 390f
         translate(0f, roadTop - 230f * k) { nbSkyline(k, lit.value) }
         drawRect(Color(0xFF0A1224), Offset(0f, roadTop), Size(w, h - roadTop))
-        drawRect(Color.White.copy(alpha = 0.14f), Offset(0f, roadTop), Size(w, 2f * d))
+        drawRect(BubuColor.Navy.copy(alpha = 0.05f), Offset(0f, roadTop), Size(w, 2f * d))
         val dash = 34f * d; val gap = 26f * d
         val y = roadTop + (h - roadTop) * 0.62f
         var x = (if (kind == 2) 0f else ((t * 0.18f * d) % (dash + gap)) * (if (rtl) 1f else -1f)) - (dash + gap)

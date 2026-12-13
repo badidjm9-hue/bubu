@@ -59,9 +59,10 @@ struct SupportView: View {
             if vm.tickets.isEmpty {
                 EmptyState(title: L("support.no_tickets"), illustration: "empty_box")
             }
-            ForEach(vm.tickets) { ticket in
+            ForEach(Array(vm.tickets.enumerated()), id: \.element.id) { index, ticket in
                 GlassListRow(title: ticket.subject, subtitle: "\(L(ticket.category.labelKey)) · \(ticket.statusLabel)",
                              icon: "support", showChevron: true, onTap: { selectedTicket = ticket.id })
+                    .bubuEnter(index)
             }
         }
         .navigationDestination(item: $selectedTicket) { id in
@@ -160,12 +161,12 @@ struct NotificationsView: View {
                     Toggle(isOn: $settings.rideAlertsEnabled) { Text(L("notifications.ride_alerts")).bubuText(.label) }
                     Toggle(isOn: $settings.parcelAlertsEnabled) { Text(L("notifications.parcel_alerts")).bubuText(.label) }
                 }
-                .tint(BubuColor.blue)
+                .tint(BubuColor.navy)
             }
             if vm.notifications.isEmpty {
                 EmptyState(title: L("notifications.empty"), illustration: "empty_box")
             }
-            ForEach(vm.notifications) { notification in
+            ForEach(Array(vm.notifications.enumerated()), id: \.element.id) { index, notification in
                 // BUBU AI types (AI_CONTRACT_V1 section 8) get their own icon; a tap marks read and OPENS the related list.
                 // A notification never books or accepts anything.
                 GlassListRow(title: notification.title, subtitle: notification.body,
@@ -175,8 +176,9 @@ struct NotificationsView: View {
                                  Task { await vm.markRead(notification) }
                                  open(notification)
                              }) {
-                    if !notification.isRead { Circle().fill(BubuColor.burgundy).frame(width: 10, height: 10) }
+                    if !notification.isRead { Circle().fill(BubuColor.navy).frame(width: 10, height: 10) }
                 }
+                .bubuEnter(index)
             }
         }
         .task { await vm.refreshNotifications() }

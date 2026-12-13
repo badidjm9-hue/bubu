@@ -281,3 +281,53 @@ struct BubuAsyncButton: View {
         }
     }
 }
+
+// MARK: - Count-up numbers
+
+/// Animated number for earnings / fares: the first number inside `text` counts up from 0 (ease-out, ~0.9 s,
+/// rolling digits via numericText) and the exact original string is shown at the end.
+/// Reduce Motion: the final text is shown at once. Text with no digits is shown as is.
+struct BubuCountUpText: View {
+    let text: String
+    var style: BubuTextStyle = .title
+    var color: Color? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Int? = nil
+
+    /// Range of the first digit run (spaces, dots, commas and narrow spaces allowed between digits).
+    private var numberRange: Range<String.Index>? {
+        text.range(of: "[0-9](?:[0-9 \u{00A0}\u{202F},.]*[0-9])?", options: .regularExpression)
+    }
+
+    private var target: Int {
+        guard let r = numberRange else { return 0 }
+        let digits = text[r].filter { $0.isNumber }
+        return Int(String(digits.prefix(12))) ?? 0
+    }
+
+    private var display: String {
+        guard let value = shown, let r = numberRange else { return text }
+        return text.replacingCharacters(in: r, with: String(value))
+    }
+
+    var body: some View {
+        Text(display)
+            .bubuText(style, color: color)
+            .contentTransition(reduceMotion ? .identity : .numericText(value: Double(shown ?? target)))
+            .accessibilityLabel(text)
+            .task(id: text) { await run() }
+    }
+
+    private func run() async {
+        let goal = target
+        guard !reduceMotion, goal > 0 else { shown = nil; return }
+        let steps = 18
+        for i in 0...steps {
+            if Task.isCancelled { return }
+            let p = Double(i) / Double(steps)
+            shown = Int((Double(goal) * (1 - pow(1 - p, 3))).rounded())
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        shown = nil
+    }
+}

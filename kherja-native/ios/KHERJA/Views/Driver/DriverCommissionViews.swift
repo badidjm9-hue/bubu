@@ -108,7 +108,7 @@ struct DriverCommissionDashboardView: View {
                              background: BubuColor.warningSoft, foreground: BubuColor.onWarningSoft)
                 }
             }
-            Text(formatDZD(summary.outstandingDZD)).bubuText(.displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+            BubuCountUpText(text: formatDZD(summary.outstandingDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
             Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
             HStack(alignment: .top) {
                 BubuBlueKpi(label: L("driver.commission.total_due"), value: formatDZD(summary.totalDueDZD))
@@ -143,7 +143,7 @@ struct DriverCommissionDashboardView: View {
         if cvm.payments.isEmpty {
             Text(L("driver.commission.no_payments")).bubuText(.body, color: BubuColor.textSecondary)
         }
-        ForEach(cvm.payments.prefix(3)) { payment in
+        ForEach(Array(cvm.payments.prefix(3).enumerated()), id: \.element.id) { index, payment in
             let status = paymentStatus(payment.status)
             GlassListRow(title: payment.method.capitalized,
                          subtitle: [BubuServerDate.short(payment.createdAt), payment.reference.map { "Ref #\($0)" }]
@@ -154,6 +154,7 @@ struct DriverCommissionDashboardView: View {
                     StatusBadge(status.0, status: status.1)
                 }
             }
+            .bubuEnter(index)
         }
     }
 }
@@ -241,7 +242,7 @@ struct DriverSettlementHistoryView: View {
                     EmptyState(title: L("driver.commission.history_empty"), illustration: "document_stack")
                 }
             } else {
-                ForEach(cvm.settlements) { settlement in
+                ForEach(Array(cvm.settlements.enumerated()), id: \.element.id) { index, settlement in
                     let status = settlementStatus(settlement.status)
                     GlassListRow(title: settlementTitle(settlement),
                                  subtitle: settlement.isPartiallyPaid
@@ -254,6 +255,7 @@ struct DriverSettlementHistoryView: View {
                             StatusBadge(status.0, status: status.1)
                         }
                     }
+                    .bubuEnter(index)
                 }
             }
         }
@@ -281,7 +283,7 @@ struct DriverSettlementDetailView: View {
                         Spacer()
                         StatusBadge(status.0, status: status.1)
                     }
-                    Text(formatDZD(s.dueDZD)).bubuText(.displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
+                    BubuCountUpText(text: formatDZD(s.dueDZD), style: .displayLg, color: .white).lineLimit(1).minimumScaleFactor(0.6)
                     HStack {
                         BubuBlueKpi(label: L("driver.commission.total_paid"), value: formatDZD(s.paidDZD))
                         BubuBlueKpi(label: L("driver.commission.outstanding"), value: formatDZD(s.outstandingDZD))

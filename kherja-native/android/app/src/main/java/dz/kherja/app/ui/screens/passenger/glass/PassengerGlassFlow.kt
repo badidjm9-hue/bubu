@@ -162,7 +162,7 @@ fun OfflineSmsScreenGlass(vm: OfflineViewModel, nav: NavController) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The passenger shell: inner NavHost + Stitch bottom bar (Home · My Trips · Deliveries · Profile).
 // ---------------------------------------------------------------------------------------------------------------------
-private val TAB_ROUTES = listOf(Routes.PASSENGER_HOME, Routes.MY_RIDES, Routes.ACTIVITY, Routes.PROFILE)
+private val TAB_ROUTES = listOf(Routes.PASSENGER_HOME, Routes.MY_RIDES, Routes.ACTIVITY, Routes.WALLET, Routes.PROFILE)
 
 @Composable
 fun PassengerGlassFlow(
@@ -204,6 +204,7 @@ fun PassengerGlassFlow(
     val items = listOf(
         BubuNavItem(Routes.PASSENGER_HOME, stringResource(R.string.glass_nav_home), "home"),
         BubuNavItem(Routes.MY_RIDES, stringResource(R.string.glass_nav_trips), "directions_car"),
+        BubuNavItem(Routes.WALLET, stringResource(R.string.gd_wallet_title), "account_balance_wallet"),
         BubuNavItem(Routes.PROFILE, stringResource(R.string.glass_nav_profile), "person"),
     )
     // Reference `pageIn` / surface-exit for every inner page (ui/glass/motion); Reduce Motion → none.

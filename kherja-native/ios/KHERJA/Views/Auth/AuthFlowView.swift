@@ -87,7 +87,7 @@ struct AuthStepDots: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i <= current ? BubuColor.blue : BubuColor.blue.opacity(0.22))
+                Capsule().fill(i <= current ? BubuColor.navy : BubuColor.outlineVariant)
                     .frame(width: i == current ? 26 : 10, height: 8)
             }
         }
@@ -103,7 +103,7 @@ private struct AuthRoleSwitch: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.blue)
+            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.navy)
             Text(AppFlavor.current == .driver ? L("app.flavor.driver") : L("app.flavor.passenger"))
                 .bubuText(.label, color: BubuColor.navy)
             Spacer()
@@ -204,6 +204,7 @@ struct PhoneEntryView: View {
 struct OTPBoxes: View {
     @Binding var code: String
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -223,14 +224,18 @@ struct OTPBoxes: View {
                     let chars = Array(code)
                     let digit = i < chars.count ? String(chars[i]) : ""
                     let active = focused && i == min(chars.count, 3)
+                    // Focused digit lifts with a navy edge (prototype "Code SMS"); Reduce Motion: no lift.
                     Text(digit.isEmpty ? " " : digit)
                         .bubuText(.title)
                         .frame(width: 60, height: 68)
                         .background(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
-                            .fill(Color.white.opacity(0.8)))
+                            .fill(active ? Color.white : BubuColor.surfaceLow))
                         .overlay(RoundedRectangle(cornerRadius: BubuRadius.input, style: .continuous)
-                            .strokeBorder(active ? BubuColor.blue : Color.white.opacity(0.9), lineWidth: active ? 2 : 1))
-                        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 7, x: 0, y: 4)
+                            .strokeBorder(active ? BubuColor.navy : BubuColor.hairline, lineWidth: active ? 2 : 1))
+                        .shadow(color: BubuColor.shadowNavy.opacity(active ? 0.12 : 0), radius: 10, x: 0, y: 8)
+                        .offset(y: active && !reduceMotion ? -2 : 0)
+                        .animation(reduceMotion ? nil : BubuMotionKit.state, value: active)
+                        .bubuEnter(i)
                 }
             }
             .allowsHitTesting(false)

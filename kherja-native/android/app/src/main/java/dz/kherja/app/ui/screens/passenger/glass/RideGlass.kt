@@ -83,7 +83,6 @@ import dz.kherja.app.ui.glass.BubuType
 import dz.kherja.app.ui.glass.ErrorState
 import dz.kherja.app.ui.glass.FareStepper
 import dz.kherja.app.ui.glass.GlassCard
-import dz.kherja.app.ui.glass.NBArrivingCar
 import dz.kherja.app.ui.glass.NBAvatar
 import dz.kherja.app.ui.glass.NBBlue
 import dz.kherja.app.ui.glass.NBCancelPill
@@ -97,6 +96,8 @@ import dz.kherja.app.ui.glass.NBPanelBorder
 import dz.kherja.app.ui.glass.NBPanelHigh
 import dz.kherja.app.ui.glass.NBPopStars
 import dz.kherja.app.ui.glass.NBRadar
+import dz.kherja.app.ui.glass.NBStagger
+import dz.kherja.app.ui.glass.motion.drawTrimmedPath
 import dz.kherja.app.ui.glass.NBRoundButton
 import dz.kherja.app.ui.glass.NBRouteGlyph
 import dz.kherja.app.ui.glass.NBSearchBar
@@ -112,7 +113,9 @@ import dz.kherja.app.ui.glass.bubuShadow
 import dz.kherja.app.ui.glass.money
 import dz.kherja.app.ui.glass.motion.AnimatedAmount
 import dz.kherja.app.ui.glass.motion.bubuMotion
-import dz.kherja.app.ui.glass.nbDarkBrush
+import dz.kherja.app.ui.glass.nbLightBrush
+import dz.kherja.app.ui.glass.NBInkMuted
+import dz.kherja.app.ui.glass.NBMap
 import dz.kherja.app.ui.glass.nbStill
 import dz.kherja.app.ui.glass.pressScale
 import dz.kherja.app.ui.glass.rememberCountUp
@@ -172,10 +175,10 @@ fun offerCountdown(seconds: Int): String = "%d:%02d".format(seconds.coerceAtLeas
 fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
     val failed = state.phase == SearchPhase.SYNC_FAILED || state.phase == SearchPhase.NO_DRIVER
     val hasOffers = state.phase == SearchPhase.OFFERS || state.phase == SearchPhase.ACCEPTING
-    BoxWithConstraints(Modifier.fillMaxSize().background(nbDarkBrush())) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(nbLightBrush())) {
         NBRadar(Modifier.fillMaxWidth().height(maxHeight * 0.56f), active = state.phase == SearchPhase.SEARCHING || hasOffers)
         Box(Modifier.statusBarsPadding().padding(start = 20.dp, top = 12.dp)) {
-            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = NBPanel, tint = Color.White, border = NBPanelBorder)
+            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = Color.White, tint = BubuColor.Navy, border = NBFieldBorder, shadow = true)
         }
         NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(min = maxHeight * 0.46f, max = maxHeight * 0.70f)) {
             Column(
@@ -187,7 +190,7 @@ fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
                     SearchPhase.SYNC_FAILED -> ErrorState(stringResource(R.string.gp_request_failed), body = stringResource(if (state.womenRefused) R.string.wd_not_allowed else R.string.gp_request_failed_body), retryText = stringResource(R.string.gp_retry), onRetry = actions.onRetry)
                     SearchPhase.NO_DRIVER -> ErrorState(stringResource(R.string.gp_no_driver), body = stringResource(R.string.gp_no_driver_body), retryText = stringResource(R.string.gp_try_again), onRetry = actions.onRetry)
                     else -> {
-                        SearchHeader(state, hasOffers)
+                        NBStagger(0) { SearchHeader(state, hasOffers) }
                         if (!hasOffers) NBSearchBar(Modifier.padding(top = 2.dp))
                         if (state.womenPreferred) WomenBadge(offers = hasOffers)
                         if (hasOffers) {
@@ -429,10 +432,10 @@ private fun ArrivingHeadline(state: ActiveTripUiState) {
     val full = if (minutes != null) stringResource(R.string.nbr_arrives_in, minutes) else phaseTitle(state.phase)
     val text = buildAnnotatedString {
         append(full)
-        if (minutes != null) { val i = full.indexOf(minutes); if (i >= 0) addStyle(SpanStyle(color = NBSky), i, i + minutes.length) }
+        if (minutes != null) { val i = full.indexOf(minutes); if (i >= 0) addStyle(SpanStyle(color = NBBlue), i, i + minutes.length) }
     }
     androidx.compose.material3.Text(
-        text, style = BubuType.heading.copy(color = Color.White, fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold),
+        text, style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold),
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
     )
 }
@@ -440,22 +443,22 @@ private fun ArrivingHeadline(state: ActiveTripUiState) {
 /** The dark driver card: avatar with a white ring, name, rating and car, round call and chat buttons. */
 @Composable
 private fun DarkDriverCard(d: DriverInfo, canContact: Boolean, actions: ActiveTripActions) {
-    val shape = RoundedCornerShape(30.dp)
+    // Reference: no card, a big ringed avatar, the name and rating, round call and chat buttons on the night background.
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 92.dp).clip(shape).background(NBPanel.copy(alpha = 0.86f)).border(1.dp, NBPanelBorder, shape).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        NBAvatar(d.name, 62.dp, ring = true)
+        NBAvatar(d.name, 96.dp, ring = true)
         Column(Modifier.weight(1f)) {
-            Text(d.name, style = BubuType.heading.copy(color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(d.name, style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val rating = d.rating?.takeIf { it > 0 }?.let { r -> stringResource(R.string.gp_rating_trips, r.toString().take(3), d.trips) }
             val sub = listOfNotNull(rating, d.vehicle).joinToString(" · ")
-            if (sub.isNotBlank()) Text(sub, style = BubuType.body.copy(color = NBMuted, fontSize = 14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (d.plate != null) Text(d.plate, style = BubuType.mono.copy(color = NBMuted, fontSize = 13.sp), maxLines = 1)
+            if (sub.isNotBlank()) Text(sub, style = BubuType.body.copy(color = NBInkMuted, fontSize = 14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (d.plate != null) Text(d.plate, style = BubuType.mono.copy(color = NBInkMuted, fontSize = 13.sp), maxLines = 1)
         }
         if (canContact && d.phone != null) {
-            NBRoundButton("phone", stringResource(R.string.gp_call_driver), actions.onCall, bg = NBPanelHigh, tint = Color.White)
-            NBRoundButton("chat", stringResource(R.string.gp_message_driver), actions.onMessage, bg = NBPanelHigh, tint = Color.White)
+            NBRoundButton("phone", stringResource(R.string.gp_call_driver), actions.onCall, bg = NBPage, tint = BubuColor.Navy)
+            NBRoundButton("chat", stringResource(R.string.gp_message_driver), actions.onMessage, bg = NBPage, tint = BubuColor.Navy)
         }
     }
 }
@@ -463,21 +466,26 @@ private fun DarkDriverCard(d: DriverInfo, canContact: Boolean, actions: ActiveTr
 /** Arriving.dc: dark hero (headline, driver card, the white car driving in with its headlights) + white sheet with the dotted route. */
 @Composable
 private fun ArrivingScreen(state: ActiveTripUiState, actions: ActiveTripActions) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(nbDarkBrush())) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(nbLightBrush())) {
         val sheetMin = (maxHeight - 400.dp).coerceAtLeast(300.dp)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(Modifier.bubuDeblur(state.loading)) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (actions.onSos != null) dz.kherja.app.ui.screens.safety.SosChip(actions.onSos) else Spacer(Modifier.size(44.dp))
                     Spacer(Modifier.weight(1f))
-                    NBRoundButton("support", stringResource(R.string.gp_support), actions.onSupport, bg = NBPanel, tint = Color.White, border = NBPanelBorder)
+                    NBRoundButton("support", stringResource(R.string.gp_support), actions.onSupport, bg = Color.White, tint = BubuColor.Navy, border = NBFieldBorder, shadow = true)
                 }
                 Spacer(Modifier.height(10.dp))
                 ArrivingHeadline(state)
                 Spacer(Modifier.height(18.dp))
                 if (state.driver != null) Box(Modifier.padding(horizontal = 20.dp)) { DarkDriverCard(state.driver, state.phase != TripPhase.COMPLETED, actions) }
-                Box(Modifier.fillMaxWidth().padding(top = 6.dp).background(Brush.verticalGradient(listOf(Color.Transparent, NBSky.copy(alpha = 0.16f))))) {
-                    NBArrivingCar(Modifier.fillMaxWidth())
+                // prototype: a navy glass card holding the white car glyph (no dark night scene on the light theme)
+                Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(width = 150.dp, height = 96.dp).bubuShadow(y = 18.dp, blur = 36.dp, shape = RoundedCornerShape(32.dp), color = BubuColor.Navy, alpha = 0.30f)
+                            .clip(RoundedCornerShape(32.dp)).background(Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.Navy))),
+                        contentAlignment = Alignment.Center,
+                    ) { BubuIcon(if (state.vehicle == VehicleType.MOTORCYCLE) "two_wheeler" else "directions_car", size = 54.dp, tint = Color.White) }
                 }
             }
             NBSheet(Modifier.heightIn(min = sheetMin)) {
@@ -497,9 +505,7 @@ private fun ArrivingScreen(state: ActiveTripUiState, actions: ActiveTripActions)
                         }
                     }
                     if (state.phase == TripPhase.ARRIVED) Text(stringResource(R.string.gp_trip_arrived_body), style = BubuType.body.copy(color = BubuColor.TextSecondary))
-                    if (state.pin != null) PinCard(state.pin)
-                    FareLine(state)
-                    BubuButton(stringResource(R.string.gp_share_ride), actions.onShare, height = 56.dp, leadingIcon = "share")
+                    if (state.pin != null) NBStagger(1) { PinCard(state.pin) }
                     NBCancelPill(stringResource(R.string.gp_cancel_ride), actions.onCancel, textColor = BubuColor.Navy, bg = Color(0xFFEDF0F6))
                 }
             }
@@ -544,7 +550,7 @@ private fun TripScreen(state: ActiveTripUiState, actions: ActiveTripActions, liv
     val live = liveMap != null && !LocalInspectionMode.current && hasKey
     val lang = bubuLang()
     val meta = listOfNotNull(state.etaMinutes?.let { stringResource(R.string.gp_minutes_short, it) }, state.distanceKm?.let { BubuFormat.distanceKm(it, lang) }).joinToString(" · ")
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF0B152B))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(NBMap)) {
         val mapMod = Modifier.fillMaxWidth().height(maxHeight * 0.72f)
         if (live) liveMap!!(mapMod) else NBDarkMap(mapMod, progress = state.progress)
         Row(
@@ -553,16 +559,16 @@ private fun TripScreen(state: ActiveTripUiState, actions: ActiveTripActions, liv
         ) {
             val shape = RoundedCornerShape(26.dp)
             Row(
-                Modifier.weight(1f).heightIn(min = 72.dp).clip(shape).background(NBPanel.copy(alpha = 0.92f)).border(1.dp, NBPanelBorder, shape).padding(horizontal = 18.dp, vertical = 10.dp),
+                Modifier.weight(1f).heightIn(min = 72.dp).clip(shape).background(Color.White.copy(alpha = 0.92f)).border(1.dp, NBFieldBorder, shape).padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(NBBlue), contentAlignment = Alignment.Center) { BubuIcon("navigation", size = 22.dp, tint = Color.White) }
+                Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Navy), contentAlignment = Alignment.Center) { BubuIcon("navigation", size = 22.dp, tint = Color.White) }
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.nbr_heading_to, state.dropoff), style = BubuType.bodyLg.copy(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (meta.isNotEmpty()) Text(meta, style = BubuType.bodySm.copy(color = NBMuted, fontSize = 13.sp), maxLines = 1)
+                    Text(stringResource(R.string.nbr_heading_to, state.dropoff), style = BubuType.bodyLg.copy(color = BubuColor.Navy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (meta.isNotEmpty()) Text(meta, style = BubuType.bodySm.copy(color = NBInkMuted, fontSize = 13.sp), maxLines = 1)
                 }
             }
-            NBRoundButton("support", stringResource(R.string.gp_support), actions.onSupport, bg = NBPanel, tint = Color.White, border = NBPanelBorder)
+            NBRoundButton("support", stringResource(R.string.gp_support), actions.onSupport, bg = Color.White, tint = BubuColor.Navy, border = NBFieldBorder, shadow = true)
         }
         NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.62f)) {
             Column(
@@ -584,8 +590,8 @@ private fun TripScreen(state: ActiveTripUiState, actions: ActiveTripActions, liv
                         }
                     }
                 }
-                if (state.pin != null) PinCard(state.pin)
-                FareLine(state)
+                if (state.pin != null) NBStagger(1) { PinCard(state.pin) }
+                NBStagger(2) { FareLine(state) }
             }
             Row(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
@@ -638,10 +644,10 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
         state.distanceKm?.let { BubuFormat.distanceKm(it, lang) },
         state.durationMin?.let { stringResource(R.string.gp_minutes_short, it) },
     ).joinToString(" · ")
-    Box(Modifier.fillMaxSize().background(nbDarkBrush())) {
+    Box(Modifier.fillMaxSize().background(nbLightBrush())) {
         Canvas(Modifier.fillMaxWidth().height(360.dp)) {
             val c = Offset(size.width / 2f, 150.dp.toPx())
-            drawCircle(Brush.radialGradient(listOf(NBSky.copy(alpha = 0.38f), Color.Transparent), c, 190.dp.toPx()), 190.dp.toPx(), c)
+            drawCircle(Brush.radialGradient(listOf(NBBlue.copy(alpha = 0.10f), Color.Transparent), c, 190.dp.toPx()), 190.dp.toPx(), c)
         }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 28.dp, bottom = 22.dp), contentAlignment = Alignment.TopCenter) {
@@ -649,23 +655,25 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.fillMaxSize()) {
-                            drawCircle(NBSky.copy(alpha = 0.08f), 62.dp.toPx() * pop.value.coerceAtLeast(0f))
-                            drawCircle(NBSky.copy(alpha = 0.18f), 54.dp.toPx() * pop.value.coerceAtLeast(0f))
+                            drawCircle(BubuColor.Navy.copy(alpha = 0.05f), 62.dp.toPx() * pop.value.coerceAtLeast(0f))
+                            drawCircle(BubuColor.Navy.copy(alpha = 0.09f), 54.dp.toPx() * pop.value.coerceAtLeast(0f))
                         }
                         Box(
-                            Modifier.size(96.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(CircleShape).background(NBBlue),
+                            Modifier.size(96.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                                .bubuShadow(y = 18.dp, blur = 40.dp, shape = CircleShape, color = BubuColor.Navy, alpha = 0.35f)
+                                .clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFF2A4A93), BubuColor.Navy))),
                             contentAlignment = Alignment.Center,
-                        ) { BubuIcon("check", size = 52.dp, tint = Color.White) }
+                        ) { DrawCheck(Modifier.size(52.dp), still) }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.gs_arrived_title), style = BubuType.title.copy(color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold), textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.gs_arrived_title), style = BubuType.title.copy(color = BubuColor.Navy, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(BubuFormat.number(amount.toLong(), lang), style = BubuType.displayLg.copy(color = Color.White, fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
-                        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = NBSky, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
+                        Text(BubuFormat.number(amount.toLong(), lang), style = BubuType.displayLg.copy(color = BubuColor.Navy, fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
+                        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = NBBlue, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text(sub, style = BubuType.body.copy(color = NBMuted, fontSize = 14.sp), textAlign = TextAlign.Center)
+                    Text(sub, style = BubuType.body.copy(color = NBInkMuted, fontSize = 14.sp), textAlign = TextAlign.Center)
                 }
             }
             NBSheet(Modifier.weight(1f)) {
@@ -681,7 +689,7 @@ fun RideCompletedContent(state: ActiveTripUiState, actions: ActiveTripActions) {
                                 Text(stringResource(R.string.gp_rating_thanks_body), style = BubuType.bodySm.copy(fontSize = 13.sp))
                             }
                         }
-                        NBPopStars(0, 40.dp, { actions.onRate() }, { stringResource(R.string.gp_rate_n_stars, it) }, Modifier.align(Alignment.CenterHorizontally))
+                        NBPopStars(0, 34.dp, { actions.onRate() }, { stringResource(R.string.gp_rate_n_stars, it) }, Modifier.align(Alignment.CenterHorizontally))
                     }
                     val tips = state.tipOptionsDzd
                     if (actions.onTip != null && tips.isNotEmpty()) {
@@ -872,5 +880,17 @@ fun CancelRideContent(state: CancelRideUiState, actions: CancelRideActions) {
                 dz.kherja.app.ui.glass.BubuRadio(sel)
             }
         }
+    }
+}
+
+/** Trip-complete check: the white tick draws itself (prototype: stroke-dashoffset after the pop). Still -> fully drawn. */
+@Composable
+private fun DrawCheck(modifier: Modifier, still: Boolean) {
+    val p = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) { kotlinx.coroutines.delay(450); p.animateTo(1f, tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) } }
+    Canvas(modifier) {
+        val u = size.width / 24f
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(5f * u, 12f * u); lineTo(10f * u, 17f * u); lineTo(19f * u, 7f * u) }
+        drawTrimmedPath(path, p.value, Color.White, 2.6f * u)
     }
 }

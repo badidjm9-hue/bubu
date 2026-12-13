@@ -927,11 +927,14 @@ function requireDriverProfile(ctx) {
 // driver profile (or null) for convenience.
 function driverProfileOf(user) { return isAdminUser(user) ? null : getDriverProfileByUser(user.id); }
 function isAdmin(user) { return isAdminUser(user); }
-function canAccessRide(user, ride) {
+function canAccessRide(user, ride, opts) {
   if (isAdmin(user)) return driverProfileOf(user);
   if (ride.rider_id === user.id) return driverProfileOf(user);
   const prof = driverProfileOf(user);
   if (prof && ride.driver_id === prof.id) return prof;
+  // Read-only: a driver with a pending counter-offer may see the ride and its offers, but is not its driver
+  // (cannot cancel or act on it) until the rider accepts.
+  if (opts && opts.offerer && prof && db.prepare("SELECT 1 FROM ride_offers WHERE ride_id = ? AND driver_id = ? AND status = 'pending'").get(ride.id, prof.id)) return prof;
   throw forbidden('Not your ride');
 }
 function canAccessParcel(user, parcel) {
@@ -1096,7 +1099,7 @@ route('POST', '/auth/phone/verify-otp', 'none', async (ctx) => {
   if (!isPhone(phone)) throw badRequest('phone must match +213XXXXXXXXX', { field: 'phone' });
   if (!/^\d{4}$/.test(String(otp || ''))) throw badRequest('otp must be 4 digits', { field: 'otp' });
   if (purpose !== undefined && !['login', 'register', 'reset'].includes(purpose)) throw badRequest('purpose must be login, register or reset');
-  if (!tester.isTesterPhone(phone)) otpVerifyLimits(phone, clientIp(ctx.req));
+  otpVerifyLimits(phone, clientIp(ctx.req)); // tester phones too: a fixed code must not be brute-forceable
   // When the client states the purpose, the code must match it.
   const check = await verifyOtpCode(phone, otp, purpose || undefined);
   if (!check.ok) {
@@ -1171,7 +1174,7 @@ route('POST', '/auth/login', 'none', async (ctx) => {
   const { phone, otp } = ctx.body;
   if (!isPhone(phone)) throw badRequest('phone must match +213XXXXXXXXX', { field: 'phone' });
   const user = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
-  if (!tester.isTesterPhone(phone)) otpVerifyLimits(phone, clientIp(ctx.req));
+  otpVerifyLimits(phone, clientIp(ctx.req)); // tester phones too: a fixed code must not be brute-forceable
   const check = await verifyOtpCode(phone, otp, 'login');
   if (!check.ok) {
     if (check.expired) throw new ApiError(410, 'OTP_EXPIRED', 'OTP expired');
@@ -1404,7 +1407,7 @@ route('GET', '/rides', 'required', (ctx) => {
 route('GET', '/rides/:rideId', 'required', (ctx) => {
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
   if (!r) throw notFound('Ride');
-  canAccessRide(ctx.user, r);
+  canAccessRide(ctx.user, r, { offerer: true });
   return { status: 200, body: rideOut(r) };
 });
 const CANCEL_REASONS = ['changed_plans', 'driver_too_far', 'wrong_pickup', 'other'];
@@ -1462,13 +1465,15 @@ route('POST', '/rides/:rideId/counter-offer', 'required', (ctx) => {
   const id = uuid(), t = nowIso();
   db.prepare('INSERT INTO ride_offers (id, ride_id, offered_by_user_id, driver_id, kind, fare_dzd, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(id, r.id, ctx.user.id, driverId, 'counter_offer', round2(fare), 'pending', t, t);
-  db.prepare("UPDATE rides SET status = 'counter_offered', driver_id = ?, updated_at = ? WHERE id = ?").run(driverId, t, r.id);
+  // Security: never write driver_id here. A counter-offer must not claim the ride (it would hide it from every
+  // other driver and grant cancel rights). driver_id is set only when the rider accepts the offer.
+  db.prepare("UPDATE rides SET status = 'counter_offered', updated_at = ? WHERE id = ?").run(t, r.id);
   return { status: 201, body: offerOut(db.prepare('SELECT * FROM ride_offers WHERE id = ?').get(id)), resourceId: id };
 }, { idem: true });
 route('GET', '/rides/:rideId/offers', 'required', (ctx) => {
   const r = db.prepare('SELECT * FROM rides WHERE id = ?').get(ctx.params.rideId);
   if (!r) throw notFound('Ride');
-  canAccessRide(ctx.user, r);
+  canAccessRide(ctx.user, r, { offerer: true });
   const rows = db.prepare('SELECT * FROM ride_offers WHERE ride_id = ? ORDER BY created_at ASC').all(r.id);
   return { status: 200, body: { data: rows.map(offerOut) } };
 });
