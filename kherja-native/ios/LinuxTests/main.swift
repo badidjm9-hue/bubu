@@ -317,7 +317,9 @@ let capJSON = """
 """
 let caps = try! JSONDecoder().decode(AppCapabilities.self, from: Data(capJSON.utf8))
 check(caps.version == 3 && caps.privacyPolicyVersion == "2026-12-05", "capabilities version + policy version")
-check(caps.womenOptionAvailable && caps.meshAvailable, "capability true -> available")
+// Launch scope (LaunchConfig): women-driver and mesh stay hidden even when the server turns them on.
+check(!caps.womenOptionAvailable && !caps.meshAvailable, "launch flags off -> hidden even when capability true")
+check(caps.isAvailable(.womenDriverOption) && caps.isAvailable(.meshSync), "capability true is still parsed as available")
 check(!caps.smsIntakeAvailable && !caps.foodAvailable, "capability false -> hidden")
 check(caps.withdrawalsAvailable, "string 'request_only' is a real (available) feature")
 check(!caps.assistantAvailable, "assistant hidden when bubu_ai=false even though bubu_assistant=true")
