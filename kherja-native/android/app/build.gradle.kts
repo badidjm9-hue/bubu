@@ -15,6 +15,13 @@ plugins {
     // exist yet (see README.md "Push notifications (FCM)" and RELEASE.md).
 }
 
+// Firebase (push): the google-services plugin reads app/google-services.json, which is git-ignored (it comes from the Firebase
+// console). Apply it only when the file is a real one, so builds without the file (CI, other machines) still work, without push.
+run {
+    val gs = file("google-services.json")
+    if (gs.exists() && !gs.readText().contains("REPLACE_ME")) apply(plugin = "com.google.gms.google-services")
+}
+
 // ---------------------------------------------------------------------------
 // API base URLs — debug vs release (see RELEASE.md).
 // Debug/local:  kherja.api.base.url (gradle.properties, default
@@ -94,8 +101,8 @@ android {
         targetSdk = 34
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 9
-        versionName = "1.1.0-beta8"
+        versionCode = 10
+        versionName = "1.1.0-beta9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true

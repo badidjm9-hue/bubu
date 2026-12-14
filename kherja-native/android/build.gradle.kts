@@ -12,6 +12,8 @@ plugins {
     // supports AGP 8.5.2 / Gradle 8.7 / Kotlin 2.0.21 (verified on Maven
     // Central 2026-11-30); the 2.0.0 line is alpha-only, so it is NOT used.
     id("app.cash.paparazzi") version "1.3.5" apply false
+    // Firebase config plugin: declared (not applied) so app/build.gradle.kts can apply it only when google-services.json exists.
+    id("com.google.gms.google-services") version "4.4.2" apply false
     // NOTE: the Google Services plugin (com.google.gms.google-services)
     // is deliberately NOT declared here yet: it fails the build without
     // app/google-services.json, which does not exist (see README.md

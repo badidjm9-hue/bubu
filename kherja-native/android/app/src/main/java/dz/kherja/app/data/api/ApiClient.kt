@@ -296,12 +296,14 @@ private class TokenAuthenticator(
             val refresh = tokenStore.refreshTokenCached() ?: return null
             val tokens = try {
                 runBlocking { plainApi.refresh(RefreshRequest(refresh)) }
+            } catch (e: retrofit2.HttpException) {
+                // Only an explicit rejection of the refresh token ends the session (expired / revoked / invalid):
+                // clear the tokens so the app signs the user out instead of retrying forever.
+                if (e.code() == 400 || e.code() == 401 || e.code() == 403) runBlocking { tokenStore.clear() }
+                // Any other HTTP error (502/503 while the server wakes up or restarts, 429, ...) is transient: keep the session.
+                return null
             } catch (e: Exception) {
-                null
-            } ?: run {
-                // Refresh failed: the session is dead. Clear the tokens so
-                // the app signs the user out instead of retrying forever.
-                runBlocking { tokenStore.clear() }
+                // Offline, timeout, DNS: transient too. The original request fails with its 401; the tokens stay, and the next try refreshes.
                 return null
             }
             runBlocking { tokenStore.save(tokens.accessToken, tokens.refreshToken) }

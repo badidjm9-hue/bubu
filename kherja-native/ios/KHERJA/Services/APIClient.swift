@@ -188,7 +188,13 @@ final class APIClient {
                     return try await perform(path, method: method, query: query, body: body,
                                              idempotencyKey: idempotencyKey, allowOffline: allowOffline,
                                              allowRefreshRetry: false)
-                } catch { throw APIError.unauthorized }
+                } catch APIError.unauthorized {
+                    // The server rejected the refresh token: the session is over.
+                    throw APIError.unauthorized
+                } catch {
+                    // Offline, timeout or a server that is waking up (5xx): keep the session and surface the real error.
+                    throw error
+                }
             }
             throw APIError.unauthorized
         default:

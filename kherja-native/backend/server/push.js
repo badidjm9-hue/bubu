@@ -65,6 +65,26 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http2 = require('node:http2');
 
+// The configured path wins. If it does not exist (a mistyped secret-file name), look for a Google service-account JSON in the
+// places a host mounts secret files, so a wrong file NAME does not silently disable push. Only the path is used; never logged.
+function resolveFcmServiceAccountPath(configured) {
+  if (configured && fs.existsSync(configured)) return configured;
+  for (const dir of ['/etc/secrets', process.cwd()]) {
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { continue; }
+    for (const name of names) {
+      const full = dir + '/' + name;
+      try {
+        const st = fs.statSync(full);
+        if (!st.isFile() || st.size > 20000) continue;
+        const j = JSON.parse(fs.readFileSync(full, 'utf8'));
+        if (j && j.type === 'service_account' && j.private_key && j.client_email) return full;
+      } catch (e) { /* not a service account file */ }
+    }
+  }
+  return configured;
+}
+
 function pushConfig() {
   const legacy = (process.env.PUSH_PROVIDER || 'log').trim().toLowerCase();
   // Per-platform provider, falling back to the legacy PUSH_PROVIDER when
@@ -78,7 +98,7 @@ function pushConfig() {
     provider: legacy,
     providerIos: perPlatform(process.env.PUSH_PROVIDER_IOS) || legacy,
     providerAndroid: perPlatform(process.env.PUSH_PROVIDER_ANDROID) || legacy,
-    fcmServiceAccountPath: (process.env.FCM_SERVICE_ACCOUNT_PATH || '').trim(),
+    fcmServiceAccountPath: resolveFcmServiceAccountPath((process.env.FCM_SERVICE_ACCOUNT_PATH || '').trim()),
     fcmProjectId: (process.env.FCM_PROJECT_ID || '').trim(),
     fcmServerKey: (process.env.FCM_SERVER_KEY || '').trim(),
     apnsKeyId: (process.env.APNS_KEY_ID || '').trim(),
