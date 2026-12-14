@@ -99,10 +99,12 @@ android {
         // The Kotlin namespace (R / BuildConfig package) stays dz.kherja.app.
         minSdk = 26
         targetSdk = 34
+        // Diagnostic builds only (-Pbubu.diagCrash=true): an uncaught crash is saved and shown on the next launch. Off by default.
+        buildConfigField("boolean", "DIAG_CRASH", ((project.findProperty("bubu.diagCrash") as String?) == "true").toString())
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 10
-        versionName = "1.1.0-beta9"
+        versionCode = 12
+        versionName = "1.1.0-beta10b"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -314,10 +316,8 @@ dependencies {
     // EncryptedSharedPreferences (Keystore) — auth tokens (see TokenStore).
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
-    // Live maps (Maps Compose) — KherjaMap falls back to the drawn
-    // placeholder until a Google Maps API key is configured (see README).
-    implementation("com.google.android.gms:play-services-maps:19.0.0")
-    implementation("com.google.maps.android:maps-compose:4.4.2")
+    // Live maps: OpenStreetMap through osmdroid (free, no API key). Tiles come from the OSM servers (light use); see ui/shared/OsmMap.kt.
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     // GPS — Fused Location Provider (mirrors iOS CoreLocation wrapper).
     implementation("com.google.android.gms:play-services-location:21.3.0")

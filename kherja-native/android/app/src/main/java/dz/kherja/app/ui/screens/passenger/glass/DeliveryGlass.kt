@@ -448,7 +448,7 @@ data class MyDeliveriesUiState(
 data class MyDeliveriesActions(val onSegment: (Int) -> Unit = {}, val onOpenDelivery: (DeliveryListItem) -> Unit = {}, val onRetry: () -> Unit = {}, val onNew: () -> Unit = {}, val parcelActions: ParcelListActions = ParcelListActions(), val onBell: () -> Unit = {})
 
 @Composable
-fun MyDeliveriesContent(state: MyDeliveriesUiState, actions: MyDeliveriesActions, bottomInset: androidx.compose.ui.unit.Dp = 104.dp) {
+fun MyDeliveriesContent(state: MyDeliveriesUiState, actions: MyDeliveriesActions, bottomInset: androidx.compose.ui.unit.Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     BubuPage(stringResource(R.string.gs_tab_deliveries), trailingIcon = "notifications", onTrailing = actions.onBell, scroll = false) {
         BubuSegmentedTabs(listOf(stringResource(R.string.gs_seg_deliveries), stringResource(R.string.gs_seg_parcels)), state.segment, actions.onSegment)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(12.dp)) {

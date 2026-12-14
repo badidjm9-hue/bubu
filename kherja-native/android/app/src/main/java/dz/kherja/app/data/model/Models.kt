@@ -1399,3 +1399,12 @@ data class FoodEstimate(
     @SerialName("base_dzd") val baseDzd: Double = 0.0,
     @SerialName("delivery_fee_dzd") val deliveryFeeDzd: Double = 0.0
 )
+
+/** GET /drivers/nearby-count: only a COUNT of online approved drivers around a point, never identities. */
+@Serializable
+data class NearbyDriversCount(
+    val count: Int = 0,
+    @SerialName("radius_km") val radiusKm: Double = 0.0,
+    @SerialName("women_only") val womenOnly: Boolean = false,
+    @SerialName("vehicle_type") val vehicleType: String? = null,
+)

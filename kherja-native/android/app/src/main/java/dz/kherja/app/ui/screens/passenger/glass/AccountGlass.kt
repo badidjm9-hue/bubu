@@ -81,7 +81,7 @@ data class MyTripsUiState(val loading: Boolean = false, val error: Boolean = fal
 data class MyTripsActions(val onFilter: (Int) -> Unit = {}, val onOpen: (String) -> Unit = {}, val onRetry: () -> Unit = {}, val onBook: () -> Unit = {}, val onBell: () -> Unit = {})
 
 @Composable
-fun MyTripsContent(state: MyTripsUiState, actions: MyTripsActions, bottomInset: Dp = 104.dp) {
+fun MyTripsContent(state: MyTripsUiState, actions: MyTripsActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     // Trips.dc: big title + bell · Active / Completed / Cancelled segments · white trip cards (route line, price, status, rebook)
     BubuPage(stringResource(R.string.gs_tab_trips), trailingIcon = "notifications", onTrailing = actions.onBell) {
         AuthEnter(0) {
@@ -188,7 +188,8 @@ data class WalletActions(val onBack: () -> Unit = {}, val onOpen: (String) -> Un
 
 @Composable
 fun WalletContent(state: WalletUiState, actions: WalletActions) {
-    BubuPage(stringResource(R.string.gs_wallet_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back)) {
+    // Wallet is a tab: its last row must clear the floating nav pill.
+    BubuPage(stringResource(R.string.gs_wallet_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back), bottomInset = dz.kherja.app.ui.glass.bubuNavClearance()) {
         OfflineStrip(state.offline)
         // Wallet.dc: navy card with a faint mark watermark. Honest content: BUBU has no passenger balance or top-up, so the card
         // explains cash payment and offers the payment methods instead of Top up / History.
@@ -315,7 +316,7 @@ data class ProfileActions(
 )
 
 @Composable
-fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: Dp = 104.dp) {
+fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance(), scrollState: androidx.compose.foundation.ScrollState = rememberScrollState()) {
     val rows = buildList<Triple<String, String, () -> Unit>> {
         add(Triple("favorite", stringResource(R.string.gp_saved_places), actions.onSaved))
         add(Triple("payments", stringResource(R.string.gs_payment_methods), actions.onPayments))
@@ -329,7 +330,7 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
     }
     val navyTop = Color(0xFF0E1A33)
     Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
             AuthEnter(0) {
                 // board "Profil": centred violet avatar, name, phone; bell top-end
                 Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -345,7 +346,7 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AuthEnter(1) {
                     NBGroup {
-                        NBRow(stringResource(R.string.gs_tab_trips), icon = "list", onClick = actions.onTrips, showChevron = true)
+                        NBRow(stringResource(R.string.gs_tab_trips), icon = "directions_car", onClick = actions.onTrips, showChevron = true)
                         if (LaunchConfig.DELIVERY) {
                             NBRow(stringResource(R.string.gs_tab_deliveries), icon = "local_shipping", onClick = actions.onDeliveries, showChevron = true)
                             NBRow(stringResource(R.string.gp_my_parcels), icon = "inventory_2", onClick = actions.onParcels, showChevron = true)

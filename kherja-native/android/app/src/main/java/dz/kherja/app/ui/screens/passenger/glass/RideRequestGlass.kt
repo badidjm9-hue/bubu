@@ -36,9 +36,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -371,6 +374,8 @@ data class RideConfirmUiState(
     val womenOption: Boolean = false, val preferWomen: Boolean = false, val womenNotAllowed: Boolean = false,
     /** The SMS fallback exists (gateway configured + server takes SMS intake). */
     val smsFallback: Boolean = false,
+    /** REAL server count of drivers near the passenger for [selected]; null / 0 = no pill. */
+    val nearbyDrivers: Int? = null,
 )
 
 data class RideConfirmActions(
@@ -416,7 +421,11 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
                 }
             }
         }
-        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.80f)) {
+        var sheetPx by remember { mutableStateOf(0) }
+        val sheetDp = with(androidx.compose.ui.platform.LocalDensity.current) { sheetPx.toDp() }
+        // "N drivers nearby" sits on the map, just above the sheet (never inside it, so it cannot overlap the rows).
+        if (sheetPx > 0) Box(Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = sheetDp + 10.dp)) { NearbyDriversPill(state.nearbyDrivers, state.selected) }
+        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.80f).onSizeChanged { sheetPx = it.height }) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

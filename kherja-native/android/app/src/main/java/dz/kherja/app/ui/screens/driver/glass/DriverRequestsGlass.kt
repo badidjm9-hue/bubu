@@ -420,7 +420,7 @@ private fun BoardQueueList(state: DriverQueueState, actions: DriverQueueActions,
     val closestId = if (withKm.size >= 2) withKm.minByOrNull { it.pickupKm!! }?.id else null
     val bestId = if (state.rows.size >= 2) state.rows.maxByOrNull { it.priceDzd }?.id else null
     val m = dz.kherja.app.ui.glass.motion.bubuMotion()
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset)) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset + dz.kherja.app.ui.glass.bubuSystemBottom(0.dp))) {
         item(key = "_head") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

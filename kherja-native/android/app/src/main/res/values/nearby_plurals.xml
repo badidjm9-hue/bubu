@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Real count from GET /drivers/nearby-count; the pill is hidden at 0. -->
+    <plurals name="nearby_drivers">
+        <item quantity="one">%d driver nearby</item>
+        <item quantity="other">%d drivers nearby</item>
+    </plurals>
+</resources>

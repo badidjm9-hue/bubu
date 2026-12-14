@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="nearby_drivers">
+        <item quantity="zero">لا يوجد سائقون بالقرب منك</item>
+        <item quantity="one">سائق واحد بالقرب منك</item>
+        <item quantity="two">سائقان بالقرب منك</item>
+        <item quantity="few">%d سائقين بالقرب منك</item>
+        <item quantity="many">%d سائقًا بالقرب منك</item>
+        <item quantity="other">%d سائق بالقرب منك</item>
+    </plurals>
+</resources>

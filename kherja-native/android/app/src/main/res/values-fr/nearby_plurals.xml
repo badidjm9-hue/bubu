@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="nearby_drivers">
+        <item quantity="one">%d chauffeur à proximité</item>
+        <item quantity="many">%d chauffeurs à proximité</item>
+        <item quantity="other">%d chauffeurs à proximité</item>
+    </plurals>
+</resources>

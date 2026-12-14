@@ -66,7 +66,7 @@ data class DriverEarningsActions(
 )
 
 @Composable
-fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomInset: Dp = 112.dp) {
+fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     val loadingNow = s.loading && !s.hasData
     val errorNow = s.error != null && !s.hasData
     dz.kherja.app.ui.glass.BoardBackground {
@@ -237,7 +237,7 @@ data class DriverHistoryUi(
 data class DriverHistoryActions(val onFilter: (Int) -> Unit = {}, val onOpen: (HistoryRow) -> Unit = {}, val onRetry: () -> Unit = {}, val onBack: (() -> Unit)? = null)
 
 @Composable
-fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInset: Dp = 112.dp) {
+fun DriverHistoryContent(s: DriverHistoryUi, a: DriverHistoryActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     NBDriverPage(
         title = s.title ?: stringResource(R.string.gd_my_trips), onBack = a.onBack, centered = false, scroll = false, backDescription = stringResource(R.string.gd_back),
         notice = { DriverOfflineStrip(s.offline) },

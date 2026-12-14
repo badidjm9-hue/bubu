@@ -157,6 +157,15 @@ interface ApiService {
     @POST("drivers/location")
     suspend fun updateDriverLocation(@Body body: LocationUpdateRequest): Response<Unit>
 
+    /** Count of online drivers near a point (no identities). vehicle_type = "car" | "motorcycle". */
+    @GET("drivers/nearby-count")
+    suspend fun nearbyDriversCount(
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
+        @Query("radius_km") radiusKm: Double = 5.0,
+        @Query("vehicle_type") vehicleType: String? = null,
+    ): NearbyDriversCount
+
     @GET("drivers/requests")
     suspend fun listDriverRequests(@Query("page") page: Int = 1): DataList<DriverRequest>
 

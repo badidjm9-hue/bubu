@@ -55,7 +55,7 @@ data class DriverProfileActions(
 private class ProfileRowSpec(val icon: String, val title: String, val value: String?, val valueColor: Color, val onClick: () -> Unit, val badge: Int = 0)
 
 @Composable
-fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInset: Dp = 112.dp) {
+fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     val dash = stringResource(R.string.gd_dash)
     val rows = buildList {
         add(ProfileRowSpec("directions_car", stringResource(R.string.gd_vehicle_details), s.vehicleLine ?: stringResource(R.string.gd_no_vehicle), BubuColor.TextSecondary, a.onVehicle))

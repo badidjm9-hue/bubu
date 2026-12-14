@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,12 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
-import com.google.maps.android.compose.rememberCameraPositionState
 import dz.kherja.app.R
 import dz.kherja.app.data.model.DriverProfile
 import dz.kherja.app.data.model.FareEstimate
@@ -345,28 +342,15 @@ fun DriverCard(driver: DriverProfile, etaMinutes: Int? = null) {
 }
 
 /**
- * Reads the Google Maps API key from the manifest meta-data
- * (`com.google.android.geo.API_KEY`). Returns false when the meta-data is
- * absent or still the placeholder — the key must come from the user (see
- * android/README.md "Maps"); it is never invented or committed.
+ * Maps need no key any more: the app uses OpenStreetMap (see [OsmMapView]). Kept under the old name so every caller keeps working;
+ * always true.
  */
-fun hasGoogleMapsApiKey(context: android.content.Context): Boolean {
-    return try {
-        val info = context.packageManager.getApplicationInfo(
-            context.packageName, PackageManager.GET_META_DATA
-        )
-        val key = info.metaData?.getString("com.google.android.geo.API_KEY")
-        !key.isNullOrBlank() && key != "YOUR_GOOGLE_MAPS_API_KEY"
-    } catch (e: Exception) {
-        false
-    }
-}
+fun hasGoogleMapsApiKey(context: android.content.Context): Boolean = true
 
 /**
- * Live Google Map (Maps Compose), guarded by the API key: when no real key
- * is configured it falls back to [MapPlaceholder] (the drawn Algiers route)
- * instead of showing a blank/error map. Pickup/dropoff/driver markers are
- * shown when supplied.
+ * Live OpenStreetMap map. [fill] = true: the caller sizes it (e.g. full screen behind the Home cards); false = the classic 240 dp
+ * rounded card. Pickup / dropoff / driver / user markers are shown when supplied. Compose previews and Paparazzi cannot host a
+ * MapView, so there the drawn [dz.kherja.app.ui.glass.BoardMap] / [MapPlaceholder] is used instead.
  */
 @Composable
 fun KherjaMap(
@@ -374,62 +358,42 @@ fun KherjaMap(
     pickup: Place? = null,
     dropoff: Place? = null,
     driverLatitude: Double? = null,
-    driverLongitude: Double? = null
+    driverLongitude: Double? = null,
+    fill: Boolean = false,
+    userLatitude: Double? = null,
+    userLongitude: Double? = null,
+    attributionPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(8.dp)
 ) {
-    val context = LocalContext.current
-    val hasKey = remember { hasGoogleMapsApiKey(context) }
-    if (!hasKey) {
-        MapPlaceholder(modifier)
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) {
+        if (fill) dz.kherja.app.ui.glass.BoardMap(modifier) else MapPlaceholder(modifier)
         return
     }
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(36.7538, 3.0588), 12f)
-    }
-    GoogleMap(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(240.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .softCardShadow(),
-        cameraPositionState = cameraPositionState
-    ) {
-        pickup?.latitude?.let { lat ->
-            pickup.longitude?.let { lng ->
-                Marker(state = MarkerState(LatLng(lat, lng)), title = pickup.displayName)
-            }
-        }
-        dropoff?.latitude?.let { lat ->
-            dropoff.longitude?.let { lng ->
-                Marker(state = MarkerState(LatLng(lat, lng)), title = dropoff.displayName)
-            }
-        }
-        if (driverLatitude != null && driverLongitude != null) {
-            // Glides between CONSECUTIVE server positions only (MarkerInterpolator); never extrapolates.
-            val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
-            val interp = remember { dz.kherja.app.ui.glass.motion.MarkerInterpolator() }
-            val markerState = remember { MarkerState(LatLng(driverLatitude, driverLongitude)) }
-            LaunchedEffect(driverLatitude, driverLongitude) {
-                val received = System.currentTimeMillis()
-                interp.push(dz.kherja.app.ui.glass.motion.MarkerInterpolator.Fix(driverLatitude, driverLongitude, received))
-                if (reduced) { markerState.position = LatLng(driverLatitude, driverLongitude); return@LaunchedEffect }
-                while (true) {
-                    val p = interp.positionAt(System.currentTimeMillis(), received) ?: break
-                    markerState.position = LatLng(p.lat, p.lng)
-                    if (p.lat == driverLatitude && p.lng == driverLongitude) break
-                    kotlinx.coroutines.delay(16)
-                }
-            }
-            Marker(state = markerState)
-        }
-    }
-    // Camera easing: follow the newest real driver fix with a short eased camera move (surface-in duration).
+    // Glides between CONSECUTIVE server positions only (MarkerInterpolator); never extrapolates.
+    var driverPos by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     if (driverLatitude != null && driverLongitude != null) {
         val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
+        val interp = remember { dz.kherja.app.ui.glass.motion.MarkerInterpolator() }
         LaunchedEffect(driverLatitude, driverLongitude) {
-            val update = com.google.android.gms.maps.CameraUpdateFactory.newLatLng(LatLng(driverLatitude, driverLongitude))
-            try { if (reduced) cameraPositionState.move(update) else cameraPositionState.animate(update, dz.kherja.app.ui.glass.motion.BubuMotionTokens.SURFACE_IN_MS * 3) } catch (_: Exception) { }
+            val received = System.currentTimeMillis()
+            interp.push(dz.kherja.app.ui.glass.motion.MarkerInterpolator.Fix(driverLatitude, driverLongitude, received))
+            if (reduced) { driverPos = driverLatitude to driverLongitude; return@LaunchedEffect }
+            while (true) {
+                val p = interp.positionAt(System.currentTimeMillis(), received) ?: break
+                driverPos = p.lat to p.lng
+                if (p.lat == driverLatitude && p.lng == driverLongitude) break
+                kotlinx.coroutines.delay(50)
+            }
         }
+    } else driverPos = null
+    val markers = buildList {
+        pickup?.latitude?.let { la -> pickup.longitude?.let { lo -> add(OsmMarker("pickup", la, lo, OsmMarkerKind.PICKUP)) } }
+        dropoff?.latitude?.let { la -> dropoff.longitude?.let { lo -> add(OsmMarker("dropoff", la, lo, OsmMarkerKind.DROPOFF)) } }
+        if (userLatitude != null && userLongitude != null) add(OsmMarker("user", userLatitude, userLongitude, OsmMarkerKind.USER))
+        driverPos?.let { add(OsmMarker("driver", it.first, it.second, OsmMarkerKind.DRIVER)) }
     }
+    val base = if (fill) modifier else modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(12.dp)).softCardShadow()
+    val centre = if (userLatitude != null && userLongitude != null) org.osmdroid.util.GeoPoint(userLatitude, userLongitude) else org.osmdroid.util.GeoPoint(36.7538, 3.0588)
+    OsmMapView(modifier = base, center = centre, zoom = if (userLatitude != null) 15.0 else 13.0, markers = markers, attributionPadding = attributionPadding)
 }
 
 /**

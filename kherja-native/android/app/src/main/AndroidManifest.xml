@@ -37,13 +37,15 @@
         tools:targetApi="34">
         <!-- Launcher icon: per-flavor adaptive vector (Aqua Splash logo) in src/{passenger,driver}/res/mipmap-anydpi-v26. -->
         <!--
-          Google Maps: the in-app map is live Maps Compose when a key is
-          configured (see KherjaMap in ui/shared/Common.kt), and falls back
-          to the drawn placeholder otherwise. To enable live maps, add your
-          key here (see README.md "Maps"). No key is committed in V1.
-          <meta-data android:name="com.google.android.geo.API_KEY"
-              android:value="YOUR_GOOGLE_MAPS_API_KEY" />
+          Maps: OpenStreetMap through osmdroid (no API key, nothing to configure here). See ui/shared/OsmMap.kt.
         -->
+        <!-- Diagnostic only: started by CrashReporter in -Pbubu.diagCrash builds; never reachable otherwise. -->
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false"
+            android:process=":crash"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.Light" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

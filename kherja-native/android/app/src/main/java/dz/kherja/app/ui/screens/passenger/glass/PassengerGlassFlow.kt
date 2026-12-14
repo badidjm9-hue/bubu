@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
@@ -66,15 +67,20 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
     // One-tap destinations: Home, Work, then the last places actually requested (max 3 in total, no duplicates).
     val quick = remember(saved) { QuickPlaces.build(orderedSaved(saved), memory.recents()) }
     val openRide = ride?.takeIf { it.status.isActive }
-    val quickLabels = quick.map { QuickPlaceUi(it.id, it.title, it.icon) }
+    // Home shows only the places the passenger SAVED (Home / Work) as chips, never recents.
+    val quickLabels = quick.filter { it.icon != "history" }.map { QuickPlaceUi(it.id, it.title, it.icon) }
     val features = PassengerFeatures(c.capabilities.capabilities.collectAsState().value)
-    fun newRequest() { startRideRequest(passengerVm, memory) }
+    var vehicle by remember { mutableStateOf(memory.lastVehicle()) }
+    val nearby by rememberNearbyDrivers(vehicle)
+    fun newRequest() { startRideRequest(passengerVm, memory); passengerVm.selectVehicle(vehicle) }
+    val here by c.locationService.lastLocation.collectAsState()
     BubuTheme {
         PassengerHomeContent(
             PassengerHomeState(greeting, appState.currentUser?.fullName.orEmpty(), unread, quickPlaces = quickLabels, activeRide = openRide?.let {
                 ActiveRideUi(it.dropoff.displayName, searching = it.status in PassengerViewModel.OPEN_STATUSES)
             }, showAssistant = features.assistant,
-                offline = when { features.smsFallback -> OfflineEntry.SMS; features.mesh -> OfflineEntry.MESH; else -> null }),
+                offline = when { features.smsFallback -> OfflineEntry.SMS; features.mesh -> OfflineEntry.MESH; else -> null },
+                selectedVehicle = vehicle, nearbyDrivers = nearby),
             PassengerHomeActions(
                 onBell = { nav.navigate(Routes.NOTIFICATIONS) }, onAvatar = { nav.navigate(Routes.PROFILE) },
                 onWhereTo = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) },
@@ -83,8 +89,10 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
                 onAi = { nav.navigate(Routes.BUBU_CHAT) },
                 onRides = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) }, onDelivery = { nav.navigate(Routes.DELIVERY_HOME) },
                 onParcels = { nav.navigate(Routes.PARCEL) }, onSeeAllServices = { nav.navigate(Routes.ALL_SERVICES) },
+                onVehicle = { vehicle = it },
                 onOffline = { if (features.smsFallback) nav.navigate(Routes.OFFLINE_REQUEST) else nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) },
-            )
+            ),
+            map = { m, pad -> dz.kherja.app.ui.shared.KherjaMap(modifier = m, fill = true, userLatitude = here?.latitude, userLongitude = here?.longitude, attributionPadding = pad) },
         )
     }
 }
@@ -212,6 +220,10 @@ fun PassengerGlassFlow(
     val none: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = { motion.pageEnter() }
     val noneX: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = { motion.pageExit() }
     val goTab: (String) -> Unit = { r -> nav.navigate(r) { popUpTo(Routes.PASSENGER_HOME) { inclusive = false }; launchSingleTop = true } }
+    var navPx by remember { mutableStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val navHeight = if (navPx > 0) with(density) { navPx.toDp() } else null
+    androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.glass.LocalBubuNavHeight provides navHeight) {
     Box(Modifier.fillMaxSize()) {
         NavHost(nav, startDestination = Routes.PASSENGER_HOME, modifier = Modifier.fillMaxSize(), enterTransition = none, exitTransition = noneX, popEnterTransition = none, popExitTransition = noneX) {
             // tabs
@@ -285,11 +297,12 @@ fun PassengerGlassFlow(
             aiRoutes(nav, aiChatVm, settingsVm)
             composable(Routes.OFFLINE_REQUEST) { OfflineSmsScreenGlass(offlineVm, nav) }
         }
-        if (showBar) Box(Modifier.align(Alignment.BottomCenter)) {
+        if (showBar) Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navPx = it.height }) {
             BubuTheme { BubuBottomBar(items, route ?: Routes.PASSENGER_HOME, goTab) }
         }
         // Floating BUBU AI entry: only on the four main tabs, only when the server says bubu_ai (never over the chat itself).
         if (showBar) dz.kherja.app.ui.screens.passenger.ai.AiFab(aiOn && bubuEnabled && appState.showBubu, settingsVm, { nav.navigate(Routes.BUBU_CHAT) }, { appState.showBubu = false }, Modifier.align(Alignment.BottomEnd))
+    }
     }
 }
 

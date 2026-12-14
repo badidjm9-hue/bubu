@@ -193,29 +193,31 @@ fun WhereToScreenGlass(kind: LocationKind, vm: PassengerViewModel, savedVm: Save
 }
 
 // ---------------------------------------------------------------------------------------------------- Optional: choose on the map
-/** Centre-pin map picker. Only offered when a Google Maps key is configured (the drawn schematic map cannot be panned). */
+/** Centre-pin map picker on OpenStreetMap (free, no key): pan the map, the pin stays in the middle, the address updates when it stops. */
 @Composable
 fun MapPinPickerScreenGlass(kind: LocationKind, vm: PassengerViewModel, nav: NavController) {
     val ctx = LocalContext.current
     val pickup by vm.pickup.collectAsState()
     val start = pickup.takeIf { it.latitude != null && it.longitude != null }
-    val camera = com.google.maps.android.compose.rememberCameraPositionState {
-        position = com.google.android.gms.maps.model.CameraPosition.fromLatLngZoom(com.google.android.gms.maps.model.LatLng(start?.latitude ?: 36.7538, start?.longitude ?: 3.0588), if (start != null) 15f else 12f)
-    }
+    var centre by remember { mutableStateOf((start?.latitude ?: 36.7538) to (start?.longitude ?: 3.0588)) }
     var label by remember { mutableStateOf<Place?>(null) }
-    LaunchedEffect(camera.isMoving) {
-        if (!camera.isMoving) { val t = camera.position.target; label = PlaceSearch.reverse(ctx, t.latitude, t.longitude) }
-    }
+    LaunchedEffect(centre) { label = PlaceSearch.reverse(ctx, centre.first, centre.second) }
     fun confirm() {
-        val t = camera.position.target
-        val place = label ?: Place("%.5f, %.5f".format(java.util.Locale.US, t.latitude, t.longitude), t.latitude, t.longitude, null)
+        val place = label ?: Place("%.5f, %.5f".format(java.util.Locale.US, centre.first, centre.second), centre.first, centre.second, null)
         // Hand the place back to the screen that asked for it (it decides where to go next).
         nav.previousBackStackEntry?.savedStateHandle?.set("picked_place", kotlinx.serialization.json.Json.encodeToString(Place.serializer(), place))
         nav.popBackStack()
     }
     BubuTheme {
         Box(Modifier.fillMaxSize()) {
-            com.google.maps.android.compose.GoogleMap(modifier = Modifier.fillMaxSize(), cameraPositionState = camera)
+            if (androidx.compose.ui.platform.LocalInspectionMode.current) dz.kherja.app.ui.glass.BoardMap(Modifier.fillMaxSize())
+            else dz.kherja.app.ui.shared.OsmMapView(
+                modifier = Modifier.fillMaxSize(),
+                center = org.osmdroid.util.GeoPoint(centre.first, centre.second),
+                zoom = if (start != null) 16.0 else 13.0,
+                attributionPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, bottom = 150.dp),
+                onCenterSettled = { la, lo -> centre = la to lo }
+            )
             BubuIcon("location_on", Modifier.align(Alignment.Center).padding(bottom = 24.dp).size(48.dp), size = 48.dp, tint = BubuColor.Burgundy, filled = true)
             Box(Modifier.statusBarsPadding().padding(16.dp)) { GlassIconButton("chevron_left", { nav.popBackStack() }, size = 48.dp, mirror = true, contentDescription = stringResource(R.string.gp_back)) }
             GlassCard(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp), strong = true) {
@@ -256,13 +258,14 @@ fun RideConfirmScreenGlass(vm: PassengerViewModel, nav: NavController, gender: S
     val first = sel ?: estimates.firstOrNull()
     val route = RouteSummary(pickup.displayName, dest.displayName, first?.distanceKm, first?.durationMinutes ?: first?.etaMinutes)
     val liveMap: @Composable (Modifier) -> Unit = { m -> dz.kherja.app.ui.shared.KherjaMap(modifier = m, pickup = pickup, dropoff = dest) }
+    val nearby by rememberNearbyDrivers(veh)
     BubuTheme {
         RideConfirmContent(
             RideConfirmUiState(
                 route = route, options = options, selected = veh, proposedDzd = proposed ?: estimate ?: 0.0, loading = loading,
                 error = !loading && options.isEmpty() && (failedEstimate || !online), offline = !online, submitting = submitting, requestFailed = failed,
                 distanceUnknown = options.isNotEmpty() && sel?.distanceKm == null, pickupIsGps = pickupGps, pickupMissing = needsPickup, sameRoute = !needsPickup && dest.addressText.isNotBlank() && RecentPlaces.sameAs(pickup, dest),
-                womenOption = WomenDriver.visible(gender, features.womenDriver), preferWomen = preferWomen, womenNotAllowed = womenRejected, smsFallback = features.smsFallback,
+                womenOption = WomenDriver.visible(gender, features.womenDriver), preferWomen = preferWomen, womenNotAllowed = womenRejected, smsFallback = features.smsFallback, nearbyDrivers = nearby,
             ),
             RideConfirmActions(
                 onBack = { nav.popBackStack() },

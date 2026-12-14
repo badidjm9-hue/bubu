@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -127,6 +128,10 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val selectedTab = when (route) { DR.TRIPS -> DriverTab.TRIPS; DR.EARN -> DriverTab.EARNINGS; DR.PROFILE -> DriverTab.PROFILE; else -> DriverTab.HOME }
+    var navPx by remember { mutableStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val navHeight = if (navPx > 0) with(density) { navPx.toDp() } else null
+    androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.glass.LocalBubuNavHeight provides navHeight) {
     Box(Modifier) {
         val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
         NavHost(nav, startDestination = DR.HOME, enterTransition = { motion.pageEnter() }, exitTransition = { motion.pageExit() }, popEnterTransition = { motion.pageEnter() }, popExitTransition = { motion.pageExit() }) {
@@ -169,8 +174,9 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
         if (route in DR.tabs) BubuBottomBar(
             driverNavItems(), selectedTab,
             { k -> nav.goTab(when (k) { DriverTab.TRIPS -> DR.TRIPS; DriverTab.EARNINGS -> DR.EARN; DriverTab.PROFILE -> DR.PROFILE; else -> DR.HOME }) },
-            Modifier.align(Alignment.BottomCenter)
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { navPx = it.height }
         )
+    }
     }
 }
 

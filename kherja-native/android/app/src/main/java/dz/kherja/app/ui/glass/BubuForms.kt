@@ -152,8 +152,11 @@ fun BubuPage(
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     scroll: Boolean = true,
     spacing: Dp = 14.dp,
+    /** Space under the last item: pushed pages clear the system nav bar, tab pages pass the floating-nav clearance. */
+    bottomInset: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val bottomPad = 16.dp + (if (footer == null) bottomInset.coerceAtLeast(bubuSystemBottom(0.dp)) else 0.dp)
     BubuBackground(modifier) {
         Column(Modifier.fillMaxSize()) {
             BubuTopBar(title, onBack = onBack, trailingIcon = trailingIcon, onTrailing = onTrailing, trailingBadge = trailingBadge, subtitle = subtitle, backDescription = backDescription)
@@ -161,7 +164,7 @@ fun BubuPage(
             val body = Modifier.weight(1f).fillMaxWidth()
             if (scroll) {
                 Column(
-                    body.verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(bottom = 16.dp),
+                    body.verticalScroll(rememberScrollState()).padding(horizontal = BubuSpace.Screen).padding(bottom = bottomPad),
                     verticalArrangement = Arrangement.spacedBy(spacing), content = content
                 )
             } else {

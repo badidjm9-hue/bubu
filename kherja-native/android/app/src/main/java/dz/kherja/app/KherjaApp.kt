@@ -33,6 +33,11 @@ class KherjaApp : Application() {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        CrashReporter.install(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Night theme must be decided before any BubuColor is read.

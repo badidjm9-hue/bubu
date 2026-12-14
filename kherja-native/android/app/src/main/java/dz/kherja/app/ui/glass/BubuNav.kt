@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,54 +51,79 @@ import androidx.compose.ui.unit.sp
 // ============================================================================ bottom navigation
 data class BubuNavItem(val key: String, val label: String, val icon: String, val badge: Int = 0)
 
+/** Measured height (dp) of the floating bottom bar incl. its margins and the navigation-bar inset; null until the shell has measured it. */
+val LocalBubuNavHeight = androidx.compose.runtime.compositionLocalOf<Dp?> { null }
+
+/** Fallback bar height (no inset) used before the first measurement and in previews: 16 margin + 6 pad + 40 orb + 2 + label + 6 pad + 16 margin. */
+private val NavBarFallback = 112.dp
+
+/** Space the last item of a scrolling tab screen must leave at the bottom so it clears the floating nav pill (+ system nav bar). */
+@Composable
+fun bubuNavClearance(extra: Dp = 12.dp): Dp {
+    val sys = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return (LocalBubuNavHeight.current ?: (NavBarFallback + sys)) + extra
+}
+
+/** Bottom space for a pushed page (no nav pill): the system navigation bar plus [extra]. */
+@Composable
+fun bubuSystemBottom(extra: Dp = 16.dp): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + extra
+
+/** Size of every liquid-glass orb on Home and in the nav. */
+val BubuOrbSize = 40.dp
+
 /**
- * Floating glass bottom bar (reference: Home / My Trips / Wallet / Profile). Selected item turns
- * BUBU blue with a soft spring scale; a pill highlight sits behind it. Items are equally weighted so
- * 3 (driver reference) to 5 items lay out evenly. Respects the system navigation-bar inset.
+ * Floating glass bottom bar. Every item is a liquid-glass orb (soft white-lavender body, top specular, thin rim);
+ * the selected item is the violet glass orb with a white glyph. Labels are always fully visible: the font shrinks
+ * (12 -> 9 sp) to fit one line, and only if that still cannot fit the label wraps to 2 lines. Items are equally
+ * weighted so 3 to 5 items lay out evenly. Respects the system navigation-bar inset.
  */
 @Composable
 fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, indicatorOverride: Float? = null) {
-    // design-reference (Aqua Splash, ref_bottom_nav_detail): floating full pill centred by a FULL-WIDTH container with
-    // 16 dp side margins (never offset-based), white/95 + white border + navy shadow; the selected tab sits on a
-    // light-aqua pill that GLIDES between tabs (indicator spring, ui/glass/motion), icon FILLED + navy label.
     val shape = RoundedCornerShape(BubuRadius.Pill)
     val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
-    val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-    val animatedIndicator by animateFloatAsState(selectedIndex.toFloat(), motion.indicatorSpring(), label = "navIndicator")
-    val indicator = indicatorOverride ?: animatedIndicator // snapshot key frames pin the glide position
-    val pillColor = BubuColor.LightBlue
     Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(
             Modifier.fillMaxWidth().navFloatUp()
-                // board `.navb`: floating white liquid-glass pill, violet active item, no indicator fill
-                .whiteGlass(shape).background(Color.White.copy(alpha = 0.6f)) // no backdrop blur here, so a denser fill keeps labels legible over content
-                .drawBehind {
-                    if (indicatorOverride == null || true) return@drawBehind
-                    if (items.isEmpty()) return@drawBehind
-                    val padH = 8.dp.toPx(); val padV = 6.dp.toPx()
-                    val itemW = (size.width - 2 * padH) / items.size
-                    val x0 = padH + indicator * itemW
-                    val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - x0 - itemW else x0
-                    drawRoundRect(pillColor, topLeft = Offset(x, padV), size = Size(itemW, size.height - 2 * padV), cornerRadius = CornerRadius((size.height - 2 * padV) / 2))
-                }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .whiteGlass(shape).background(Color.White.copy(alpha = 0.6f))
+                .padding(horizontal = 2.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.Top
         ) {
             items.forEach { item ->
                 val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) BubuColor.Navy else Color(0xFF9A93B3), motion.state(), label = "navTint")
+                val tint by animateColorAsState(if (selected) BubuColor.Navy else Color(0xFF6F6890), motion.state(), label = "navTint")
                 Column(
-                    Modifier.weight(1f).clip(shape).pressScale({ onSelect(item.key) }).padding(vertical = 8.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).pressScale({ onSelect(item.key) }).padding(horizontal = 0.dp, vertical = 2.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = item.label; role = Role.Tab; this.selected = selected },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Box {
-                        BubuIcon(item.icon, size = 24.dp, tint = tint, filled = selected)
+                        BubuOrb(item.icon, BubuOrbSize, active = selected)
                         if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
                     }
-                    Text(item.label, style = BubuType.labelSm.copy(color = tint, fontSize = 12.sp, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1, textAlign = TextAlign.Center)
+                    NavLabel(item.label, tint, selected)
                 }
             }
         }
+    }
+}
+
+/** One nav label that is never clipped: shrinks to fit a single line, else wraps to 2 lines at the smallest size. */
+@Composable
+private fun NavLabel(text: String, color: Color, selected: Boolean) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val weight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+    val base = BubuType.labelSm
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        // keep a 8% safety margin: a label that exactly fills its cell would touch (and clip) at the edge
+        val maxW = (constraints.maxWidth * 0.92f).toInt()
+        fun widthAt(sp: Int) = measurer.measure(text, base.copy(fontSize = sp.sp, fontWeight = weight), softWrap = false, maxLines = 1).size.width
+        var size = 12
+        while (size > 9 && widthAt(size) > maxW) size--
+        val fits = widthAt(size) <= maxW
+        Text(
+            text, modifier = Modifier.fillMaxWidth(), style = base.copy(color = color, fontSize = size.sp, lineHeight = (size + 3).sp, fontWeight = weight),
+            maxLines = if (fits) 1 else 2, textAlign = TextAlign.Center
+        )
     }
 }
 

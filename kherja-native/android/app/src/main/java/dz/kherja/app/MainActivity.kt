@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashReporter.showPending(this)
         enableEdgeToEdge()
         // Deep link that launched the app (kherja://…): stored on AppState
         // and routed by RootScreen once the user is signed in.

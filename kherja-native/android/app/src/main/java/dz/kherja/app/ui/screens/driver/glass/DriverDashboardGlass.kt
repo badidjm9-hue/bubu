@@ -115,7 +115,7 @@ private val NbGreen = Color(0xFF15803D)
 private val NbBg: Brush get() = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6)))
 
 @Composable
-fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = 112.dp) {
+fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
     val blocked = state.commissionBlockedDzd != null
     val approved = state.approval == DriverApprovalStatus.APPROVED
     Box(Modifier.fillMaxSize().background(NbBg)) {
