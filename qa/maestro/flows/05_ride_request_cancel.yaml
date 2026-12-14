@@ -1,0 +1,21 @@
+# Request a ride (no driver answers), see "Looking for drivers", then cancel it from the app.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- runFlow: ../shared/open_destination_and_request.yaml
+- tapOn: "${gp_cancel_ride}"
+- extendedWaitUntil:
+    visible: "${gp_cancel_confirm}"
+    timeout: 10000
+- takeScreenshot: "${SHOT_PREFIX}_09_cancel_sheet"
+- tapOn: "${gp_cancel_confirm}"
+- extendedWaitUntil:
+    visible: "${rq_where_to}"
+    timeout: 30000
+- takeScreenshot: "${SHOT_PREFIX}_10_after_cancel"

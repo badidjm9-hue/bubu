@@ -1,0 +1,28 @@
+# Create a brand-new account (new phone number, demo SMS code 1234 on the local QA backend) and reach the passenger home.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- tapOn: "${gs_no_account}"
+- extendedWaitUntil:
+    visible: "${gs_register_title}"
+    timeout: 15000
+- takeScreenshot: "${SHOT_PREFIX}_03b_register"
+- tapOn: "${gs_full_name_hint}"
+- inputText: "QA Rider"
+- hideKeyboard
+- tapOn: "${gs_phone}"
+- inputText: "${NEW_PHONE}"
+- hideKeyboard
+- tapOn: "${gs_continue}"
+- extendedWaitUntil:
+    visible: "${gs_otp_title}"
+    timeout: 25000
+- takeScreenshot: "${SHOT_PREFIX}_04_otp"
+- inputText: "${DEMO_CODE}"
+- tapOn: "${gs_verify}"
+- runFlow: ../shared/to_home.yaml
+- assertVisible: "${rq_where_to}"

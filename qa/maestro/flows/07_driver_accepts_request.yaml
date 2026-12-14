@@ -1,0 +1,16 @@
+# Driver acceptance: the driver actor (real API) accepts the passenger's request at the passenger's price; the passenger app
+# shows "Driver found". The driver APP's own UI is a separate, later flow (needs an approved driver profile + mock GPS).
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- runFlow: ../shared/open_destination_and_request.yaml
+- extendedWaitUntil:
+    visible: "${gp_trip_found}"
+    timeout: 120000
+- takeScreenshot: "${SHOT_PREFIX}_14_driver_accepted"

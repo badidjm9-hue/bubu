@@ -1,0 +1,220 @@
+# BUBU Android QA: build -> unit tests -> emulator + Maestro UI tests on GitHub's free Ubuntu runners.
+# Free: this repository is public, so standard GitHub-hosted runners cost nothing. No paid device cloud, no Maestro Cloud, no secrets.
+# Never deploys or publishes. Test data is fictional and lives in a throw-away database on the runner.
+name: Android QA
+
+on:
+  push:
+    branches: ["qa/**"]
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: "Flow names to run, space separated (empty = all). Example: 02_login_tester_home 05_ride_request_cancel"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: "2.13.0"   # pinned; if this exact version cannot be installed the job warns and falls back to the latest
+
+jobs:
+  build:
+    name: Build debug APKs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: kherja-native/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build passenger + driver debug APKs (emulator backend, http://10.0.2.2:8080)
+        run: |
+          ./gradlew assemblePassengerDebug assembleDriverDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/build_emulator.log"
+          mkdir -p "$GITHUB_WORKSPACE/apks/emulator"
+          find app/build/outputs/apk -name '*.apk' -path '*debug*' -exec cp {} "$GITHUB_WORKSPACE/apks/emulator/" \;
+          ls -la "$GITHUB_WORKSPACE/apks/emulator"
+      - name: Build the same APKs pointed at the staging API (for installing on a real phone)
+        run: |
+          ./gradlew assemblePassengerDebug assembleDriverDebug -Pkherja.api.base.url=https://bubu-api-staging.onrender.com/api/v1 --stacktrace 2>&1 | tee "$RUNNER_TEMP/build_staging.log"
+          mkdir -p "$GITHUB_WORKSPACE/apks/staging"
+          find app/build/outputs/apk -name '*.apk' -path '*debug*' -exec cp {} "$GITHUB_WORKSPACE/apks/staging/" \;
+          ls -la "$GITHUB_WORKSPACE/apks/staging"
+      - name: Upload emulator APKs (used by the UI job)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-debug-apks-emulator
+          path: apks/emulator/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload staging-pointed APKs (install on your phone)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-debug-apks-staging
+          path: apks/staging/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-build-logs
+          path: ${{ runner.temp }}/build_*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  unit-tests:
+    name: Unit tests (existing suites)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: kherja-native/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Passenger + driver unit tests (includes the Paparazzi screenshot checks)
+        run: ./gradlew testPassengerDebugUnitTest testDriverDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/unit_tests.log"
+      - name: Unit test summary
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          total = failed = errors = skipped = 0
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(f).getroot()
+              total += int(r.get('tests', 0)); failed += int(r.get('failures', 0)); errors += int(r.get('errors', 0)); skipped += int(r.get('skipped', 0))
+          line = f"tests={total} failures={failed} errors={errors} skipped={skipped}"
+          print(line)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write("## Unit tests\n" + line + "\n")
+          PY
+      - name: Upload unit test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-unit-test-reports
+          path: |
+            kherja-native/android/app/build/reports/tests/
+            kherja-native/android/app/build/test-results/
+            ${{ runner.temp }}/unit_tests.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  ui-tests:
+    name: Emulator + Maestro UI tests
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bubu-debug-apks-emulator
+          path: apks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Pillow for the visual comparison
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+      - name: Install Maestro (open-source CLI)
+        run: |
+          export MAESTRO_VERSION="${{ env.MAESTRO_VERSION }}"
+          if ! curl -fsSL "https://get.maestro.mobile.dev" | bash; then
+            echo "::warning::Maestro $MAESTRO_VERSION could not be installed; falling back to the latest release"
+            unset MAESTRO_VERSION
+            curl -fsSL "https://get.maestro.mobile.dev" | bash
+          fi
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Generate language files from the app's real strings
+        run: python3 qa/scripts/gen_strings.py
+      - name: Start emulator, backend and run every flow
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_FLOWS: ${{ github.event.inputs.flows }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/scripts/run_flows.sh
+      - name: PASS/FAIL report
+        id: report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          python3 qa/scripts/collect_report.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Visual regression (against approved baselines)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          python3 qa/scripts/compare_screenshots.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload QA report, screenshots, videos and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-qa-report
+          path: |
+            qa/report/
+            !qa/report/backend/qa.db*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload screenshots for approval as visual baselines
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubu-qa-screenshots
+          path: |
+            qa/visual/current/
+            qa/visual/diff/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Fail the job when any flow failed
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        run: |
+          echo "At least one Maestro flow failed: see the PASS/FAIL table and bugs.md in the bubu-qa-report artifact."
+          exit 1

@@ -1,0 +1,30 @@
+# Fare negotiation: the passenger requests a ride; the driver actor (real API, tester driver) sends a counter-offer; the
+# passenger opens it, sees "Driver's counter-offer" and accepts the new fare; the ride moves on. run_flows.sh starts the actor.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- runFlow: ../shared/open_destination_and_request.yaml
+- extendedWaitUntil:
+    visible: "${gp_search_offers}"
+    timeout: 120000
+- takeScreenshot: "${SHOT_PREFIX}_11_offers"
+- runFlow:
+    when:
+      notVisible: "${gp_counter_title}"
+    commands:
+      - tapOn: ".*DZD.*"
+- extendedWaitUntil:
+    visible: "${gp_counter_title}"
+    timeout: 15000
+- takeScreenshot: "${SHOT_PREFIX}_12_counter_offer"
+- tapOn: "${gp_accept_fare}"
+- extendedWaitUntil:
+    visible: "${gp_trip_found}"
+    timeout: 30000
+- takeScreenshot: "${SHOT_PREFIX}_13_driver_found"

@@ -1,0 +1,16 @@
+# Driver app: first launch, "Get Started", language chooser. (Driver sign-in / dashboard flows come after the first real run.)
+appId: dz.bubu.driver
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "${gs_get_started}"
+    timeout: 40000
+- takeScreenshot: "${SHOT_PREFIX}_01_splash"
+- tapOn: "${gs_get_started}"
+- assertVisible: "English"
+- assertVisible: "Français"
+- assertVisible: "العربية"
+- takeScreenshot: "${SHOT_PREFIX}_02_language"

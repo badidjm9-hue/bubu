@@ -1,0 +1,14 @@
+# Same first-run path in the language given by -e LOCALE=ar|fr|en (CI runs it three times). Every string is looked up in that
+# language, so the chooser, intro and sign-in screens are verified to be in Arabic / French / English. The screenshot names carry
+# the locale so mirrored (RTL) layout can be reviewed and later compared against approved baselines.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- assertVisible: "${gs_phone}"
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- assertVisible: "${rq_where_to}"

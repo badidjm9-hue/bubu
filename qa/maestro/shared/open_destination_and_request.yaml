@@ -1,0 +1,22 @@
+# From the home screen: type a destination, accept it as typed, use the current location, and press "Request ride".
+appId: dz.bubu.passenger
+---
+- tapOn: "${rq_where_to}"
+- tapOn: "${rq_where_hint}"
+- inputText: "Hydra Alger"
+- takeScreenshot: "${SHOT_PREFIX}_06_destination_typed"
+- tapOn: "${rq_use_typed}"
+- runFlow:
+    when:
+      visible: "${rq_use_my_location}"
+    commands:
+      - tapOn: "${rq_use_my_location}"
+- extendedWaitUntil:
+    visible: "${rq_request_ride}"
+    timeout: 30000
+- takeScreenshot: "${SHOT_PREFIX}_07_choose_ride"
+- tapOn: "${rq_request_ride}"
+- extendedWaitUntil:
+    visible: "${gp_search_looking}"
+    timeout: 30000
+- takeScreenshot: "${SHOT_PREFIX}_08_searching"

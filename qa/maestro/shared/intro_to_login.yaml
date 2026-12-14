@@ -1,0 +1,33 @@
+# First launch -> splash "Get Started" -> language chooser -> intro pages -> sign-in screen. Selectors are real app strings
+# (generated per language by scripts/gen_strings.py). Run with a cleared app so it is always a first launch.
+appId: dz.bubu.passenger
+---
+- extendedWaitUntil:
+    visible: "${gs_get_started}"
+    timeout: 40000
+- takeScreenshot: "${SHOT_PREFIX}_01_splash"
+- tapOn: "${gs_get_started}"
+- assertVisible: "English"
+- assertVisible: "Français"
+- assertVisible: "العربية"
+- takeScreenshot: "${SHOT_PREFIX}_02_language"
+- tapOn: "${LANG_CARD}"
+- tapOn: "${gs_continue}"
+# The intro pages differ in number; Skip/Continue until the sign-in screen shows (bounded, never loops forever).
+- repeat:
+    times: 6
+    commands:
+      - runFlow:
+          when:
+            notVisible: "${gs_login_title}"
+          commands:
+            - tapOn:
+                text: "${gs_skip}"
+                optional: true
+            - tapOn:
+                text: "${gs_continue}"
+                optional: true
+- extendedWaitUntil:
+    visible: "${gs_login_title}"
+    timeout: 20000
+- takeScreenshot: "${SHOT_PREFIX}_03_login"

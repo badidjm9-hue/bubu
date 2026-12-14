@@ -1,0 +1,24 @@
+# Passenger home -> "Where to?" -> destination typed and accepted as typed -> the ride choice screen shows "Request ride".
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- tapOn: "${rq_where_to}"
+- tapOn: "${rq_where_hint}"
+- inputText: "Hydra Alger"
+- takeScreenshot: "${SHOT_PREFIX}_06_destination_typed"
+- tapOn: "${rq_use_typed}"
+- runFlow:
+    when:
+      visible: "${rq_use_my_location}"
+    commands:
+      - tapOn: "${rq_use_my_location}"
+- extendedWaitUntil:
+    visible: "${rq_request_ride}"
+    timeout: 30000
+- takeScreenshot: "${SHOT_PREFIX}_07_choose_ride"

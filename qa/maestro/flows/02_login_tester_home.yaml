@@ -1,0 +1,11 @@
+# Sign in with the seeded FICTIONAL tester passenger (+213555010001, code from TESTER_OTP) and reach the passenger home.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml
+- runFlow: ../shared/enter_phone_and_code.yaml
+- runFlow: ../shared/to_home.yaml
+- assertVisible: "${rq_where_to}"

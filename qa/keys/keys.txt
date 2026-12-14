@@ -1,0 +1,31 @@
+# Android string resource keys the Maestro flows look for on screen. Values are read from the REAL res/values{,-fr,-ar} files by
+# scripts/gen_strings.py, so the tests follow the app's actual wording in each language (and a missing translation fails the run).
+gs_get_started
+gs_continue
+gs_skip
+gs_login_title
+gs_phone
+gs_no_account
+gs_register_title
+gs_full_name_hint
+gs_otp_title
+gs_verify
+gs_permissions_title
+gs_allow
+gs_not_now
+gs_profile_setup_title
+rq_where_to
+rq_where_hint
+rq_use_typed
+rq_use_my_location
+rq_choose_ride
+rq_request_ride
+rq_your_price
+gp_search_looking
+gp_search_offers
+gp_counter_title
+gp_accept_fare
+gp_cancel_ride
+gp_cancel_confirm
+gp_trip_found
+tab_profile

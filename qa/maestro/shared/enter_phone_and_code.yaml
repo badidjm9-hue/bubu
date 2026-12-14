@@ -1,0 +1,13 @@
+# On the sign-in screen: type ${PHONE}, request the code, type ${OTP}, verify.
+appId: dz.bubu.passenger
+---
+- tapOn: "${gs_phone}"
+- inputText: "${PHONE}"
+- hideKeyboard
+- tapOn: "${gs_continue}"
+- extendedWaitUntil:
+    visible: "${gs_otp_title}"
+    timeout: 25000
+- takeScreenshot: "${SHOT_PREFIX}_04_otp"
+- inputText: "${OTP}"
+- tapOn: "${gs_verify}"

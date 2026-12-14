@@ -1,0 +1,8 @@
+# App launch + language chooser (3 native names) + intro pages -> sign-in screen.
+appId: dz.bubu.passenger
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow: ../shared/intro_to_login.yaml

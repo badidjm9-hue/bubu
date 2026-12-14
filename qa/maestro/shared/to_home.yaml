@@ -1,0 +1,30 @@
+# After verifying the code: optional permission / profile screens, then the passenger home ("Where to?").
+appId: dz.bubu.passenger
+---
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "${gs_permissions_title}"
+          commands:
+            - tapOn:
+                text: "${gs_allow}"
+                optional: true
+            - tapOn:
+                text: "${gs_allow}"
+                optional: true
+            - tapOn:
+                text: "${gs_continue}"
+                optional: true
+      - runFlow:
+          when:
+            visible: "${gs_profile_setup_title}"
+          commands:
+            - tapOn:
+                text: "${gs_continue}"
+                optional: true
+- extendedWaitUntil:
+    visible: "${rq_where_to}"
+    timeout: 40000
+- takeScreenshot: "${SHOT_PREFIX}_05_home"
