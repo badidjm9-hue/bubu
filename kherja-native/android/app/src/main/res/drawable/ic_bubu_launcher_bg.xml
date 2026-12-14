@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BUBU launcher background: the logo's navy. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- BUBU launcher background: deep purple stage (#280F62) with a soft lilac light from the lower right. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#5126D8" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#280F62" android:pathData="M0,0h108v108h-108z"/>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="92" android:centerY="96" android:gradientRadius="78">
+                <item android:offset="0" android:color="#995318EB"/>
+                <item android:offset="0.55" android:color="#405318EB"/>
+                <item android:offset="1" android:color="#00280F62"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="18" android:centerY="10" android:gradientRadius="60">
+                <item android:offset="0" android:color="#55C6A5FF"/>
+                <item android:offset="1" android:color="#00C6A5FF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

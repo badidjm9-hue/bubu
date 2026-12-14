@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ system splash icon: the white B logo on the navy splash background. -->
+<!-- Android 12+ system splash icon: the white B logo on the deep purple splash background. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="240dp" android:height="240dp" android:viewportWidth="240" android:viewportHeight="240">
     <group android:scaleX="0.18152" android:scaleY="0.18152" android:translateX="77.98" android:translateY="65">

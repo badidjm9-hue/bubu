@@ -11,24 +11,24 @@ extension Color {
 
 /// Night theme switch (process-wide, set from the saved preference at launch).
 enum BubuColor {
-    static let blue = Color(bubuHex: 0x6A3FE6)
-    static let blueDeep = Color(bubuHex: 0x3D1AAE)
-    static let blueSoft = Color(bubuHex: 0x9B85EE)
-    static let burgundy = Color(bubuHex: 0x5126D8)
-    static let burgundyDeep = Color(bubuHex: 0x3D1AAE)
-    static let burgundySoft = Color(bubuHex: 0x6A3FE6)
+    static let blue = Color(bubuHex: 0x5318EB)
+    static let blueDeep = Color(bubuHex: 0x1B0848)
+    static let blueSoft = Color(bubuHex: 0xC6A5FF)
+    static let burgundy = Color(bubuHex: 0x280F62)
+    static let burgundyDeep = Color(bubuHex: 0x1B0848)
+    static let burgundySoft = Color(bubuHex: 0x5318EB)
     static let white = Color(bubuHex: 0xFFFFFF)
-    static let background = Color(bubuHex: 0xF6F3FC)
+    static let background = Color(bubuHex: 0xF8F5FF)
     static let backgroundTop = Color(bubuHex: 0xFFFFFF)
-    static let backgroundBottom = Color(bubuHex: 0xEFEAFB)
-    static let navy = Color(bubuHex: 0x5126D8)
-    static let navyDeep = Color(bubuHex: 0x3D1AAE)
-    static let navyMid = Color(bubuHex: 0x6A3FE6)
-    static let lightBlue = Color(bubuHex: 0xEEE8FC)
-    static let lightBurgundy = Color(bubuHex: 0xEEE8FC)
-    static let textPrimary = Color(bubuHex: 0x17132B)
-    static let textSecondary = Color(bubuHex: 0x5E5875)
-    static let textTertiary = Color(bubuHex: 0x5E5875)
+    static let backgroundBottom = Color(bubuHex: 0xF1EBFF)
+    static let navy = Color(bubuHex: 0x280F62)
+    static let navyDeep = Color(bubuHex: 0x1B0848)
+    static let navyMid = Color(bubuHex: 0x5318EB)
+    static let lightBlue = Color(bubuHex: 0xEBE3FE)
+    static let lightBurgundy = Color(bubuHex: 0xEBE3FE)
+    static let textPrimary = Color(bubuHex: 0x0C021C)
+    static let textSecondary = Color(bubuHex: 0x5F5873)
+    static let textTertiary = Color(bubuHex: 0x5F5873)
     static let success = Color(bubuHex: 0x15803D)
     static let successSoft = Color(bubuHex: 0xE1F6E9)
     static let warning = Color(bubuHex: 0xB45309)
@@ -38,8 +38,8 @@ enum BubuColor {
     static let star = Color(bubuHex: 0xE8A100)
     static let glassFill = Color(bubuHex: 0xFFFFFF)
     static let glassBorder = Color(bubuHex: 0xFFFFFF)
-    static let glassShadow = Color(bubuHex: 0x2A1B66)
-    static let sidebarNavy = Color(bubuHex: 0x5126D8)
+    static let glassShadow = Color(bubuHex: 0x280F62)
+    static let sidebarNavy = Color(bubuHex: 0x280F62)
     static let onLightBlue = Color(bubuHex: 0x3D1AAE)
     static let onLightBurgundy = Color(bubuHex: 0x3D1AAE)
     static let outline = Color(bubuHex: 0x6B6585)
@@ -61,6 +61,15 @@ enum BubuColor {
     static let onPrimary = Color(bubuHex: 0xFFFFFF)
     static let card = Color(bubuHex: 0xFFFFFF)
     static let hairline = Color(bubuHex: 0xE6E0F5)
+    static let lime = Color(bubuHex: 0xC4EE87)
+    static let onLime = Color(bubuHex: 0x17132B)
+    static let stageDeep = Color(bubuHex: 0x280F62)
+    static let electric = Color(bubuHex: 0x5318EB)
+    static let lilac = Color(bubuHex: 0xC6A5FF)
+    static let lavender = Color(bubuHex: 0xEBE3FE)
+    static let tint = Color(bubuHex: 0xF8F5FF)
+    static let ink = Color(bubuHex: 0x0C021C)
+    static let glassPurple = Color(bubuHex: 0x533F81)
 }
 
 enum BubuAlpha {
@@ -75,25 +84,25 @@ enum BubuAlpha {
 }
 
 enum BubuGradient {
-    static let primaryColors: [Color] = [Color(bubuHex: 0x16306E), Color(bubuHex: 0x0B1F4D)]
+    static let primaryColors: [Color] = [Color(bubuHex: 0x3A1A8A), Color(bubuHex: 0x280F62)]
     static var primary: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryVertical: LinearGradient { LinearGradient(colors: primaryColors, startPoint: .top, endPoint: .bottom) }
-    static let primaryDeepColors: [Color] = [Color(bubuHex: 0x16306E), Color(bubuHex: 0x0B1F4D)]
+    static let primaryDeepColors: [Color] = [Color(bubuHex: 0x3A1A8A), Color(bubuHex: 0x280F62)]
     static var primaryDeep: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var primaryDeepVertical: LinearGradient { LinearGradient(colors: primaryDeepColors, startPoint: .top, endPoint: .bottom) }
-    static let burgundyColors: [Color] = [Color(bubuHex: 0x16306E), Color(bubuHex: 0x0B1F4D)]
+    static let burgundyColors: [Color] = [Color(bubuHex: 0x3A1A8A), Color(bubuHex: 0x280F62)]
     static var burgundy: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var burgundyVertical: LinearGradient { LinearGradient(colors: burgundyColors, startPoint: .top, endPoint: .bottom) }
-    static let navyHeaderColors: [Color] = [Color(bubuHex: 0x16306E), Color(bubuHex: 0x0B1F4D)]
+    static let navyHeaderColors: [Color] = [Color(bubuHex: 0x3A1A8A), Color(bubuHex: 0x280F62)]
     static var navyHeader: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var navyHeaderVertical: LinearGradient { LinearGradient(colors: navyHeaderColors, startPoint: .top, endPoint: .bottom) }
-    static let walletCardColors: [Color] = [Color(bubuHex: 0x16306E), Color(bubuHex: 0x0B1F4D)]
+    static let walletCardColors: [Color] = [Color(bubuHex: 0x3A1A8A), Color(bubuHex: 0x280F62)]
     static var walletCard: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var walletCardVertical: LinearGradient { LinearGradient(colors: walletCardColors, startPoint: .top, endPoint: .bottom) }
-    static let heroCardColors: [Color] = [Color(bubuHex: 0xFFFFFF), Color(bubuHex: 0xEEF1F6)]
+    static let heroCardColors: [Color] = [Color(bubuHex: 0xFFFFFF), Color(bubuHex: 0xF1EBFF)]
     static var heroCard: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var heroCardVertical: LinearGradient { LinearGradient(colors: heroCardColors, startPoint: .top, endPoint: .bottom) }
-    static let pageColors: [Color] = [Color(bubuHex: 0xFFFFFF), Color(bubuHex: 0xEEF1F6)]
+    static let pageColors: [Color] = [Color(bubuHex: 0xFFFFFF), Color(bubuHex: 0xF8F5FF)]
     static var page: LinearGradient { LinearGradient(colors: pageColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     static var pageVertical: LinearGradient { LinearGradient(colors: pageColors, startPoint: .top, endPoint: .bottom) }
     static let successColors: [Color] = [Color(bubuHex: 0x15803D), Color(bubuHex: 0x14532D)]
