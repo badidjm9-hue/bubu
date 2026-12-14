@@ -66,10 +66,67 @@ final class AppState: ObservableObject {
         }
     }
 
+    private static let cachedUserKey = "kherja.cachedUser"
+
+    /// Keeps a copy of the signed-in user (Keychain) so the next cold start can open the app at once.
+    private func cacheUser(_ user: User) {
+        if let data = try? JSONEncoder().encode(user), let json = String(data: data, encoding: .utf8) {
+            KeychainStore.set(json, for: Self.cachedUserKey)
+        }
+    }
+
+    /// Cold start: the tokens survive the app being closed, so restore the session instead of showing the sign-in again.
+    /// Opens from the cached user at once, then re-checks with the server. The session ends only when the server rejects the
+    /// refresh token; being offline or a server that is waking up never signs the user out.
+    @MainActor func restoreSession() async {
+        guard !isAuthenticated, APIClient.shared.refreshToken != nil else { return }
+        if let json = KeychainStore.get(Self.cachedUserKey), let data = json.data(using: .utf8),
+           let cached = try? JSONDecoder().decode(User.self, from: data) {
+            signIn(user: cached)
+            do {
+                let fresh = try await APIClient.shared.myProfile()
+                cacheUser(fresh)
+                currentUser = fresh
+            } catch APIError.unauthorized {
+                endLocalSession()
+            } catch {
+                // offline / timeout / 5xx: keep the session
+            }
+            return
+        }
+        var wait: UInt64 = 2_000_000_000
+        for _ in 0..<5 {
+            do {
+                let user = try await APIClient.shared.myProfile()
+                signIn(user: user)
+                return
+            } catch APIError.unauthorized {
+                endLocalSession()
+                return
+            } catch {
+                try? await Task.sleep(nanoseconds: wait)
+                wait = min(wait * 2, 15_000_000_000)
+            }
+        }
+    }
+
+    /// The server ended the session: clear everything locally, without calling the server.
+    @MainActor private func endLocalSession() {
+        APIClient.shared.authToken = nil
+        APIClient.shared.refreshToken = nil
+        KeychainStore.set(nil, for: Self.cachedUserKey)
+        currentUser = nil
+        isAuthenticated = false
+        flow = .auth
+        activeRideId = nil
+        activeParcelId = nil
+    }
+
     func signIn(user: User) {
         currentUser = user
         role = user.role
         isAuthenticated = true
+        cacheUser(user)
         // Each target serves ONE role; the other role sees the wrong-app screen (never the other role's UI).
         if AppFlavor.current.accepts(serverRole: user.role.rawValue) {
             flow = AppFlavor.current == .driver ? .driver : .passenger
@@ -98,6 +155,7 @@ final class AppState: ObservableObject {
             _ = try? await APIClient.shared.logout()
             APIClient.shared.authToken = nil
             APIClient.shared.refreshToken = nil
+            KeychainStore.set(nil, for: Self.cachedUserKey)
             await MainActor.run {
                 self.currentUser = nil
                 self.isAuthenticated = false
@@ -189,6 +247,10 @@ struct RootView: View {
             }
         }
         .bubuTheme()
+        .task {
+            // Restore the stored session first, so a closed-and-reopened app does not ask to sign in again.
+            await appState.restoreSession()
+        }
         .task {
             // Bind the offline queue on launch: load persisted records and
             // auto-sync if online (I2).

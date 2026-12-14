@@ -10,6 +10,7 @@ import dz.kherja.app.data.model.UpdateProfileRequest
 import dz.kherja.app.data.model.User
 import dz.kherja.app.data.model.UserRole
 import dz.kherja.app.data.model.VerifyOtpRequest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -232,6 +233,52 @@ class AuthService(
         } catch (e: Exception) {
             false
         }
+    }
+
+    // ---------------------------------------------------------------- Session restore (cold start)
+
+    /** Keeps a copy of the signed-in user so the next cold start can open the app at once. */
+    suspend fun rememberUser(user: User) {
+        runCatching { tokenStore.saveUserJson(ApiClient.json.encodeToString(User.serializer(), user)) }
+    }
+
+    /**
+     * Cold start: the tokens are stored, so the user must NOT be asked to sign in again. Returns the cached user at once, or
+     * (first start after an update, no cache yet) fetches the profile, retrying while the server wakes up. Returns null only when
+     * there is no session, or the server says the session is over (the tokens are then already cleared).
+     */
+    suspend fun restoreSession(): User? {
+        if (tokenStore.refreshToken() == null) return null
+        val cached = tokenStore.userJsonCached()?.let { runCatching { ApiClient.json.decodeFromString(User.serializer(), it) }.getOrNull() }
+        if (cached != null) { _state.value = State.Authenticated(cached); return cached }
+        var wait = 2000L
+        repeat(5) {
+            try {
+                val u = api.getMyProfile()
+                rememberUser(u)
+                _state.value = State.Authenticated(u)
+                return u
+            } catch (e: HttpException) {
+                if (e.code() == 401 || e.code() == 403) return null
+            } catch (e: Exception) {
+                // offline / timeout / server waking up: wait and retry, never drop the session for this
+            }
+            delay(wait); wait = (wait * 2).coerceAtMost(15000L)
+            if (tokenStore.refreshToken() == null) return null
+        }
+        return null
+    }
+
+    /** Re-checks the session after a cached start. False only when the session is really over (the refresh token was rejected and cleared). */
+    suspend fun sessionStillValid(): Boolean {
+        try {
+            val u = api.getMyProfile()
+            rememberUser(u)
+            _state.value = State.Authenticated(u)
+        } catch (e: Exception) {
+            // a transient failure keeps the session; a rejected refresh token has already cleared the tokens
+        }
+        return tokenStore.refreshToken() != null
     }
 
     companion object {

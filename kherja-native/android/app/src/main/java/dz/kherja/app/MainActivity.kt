@@ -25,8 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
@@ -198,6 +198,21 @@ private fun RootScreen(
         }
     }
     val navController = rememberNavController()
+    // Cold start: the tokens survive the app being closed, so restore the session instead of showing the sign-in again.
+    var restoredUser by remember { mutableStateOf<dz.kherja.app.data.model.User?>(null) }
+    LaunchedEffect(Unit) {
+        if (appState.isAuthenticated) return@LaunchedEffect
+        val u = authService.restoreSession() ?: return@LaunchedEffect
+        appState.signIn(u)
+        restoredUser = u
+        // Re-check with the server in the background: the session ends only if the server really ended it.
+        if (!authService.sessionStillValid()) {
+            restoredUser = null
+            appState.signOut()
+            runCatching { navController.navigate(Routes.AUTH_PHONE) { popUpTo(navController.graph.id) { inclusive = true } } }
+        }
+    }
+    LaunchedEffect(appState.currentUser) { appState.currentUser?.let { authService.rememberUser(it) } }
     val bubuEnabled by settingsVm.bubuEnabled.collectAsState()
     // Backend capabilities (GET /config/capabilities): a feature reported unavailable is not offered at all (no dead entry points).
     val caps by container.capabilities.capabilities.collectAsState()
@@ -246,6 +261,16 @@ private fun RootScreen(
             showIntro = false
         }
         return
+    }
+    // Once the intro is over and the NavHost exists, go where the restored session belongs (same targets as a fresh sign-in).
+    LaunchedEffect(restoredUser) {
+        val user = restoredUser ?: return@LaunchedEffect
+        val target = when {
+            !dz.kherja.app.AppFlavor.accepts(user.role) -> Routes.WRONG_APP
+            user.role == UserRole.DRIVER -> Routes.DRIVER_ROLE
+            else -> Routes.PASSENGER_HOME
+        }
+        navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
     }
     Scaffold(
     ) { padding ->

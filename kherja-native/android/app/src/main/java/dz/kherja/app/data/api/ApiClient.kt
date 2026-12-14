@@ -97,6 +97,7 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(na
 class TokenStore(context: Context) {
     private val accessKey = "access_token"
     private val refreshKey = "refresh_token"
+    private val userKey = "user_json"
 
     private val prefs: SharedPreferences = runCatching {
         EncryptedSharedPreferences.create(
@@ -140,9 +141,16 @@ class TokenStore(context: Context) {
         cachedRefreshToken = refreshToken
     }
 
+    /** Cached copy of the signed-in user (JSON), so a cold start can open the app at once. Removed with the tokens. */
+    fun userJsonCached(): String? = runCatching { prefs.getString(userKey, null) }.getOrNull()
+
+    suspend fun saveUserJson(json: String) {
+        withContext(Dispatchers.IO) { prefs.edit().putString(userKey, json).apply() }
+    }
+
     suspend fun clear() {
         withContext(Dispatchers.IO) {
-            prefs.edit().remove(accessKey).remove(refreshKey).apply()
+            prefs.edit().remove(accessKey).remove(refreshKey).remove(userKey).apply()
         }
         cachedAccessToken = null
         cachedRefreshToken = null
