@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /** The typed-error repository, available before the dashboard flow exists (sign-in -> role/registration/documents run on the OUTER nav graph). */
 @Composable
-private fun EnsureDriverWork(vm: DriverViewModel) {
+internal fun EnsureDriverWork(vm: DriverViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
     if (vm.work == null) {
         val container = (context.applicationContext as dz.kherja.app.KherjaApp).container
@@ -131,6 +131,7 @@ private fun docBody(t: DocumentType, moto: Boolean) = when (t) {
 @Composable
 fun DriverDocumentsScreenGlass(vm: DriverViewModel, navController: NavController?) {
     EnsureDriverWork(vm)
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val driver by vm.driver.collectAsState(); val approval by vm.approvalStatus.collectAsState(); val reason by vm.rejectionReason.collectAsState(); val submitted by vm.submittedForReview.collectAsState()
     val type = driver?.vehicle?.type ?: vm.registrationVehicleType.collectAsState().value
@@ -163,7 +164,7 @@ fun DriverDocumentsScreenGlass(vm: DriverViewModel, navController: NavController
             onSubmit = { vm.submitForReview() }, onRefresh = { scope.launch { busy = true; vm.refreshApproval(); reload(); busy = false } },
             onSupport = { navController?.navigate(Routes.SUPPORT) },
             onBack = { if (navController?.previousBackStackEntry != null) navController.popBackStack() else navController?.navigate(Routes.DRIVER_DASHBOARD) { popUpTo(0) { inclusive = true } } },
-            onHome = { navController?.navigate(Routes.DRIVER_DASHBOARD) { popUpTo(Routes.DRIVER_DASHBOARD) { inclusive = true } } },
+            onHome = { val ctx = context; if (!dz.kherja.app.ui.screens.driver.stage.AccessStatus.all(ctx)) navController?.navigate(Routes.DRIVER_ACCESS) { popUpTo(0) { inclusive = true } } else navController?.navigate(Routes.DRIVER_DASHBOARD) { popUpTo(Routes.DRIVER_DASHBOARD) { inclusive = true } } },
         )
     )
 }

@@ -598,6 +598,33 @@ interface ApiService {
         @Header("Idempotency-Key") idempotencyKey: String
     ): kotlinx.serialization.json.JsonObject
 
+    // ---------------------------------------------------------------- Driver wallet V3 (design/WALLET_V3.md); list bodies are read tolerantly (WalletParsers)
+    @GET("drivers/wallet")
+    suspend fun getDriverWallet(): WalletSummary
+
+    @GET("drivers/wallet/ledger")
+    suspend fun getWalletLedger(@Query("cursor") cursor: String? = null, @Query("limit") limit: Int = 20): kotlinx.serialization.json.JsonElement
+
+    @GET("drivers/wallet/packages")
+    suspend fun getWalletPackages(): kotlinx.serialization.json.JsonElement
+
+    @GET("drivers/wallet/topup-instructions")
+    suspend fun getWalletInstructions(): kotlinx.serialization.json.JsonElement
+
+    @Multipart
+    @POST("drivers/wallet/topups")
+    suspend fun submitWalletTopup(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part("method") method: okhttp3.RequestBody,
+        @Part("amount_dzd") amountDzd: okhttp3.RequestBody,
+        @Part("package_id") packageId: okhttp3.RequestBody?,
+        @Part("reference") reference: okhttp3.RequestBody?,
+        @Part proof: MultipartBody.Part?
+    ): kotlinx.serialization.json.JsonElement
+
+    @GET("drivers/wallet/topups")
+    suspend fun listWalletTopups(): kotlinx.serialization.json.JsonElement
+
     @GET("drivers/commission")
     suspend fun getDriverCommission(): CommissionSummary
 

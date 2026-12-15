@@ -357,6 +357,9 @@ private fun RootScreen(
                     composable(Routes.DRIVER_DOCUMENTS) {
                         DriverDocumentsScreen(vm = driverVm, navController = navController)
                     }
+                    composable(Routes.DRIVER_ACCESS) {
+                        dz.kherja.app.ui.screens.driver.DriverAccessScreen(navController = navController)
+                    }
                 }
                 // Split apps: the other role's account lands here (polite pointer to the other app).
                 composable(Routes.WRONG_APP) {

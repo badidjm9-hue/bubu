@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import dz.kherja.app.ui.glass.*
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -77,11 +79,13 @@ data class DriverRequestUi(
     val womenOnly: Boolean = false,
     /** Server estimate: minutes from the driver to the pickup. */
     val pickupEtaMin: Int? = null,
+    /** Suggested counter prices (CounterSuggestions: +5/+10/+15 % of the proposed price, rounded to 5 DA); empty when the flow allows no counter. */
+    val suggestions: List<Double> = emptyList(),
 )
 
 data class DriverRequestActions(
     val onAccept: () -> Unit = {}, val onDecline: () -> Unit = {}, val onCounter: () -> Unit = {}, val onBack: () -> Unit = {},
-    val onBell: () -> Unit = {}, val onPay: () -> Unit = {}, val onContinue: () -> Unit = {}, val onRetry: () -> Unit = {},
+    val onBell: () -> Unit = {}, val onPay: () -> Unit = {}, val onContinue: () -> Unit = {}, val onRetry: () -> Unit = {}, val onSuggest: (Double) -> Unit = {},
 )
 
 @Composable
@@ -91,7 +95,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
     val live = state.phase == RequestPhase.NEW || state.phase == RequestPhase.SENDING
     val blocked = state.commissionBlockedDzd != null
     DriverMapSheetScreen(
-        mapHeight = 420.dp,
+        mapHeight = if (state.kind == RequestKind.RIDE && state.canCounter && state.suggestions.isNotEmpty()) 280.dp else 420.dp,
         map = { m ->
             DriverMapBackdrop(
                 m, start = if (deliveryLike) Offset2(0.23f, 0.71f) else Offset2(0.23f, 0.71f), end = Offset2(0.77f, 0.20f),
@@ -173,6 +177,20 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         else -> stringResource(R.string.gd_accept)
                     }
                     if (state.kind == RequestKind.RIDE && !blocked) Text(stringResource(R.string.dv_accept_note), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    if (state.kind == RequestKind.RIDE && !blocked) {
+                        // Stage detail: big lime "Accepter pour X DA", three suggested counters + free amount, then Fermer.
+                        DriverButton(acceptText, actions.onAccept, style = BubuButtonStyle.Lime, loading = state.phase == RequestPhase.SENDING, enabled = live && (state.secondsLeft ?: 1) > 0 && !state.offline)
+                        if (state.canCounter) {
+                            Text(stringResource(R.string.dp_rq_propose), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, fontSize = 16.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                state.suggestions.forEach { q -> Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(BubuColor.Lavender).pressScale({ actions.onSuggest(q) }), contentAlignment = Alignment.Center) { Text(money(q), style = BubuType.label.copy(color = BubuColor.StageDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1) } }
+                                val other = stringResource(R.string.dp_rq_other)
+                                Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(BubuColor.Lavender).pressScale(actions.onCounter).semantics { contentDescription = other }, contentAlignment = Alignment.Center) { BubuIcon("edit", size = 22.dp, tint = BubuColor.StageDeep) }
+                            }
+                        }
+                        DriverButton(stringResource(R.string.dp_close), actions.onBack, style = BubuButtonStyle.Glass)
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(actions.onDecline), contentAlignment = Alignment.Center) { Text(stringResource(R.string.dp_rq_decline), style = BubuType.label.copy(color = BubuColor.StageDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold)) }
+                    } else
                     // ONE obvious tap: Accept (big, blue). Refuse is the small grey pill. Blocked drivers get the same slot, but it leads to paying (never a dead end).
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         DriverButton(stringResource(R.string.gd_decline), actions.onDecline, Modifier.width(112.dp), style = BubuButtonStyle.Glass, enabled = state.phase != RequestPhase.SENDING)
@@ -430,10 +448,10 @@ private fun BoardQueueList(state: DriverQueueState, actions: DriverQueueActions,
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(QueueSort.CLOSEST to R.string.vq_sort_closest, QueueSort.BEST_PRICE to R.string.vq_sort_best, QueueSort.SHORTEST to R.string.vq_sort_shortest).forEach { (k, res) ->
                         val on = sort == k
-                        Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) BubuColor.Navy else Color.White)
-                            .border(1.dp, if (on) BubuColor.Navy else BubuColor.Hairline, RoundedCornerShape(20.dp))
+                        Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(if (on) BubuColor.Lime else Color.White)
+                            .border(1.dp, if (on) BubuColor.Lime else BubuColor.Hairline, RoundedCornerShape(24.dp))
                             .pressScale({ sort = k }).semantics { role = Role.Tab; selected = on }.padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(res), style = BubuType.labelSm.copy(color = if (on) Color.White else BubuColor.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+                            Text(stringResource(res), style = BubuType.labelSm.copy(color = if (on) BubuColor.Ink else BubuColor.TextSecondary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
                         }
                     }
                 }
@@ -451,12 +469,20 @@ private fun BoardQueueList(state: DriverQueueState, actions: DriverQueueActions,
 }
 
 @Composable
+private fun bubuMotionStill() = dz.kherja.app.ui.glass.motion.bubuMotion().reduced || androidx.compose.ui.platform.LocalInspectionMode.current
+
+@Composable
 private fun BoardQueueCard(r: DriverQueueRow, first: Boolean, closest: Boolean, best: Boolean, accepting: Boolean, onAccept: () -> Unit, onCounter: () -> Unit, onDismiss: () -> Unit, onClick: () -> Unit) {
     val lang = java.util.Locale.getDefault().language
     val shape = RoundedCornerShape(22.dp)
     val surface = if (first) Modifier.whiteGlass(shape).background(Color.White.copy(alpha = 0.5f)).border(2.dp, BubuColor.Navy, shape)
         else Modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(shape).background(Color.White)
-    Column(Modifier.fillMaxWidth().then(surface).pressScale(onClick).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // New request: slides in from the top (spring.pop) and its border flashes lime for 400 ms. Reduced motion: nothing moves.
+    val still = bubuMotionStill()
+    val flash = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (still) 0f else 1f) }
+    val slide = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (still) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(r.id) { if (!still) { launch { slide.animateTo(0f, dz.kherja.app.ui.glass.motion.StageMotion.pop()) }; flash.animateTo(0f, androidx.compose.animation.core.tween(400)) } }
+    Column(Modifier.fillMaxWidth().graphicsLayer { translationY = -40.dp.toPx() * slide.value; alpha = 1f - 0.6f * slide.value }.then(surface).border(2.dp, BubuColor.Lime.copy(alpha = flash.value), shape).pressScale(onClick).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (r.riderName != null) NBAvatar(r.riderName, 36.dp)
             Column(Modifier.weight(1f)) {
@@ -483,7 +509,7 @@ private fun BoardQueueCard(r: DriverQueueRow, first: Boolean, closest: Boolean, 
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (r.canAccept) DriverButton(stringResource(R.string.dv_accept_short), onAccept, Modifier.weight(1f), loading = accepting, compact = true)
+            if (r.canAccept) DriverButton(stringResource(R.string.dv_accept_short), onAccept, Modifier.weight(1f), style = BubuButtonStyle.Lime, loading = accepting, compact = true)
             else DriverButton(stringResource(R.string.gd_open), onClick, Modifier.weight(1f), compact = true)
             if (r.canCounter) Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).border(1.dp, BubuColor.Hairline, RoundedCornerShape(24.dp))
                 .pressScale(onCounter).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {

@@ -98,12 +98,15 @@ data class DriverDashboardState(
     val commissionActionRequired: Boolean = false,
     /** Bluetooth mesh is available: the offline card sits on the dashboard itself, not in Profile. */
     val showMesh: Boolean = false,
+    /** Wallet V3: the server's wallet summary (null while unknown) and whether it blocks going online. */
+    val wallet: dz.kherja.app.data.model.WalletSummary? = null,
+    val walletBlocked: Boolean = false,
 )
 
 data class DriverDashboardActions(
     val onToggleOnline: () -> Unit = {}, val onBell: () -> Unit = {}, val onRequests: () -> Unit = {}, val onDeliveries: () -> Unit = {},
     val onBalance: () -> Unit = {}, val onProfile: () -> Unit = {}, val onPayCommission: () -> Unit = {}, val onDocuments: () -> Unit = {},
-    val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {}, val onMesh: () -> Unit = {},
+    val onTopUp: () -> Unit = {}, val onAccess: () -> Unit = {}, val onCommissionAction: () -> Unit = {}, val onScheduled: () -> Unit = {}, val onEarnings: () -> Unit = {}, val onRetryStats: () -> Unit = {}, val onResume: () -> Unit = {}, val onMesh: () -> Unit = {},
 )
 
 
@@ -120,7 +123,7 @@ private val NbGreen = Color(0xFF15803D)
  */
 @Composable
 fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboardActions, bottomInset: Dp = dz.kherja.app.ui.glass.bubuNavClearance()) {
-    val blocked = state.commissionBlockedDzd != null
+    val blocked = state.commissionBlockedDzd != null || state.walletBlocked
     val approved = state.approval == DriverApprovalStatus.APPROVED
     Box(Modifier.fillMaxSize().background(Color.White)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset)) {
@@ -132,7 +135,7 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     BubuEnterItem(0) { Notices(state, actions, blocked) }
-                    BubuEnterItem(1) { CommissionCard(state, actions, blocked) }
+                    BubuEnterItem(1) { dz.kherja.app.ui.screens.driver.stage.WalletDashCard(state.wallet, actions.onBalance, actions.onTopUp) }
                     BubuEnterItem(2) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -151,12 +154,12 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
                                     sub = stringResource(R.string.gd_tile_deliveries_sub), subColor = NbMuted
                                 ) else ShortcutTile(
                                     stringResource(R.string.gd_tile_balance), "account_balance_wallet", actions.onBalance, Modifier.weight(1f),
-                                    sub = stringResource(R.string.gd_tile_balance_sub), subColor = NbMuted
+                                    sub = stringResource(R.string.dp_tile_wallet_sub), subColor = NbMuted
                                 )
                             }
                             if (dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.DELIVERY) ShortcutTile(
                                 stringResource(R.string.gd_tile_balance), "account_balance_wallet", actions.onBalance, Modifier.fillMaxWidth(),
-                                sub = stringResource(R.string.gd_tile_balance_sub), subColor = NbMuted
+                                sub = stringResource(R.string.dp_tile_wallet_sub), subColor = NbMuted
                             )
                             DocsRow(state.docsVerified, actions.onProfile)
                         }
@@ -179,14 +182,14 @@ fun DriverDashboardContent(state: DriverDashboardState, actions: DriverDashboard
 private fun StageHero(s: DriverDashboardState, a: DriverDashboardActions, blocked: Boolean, approved: Boolean) {
     val click = when {
         s.online -> a.onToggleOnline
-        blocked -> a.onPayCommission
+        blocked -> if (s.walletBlocked) a.onTopUp else a.onPayCommission
         !approved -> a.onDocuments
         else -> a.onToggleOnline
     }
     val label = stringResource(if (s.online) R.string.gd_status_online else R.string.gd_status_offline)
     val sub = when {
         s.online -> s.zone?.takeIf { it.isNotBlank() }?.let { it + " \u00B7 " + stringResource(R.string.gd_zone_online) } ?: stringResource(R.string.gd_zone_online)
-        blocked -> stringResource(R.string.gd_settle_to_go_online)
+        blocked -> stringResource(if (s.walletBlocked) R.string.dp_blocked_short else R.string.gd_settle_to_go_online)
         !approved -> stringResource(R.string.gd_finish_verification)
         else -> stringResource(R.string.gd_go_online)
     }
@@ -383,7 +386,8 @@ private fun Notices(s: DriverDashboardState, a: DriverDashboardActions, blocked:
         if (s.offline && s.online) DarkNotice(stringResource(R.string.dv_connection_lost), DangerOnDark, "wifi_off")
         else if (s.offline) DarkNotice(stringResource(R.string.gd_offline_banner), WarnOnDark, "wifi_off")
         if (s.commissionActionRequired) DarkNotice(stringResource(R.string.cp_home_needs_info), DangerOnDark, "error", stringResource(R.string.cp_answer), a.onCommissionAction)
-        if (blocked) DarkNotice(
+        if (s.walletBlocked) dz.kherja.app.ui.screens.driver.stage.WalletBlockedNotice(a.onTopUp)
+        else if (blocked) DarkNotice(
             stringResource(R.string.gd_blocked_banner, money(s.commissionBlockedDzd ?: 0.0)), DangerOnDark, "warning",
             stringResource(R.string.gd_pay_now), a.onPayCommission
         )

@@ -58,6 +58,7 @@ private object DR {
     const val DELIV = "gd_deliv"; const val PIN = "gd_pin"; const val DELIVDONE = "gd_delivdone"
     const val COMM = "gd_comm"; const val OVERDUE = "gd_overdue"; const val PAYM = "gd_paym"; const val PAYI = "gd_payi"; const val PAYF = "gd_payf"; const val PAYD = "gd_payd/{id}"; const val RCPT = "gd_rcpt/{kind}/{id}"; const val SETTLE = "gd_settle"
     const val SCHED = "gd_sched/{tab}"; const val NOTIFS = "gd_notifs"; fun sched(tab: Int) = "gd_sched/$tab"
+    const val WALLET = "gd_wallet"; const val TOPUP = "gd_topup"; const val TOPUPS = "gd_topups"; const val TXNS = "gd_txns"; const val ACCESS = "gd_access"; const val PROFEDIT = "gd_profedit"
     const val WITHDRAW = "gd_withdraw"; const val VEHICLE = "gd_vehicle"; const val VEHEDIT = "gd_vehedit"; const val SUPPORT = "gd_support"; const val SECURITY = "gd_security"
     fun payd(id: String) = "gd_payd/$id"; fun rcpt(kind: String, id: String) = "gd_rcpt/$kind/$id"
     fun queue(mode: String) = "gd_queue/$mode"
@@ -79,7 +80,7 @@ private class FlowState {
 
 private class Ctx(
     val appState: AppState, val driverVm: DriverViewModel, val gvm: DriverGlassViewModel, val settingsVm: SettingsViewModel,
-    val outer: NavController, val nav: NavController, val st: FlowState, val pvm: CommissionPayViewModel, val online: Boolean, val toggle: () -> Unit, val work: DriverWorkRepository,
+    val outer: NavController, val nav: NavController, val st: FlowState, val pvm: CommissionPayViewModel, val wvm: dz.kherja.app.ui.viewmodel.WalletViewModel, val online: Boolean, val toggle: () -> Unit, val work: DriverWorkRepository,
     val caps: dz.kherja.app.data.api.Capabilities = dz.kherja.app.data.api.Capabilities(),
 )
 
@@ -96,6 +97,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
     val pvm: CommissionPayViewModel = viewModel(factory = viewModelFactory {
         CommissionPayViewModel(work, FormDraftStore(PrefsDraftStorage(context.applicationContext.getSharedPreferences("bubu_commission_drafts", android.content.Context.MODE_PRIVATE))), { u -> ProofPrep.fromUri(context.applicationContext, u) })
     })
+    val wvm: dz.kherja.app.ui.viewmodel.WalletViewModel = viewModel(factory = viewModelFactory { dz.kherja.app.ui.viewmodel.WalletViewModel(dz.kherja.app.data.repository.WalletRepository(container.api, work)) })
     val nav = rememberNavController()
     val st = remember { FlowState() }
     val online by container.networkMonitor.isOnline.collectAsState()
@@ -112,7 +114,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
         else if (isOnline || has) driverVm.toggleOnline() else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     val caps by container.capabilities.capabilities.collectAsState()
-    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, pvm, online, toggle, work, caps)
+    val c = Ctx(appState, driverVm, gvm, settingsVm, outer, nav, st, pvm, wvm, online, toggle, work, caps)
 
     LaunchedEffect(Unit) { driverVm.refresh(); gvm.loadDashboard(); driverVm.restoreActiveTrip(); gvm.restoreActiveJob(); gvm.warmUpOffline() }
     // Connection drops while online -> "connection lost" state; reconnect -> newest buffered position is sent and the server state re-read.
@@ -122,7 +124,7 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
         when (pendingLink) {
             is DeepLink.Ride -> { appState.consumeDeepLink(); nav.navigate(DR.TRIP) { launchSingleTop = true } }
             is DeepLink.Parcel -> { appState.consumeDeepLink(); nav.navigate(DR.queue("deliveries")) { launchSingleTop = true } }
-            is DeepLink.Commission -> { appState.consumeDeepLink(); nav.navigate(if (pendingLink.kind == "settlement") DR.rcpt("settlement", pendingLink.id) else DR.payd(pendingLink.id)) { launchSingleTop = true } }
+            is DeepLink.Commission -> { appState.consumeDeepLink(); nav.navigate(DR.WALLET) { launchSingleTop = true } }
             else -> Unit
         }
     }
@@ -157,6 +159,13 @@ fun DriverGlassFlow(appState: AppState, driverVm: DriverViewModel, settingsVm: S
             // BUBU Mesh (m02–m06, mesh agent). Live requests accepted online continue in the normal trip screen.
             dz.kherja.app.ui.screens.mesh.MeshEntry.register(this, nav, onSos = { nav.navigate(Routes.sos()) }, onOpenLiveRequest = { _ -> nav.navigate(DR.TRIP) })
             composable(DR.DELIVDONE) { DeliveryDoneRoute(c) }
+            composable(DR.WALLET) { dz.kherja.app.ui.screens.driver.stage.WalletHomeRoute(c.wvm, c.nav, c.online) }
+            composable(DR.TOPUP) { dz.kherja.app.ui.screens.driver.stage.TopUpRoute(c.wvm, c.nav, c.online, { c.outer.navigate(Routes.SUPPORT) }) }
+            composable(DR.TOPUPS) { dz.kherja.app.ui.screens.driver.stage.TopUpHistoryRoute(c.wvm, c.nav, c.online) }
+            composable(DR.TXNS) { dz.kherja.app.ui.screens.driver.stage.TransactionsRoute(c.wvm, c.nav, c.online) }
+            composable(DR.ACCESS) { dz.kherja.app.ui.screens.driver.stage.AccessSetupScreen(onDone = { c.nav.popBackStack() }, onBack = { c.nav.popBackStack() }) }
+            composable(DR.PROFEDIT) { dz.kherja.app.ui.screens.driver.stage.ProfileEditScreen(c.appState, c.driverVm, onBack = { c.nav.popBackStack() }, onSupport = { c.outer.navigate(Routes.SUPPORT) }) }
+            // Weekly commission (V2): the screens below stay in the code but no navigation reaches them any more (the wallet replaced them).
             composable(DR.COMM) { CommissionRoute(c) }
             composable(DR.OVERDUE) { OverdueRoute(c) }
             composable(DR.PAYM) { PayMethodRoute(c) }
@@ -240,6 +249,8 @@ private fun HomeRoute(c: Ctx) {
     val onlineError by c.driverVm.onlineError.collectAsState(); val trip by c.driverVm.activeTrip.collectAsState()
     val comm by c.gvm.commission.collectAsState(); val today by c.gvm.today.collectAsState(); val week by c.gvm.week.collectAsState(); val queue by c.gvm.queue.collectAsState()
     val unread by c.gvm.unread.collectAsState(); val active by c.gvm.active.collectAsState()
+    val wallet by c.wvm.summary.collectAsState()
+    LaunchedEffect(Unit) { c.wvm.loadSummary() }
     LaunchedEffect(isOnline) { c.gvm.loadDashboard(); if (isOnline) while (true) { delay(5000); c.gvm.loadQueue(); if (c.driverVm.activeTrip.value == null) c.driverVm.restoreActiveTrip() } }
     val blocked = overdue ?: queue.value?.takeIf { it.commissionBlocked }?.overdueDzd ?: comm.value?.takeIf { it.blocked }?.overdueDzd
     val state = DriverDashboardState(
@@ -250,14 +261,15 @@ private fun HomeRoute(c: Ctx) {
         online = isOnline, busy = busy, approval = approval, rejectionReason = reason, commissionBlockedDzd = blocked, onlineRefused = onlineError != null,
         offline = !c.online, unread = unread, nearbyRequests = if (c.online) queue.value?.data?.size else null, // stale count while disconnected would lie zone = driver?.city,
         scheduledEntry = c.caps.isAvailable("night_dispatch"), docsVerified = approval == DriverApprovalStatus.APPROVED, activeJob = if (trip != null) 1 else if (active != null) 2 else 0,
+        wallet = wallet.value, walletBlocked = wallet.value?.blocked == true,
         commissionActionRequired = (comm.value?.needsInfoCount ?: 0) > 0, showMesh = dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.OFFLINE && c.caps.isAvailable("mesh_sync"),
     )
     DriverDashboardContent(
         state,
         DriverDashboardActions(
             onToggleOnline = c.toggle, onBell = { c.nav.navigate(DR.NOTIFS) }, onRequests = { c.nav.navigate(DR.queue("rides")) }, onDeliveries = { c.nav.navigate(DR.queue("deliveries")) },
-            onBalance = { c.nav.navigate(DR.COMM) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.OVERDUE) },
-            onCommissionAction = { c.nav.navigate(DR.COMM) }, onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
+            onBalance = { c.nav.navigate(DR.WALLET) }, onProfile = { c.nav.goTab(DR.PROFILE) }, onPayCommission = { c.nav.navigate(DR.TOPUP) }, onTopUp = { c.nav.navigate(DR.TOPUP) }, onAccess = { c.nav.navigate(DR.ACCESS) },
+            onCommissionAction = { c.nav.navigate(DR.WALLET) }, onScheduled = { c.nav.navigate(DR.sched(0)) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onEarnings = { c.nav.goTab(DR.EARN) },
             onRetryStats = { c.gvm.loadDashboard() }, onResume = { c.nav.navigate(if (trip != null) DR.TRIP else DR.DELIV) },
             onMesh = { c.nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.DRIVER_HUB) },
         )
@@ -314,7 +326,7 @@ private fun QueueRoute(c: Ctx, mode: String) {
                 }
             },
             onResume = { c.nav.navigate(DR.TRIP) },
-            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if ((dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.OVERDUE) },
+            onBack = { c.nav.popBackStack() }, onRetry = { c.gvm.loadQueue(); if ((dz.kherja.app.ui.screens.passenger.glass.LaunchConfig.FOOD_ORDERING && c.caps.isAvailable("food_ordering"))) c.gvm.loadFood() }, onPay = { c.nav.navigate(DR.TOPUP) },
             onGoOnline = c.toggle, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onRefresh = { c.gvm.loadQueue(); c.gvm.loadFood(); c.gvm.loadThreads() },
             onCounter = { r -> c.nav.navigate(DR.nego(r.threadRideId ?: reqs.firstOrNull { it.id == r.id }?.ride?.id ?: r.id)) },
         ),
@@ -332,7 +344,8 @@ private fun RequestRoute(c: Ctx) {
     val base = req?.toUi(now) ?: food!!.toUi()
     val left = base.secondsLeft
     val effPhase = if (phase == RequestPhase.NEW && left != null && left <= 0) RequestPhase.EXPIRED else phase
-    val ui = base.copy(phase = effPhase, errorText = errMsg, offline = !c.online, commissionBlockedDzd = blockedDzd ?: overdue, unread = unread)
+    val max = base.priceDzd * 3
+    val ui = base.copy(suggestions = if (base.canCounter) dz.kherja.app.data.model.CounterSuggestions.of(base.priceDzd, max) else emptyList(), phase = effPhase, errorText = errMsg, offline = !c.online, commissionBlockedDzd = blockedDzd ?: overdue, unread = unread)
     fun fail(e: DriverApiError?) {
         when {
             e is DriverApiError.CommissionOverdue -> { blockedDzd = e.overdueDzd; phase = RequestPhase.NEW }
@@ -370,7 +383,8 @@ private fun RequestRoute(c: Ctx) {
                 }
             },
             onCounter = { c.nav.navigate(DR.nego(req?.ride?.id ?: req?.id ?: "")) }, onBack = { c.nav.popBackStack() },
-            onBell = { c.nav.navigate(DR.NOTIFS) }, onPay = { c.nav.navigate(DR.OVERDUE) },
+            onSuggest = { fare -> val rideId = req?.ride?.id ?: req?.id ?: ""; c.gvm.clearNegoError(); c.gvm.openOffer(rideId, fare) { c.nav.navigate(DR.nego(rideId)) { popUpTo(DR.REQ) { inclusive = true } } } },
+            onBell = { c.nav.navigate(DR.NOTIFS) }, onPay = { c.nav.navigate(DR.TOPUP) },
             onContinue = { c.nav.navigate(DR.DELIV) { popUpTo(DR.REQ) { inclusive = true } } },
         ),
         liveMap = null
@@ -598,10 +612,10 @@ private fun EarningsRoute(c: Ctx) {
     val money = v?.let { dz.kherja.app.ui.viewmodel.EarningsLogic.reconcile(it, ratePct) }
     DriverEarningsContent(
         DriverEarningsUi(
-            period, rangeLabel(period), money?.gross ?: 0.0, money?.commission ?: 0.0, money?.net ?: 0.0, v?.tripsCount ?: 0, comm.value?.ratePercent,
+            period, rangeLabel(period), money?.gross ?: 0.0, money?.commission ?: 0.0, money?.net ?: 0.0, v?.tripsCount ?: 0, null,
             byDate.map { en -> en.value.sumOf { it.fareDzd }.toFloat() }, byDate.map { isoShort(it.key) }, e.loading && v == null, if (e.error != null && v == null) errText(e.error) else null, !c.online, v != null, commissionEstimated = money?.estimated == true, canWithdraw = c.caps.isAvailable("driver_withdrawals"),
         ),
-        DriverEarningsActions(onPeriod = { period = it }, onRetry = { c.gvm.loadEarnings(keys[period]) }, onCommission = { c.nav.navigate(DR.COMM) }, onWithdraw = { c.nav.navigate(DR.WITHDRAW) }, onTransactions = { c.nav.goTab(DR.TRIPS) })
+        DriverEarningsActions(onPeriod = { period = it }, onRetry = { c.gvm.loadEarnings(keys[period]) }, onCommission = { c.nav.navigate(DR.WALLET) }, onWithdraw = { c.nav.navigate(DR.WITHDRAW) }, onTransactions = { c.nav.goTab(DR.TRIPS) })
     )
 }
 
@@ -683,7 +697,7 @@ private fun copyToClipboard(context: android.content.Context, text: String) {
 
 /** Camera (full-size photo through the FileProvider) + file picker (images and PDF). Both hand the Uri to [onPicked]. */
 @Composable
-private fun rememberProofPickers(onPicked: (Uri) -> Unit): Pair<() -> Unit, () -> Unit> {
+internal fun rememberProofPickers(onPicked: (Uri) -> Unit): Pair<() -> Unit, () -> Unit> {
     val ctx = LocalContext.current
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) onPicked(u) }
     var captured by remember { mutableStateOf<Uri?>(null) }
@@ -867,7 +881,7 @@ private fun ProfileRoute(c: Ctx) {
         ),
         DriverProfileActions(onEmergencyContacts = { c.nav.navigate(Routes.EMERGENCY_CONTACTS) },
             onMesh = if (c.caps.isAvailable("mesh_sync")) ({ c.nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.DRIVER_HUB) }) else null, onGender = { gSaved = true; c.driverVm.setGender(it) },
-            onVehicle = { c.nav.navigate(DR.VEHICLE) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onCommission = { c.nav.navigate(DR.COMM) }, onLanguage = { c.nav.navigate(DR.SUPPORT) },
+            onVehicle = { c.nav.navigate(DR.VEHICLE) }, onDocuments = { c.outer.navigate(Routes.DRIVER_DOCUMENTS) }, onCommission = { c.nav.navigate(DR.WALLET) }, onAccess = { c.nav.navigate(DR.ACCESS) }, onEditProfile = { c.nav.navigate(DR.PROFEDIT) }, onLanguage = { c.nav.navigate(DR.SUPPORT) },
             onNotifications = { c.nav.navigate(DR.NOTIFS) }, onSecurity = { c.nav.navigate(DR.SECURITY) }, onSettings = { c.outer.navigate(Routes.SETTINGS) }, onSignOut = { c.nav.navigate(DR.SECURITY) },
         )
     )
@@ -977,8 +991,7 @@ private fun DriverNotifsRoute(c: Ctx) {
                 scope.launch { try { container.api.markNotificationRead(n.id) } catch (_: Exception) { }; container.database.notificationDao().markRead(n.id) }
                 when (DriverNotifRoute.target(n.type)) {
                     NotifTarget.COMMISSION -> when (val d = DriverNotifRoute.commissionDest(n.type, n.data)) {
-                        is NotifDest.Payment -> c.nav.navigate(DR.payd(d.id)); is NotifDest.Pay -> startPay(c, d.settlementId)
-                        NotifDest.Overdue -> c.nav.navigate(DR.OVERDUE); NotifDest.Commission -> c.nav.navigate(DR.COMM)
+                        is NotifDest.Payment, is NotifDest.Pay, NotifDest.Overdue, NotifDest.Commission -> c.nav.navigate(DR.WALLET)
                     }
                     NotifTarget.PROPOSALS -> if (on) c.nav.navigate(DR.sched(0))
                     NotifTarget.MINE -> if (on) c.nav.navigate(DR.sched(1))

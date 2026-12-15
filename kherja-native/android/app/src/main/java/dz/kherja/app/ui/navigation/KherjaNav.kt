@@ -106,6 +106,8 @@ object Routes {
     const val DRIVER_ROLE = "driver_role"
     const val DRIVER_REGISTER = "driver_register"
     const val DRIVER_DOCUMENTS = "driver_documents"
+    /** Access-to-requests set-up (notifications, location, battery), shown after verification and from the profile. */
+    const val DRIVER_ACCESS = "driver_access"
     /** Courier food-order queue (GET /food-orders?scope=queue). */
     const val DRIVER_FOOD_DELIVERIES = "driver_food_deliveries"
     // Shared

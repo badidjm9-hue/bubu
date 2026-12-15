@@ -99,7 +99,6 @@ fun DriverEarningsContent(s: DriverEarningsUi, a: DriverEarningsActions, bottomI
             else {
                 if (s.trips == 0) item { Box(Modifier.padding(horizontal = 20.dp)) { EmptyState(stringResource(R.string.gd_earnings_empty), body = stringResource(R.string.gd_earnings_empty_body)) } }
                 else item { BubuEnterItem(1, Modifier.padding(horizontal = 20.dp)) { EarningsBreakdown(s) } }
-                item { BubuEnterItem(2, Modifier.padding(horizontal = 20.dp)) { CommissionDueCard(s, a.onCommission) } }
                 item {
                     BubuEnterItem(3, Modifier.padding(horizontal = 20.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -138,6 +137,7 @@ private fun BreakdownRow(label: String, value: String, valueColor: Color, divide
 }
 
 /** Dark "commission balance" card with the blue Pay pill (opens the commission dashboard). */
+@Suppress("unused")
 @Composable
 private fun CommissionDueCard(s: DriverEarningsUi, onOpen: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)

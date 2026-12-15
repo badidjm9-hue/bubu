@@ -33,7 +33,13 @@ fun DriverRoleScreen(vm: DriverViewModel, navController: NavController) = Driver
 
 /** Vehicle registration (POST /drivers/register). */
 @Composable
-fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, @Suppress("UNUSED_PARAMETER") userName: String? = null) = DriverRegisterScreenGlass(vm, navController)
+fun DriverRegisterScreen(vm: DriverViewModel, navController: NavController, @Suppress("UNUSED_PARAMETER") userName: String? = null) = dz.kherja.app.ui.screens.driver.stage.VehicleWizardScreen(vm, navController)
+
+/** Access-to-requests set-up (after verification and from the profile). */
+@Composable
+fun DriverAccessScreen(navController: NavController) = dz.kherja.app.ui.screens.driver.stage.AccessSetupScreen(
+    onDone = { navController.navigate(dz.kherja.app.ui.navigation.Routes.DRIVER_DASHBOARD) { popUpTo(0) { inclusive = true } } }, onBack = { if (!navController.popBackStack()) navController.navigate(dz.kherja.app.ui.navigation.Routes.DRIVER_DASHBOARD) },
+)
 
 /** Documents hub: upload, review status, approval. */
 @Composable

@@ -47,7 +47,7 @@ data class DriverProfileUi(
 data class DriverProfileActions(
     val onVehicle: () -> Unit = {}, val onDocuments: () -> Unit = {}, val onCommission: () -> Unit = {}, val onLanguage: () -> Unit = {},
     val onNotifications: () -> Unit = {}, val onSecurity: () -> Unit = {}, val onSettings: () -> Unit = {}, val onSignOut: () -> Unit = {},
-    val onEmergencyContacts: (() -> Unit)? = null,
+    val onEmergencyContacts: (() -> Unit)? = null, val onAccess: () -> Unit = {}, val onEditProfile: () -> Unit = {},
     val onMesh: (() -> Unit)? = null,
     val onGender: (String) -> Unit = {},
 )
@@ -60,7 +60,9 @@ fun DriverProfileContent(s: DriverProfileUi, a: DriverProfileActions, bottomInse
     val rows = buildList {
         add(ProfileRowSpec("directions_car", stringResource(R.string.gd_vehicle_details), s.vehicleLine ?: stringResource(R.string.gd_no_vehicle), BubuColor.TextSecondary, a.onVehicle))
         add(ProfileRowSpec("badge", stringResource(R.string.gd_driver_documents), s.docsLine ?: dash, if (s.docsOk) BubuColor.Success else BubuColor.Warning, a.onDocuments))
-        add(ProfileRowSpec("payments", stringResource(R.string.gd_commission_settlements), s.commissionLine ?: stringResource(R.string.gd_commission_methods), BubuColor.TextSecondary, a.onCommission))
+        add(ProfileRowSpec("account_balance_wallet", stringResource(R.string.dp_wallet_card), stringResource(R.string.dp_tile_wallet_sub), BubuColor.TextSecondary, a.onCommission))
+        add(ProfileRowSpec("person", stringResource(R.string.dp_pe_title), null, BubuColor.TextSecondary, a.onEditProfile))
+        add(ProfileRowSpec("tune", stringResource(R.string.dp_acc_title), null, BubuColor.TextSecondary, a.onAccess))
         add(ProfileRowSpec("notifications", stringResource(R.string.gd_notifications), null, BubuColor.TextSecondary, a.onNotifications, badge = s.unread))
         add(ProfileRowSpec("translate", stringResource(R.string.gd_language_support), s.languageLine, BubuColor.TextSecondary, a.onLanguage))
         add(ProfileRowSpec("shield", stringResource(R.string.gd_account_security), null, BubuColor.TextSecondary, a.onSecurity))
