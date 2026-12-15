@@ -2,7 +2,6 @@ package dz.kherja.app.ui.glass
 
 import android.os.Build
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -65,12 +64,12 @@ private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
 /** Board `.play` easings. */
 object BubuBoardEase {
     /** ease.stage */
-    val Up = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+    val Up = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.2f, 1f)
     /** spring.pop as an easing (small overshoot) for one-shot progress values */
-    val Pop = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
-    val Spring = CubicBezierEasing(0.22f, 1.2f, 0.36f, 1f)
-    val Draw = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-    val Drive = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+    val Pop = dz.kherja.app.ui.glass.safeBezier(0.34f, 1.56f, 0.64f, 1f)
+    val Spring = dz.kherja.app.ui.glass.safeBezier(0.22f, 1.2f, 0.36f, 1f)
+    val Draw = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.2f, 1f)
+    val Drive = dz.kherja.app.ui.glass.safeBezier(0.16f, 1f, 0.3f, 1f)
     const val STAGGER_MS = dz.kherja.app.ui.glass.motion.StageMotion.STAGGER_MS
 }
 

@@ -4,7 +4,6 @@ import dz.kherja.app.ui.glass.BubuColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -136,10 +135,10 @@ import kotlinx.coroutines.launch
  */
 
 /** Gallery `--spring`: cubic-bezier(.3, 1.45, .5, 1) — overshoot spring. */
-val BubuSpringEasing = CubicBezierEasing(0.3f, 1.45f, 0.5f, 1f)
+val BubuSpringEasing = dz.kherja.app.ui.glass.safeBezier(0.3f, 1.45f, 0.5f, 1f)
 
 /** Gallery `--ease`: cubic-bezier(.16, 1, .3, 1). */
-val BubuEase = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+val BubuEase = dz.kherja.app.ui.glass.safeBezier(0.16f, 1f, 0.3f, 1f)
 
 /** Gallery press feedback: scale .96 in 130 ms. */
 const val BUBU_PRESS_MS: Int = 130
@@ -340,7 +339,7 @@ fun BubuDominoRow(
     fallen: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val fallEasing = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)
+    val fallEasing = dz.kherja.app.ui.glass.safeBezier(0.5f, 0f, 0.75f, 0f)
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -394,7 +393,7 @@ fun BubuLikeBurstButton(
             burst.snapTo(0f)
             squash.snapTo(1f)
             launch {
-                burst.animateTo(1f, tween(560, delayMillis = 60, easing = CubicBezierEasing(0.15f, 0.75f, 0.3f, 1f)))
+                burst.animateTo(1f, tween(560, delayMillis = 60, easing = dz.kherja.app.ui.glass.safeBezier(0.15f, 0.75f, 0.3f, 1f)))
             }
             squash.animateTo(0.85f, tween(150, easing = BubuEase))
             squash.animateTo(1.1f, tween(230, easing = BubuSpringEasing))
@@ -594,11 +593,11 @@ fun BubuOdometerDigit(
         transitionSpec = {
             (slideInVertically(
                 initialOffsetY = { it },
-                animationSpec = tween(260, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.2f))
+                animationSpec = tween(260, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.9f, 0.3f, 1.2f))
             ) + fadeIn(animationSpec = tween(260))) togetherWith
                 (slideOutVertically(
                     targetOffsetY = { -it },
-                    animationSpec = tween(260, easing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.2f))
+                    animationSpec = tween(260, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.9f, 0.3f, 1.2f))
                 ) + fadeOut(animationSpec = tween(260)))
         },
         modifier = modifier,
@@ -787,12 +786,12 @@ fun BubuPaperPlaneSendButton(
             sent = true
             // Pull back, then fly off to the right.
             planeX.animateTo(-pullBack, tween(120, easing = BubuEase))
-            planeAlpha.animateTo(0f, tween(560, easing = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)))
-            planeX.animateTo(flyOff, tween(560, easing = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)))
+            planeAlpha.animateTo(0f, tween(560, easing = dz.kherja.app.ui.glass.safeBezier(0.5f, 0f, 0.75f, 0f)))
+            planeX.animateTo(flyOff, tween(560, easing = dz.kherja.app.ui.glass.safeBezier(0.5f, 0f, 0.75f, 0f)))
             // Return from the left.
             planeX.snapTo(-flyOff)
-            planeAlpha.animateTo(1f, tween(480, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1.15f)))
-            planeX.animateTo(0f, tween(480, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1.15f)))
+            planeAlpha.animateTo(1f, tween(480, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.3f, 1.15f)))
+            planeX.animateTo(0f, tween(480, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.3f, 1.15f)))
             delay(900)
             sent = false
         }
@@ -857,11 +856,11 @@ fun BubuPaperPlaneIconButton(
     LaunchedEffect(sendKey) {
         if (sendKey > 0) {
             planeX.animateTo(-pullBack, tween(120, easing = BubuEase))
-            planeAlpha.animateTo(0f, tween(560, easing = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)))
-            planeX.animateTo(flyOff, tween(560, easing = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)))
+            planeAlpha.animateTo(0f, tween(560, easing = dz.kherja.app.ui.glass.safeBezier(0.5f, 0f, 0.75f, 0f)))
+            planeX.animateTo(flyOff, tween(560, easing = dz.kherja.app.ui.glass.safeBezier(0.5f, 0f, 0.75f, 0f)))
             planeX.snapTo(-flyOff)
-            planeAlpha.animateTo(1f, tween(480, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1.15f)))
-            planeX.animateTo(0f, tween(480, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1.15f)))
+            planeAlpha.animateTo(1f, tween(480, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.3f, 1.15f)))
+            planeX.animateTo(0f, tween(480, easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.3f, 1.15f)))
         }
     }
     IconButton(

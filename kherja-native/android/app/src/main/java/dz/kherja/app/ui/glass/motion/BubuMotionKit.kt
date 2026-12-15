@@ -8,7 +8,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -55,9 +54,9 @@ import androidx.compose.ui.unit.IntOffset
  */
 object StageMotion {
     /** ease.stage: entrances, route drawing. */
-    val EaseStage: Easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+    val EaseStage: Easing = dz.kherja.app.ui.glass.safeBezier(0.2f, 0.8f, 0.2f, 1f)
     /** ease.exit: things leaving. */
-    val EaseExit: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+    val EaseExit: Easing = dz.kherja.app.ui.glass.safeBezier(0.4f, 0f, 1f, 1f)
     /** spring.pop (selection, badges, pins). */
     const val POP_DAMPING = 0.72f
     const val POP_STIFFNESS = 380f

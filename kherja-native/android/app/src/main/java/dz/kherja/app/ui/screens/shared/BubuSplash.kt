@@ -1,7 +1,6 @@
 package dz.kherja.app.ui.screens.shared
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
@@ -61,9 +60,9 @@ private val Navy1 = Color(0xFF5126D8)
 private val Navy2 = Color(0xFF4520C2)
 private val Navy3 = Color(0xFF3A1AA8)
 private val SkyBlue = Color(0xFFB9A4FF)
-private val Shell = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
-private val Decel = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-private val Pop = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+private val Shell = dz.kherja.app.ui.glass.safeBezier(0.32f, 0.72f, 0f, 1f)
+private val Decel = dz.kherja.app.ui.glass.safeBezier(0.16f, 1f, 0.3f, 1f)
+private val Pop = dz.kherja.app.ui.glass.safeBezier(0.34f, 1.56f, 0.64f, 1f)
 
 /** The BUBU "B" logo, traced from the brand artwork. Box: 463 x 606. */
 private const val LOGO_W = 463f
