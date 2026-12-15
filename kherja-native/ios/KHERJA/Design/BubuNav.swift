@@ -56,44 +56,53 @@ struct BubuNavItem: Identifiable {
     var id: String { key }
 }
 
-/// Floating glass tab bar: full pill, thin material under a white tint, white hairline, 22 pt glyph + label-sm.
-/// Selected = navy + FILLED symbol + a navy indicator that slides between tabs (matchedGeometryEffect).
-/// Layout: a full-width container centres the pill; horizontal padding = page margin (never edge-glued, never
-/// shifted by the companion overlay). Reduce Motion: the indicator jumps, no slide.
+/// Floating glass nav (purple stage): white 90 % + thin material, lavender edge, 32 pt corners, 74 pt tall.
+/// Each item is an icon in a 38 pt tint circle with a 12 pt label; the active circle is deep purple with a white icon
+/// and SLIDES to the tapped item with spring.sheet (matchedGeometryEffect). Reduce Motion: it jumps.
+/// The bar rises once on first appearance. Layout: centred, page margins on both sides.
 struct BubuBottomBar: View {
     let items: [BubuNavItem]
     let selectedKey: String
     let onSelect: (String) -> Void
+    @Namespace private var indicator
     @State private var risen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let selected = item.key == selectedKey
-                // Board .navb: active violet, idle #9A93B3.
-                let tint = selected ? BubuColor.navy : BubuArtColor.hubMid
                 Button(action: {
                     guard item.key != selectedKey else { return }
                     BubuHaptics.tap()
-                    onSelect(item.key)
+                    if reduceMotion {
+                        onSelect(item.key)
+                    } else {
+                        withAnimation(BubuStageMotion.sheet) { onSelect(item.key) }
+                    }
                 }) {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 3) {
                         ZStack(alignment: .topTrailing) {
-                            Group {
-                                if let asset = Bubu3D.name(for: item.icon) {
-                                    Bubu3DImage(asset: asset, size: 30).opacity(selected ? 1 : 0.62)
-                                } else {
-                                    BubuIcon(item.icon, size: 22, tint: tint, filled: selected)
+                            ZStack {
+                                Circle().fill(BubuColor.tint)
+                                Circle().strokeBorder(BubuColor.lavender, lineWidth: 1)
+                                if selected {
+                                    Circle().fill(BubuColor.stageDeep)
+                                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+                                        .shadow(color: BubuColor.stageDeep.opacity(0.45), radius: 8, x: 0, y: 8)
+                                        .matchedGeometryEffect(id: "bubu-nav-active", in: indicator)
                                 }
+                                BubuIcon(item.icon, size: 18, tint: selected ? .white : BubuColor.stageDeep, filled: selected)
                             }
-                            .scaleEffect(selected && !reduceMotion ? 1.06 : 1)
+                            .frame(width: 38, height: 38)
                             if item.badge > 0 {
-                                BubuBadge(count: item.badge).offset(x: 10, y: -6)
+                                BubuBadge(count: item.badge).offset(x: 6, y: -4)
                             }
                         }
                         Text(item.label)
-                            .bubuText(.labelSm, color: tint)
+                            .font(BubuFont.font(size: 12, weight: 600, arabic: false))
+                            .foregroundColor(selected ? BubuColor.stageDeep : BubuColor.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -105,27 +114,24 @@ struct BubuBottomBar: View {
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 64)
-        .background(Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.82), Color.white.opacity(0.5)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .background(Capsule().fill(.ultraThinMaterial))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
-        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white, Color.white.opacity(0)],
-                                                       startPoint: .top, endPoint: .center), lineWidth: 1.5))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.16), radius: 15, x: 0, y: 12)
-        // Board: the pill springs up from below on first appearance (.7 s after .2 s).
+        .padding(.horizontal, 4)
+        .frame(height: 74)
+        .background(shape.fill(Color.white.opacity(0.9)))
+        .background(shape.fill(.ultraThinMaterial))
+        .overlay(shape.strokeBorder(BubuColor.lavender.opacity(0.95), lineWidth: 1))
+        .shadow(color: BubuColor.stageDeep.opacity(0.22), radius: 20, x: 0, y: 18)
+        // The bar springs up from below on first appearance (spring.sheet).
         .offset(y: risen || reduceMotion ? 0 : 120)
         .opacity(risen || reduceMotion ? 1 : 0)
         .onAppear {
             guard !risen, !reduceMotion else { return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.72).delay(0.2)) { risen = true }
+            withAnimation(BubuStageMotion.sheet.delay(0.2)) { risen = true }
         }
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, BubuSpace.screen)
-        .padding(.vertical, 12)
-        .animation(reduceMotion ? nil : BubuMotionKit.surfaceIn, value: selectedKey)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .animation(reduceMotion ? nil : BubuStageMotion.sheet, value: selectedKey)
     }
 }
 
@@ -166,7 +172,7 @@ struct BubuTabShell: View {
 
 // MARK: - Top bar & screen frame
 
-/// Reference top bar: glass back circle · bold navy title · optional trailing glass circle.
+/// Stage top bar on white sheets: lavender back circle · bold title · optional trailing glass circle.
 struct BubuTopBar: View {
     let title: String
     var subtitle: String? = nil
@@ -179,12 +185,17 @@ struct BubuTopBar: View {
     var body: some View {
         HStack(spacing: 12) {
             if let onBack = onBack {
-                GlassIconButton("chevron_left", accessibilityText: L("common.back"), mirror: true, action: onBack)
+                BubuCircleButton("arrow_back", style: .lavender, mirror: true, accessibilityText: L("common.back"),
+                                 action: onBack)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).bubuText(.heading).lineLimit(1)
-                if let subtitle = subtitle {
-                    Text(subtitle).bubuText(.bodySm).lineLimit(1)
+                // Short subtitles read as the board's Space Mono eyebrow above the title; sentences stay below it.
+                if let subtitle = subtitle, subtitle.count <= 28 {
+                    BubuEyebrow(subtitle)
+                }
+                Text(title).bubuText(.heading, color: BubuColor.ink).lineLimit(2).minimumScaleFactor(0.8)
+                if let subtitle = subtitle, subtitle.count > 28 {
+                    Text(subtitle).bubuText(.bodySm).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
@@ -262,11 +273,11 @@ extension View {
         let built = footer()
         return self.safeAreaInset(edge: .bottom, spacing: 0) {
             built
-                .padding(.horizontal, BubuSpace.screen)
+                .padding(.horizontal, 20)
                 .padding(.top, 10)
-                .padding(.bottom, 12)
+                .padding(.bottom, 14)
                 .frame(maxWidth: .infinity)
-                .background(BubuColor.backgroundBottom.opacity(0.94).ignoresSafeArea(edges: .bottom))
+                .background(Color.white.opacity(0.96).ignoresSafeArea(edges: .bottom))
                 .bubuFooterIn()
         }
     }
@@ -303,7 +314,7 @@ struct BubuGreetingHeader: View {
 
 // MARK: - Tabs
 
-/// Segmented glass tabs with a blue pill.
+/// Board `.seg`: lavender capsule, the active segment is a deep purple pill that slides (spring.sheet).
 struct BubuSegmentedTabs: View {
     let tabs: [String]
     @Binding var selected: Int
@@ -317,18 +328,18 @@ struct BubuSegmentedTabs: View {
                 Button(action: {
                     guard index != selected else { return }
                     BubuHaptics.tap()
-                    if reduceMotion { selected = index } else { withAnimation(BubuMotionKit.surfaceIn) { selected = index } }
+                    if reduceMotion { selected = index } else { withAnimation(BubuStageMotion.sheet) { selected = index } }
                 }) {
                     Text(label)
-                        .bubuText(.label, color: isSelected ? .white : BubuColor.textSecondary)
+                        .font(BubuFont.font(size: 14, weight: 700, arabic: false))
+                        .foregroundColor(isSelected ? .white : BubuColor.stageDeep)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 9)
                         .background {
                             if isSelected {
-                                // Violet board: the active segment is a violet glass pill.
-                                Color.clear.bubuVioletGlass(Capsule(), glow: false)
+                                Capsule().fill(BubuColor.stageDeep)
                                     .matchedGeometryEffect(id: "segment-pill", in: pill)
                             }
                         }
@@ -339,7 +350,7 @@ struct BubuSegmentedTabs: View {
             }
         }
         .padding(4)
-        .glassSurface(Capsule())
+        .background(Capsule().fill(BubuColor.lavender))
     }
 }
 
@@ -356,28 +367,27 @@ struct BubuRouteProgress: View {
             let w = geo.size.width
             let puck: CGFloat = 36
             ZStack(alignment: .leading) {
-                Capsule().fill(BubuColor.navy.opacity(0.18)).frame(height: 4)
-                Capsule().fill(BubuColor.navy).frame(width: max(0, w * p), height: 4)
-                Circle().fill(BubuColor.burgundy).frame(width: 16, height: 16)
-                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                Capsule().fill(BubuColor.lavender).frame(height: 4)
+                Capsule().fill(BubuColor.electric).frame(width: max(0, w * p), height: 4)
+                Circle().fill(Color.white).frame(width: 16, height: 16)
+                    .overlay(Circle().strokeBorder(BubuColor.stageDeep, lineWidth: 4))
                 HStack {
                     Spacer()
-                    Circle().fill(BubuColor.navy.opacity(0.55)).frame(width: 16, height: 16)
-                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                    Circle().fill(BubuColor.stageDeep).frame(width: 18, height: 18)
+                        .overlay(Circle().fill(BubuColor.lime).frame(width: 7, height: 7))
                 }
                 ZStack {
-                    Circle().fill(BubuColor.navy)
-                    Circle().strokeBorder(Color.white, lineWidth: 2)
-                    BubuIcon(icon, size: 20, tint: .white)
+                    Circle().fill(BubuColor.lime)
+                    BubuIcon(icon, size: 20, tint: BubuColor.stageDeep)
                 }
                 .frame(width: puck, height: puck)
-                .shadow(color: BubuColor.navy.opacity(0.35), radius: 6, x: 0, y: 4)
+                .shadow(color: BubuColor.stageDeep.opacity(0.3), radius: 6, x: 0, y: 4)
                 .padding(.leading, (w - puck) * p)
             }
             .frame(maxHeight: .infinity)
         }
         .frame(height: 36)
-        .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.6) : nil, value: progress)
+        .animation(BubuMotion.animationsEnabled ? BubuStageMotion.long : nil, value: progress)
         .accessibilityHidden(true)
     }
 }
@@ -399,8 +409,8 @@ struct BubuTimeline: View {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 0) {
-                        let dot: Color = step.current ? BubuColor.navy
-                            : (step.done ? BubuColor.success : BubuColor.textTertiary.opacity(0.5))
+                        let dot: Color = step.current ? BubuColor.electric
+                            : (step.done ? BubuColor.stageDeep : BubuColor.lavender)
                         ZStack {
                             Circle().fill(dot)
                             Circle().strokeBorder(Color.white, lineWidth: 3)
@@ -411,13 +421,13 @@ struct BubuTimeline: View {
                         .frame(width: step.current ? 22 : 18, height: step.current ? 22 : 18)
                         if index < steps.count - 1 {
                             Rectangle()
-                                .fill(step.done ? BubuColor.success.opacity(0.5) : BubuColor.textTertiary.opacity(0.3))
+                                .fill(step.done ? BubuColor.lilac : BubuColor.lavender)
                                 .frame(width: 2, height: 34)
                         }
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(step.title)
-                            .bubuText(.label, color: (step.done || step.current) ? BubuColor.navy : BubuColor.textTertiary)
+                            .bubuText(.label, color: (step.done || step.current) ? BubuColor.ink : BubuColor.textTertiary)
                         if let subtitle = step.subtitle {
                             Text(subtitle).bubuText(.caption)
                         }

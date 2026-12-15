@@ -26,15 +26,8 @@ struct SettingsView: View {
                                     settings.language = Language.allCases[index]
                                     Task { await settings.syncToServer() }
                                 }))
-            // Splash style: Aqua (default) | the classic BUBU video; the horn follows the phone's silent switch.
-            BubuCapsLabel(L("settings.splash.style"))
-            BubuSegmentedTabs(tabs: [L("settings.splash.aqua"), L("settings.splash.classic")],
-                              selected: Binding(
-                                get: { splashStyle == "classic" ? 1 : 0 },
-                                set: { splashStyle = $0 == 1 ? "classic" : "aqua" }))
-            if splashStyle == "classic" {
-                BubuWhiteCard { toggleRow(L("settings.splash.sound"), isOn: $splashSound) }
-            }
+            // Splash style picker hidden: the purple stage "curtain up" splash is the default for everyone
+            // (RootView no longer reads `bubu.splashStyle`; ClassicSplashView stays in code, unreferenced).
             // BUBU companion
             BubuCapsLabel(L("settings.bubu"))
             BubuWhiteCard {
@@ -93,29 +86,30 @@ struct SettingsView: View {
             }
             NavigationLink { DeleteAccountView() } label: { navRow("trash", L("account.delete_title")) }
                 .buttonStyle(BubuPressStyle())
-            // Board: sign-out is a white card with red text.
+            // Sign-out: tint row with danger text (no grey shadow).
             Button(action: { appState.signOut() }) {
                 Text(L("settings.sign_out")).bubuText(.label, color: BubuColor.danger)
-                    .padding(14)
+                    .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
-                    .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(BubuColor.tint))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BubuColor.lavender, lineWidth: 1))
             }
             .buttonStyle(BubuPressStyle())
         }
     }
 
     private func navRow(_ icon: String, _ title: String) -> some View {
-        // Board settings row: white card, glass orb, bold title, muted chevron.
+        // Board row: tint card, lavender edge, lavender icon circle, bold title, arrow.
         HStack(spacing: 12) {
-            BubuOrb(icon: icon)
-            Text(title).bubuText(.label)
+            BubuOrb(icon: icon, size: 36)
+            Text(title).bubuText(.label, color: BubuColor.ink)
             Spacer()
-            BubuIcon("chevron_right", size: 16, tint: BubuColor.textSecondary, mirror: true)
+            BubuIcon("arrow_forward", size: 20, tint: BubuColor.textSecondary, mirror: true)
         }
-        .padding(10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(BubuColor.tint))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BubuColor.lavender, lineWidth: 1))
     }
 }

@@ -58,7 +58,7 @@ struct DriverEarningsView: View {
     @ViewBuilder private func content(_ e: EarningSummary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             BubuCapsLabel([L("earnings.daily"), L("earnings.weekly"), L("earnings.monthly")][period])
-            BubuCountUpText(text: formatDZD(e.netDZD), style: .displayLg).lineLimit(1).minimumScaleFactor(0.6)
+            BubuStageNumber(text: formatDZD(e.netDZD), size: 50)
             Text("\(L("driver.trips")) \(e.tripsCount) \u{00B7} \(L("earnings.online_hours")) \(String(format: "%.1f", e.onlineHours))")
                 .bubuText(.caption, color: BubuColor.textSecondary)
         }
@@ -71,9 +71,9 @@ struct DriverEarningsView: View {
                     BarMark(x: .value(L("earnings.chart.day"), day.label),
                             y: .value(L("earnings.chart.amount"), Double(day.total) * barScale))
                         .foregroundStyle(day.label == lastLabel
-                                         ? AnyShapeStyle(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy],
+                                         ? AnyShapeStyle(LinearGradient(colors: [Color(bubuHex: 0x6A3FE6), BubuColor.electric],
                                                                         startPoint: .top, endPoint: .bottom))
-                                         : AnyShapeStyle(BubuColor.outlineVariant))
+                                         : AnyShapeStyle(BubuColor.lavender))
                         .cornerRadius(10)
                 }
                 .chartYScale(domain: 0...Double(max(totals.map(\.total).max() ?? 1, 1)))
@@ -96,9 +96,8 @@ struct DriverEarningsView: View {
             Spacer()
             Text(value).bubuText(.label)
         }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
-        .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).fill(BubuColor.lavender))
     }
 
     private func dailyTotals(_ trips: [EarningTrip]) -> [EarningDayTotal] {

@@ -74,122 +74,26 @@ private struct BubuArtWheel: View {
 
 // MARK: - CAR()
 
-/// The board's violet car (viewBox 160 x 80). Width-driven: height = width / 2.
+/// Side-view car (purple stage board #car-side, drawn in Design/BubuStage.swift). Width-driven (aspect 150:64).
+/// Mirrors in RTL so it faces the reading direction.
 struct BubuCarArt: View {
     var width: CGFloat = 118
 
-    private var body0: BubuViewBoxShape {
-        BubuViewBoxShape(viewBox: artBox) { p in
-            p.move(to: CGPoint(x: 14, y: 56))
-            p.addCurve(to: CGPoint(x: 28, y: 39), control1: CGPoint(x: 14, y: 47), control2: CGPoint(x: 18, y: 41))
-            p.addLine(to: CGPoint(x: 50, y: 35))
-            p.addLine(to: CGPoint(x: 68, y: 21))
-            p.addCurve(to: CGPoint(x: 83, y: 16), control1: CGPoint(x: 72, y: 18), control2: CGPoint(x: 77, y: 16))
-            p.addLine(to: CGPoint(x: 105, y: 16))
-            p.addCurve(to: CGPoint(x: 121, y: 23), control1: CGPoint(x: 112, y: 16), control2: CGPoint(x: 117, y: 18))
-            p.addLine(to: CGPoint(x: 132, y: 36))
-            p.addLine(to: CGPoint(x: 146, y: 39))
-            p.addCurve(to: CGPoint(x: 156, y: 53), control1: CGPoint(x: 152, y: 41), control2: CGPoint(x: 156, y: 46))
-            p.addLine(to: CGPoint(x: 156, y: 58))
-            p.addCurve(to: CGPoint(x: 151, y: 63), control1: CGPoint(x: 156, y: 61), control2: CGPoint(x: 154, y: 63))
-            p.addLine(to: CGPoint(x: 19, y: 63))
-            p.addCurve(to: CGPoint(x: 14, y: 58), control1: CGPoint(x: 16, y: 63), control2: CGPoint(x: 14, y: 61))
-            p.closeSubpath()
-        }
-    }
-
-    private var window: BubuViewBoxShape {
-        BubuViewBoxShape(viewBox: artBox) { p in
-            p.move(to: CGPoint(x: 58, y: 35))
-            p.addLine(to: CGPoint(x: 72, y: 23))
-            p.addCurve(to: CGPoint(x: 82, y: 20), control1: CGPoint(x: 75, y: 21), control2: CGPoint(x: 78, y: 20))
-            p.addLine(to: CGPoint(x: 102, y: 20))
-            p.addCurve(to: CGPoint(x: 112, y: 25), control1: CGPoint(x: 106, y: 20), control2: CGPoint(x: 110, y: 22))
-            p.addLine(to: CGPoint(x: 121, y: 35))
-            p.closeSubpath()
-        }
-    }
-
     var body: some View {
-        let scale = width / artBox.width
-        ZStack {
-            ellipseShape(80, 72, 66, 5).fill(BubuArtColor.shadow.opacity(0.16))
-            body0.fill(LinearGradient(stops: [.init(color: BubuArtColor.bodyTop, location: 0),
-                                              .init(color: BubuArtColor.violet, location: 0.55),
-                                              .init(color: BubuArtColor.bodyBottom, location: 1)],
-                                      startPoint: .top, endPoint: .bottom))
-            window.fill(LinearGradient(colors: [BubuArtColor.glassTop, BubuArtColor.glassBottom],
-                                       startPoint: .top, endPoint: .bottom))
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 90, y: 20)); p.addLine(to: CGPoint(x: 90, y: 35))
-            }
-            .stroke(BubuArtColor.violet, lineWidth: 3 * scale)
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 22, y: 45))
-                p.addCurve(to: CGPoint(x: 142, y: 44), control1: CGPoint(x: 42, y: 42), control2: CGPoint(x: 112, y: 40))
-            }
-            .stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 2 * scale, lineCap: .round))
-            roundRectShape(138, 47, 9, 5, 2.5).fill(BubuLime)
-            roundRectShape(15, 49, 7, 4, 2).fill(BubuArtColor.tail)
-            BubuArtWheel(cx: 44, cy: 63, tyre: 12, hub: 6.5)
-            BubuArtWheel(cx: 120, cy: 63, tyre: 12, hub: 6.5)
-        }
-        .frame(width: width, height: width / 2)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
+        BubuCarSide()
+            .frame(width: width, height: width * 64 / 150)
     }
 }
 
 // MARK: - MOTO()
 
-/// The board's violet motorcycle (viewBox 160 x 80).
+/// Side-view motorcycle (purple stage board #moto-side). Width-driven (aspect 150:64). Mirrors in RTL.
 struct BubuMotoArt: View {
     var width: CGFloat = 118
 
     var body: some View {
-        let scale = width / artBox.width
-        ZStack {
-            ellipseShape(80, 73, 58, 4.5).fill(BubuArtColor.shadow.opacity(0.16))
-            BubuArtWheel(cx: 40, cy: 58, tyre: 15, hub: 8)
-            BubuArtWheel(cx: 122, cy: 58, tyre: 15, hub: 8)
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 40, y: 58))
-                p.addLine(to: CGPoint(x: 58, y: 36))
-                p.addLine(to: CGPoint(x: 92, y: 36))
-                p.addLine(to: CGPoint(x: 106, y: 44))
-                p.addLine(to: CGPoint(x: 122, y: 58))
-            }
-            .stroke(BubuArtColor.frame, style: StrokeStyle(lineWidth: 5 * scale, lineCap: .round, lineJoin: .round))
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 56, y: 38))
-                p.addCurve(to: CGPoint(x: 86, y: 24), control1: CGPoint(x: 60, y: 28), control2: CGPoint(x: 70, y: 24))
-                p.addLine(to: CGPoint(x: 98, y: 24))
-                p.addCurve(to: CGPoint(x: 108, y: 33), control1: CGPoint(x: 104, y: 24), control2: CGPoint(x: 108, y: 28))
-                p.addLine(to: CGPoint(x: 108, y: 38))
-                p.addLine(to: CGPoint(x: 60, y: 38))
-                p.closeSubpath()
-            }
-            .fill(LinearGradient(colors: [BubuArtColor.bodyTop, BubuArtColor.bodyBottom], startPoint: .top, endPoint: .bottom))
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 60, y: 28))
-                p.addCurve(to: CGPoint(x: 94, y: 26), control1: CGPoint(x: 70, y: 24), control2: CGPoint(x: 84, y: 24))
-            }
-            .stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 2 * scale, lineCap: .round))
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 108, y: 24))
-                p.addLine(to: CGPoint(x: 118, y: 14))
-                p.addLine(to: CGPoint(x: 128, y: 14))
-            }
-            .stroke(BubuArtColor.frame, style: StrokeStyle(lineWidth: 4 * scale, lineCap: .round))
-            roundRectShape(124, 12, 9, 5, 2.5).fill(BubuLime)
-            BubuViewBoxShape(viewBox: artBox) { p in
-                p.move(to: CGPoint(x: 62, y: 34)); p.addLine(to: CGPoint(x: 90, y: 34))
-            }
-            .stroke(BubuLime, style: StrokeStyle(lineWidth: 3 * scale, lineCap: .round))
-        }
-        .frame(width: width, height: width / 2)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
+        BubuMotoSide()
+            .frame(width: width, height: width * 64 / 150)
     }
 }
 
@@ -282,8 +186,8 @@ struct BubuMapArt: View {
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, size in
                     ctx.concatenate(t)
-                    ctx.fill(Path(CGRect(origin: .zero, size: Self.box)),
-                             with: .color(Color(red: 237 / 255, green: 232 / 255, blue: 248 / 255)))
+                    // Purple stage city palette (board #map-city): lavender ground, lilac water, pale lime parks.
+                    ctx.fill(Path(CGRect(origin: .zero, size: Self.box)), with: .color(Color(bubuHex: 0xF4EFFE)))
                     // River
                     var river = Path()
                     river.move(to: CGPoint(x: -20, y: 600))
@@ -293,13 +197,13 @@ struct BubuMapArt: View {
                     river.addCurve(to: CGPoint(x: 200, y: 740), control1: CGPoint(x: 340, y: 690), control2: CGPoint(x: 300, y: 760))
                     river.addCurve(to: CGPoint(x: -20, y: 730), control1: CGPoint(x: 100, y: 720), control2: CGPoint(x: 40, y: 700))
                     river.closeSubpath()
-                    ctx.fill(river, with: .color(Color(red: 220 / 255, green: 211 / 255, blue: 250 / 255)))
+                    ctx.fill(river, with: .color(Color(bubuHex: 0xDCCDFD)))
                     // Parks
-                    let park = Color(red: 230 / 255, green: 247 / 255, blue: 201 / 255)
+                    let park = Color(bubuHex: 0xE2F4C8)
                     ctx.fill(Path(roundedRect: CGRect(x: 230, y: 230, width: 110, height: 98), cornerRadius: 18), with: .color(park))
                     ctx.fill(Path(roundedRect: CGRect(x: 30, y: 330, width: 80, height: 74), cornerRadius: 14), with: .color(park))
                     // Blocks
-                    let block = Color(red: 247 / 255, green: 244 / 255, blue: 254 / 255)
+                    let block = Color(bubuHex: 0xE9E0FD)
                     for i in 0..<22 {
                         let rect = CGRect(x: CGFloat((i * 83) % 360 + 6), y: CGFloat((i * 139) % 800 + 10),
                                           width: CGFloat(34 + (i * 17) % 40), height: CGFloat(26 + (i * 13) % 34))
@@ -317,22 +221,27 @@ struct BubuMapArt: View {
                     for road in [a, b, c, d] {
                         ctx.stroke(road, with: .color(.white), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                     }
-                    let dash = Color(red: 226 / 255, green: 218 / 255, blue: 246 / 255)
+                    let dash = Color(bubuHex: 0xE0D3FB)
                     for road in [a, d] {
                         ctx.stroke(road, with: .color(dash), style: StrokeStyle(lineWidth: 2, dash: [6, 8]))
                     }
                 }
                 if let r = route {
                     let path = routePath(r).applying(t)
-                    path.stroke(BubuArtColor.violet.opacity(0.25), style: StrokeStyle(lineWidth: 16 * s, lineCap: .round))
                     path.trim(from: 0, to: drawn)
-                        .stroke(BubuArtColor.violet, style: StrokeStyle(lineWidth: 6 * s, lineCap: .round))
+                        .stroke(BubuColor.electric.opacity(0.22), style: StrokeStyle(lineWidth: 14 * s, lineCap: .round))
+                    path.trim(from: 0, to: drawn)
+                        .stroke(BubuColor.electric, style: StrokeStyle(lineWidth: 5 * s, lineCap: .round))
+                    let start = r.start.applying(t)
+                    Circle().fill(Color.white).frame(width: 18 * s, height: 18 * s)
+                        .overlay(Circle().strokeBorder(BubuColor.stageDeep, lineWidth: 4 * s))
+                        .position(x: start.x, y: start.y)
                     let end = r.end.applying(t)
                     ZStack {
-                        Circle().fill(BubuColor.textPrimary).frame(width: 26 * s, height: 26 * s)
+                        Circle().fill(BubuColor.stageDeep).frame(width: 26 * s, height: 26 * s)
                         Circle().fill(BubuLime).frame(width: 10 * s, height: 10 * s)
                     }
-                    .offset(y: pinIn ? 0 : -30)
+                    .offset(y: pinIn ? 0 : -10)
                     .opacity(pinIn ? 1 : 0)
                     .position(x: end.x, y: end.y)
                 }
@@ -350,8 +259,9 @@ struct BubuMapArt: View {
         if reduceMotion { drawn = 1; pinIn = true; return }
         drawn = 0
         pinIn = false
-        withAnimation(.timingCurve(0.6, 0, 0.2, 1, duration: 1.4).delay(0.35)) { drawn = 1 }
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(1.6)) { pinIn = true }
+        // MOTION_STAGE "Route draw": 900 ms ease.stage, then the pin drops 10 pt with spring.pop.
+        withAnimation(BubuStageMotion.stage(0.9).delay(0.2)) { drawn = 1 }
+        withAnimation(BubuStageMotion.pop.delay(1.1)) { pinIn = true }
     }
 }
 
@@ -359,7 +269,7 @@ struct BubuMapArt: View {
 
 /// Three violet rings pinging out from a point (board "ring" a/b/c, 2.4 s, .8 s apart). Hidden with Reduce Motion.
 struct BubuRadarPing: View {
-    var color: Color = BubuColor.navy
+    var color: Color = BubuColor.electric
     var size: CGFloat = 240
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -396,7 +306,7 @@ private struct BubuPingRing: View {
     }
 }
 
-/// Violet glass disc that pops in, then a white check draws (board "bounce" + "ckpath").
+/// Electric disc that pops in (spring.pop), then a white check draws (board "Arrivé").
 struct BubuCheckBadge: View {
     var size: CGFloat = 104
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -405,7 +315,8 @@ struct BubuCheckBadge: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color.clear).bubuVioletGlass(Circle())
+            Circle().fill(BubuColor.electric)
+                .shadow(color: BubuColor.electric.opacity(0.5), radius: 10, x: 0, y: 10)
             BubuViewBoxShape(viewBox: CGSize(width: 24, height: 24)) { p in
                 p.move(to: CGPoint(x: 5, y: 12))
                 p.addLine(to: CGPoint(x: 10, y: 17))
@@ -420,8 +331,8 @@ struct BubuCheckBadge: View {
         .accessibilityHidden(true)
         .onAppear {
             if reduceMotion { popped = true; drawn = 1; return }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.55).delay(0.1)) { popped = true }
-            withAnimation(.easeOut(duration: 0.5).delay(0.55)) { drawn = 1 }
+            withAnimation(BubuStageMotion.pop.delay(0.1)) { popped = true }
+            withAnimation(BubuStageMotion.stage(0.36).delay(0.4)) { drawn = 1 }
         }
     }
 }
@@ -438,7 +349,7 @@ struct BubuPopModifier: ViewModifier {
             .opacity(shown || reduceMotion ? 1 : 0)
             .onAppear {
                 guard !shown, !reduceMotion else { return }
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.5).delay(delay)) { shown = true }
+                withAnimation(BubuStageMotion.pop.delay(delay)) { shown = true }
             }
     }
 }
@@ -448,25 +359,62 @@ extension View {
     func bubuPop(delay: Double = 0.7) -> some View { modifier(BubuPopModifier(delay: delay)) }
 }
 
-/// Five star buttons that pop in sequence (board .st, 80 ms apart from .9 s). Selected stars are violet glass orbs.
+/// Five rating stars (MOTION_STAGE "Stars"): on tap the stars fill one after another, 50 ms apart, each with a small
+/// spring (spring.pop). Filled = electric, empty = lavender. Reduce Motion: they fill at once.
 struct BubuStarRating: View {
     @Binding var rating: Int
-    var size: CGFloat = 44
+    var size: CGFloat = 34
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Int? = nil
+    @State private var bumped = 0
+    @State private var fillTask: Task<Void, Never>? = nil
+
+    private var filled: Int { shown ?? rating }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             ForEach(1...5, id: \.self) { i in
-                Button(action: {
-                    BubuHaptics.tap()
-                    rating = i
-                }) {
-                    BubuOrb(icon: "star", on: i <= rating, size: size, filled: i <= rating)
+                Button(action: { tap(i) }) {
+                    BubuStarShape()
+                        .fill(i <= filled ? BubuColor.electric : BubuColor.lavender)
+                        .overlay(BubuStarShape().stroke(i <= filled ? BubuColor.electric : BubuColor.lavender,
+                                                        style: StrokeStyle(lineWidth: 2, lineJoin: .round)))
+                        .frame(width: size, height: size)
+                        .scaleEffect(bumped == i && !reduceMotion ? 1.18 : 1)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(BubuPressStyle(pressedScale: 0.9))
                 .accessibilityLabel("\(i)")
                 .accessibilityAddTraits(i == rating ? [.isSelected] : [])
-                .bubuPop(delay: 0.9 + Double(i - 1) * 0.08)
             }
+        }
+        .onDisappear { fillTask?.cancel() }
+    }
+
+    private func tap(_ i: Int) {
+        BubuHaptics.tap()
+        let from = filled
+        fillTask?.cancel()
+        // Hold the current fill so the new stars can light up one by one.
+        if !reduceMotion && i > from { shown = from }
+        rating = i
+        guard !reduceMotion, i > from else {
+            shown = nil
+            bumped = 0
+            return
+        }
+        fillTask = Task { @MainActor in
+            for k in (from + 1)...i {
+                if Task.isCancelled { return }
+                withAnimation(BubuStageMotion.pop) {
+                    shown = k
+                    bumped = k
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            withAnimation(BubuStageMotion.pop) { bumped = 0 }
+            shown = nil
         }
     }
 }

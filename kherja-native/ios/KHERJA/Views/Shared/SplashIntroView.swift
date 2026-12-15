@@ -1,73 +1,72 @@
 import SwiftUI
 
-/// BUBU splash — the B logo on its navy ground (brand artwork traced to a vector path).
-///
-/// Same story as Android's BubuSplash: the B is revealed along a diagonal like a road being traced, settles with a
-/// small pop inside a soft blue halo, a light glint crosses it, then "BUBU" and the tagline rise beneath.
-/// First launch ~2.2 s, returning ~1.3 s, tap to skip. Reduce Motion: the final frame, dismissed after a short pause.
-/// NOT VERIFIED (needs macOS).
+/// BUBU splash — "Curtain up" (design/MOTION_STAGE.md, signature moment 1). Max 1.6 s, skippable by any tap.
+/// Deep purple stage; the lilac light blooms from the lower trailing corner (alpha 0 -> 1, 700 ms, ease.stage).
+/// At 200 ms the lime B mark scales 0.86 -> 1 and fades in (spring.pop). At 520 ms the "bubu" wordmark rises 12 pt and
+/// fades in. At 900 ms a lime underline draws under the wordmark (0 -> 100 %, 300 ms). Then the app crossfades in.
+/// Reduce Motion: the final frame fades in (150 ms) and is dismissed after a short pause. NOT VERIFIED (needs macOS).
 struct SplashIntroView: View {
     var onFinished: () -> Void
 
     @AppStorage("bubu.hasSeenIntro") private var hasSeenIntro = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var reveal: CGFloat = 0
-    @State private var settled = false
-    @State private var halo = false
-    @State private var shine: CGFloat = -0.4
+    @State private var bloom = false
+    @State private var markIn = false
     @State private var wordIn = false
-    @State private var tagIn = false
+    @State private var underline: CGFloat = 0
     @State private var finished = false
-
-    private static let navy = Color(red: 81 / 255, green: 38 / 255, blue: 216 / 255)
-    private static let glow = Color(red: 185 / 255, green: 164 / 255, blue: 1)
+    @State private var shown = false
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Self.navy, Color(red: 69 / 255, green: 32 / 255, blue: 194 / 255), Color(red: 58 / 255, green: 26 / 255, blue: 168 / 255)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            VStack(spacing: 0) {
-                Spacer()
-                ZStack {
-                    Circle()
-                        .fill(RadialGradient(colors: [Self.glow.opacity(0.32), .clear], center: .center, startRadius: 0, endRadius: 230))
-                        .frame(width: 460, height: 460)
-                        .opacity(halo || reduceMotion ? 1 : 0)
-                    BubuLogoShape()
-                        .fill(Color(red: 243 / 255, green: 246 / 255, blue: 1), style: FillStyle(eoFill: true))
-                        .overlay(
-                            GeometryReader { geo in
-                                LinearGradient(colors: [.clear, .white.opacity(0.95), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                    .frame(width: geo.size.width * 0.6)
-                                    .offset(x: shine * geo.size.width * 1.6)
-                            }
-                            .mask(BubuLogoShape().fill(style: FillStyle(eoFill: true)))
-                        )
-                        .mask(DiagonalReveal(progress: reduceMotion ? 1 : reveal))
-                        .frame(width: 160, height: 210)
-                        .scaleEffect(settled || reduceMotion ? 1 : 0.86)
-                        .accessibilityLabel("BUBU")
-                }
-                .frame(height: 300)
-                Text("BUBU")
-                    .font(.system(size: 34, weight: .semibold))
-                    .kerning(10)
-                    .foregroundStyle(.white)
-                    .padding(.top, 20)
-                    .offset(y: wordIn || reduceMotion ? 0 : 18)
-                    .opacity(wordIn || reduceMotion ? 1 : 0)
-                Text(L("splash.tagline"))
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.72))
-                    .padding(.top, 10)
-                    .offset(y: tagIn || reduceMotion ? 0 : 12)
-                    .opacity(tagIn || reduceMotion ? 1 : 0)
-                Spacer()
-                Spacer()
+            BubuColor.stageDeep.ignoresSafeArea()
+            // Lilac light blooming from the lower trailing corner.
+            GeometryReader { geo in
+                Circle()
+                    .fill(RadialGradient(colors: [BubuColor.lilac.opacity(0.62), BubuColor.lilac.opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: geo.size.width * 0.9))
+                    .frame(width: geo.size.width * 1.8, height: geo.size.width * 1.8)
+                    .position(x: geo.size.width * 0.95, y: geo.size.height * 0.98)
+                Circle()
+                    .fill(RadialGradient(colors: [BubuColor.electric.opacity(0.5), BubuColor.electric.opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: geo.size.width * 0.6))
+                    .frame(width: geo.size.width * 1.2, height: geo.size.width * 1.2)
+                    .position(x: geo.size.width * 0.05, y: geo.size.height * 0.12)
             }
+            .ignoresSafeArea()
+            .opacity(bloom || reduceMotion ? 1 : 0)
+            .accessibilityHidden(true)
+
+            VStack(spacing: 22) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 34, style: .continuous)
+                        .fill(BubuColor.lime)
+                    BubuLogoShape()
+                        .fill(BubuColor.stageDeep, style: FillStyle(eoFill: true))
+                        .padding(22)
+                }
+                .frame(width: 104, height: 104)
+                .shadow(color: BubuColor.stageDeep.opacity(0.5), radius: 20, x: 0, y: 16)
+                .scaleEffect(markIn || reduceMotion ? 1 : 0.86)
+                .opacity(markIn || reduceMotion ? 1 : 0)
+                VStack(spacing: 8) {
+                    Text("bubu")
+                        .font(BubuFont.font(size: 44, weight: 700, arabic: false))
+                        .foregroundColor(.white)
+                    Capsule()
+                        .fill(BubuColor.lime)
+                        .frame(width: 112 * (reduceMotion ? 1 : underline), height: 5)
+                        .frame(width: 112, alignment: .leading)
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                .offset(y: wordIn || reduceMotion ? 0 : 12)
+                .opacity(wordIn || reduceMotion ? 1 : 0)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("BUBU")
         }
+        .opacity(shown ? 1 : 0)
         .statusBar(hidden: true)
         .contentShape(Rectangle())
         .onTapGesture { finish() }
@@ -75,17 +74,17 @@ struct SplashIntroView: View {
     }
 
     private func run() async {
-        let first = !hasSeenIntro
-        let k = first ? 1.0 : 0.6
-        if !reduceMotion {
-            withAnimation(.easeOut(duration: 1.4 * k)) { halo = true }
-            withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 1.1 * k)) { reveal = 1 }
-            withAnimation(.spring(response: 0.7 * k, dampingFraction: 0.55)) { settled = true }
-            withAnimation(.linear(duration: 0.75 * k).delay(1.15 * k)) { shine = 1.2 }
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.65 * k).delay(1.25 * k)) { wordIn = true }
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.6 * k).delay(1.5 * k)) { tagIn = true }
+        if reduceMotion {
+            withAnimation(BubuStageMotion.reducedFade) { shown = true }
+        } else {
+            shown = true
+            withAnimation(BubuStageMotion.stage(0.7)) { bloom = true }
+            withAnimation(BubuStageMotion.pop.delay(0.2)) { markIn = true }
+            withAnimation(BubuStageMotion.stage(0.5).delay(0.52)) { wordIn = true }
+            withAnimation(BubuStageMotion.stage(0.3).delay(0.9)) { underline = 1 }
         }
-        let total = reduceMotion ? 0.9 : (first ? 2.6 : 1.6)
+        // Max 1.6 s (returning users a little shorter); Reduce Motion: a short pause on the final frame.
+        let total = reduceMotion ? 0.9 : (hasSeenIntro ? 1.4 : 1.6)
         try? await Task.sleep(nanoseconds: UInt64(total * 1_000_000_000))
         finish()
     }

@@ -215,26 +215,17 @@ struct RootView: View {
                     WrongAppView()
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                // BUBU AI entry: PASSENGER app only, and only when the server says `bubu_ai == true` (strict: unknown /
-                // offline = hidden). The old rule-based companion is no longer reachable (code kept, unreferenced).
-                #if !APP_DRIVER
-                if appState.flow == .passenger && settings.bubuEnabled && capabilities.capabilities.aiEnabled {
-                    AIFab { appState.openBubuChat = true }
-                        .padding()
-                        .padding(.bottom, 88)
-                }
-                #endif
-            }
+            // BUBU AI entry (PASSENGER app only, strict `bubu_ai == true`) now lives in PassengerTabView: the home tab
+            // shows the floating "BUBU AI" capsule over the map, the other tabs keep the round AIFab.
             if showIntro {
-                Group {
-                    if splashStyle == "classic" && !classicSplashFailed && !reduceMotionForSplash
-                        && Bundle.main.url(forResource: "bubu-splash-scare-final", withExtension: "mp4") != nil {
-                        ClassicSplashView(withSound: splashSound, onFinished: { showIntro = false }, onFallback: { classicSplashFailed = true })
-                    } else {
-                        SplashIntroView { showIntro = false }
+                // Purple stage: the "curtain up" splash is the default for everyone. The classic video intro
+                // (ClassicSplashView, Settings > Splash style) is kept in code but no longer offered.
+                SplashIntroView {
+                    withAnimation(reduceMotionForSplash ? BubuStageMotion.reducedFade : BubuStageMotion.stage(0.36)) {
+                        showIntro = false
                     }
                 }
+                .transition(.opacity)
                 .zIndex(3)
             } else if !hasChosenLanguage {
                 LanguageChooserView(firstRun: true) { hasChosenLanguage = true }

@@ -87,7 +87,7 @@ struct AuthStepDots: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i <= current ? BubuColor.navy : BubuColor.outlineVariant)
+                Capsule().fill(i <= current ? BubuColor.stageDeep : BubuColor.lavender)
                     .frame(width: i == current ? 26 : 10, height: 8)
             }
         }
@@ -103,9 +103,9 @@ private struct AuthRoleSwitch: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.navy)
+            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.electric)
             Text(AppFlavor.current == .driver ? L("app.flavor.driver") : L("app.flavor.passenger"))
-                .bubuText(.label, color: BubuColor.navy)
+                .bubuText(.label, color: BubuColor.stageDeep)
             Spacer()
         }
         .accessibilityElement(children: .combine)
@@ -128,18 +128,17 @@ private struct AuthRoleCards: View {
     }
 
     @ViewBuilder private func card(icon: String, title: String, on: Bool) -> some View {
+        // Purple stage: the current app is the chosen thing (lime + deep tick), the other one is lavender.
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        let content = VStack(spacing: 6) {
-            BubuIcon(icon, size: 28, tint: on ? .white : BubuColor.navy)
-            Text(title).bubuText(.label, color: on ? .white : BubuColor.textPrimary)
+        VStack(spacing: 6) {
+            BubuIcon(icon, size: 28, tint: BubuColor.stageDeep)
+            Text(title).bubuText(.label, color: BubuColor.ink)
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        if on {
-            content.bubuVioletGlass(shape)
-        } else {
-            content.background(shape.fill(Color.white))
-                .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+        .background(shape.fill(on ? BubuColor.lime : BubuColor.lavender))
+        .overlay(alignment: .topTrailing) {
+            if on { BubuSelectionTick(size: 22).padding(8) }
         }
     }
 }
@@ -162,8 +161,7 @@ struct CreateAccountView: View {
             AuthStepDots(count: stepCount, current: stepIndex)
             // Violet board "Inscription": left title, glass pill fields, "JE SUIS" role cards.
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("auth.signup.title")).font(BubuFont.font(size: 26, weight: 800, arabic: false))
-                    .foregroundColor(BubuColor.textPrimary)
+                Text(L("auth.signup.title")).bubuText(.title, color: BubuColor.ink)
                 Text(L("auth.signup.subtitle")).bubuText(.body, color: BubuColor.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -205,29 +203,25 @@ struct PhoneEntryView: View {
     var body: some View {
         BubuScreen(showsBack: false) {
             AuthStepDots(count: stepCount, current: stepIndex)
-            // Violet board "Connexion": white B mark on a violet gradient band.
-            VStack(spacing: 12) {
-                Image("BUBULogo").renderingMode(.template).resizable().scaledToFit()
-                    .foregroundColor(.white)
-                    .frame(width: 96, height: 96)
-                Text("BUBU")
-                    .font(BubuFont.font(size: 16, weight: 600, arabic: false))
-                    .tracking(4.8)
-                    .foregroundColor(.white)
+            // Purple stage "Connexion": a small deep stage card with the lime B lockup and the side-view car.
+            VStack(spacing: 14) {
+                BubuLogoLockup(onStage: true, tile: 40)
+                BubuDrivingVehicle(type: .car, width: 150)
             }
-            .padding(.vertical, 28)
+            .padding(.vertical, 26)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 40, style: .continuous)
-                .fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing)))
-            .shadow(color: BubuColor.navy.opacity(0.3), radius: 14, x: 0, y: 12)
+            .background(BubuStageBackground(floorLight: true)
+                .clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("BUBU")
+            .bubuEnter(0)
             VStack(spacing: 6) {
-                Text(L("auth.title")).bubuText(.title)
+                Text(L("auth.title")).bubuText(.title, color: BubuColor.ink)
                 Text(L("auth.phone.prompt")).bubuText(.body, color: BubuColor.textSecondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
+            .bubuEnter(1)
             GlassCard(strong: true) {
                 VStack(spacing: 14) {
                     BubuTextField("+213 5XX XX XX XX", text: $viewModel.phone, label: L("auth.phone.prompt.short"),
@@ -277,12 +271,14 @@ struct OTPBoxes: View {
                     let active = focused && i == min(chars.count, 3)
                     // Focused digit lifts with a navy edge (prototype "Code SMS"); Reduce Motion: no lift.
                     Text(digit.isEmpty ? " " : digit)
-                        .bubuText(.title)
+                        .bubuText(.title, color: BubuColor.electric)
                         .frame(width: 60, height: 68)
-                        // Violet board "Code SMS": white glass boxes, the active one gets a violet edge.
-                        .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), strong: active)
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(active ? BubuColor.navy : Color.clear, lineWidth: 2))
+                        // Purple stage "Code SMS": tint boxes, the active one turns white with the lilac ring + glow.
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(active ? Color.white : BubuColor.tint))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(BubuColor.lavender, lineWidth: 1))
+                        .bubuComposerGlowIf(active, radius: 18)
                         .offset(y: active && !reduceMotion ? -2 : 0)
                         .animation(reduceMotion ? nil : BubuMotionKit.state, value: active)
                         .bubuEnter(i)
@@ -308,9 +304,9 @@ struct OTPVerificationView: View {
     var body: some View {
         BubuScreen(showsBack: false) {
             AuthStepDots(count: stepCount, current: stepIndex)
-            BubuIcon("lock", size: 56).frame(maxWidth: .infinity)
+            BubuOrb(icon: "lock", on: true, size: 64, tint: BubuColor.lime).frame(maxWidth: .infinity).bubuPopIn()
             VStack(spacing: 6) {
-                Text(L("auth.otp.title")).bubuText(.title)
+                Text(L("auth.otp.title")).bubuText(.title, color: BubuColor.ink)
                 Text(L("auth.otp.prompt")).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
                 // Show the number the code was sent to, so the user can check it.
                 if !viewModel.phone.isEmpty {
@@ -358,9 +354,9 @@ struct ProfileSetupView: View {
     var body: some View {
         BubuScreen(showsBack: false) {
             AuthStepDots(count: stepCount, current: stepIndex)
-            BubuAvatar(name: viewModel.fullName, size: 96).frame(maxWidth: .infinity)
+            BubuAvatar(name: viewModel.fullName, size: 96).frame(maxWidth: .infinity).bubuPopIn()
             VStack(spacing: 6) {
-                Text(L("auth.profile.title")).bubuText(.title)
+                Text(L("auth.profile.title")).bubuText(.title, color: BubuColor.ink)
                 Text(L("auth.profile.prompt")).bubuText(.body, color: BubuColor.textSecondary)
             }
             .frame(maxWidth: .infinity)

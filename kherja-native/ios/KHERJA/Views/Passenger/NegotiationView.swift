@@ -272,36 +272,41 @@ struct DriverCard: View {
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
-        GlassCard(strong: true, padding: 14) {
-            HStack(spacing: 12) {
-                BubuAvatar(name: driver.user.fullName, size: 56)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(driver.user.fullName).bubuText(.label).lineLimit(1)
-                    HStack(spacing: 4) {
-                        BubuIcon("star", size: 14)
-                        Text(String(format: "%.1f", driver.user.rating)).bubuText(.bodySm)
+        // Board driver card: white card (radius 24), lilac initials disc, name, vehicle · rating, lavender call / message.
+        HStack(spacing: 12) {
+            BubuAvatar(name: driver.user.fullName, size: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(driver.user.fullName)
+                    .font(BubuFont.font(size: 18, weight: 700, arabic: false))
+                    .foregroundColor(BubuColor.ink)
+                    .lineLimit(1)
+                Text([driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"),
+                      driver.user.rating > 0 ? String(format: "%.1f \u{2605}", driver.user.rating) : nil]
+                        .compactMap { $0 }.joined(separator: " · "))
+                    .bubuText(.bodySm).lineLimit(2)
+            }
+            Spacer(minLength: 6)
+            if let phoneURL = URL(string: "tel:\(driver.user.phone.filter { $0.isNumber || $0 == "+" })") {
+                Link(destination: phoneURL) {
+                    ZStack {
+                        Circle().fill(BubuColor.lavender)
+                        BubuIcon("call", size: 19, tint: BubuColor.stageDeep)
                     }
-                    Text(driver.vehicle.map { "\($0.displayName) · \($0.plateNumber)" } ?? L("driver.no_vehicle"))
-                        .bubuText(.caption).lineLimit(1)
+                    .frame(width: 42, height: 42)
+                    .frame(minWidth: 44, minHeight: 44)
                 }
-                Spacer(minLength: 6)
-                if let phoneURL = URL(string: "tel:\(driver.user.phone.filter { $0.isNumber || $0 == "+" })") {
-                    Link(destination: phoneURL) {
-                        ZStack {
-                            Circle().fill(LinearGradient(colors: [Color.white.opacity(0.97), Color.white.opacity(0.8)],
-                                                         startPoint: .top, endPoint: .bottom))
-                                .overlay(Circle().strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-                            BubuIcon("phone", size: 22)
-                        }
-                        .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(L("ride.call"))
-                }
-                GlassIconButton("chat", accessibilityText: L("ride.message")) {
-                    appState.openBubuChat = true
-                }
+                .accessibilityLabel(L("ride.call"))
+            }
+            BubuCircleButton("chat", style: .lavender, accessibilityText: L("ride.message")) {
+                appState.openBubuChat = true
             }
         }
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).strokeBorder(BubuColor.lavender, lineWidth: 1))
     }
 }
 
@@ -334,7 +339,7 @@ struct DriverFoundContent: View {
     }
 
     @ViewBuilder private func agreedFareText(_ fare: Int) -> some View {
-        let text = Text(formatDZD(fare)).bubuText(.price, color: BubuColor.navy)
+        let text = Text(formatDZD(fare)).monospacedDigit().bubuText(.price, color: BubuColor.electric)
         if let ns = fareNamespace {
             text.matchedGeometryEffect(id: "agreed-fare", in: ns)
         } else {

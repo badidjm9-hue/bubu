@@ -12,7 +12,7 @@ struct BubuShimmer: ViewModifier {
         content
             .overlay(
                 LinearGradient(
-                    colors: [Color.white.opacity(0.35), Color.white.opacity(0.85), Color.white.opacity(0.35)],
+                    colors: [Color.white.opacity(0), Color.white.opacity(0.7), Color.white.opacity(0)],
                     startPoint: UnitPoint(x: phase - 1, y: 0.5), endPoint: UnitPoint(x: phase, y: 0.5))
                     .allowsHitTesting(false))
             .onAppear {
@@ -33,7 +33,7 @@ struct SkeletonBox: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: BubuRadius.sm, style: .continuous)
-            .fill(Color.white.opacity(0.55))
+            .fill(BubuColor.lavender)
             .frame(height: height)
             .bubuShimmer()
             .clipShape(RoundedRectangle(cornerRadius: BubuRadius.sm, style: .continuous))
@@ -50,7 +50,7 @@ struct SkeletonCard: View {
         GlassCard(padding: 14) {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous)
-                    .fill(Color.white.opacity(0.55))
+                    .fill(BubuColor.lavender)
                     .frame(width: 44, height: 44)
                     .bubuShimmer()
                     .clipShape(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous))
@@ -161,10 +161,10 @@ struct BubuNoticeBanner: View {
 
     private var colors: (Color, Color) {
         switch status {
-        case .danger, .burgundy: return (BubuColor.lightBurgundy, BubuColor.burgundy)
+        case .danger, .burgundy: return (BubuColor.dangerSoft, BubuColor.onDangerSoft)
         case .warning: return (BubuColor.warningSoft, BubuColor.onWarningSoft)
         case .success: return (BubuColor.successSoft, BubuColor.onSuccessSoft)
-        default: return (BubuColor.lightBlue, BubuColor.onLightBlue)
+        default: return (BubuColor.lavender, BubuColor.stageDeep)
         }
     }
 
@@ -206,10 +206,11 @@ struct BubuDialogModifier: ViewModifier {
                         .ignoresSafeArea()
                         .onTapGesture { isPresented = false }
                         .accessibilityHidden(true)
-                    GlassCard(strong: true, radius: BubuRadius.sheet, padding: 22) {
+                    GlassCard(strong: true, radius: 32, padding: 22) {
                         VStack(spacing: 12) {
                             if let icon = icon {
-                                GlassIconTile(icon, size: 64, tint: destructive ? BubuColor.lightBurgundy : BubuColor.lightBlue)
+                                BubuOrb(icon: icon, on: !destructive, size: 56,
+                                        tint: destructive ? BubuColor.danger : BubuColor.lime)
                             }
                             Text(title).bubuText(.heading).multilineTextAlignment(.center)
                             if let message = message {
@@ -228,11 +229,11 @@ struct BubuDialogModifier: ViewModifier {
                         .frame(maxWidth: .infinity)
                     }
                     .padding(.horizontal, 28)
-                    .transition(.scale(scale: 0.94).combined(with: .opacity))
+                    .transition(.scale(scale: 0.97).combined(with: .opacity))
                     .accessibilityAddTraits(.isModal)
                 }
             }
-            .animation(BubuMotion.animationsEnabled ? .easeOut(duration: 0.2) : nil, value: isPresented)
+            .animation(BubuMotion.animationsEnabled ? BubuStageMotion.pop : BubuStageMotion.reducedFade, value: isPresented)
         )
     }
 }
@@ -266,10 +267,10 @@ struct BubuSheetBody<SheetContent: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            .background(Color.white.opacity(0.62).ignoresSafeArea())
-            .presentationCornerRadius(BubuRadius.sheet)
-            // Glass sheet: thin material with a white tint (the background above).
-            .presentationBackground(.ultraThinMaterial)
+            .background(Color.white.ignoresSafeArea())
+            .presentationCornerRadius(32)
+            // White working sheet, 32 pt corners (purple stage).
+            .presentationBackground(Color.white)
     }
 }
 

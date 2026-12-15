@@ -7,11 +7,12 @@ import UIKit
 
 // MARK: - Fonts
 
-/// Stitch type system: display = Instrument Sans, body = Plus Jakarta Sans, mono = Red Hat Mono,
-/// Arabic (all families) = IBM Plex Sans Arabic (premium Arabic face, the Android pick; paired with the
-/// Latin families above). TTFs live in Resources/Fonts and are registered via Info.plist `UIAppFonts`.
-/// IBM Plex Sans Arabic ships 400/500/600/700 (no 800), so the Arabic weight is clamped to 700.
-/// If a font fails to load, SwiftUI silently falls back to the system font.
+/// Purple stage type system: Readex Pro for everything (display and body, Latin AND Arabic: one family in all three
+/// languages, so the app does not change shape between fr / en / ar), Space Mono for the small uppercase eyebrows
+/// (`family: "mono"`). TTFs live in Resources/Fonts and are registered via `UIAppFonts` in Info.plist AND
+/// Info-Driver.plist. Readex Pro ships 400/500/600/700 and Space Mono 400/700, so weights are clamped per family.
+/// The older families (Plus Jakarta Sans, Instrument Sans, Red Hat Mono, IBM Plex Sans Arabic, Cairo) stay bundled
+/// but are no longer used. If a font fails to load, SwiftUI silently falls back to the system font.
 enum BubuFont {
     /// Snap an arbitrary CSS-style weight to one of the bundled weights (400/500/600/700/800).
     static func snapped(_ weight: Int) -> Int {
@@ -34,24 +35,19 @@ enum BubuFont {
         }
     }
 
-    /// PostScript names read from the bundled TTF `name` tables (verified with a name-table parser).
-    /// Instrument Sans ships 400-700, Red Hat Mono 500/600 only, so weights are clamped per family.
+    /// PostScript names read from the bundled TTF `name` tables (ReadexPro-Regular/-Medium/-SemiBold/-Bold,
+    /// SpaceMono-Regular/-Bold). `arabic` is kept for source compatibility: Readex Pro covers Arabic itself.
     static func postScriptName(weight: Int, arabic: Bool, family: String = "body") -> String {
-        var w = snapped(weight)
-        if arabic {
-            w = min(w, 700)   // IBM Plex Sans Arabic has no ExtraBold
-            return "IBMPlexSansArabic-" + suffix(w)
+        let w = min(snapped(weight), 700)   // Readex Pro has no ExtraBold: 800 -> Bold
+        if family == "mono" {
+            return w >= 600 ? "SpaceMono-Bold" : "SpaceMono-Regular"
         }
-        switch family {
-        case "display":
-            w = min(w, 700)
-            return "InstrumentSans-" + suffix(w)
-        case "mono":
-            w = w >= 600 ? 600 : 500
-            return "RedHatMono-" + suffix(w)
-        default:
-            return "PlusJakartaSans-" + suffix(w)
-        }
+        return "ReadexPro-" + suffix(w)
+    }
+
+    /// Space Mono eyebrow font (uppercase labels such as "VOTRE CHAUFFEUR", "DEMANDES").
+    static func mono(size: CGFloat, bold: Bool = false) -> Font {
+        return Font.custom(bold ? "SpaceMono-Bold" : "SpaceMono-Regular", size: size, relativeTo: .caption)
     }
 
     static func isArabic(_ locale: Locale) -> Bool {
@@ -64,7 +60,7 @@ enum BubuFont {
 
     /// True when the bundled fonts were registered (useful for diagnostics only).
     static var isRegistered: Bool {
-        return UIFont(name: "PlusJakartaSans-Bold", size: 12) != nil && UIFont(name: "InstrumentSans-Bold", size: 12) != nil
+        return UIFont(name: "ReadexPro-Bold", size: 12) != nil && UIFont(name: "SpaceMono-Regular", size: 12) != nil
     }
 }
 
@@ -74,25 +70,27 @@ enum BubuFont {
 enum BubuTextStyle {
     case displayLg, display, title, heading, section, bodyLg, body, bodySm, caption, label, labelMd, labelSm, button, price, priceSm, status, mono
 
+    /// Purple stage scale: larger text for riders aged 19 to 70 (body 15-16, buttons 16 bold). Sizes that differ from
+    /// the generated BubuTypeScale are set here (BubuTokens.swift is generated and is not edited by hand).
     var spec: BubuTextSpec {
         switch self {
-        case .displayLg: return BubuTypeScale.displayLg
-        case .display: return BubuTypeScale.display
-        case .title: return BubuTypeScale.title
-        case .heading: return BubuTypeScale.heading
-        case .section: return BubuTypeScale.section
-        case .bodyLg: return BubuTypeScale.bodyLg
-        case .body: return BubuTypeScale.body
-        case .bodySm: return BubuTypeScale.bodySm
-        case .caption: return BubuTypeScale.caption
-        case .label: return BubuTypeScale.label
-        case .labelMd: return BubuTypeScale.labelMd
-        case .labelSm: return BubuTypeScale.labelSm
-        case .button: return BubuTypeScale.button
-        case .price: return BubuTypeScale.price
-        case .priceSm: return BubuTypeScale.priceSm
-        case .status: return BubuTypeScale.status
-        case .mono: return BubuTypeScale.monoMd
+        case .displayLg: return BubuTextSpec(size: 42, weight: 700, lineHeight: 44, family: "display")
+        case .display: return BubuTextSpec(size: 32, weight: 700, lineHeight: 36, family: "display")
+        case .title: return BubuTextSpec(size: 28, weight: 700, lineHeight: 32, family: "display")
+        case .heading: return BubuTextSpec(size: 22, weight: 700, lineHeight: 27, family: "display")
+        case .section: return BubuTextSpec(size: 18, weight: 700, lineHeight: 23, family: "display")
+        case .bodyLg: return BubuTextSpec(size: 17, weight: 500, lineHeight: 24)
+        case .body: return BubuTextSpec(size: 15, weight: 400, lineHeight: 22)
+        case .bodySm: return BubuTextSpec(size: 13, weight: 400, lineHeight: 18)
+        case .caption: return BubuTextSpec(size: 12, weight: 400, lineHeight: 16)
+        case .label: return BubuTextSpec(size: 15, weight: 600, lineHeight: 20)
+        case .labelMd: return BubuTextSpec(size: 13, weight: 600, lineHeight: 17)
+        case .labelSm: return BubuTextSpec(size: 12, weight: 600, lineHeight: 15)
+        case .button: return BubuTextSpec(size: 16, weight: 700, lineHeight: 20)
+        case .price: return BubuTextSpec(size: 26, weight: 700, lineHeight: 30, family: "display")
+        case .priceSm: return BubuTextSpec(size: 18, weight: 700, lineHeight: 22, family: "display")
+        case .status: return BubuTextSpec(size: 12, weight: 600, lineHeight: 15)
+        case .mono: return BubuTextSpec(size: 12, weight: 400, lineHeight: 16, family: "mono")
         }
     }
 
@@ -115,8 +113,8 @@ struct BubuTextModifier: ViewModifier {
     func body(content: Content) -> some View {
         let arabic = BubuFont.isArabic(locale)
         let spec = style.spec
-        // Arabic (IBM Plex Sans Arabic) tall ascent/descent needs ~18 % more line height for clean shaping.
-        let lineHeight = arabic ? spec.lineHeight * 1.18 : spec.lineHeight
+        // Arabic marks need a little more line height than Latin in the same Readex Pro face.
+        let lineHeight = arabic ? spec.lineHeight * 1.12 : spec.lineHeight
         let extraSpacing = max(0, lineHeight - spec.size * 1.2)
         return content
             .font(BubuFont.font(size: spec.size, weight: spec.weight, arabic: arabic, family: spec.family))
@@ -130,9 +128,9 @@ extension View {
         modifier(BubuTextModifier(style: style, color: color))
     }
 
-    /// Apply once at the root: BUBU is a light white / grey / navy liquid-glass design (no dark mode).
+    /// Apply once at the root: purple stage (white sheets, deep purple scenes, lilac light, lime for the chosen thing).
     func bubuTheme() -> some View {
-        self.preferredColorScheme(.light).tint(BubuColor.navy)
+        self.preferredColorScheme(.light).tint(BubuColor.stageDeep)
     }
 }
 
@@ -154,23 +152,15 @@ extension View {
         self.shadow(color: color.opacity(alpha), radius: blur / 2, x: 0, y: y)
     }
 
-    /// Liquid-glass surface: .ultraThinMaterial under a white tint (82 → 62 %, 95 → 80 % when `strong`),
-    /// white hairline edge, soft navy shadow.
+    /// Purple stage working surface: white (a touch of thin material behind it), lavender hairline, no grey shadow.
+    /// `strong` is kept for source compatibility (both are near-opaque white now).
     func glassSurface<S: InsettableShape>(_ shape: S, strong: Bool = false, shadowed: Bool = true) -> some View {
-        let top = strong ? 0.92 : 0.78
-        let bottom = strong ? 0.75 : 0.42
         return self
-            .background(shape.fill(LinearGradient(colors: [Color.white.opacity(top), Color.white.opacity(bottom)],
-                                                  startPoint: .top, endPoint: .bottom)))
+            .background(shape.fill(Color.white.opacity(strong ? 0.98 : 0.94)))
             .background(shape.fill(.ultraThinMaterial))
-            // Board .glass: faint violet glow at the bottom edge, white hairline, bright top highlight.
-            .overlay(shape.fill(LinearGradient(colors: [BubuColor.navy.opacity(0), BubuColor.navy.opacity(0.05)],
-                                               startPoint: .center, endPoint: .bottom)).allowsHitTesting(false))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.85), lineWidth: 1))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white, Color.white.opacity(0)],
-                                                       startPoint: .top, endPoint: .center), lineWidth: 1.5))
+            .overlay(shape.strokeBorder(BubuColor.lavender, lineWidth: 1))
             .clipShape(shape)
-            .shadow(color: BubuColor.glassShadow.opacity(shadowed ? 0.14 : 0), radius: 15, x: 0, y: 12)
+            .shadow(color: BubuColor.stageDeep.opacity(shadowed ? 0.06 : 0), radius: 12, x: 0, y: 10)
     }
 
     /// Mirrors directional glyphs (chevrons, back arrows) under RTL.
@@ -179,10 +169,10 @@ extension View {
     }
 }
 
-/// Press feedback: scale .98 in 45 ms (ease-out), spring back. Disabled under Reduce Motion.
+/// Press feedback (MOTION_STAGE "Press"): scale 0.97 in 120 ms while pressed, spring back. Reduce Motion: a dim instead.
 struct BubuPressStyle: ButtonStyle {
-    /// Reference press scale (BubuMotionSpec.pressScale = 0.96) unless a caller asks for another value.
-    var pressedScale: CGFloat = BubuMotionSpec.pressScale
+    /// Stage press scale (0.97) unless a caller asks for another value.
+    var pressedScale: CGFloat = BubuStageMotion.pressScale
 
     func makeBody(configuration: Configuration) -> some View {
         BubuPressBody(configuration: configuration, pressedScale: pressedScale)
@@ -199,13 +189,14 @@ private struct BubuPressBody: View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? pressedScale : 1)
             .opacity(configuration.isPressed && reduceMotion ? 0.85 : 1)
-            .animation(reduceMotion ? nil : BubuMotionKit.press, value: configuration.isPressed)
+            .animation(reduceMotion ? nil : (configuration.isPressed ? BubuStageMotion.press : BubuStageMotion.pop),
+                       value: configuration.isPressed)
     }
 }
 
 // MARK: - Page background
 
-/// The reference page: soft periwinkle gradient with a few blurred colour blooms behind the glass.
+/// Purple stage working page: white, with the soft lilac light (board `.lightglow`) spreading from the top.
 struct BubuBackground<Content: View>: View {
     private let content: Content
 
@@ -213,31 +204,19 @@ struct BubuBackground<Content: View>: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [BubuColor.backgroundTop, BubuColor.backgroundBottom],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            Color.white.ignoresSafeArea()
             GeometryReader { geo in
-                ZStack {
-                    bloom(BubuColor.navy, alpha: 0.16, radius: geo.size.width * 0.55)
-                        .position(x: geo.size.width * 0.95, y: geo.size.height * 0.06)
-                    bloom(BubuColor.burgundy, alpha: 0.10, radius: geo.size.width * 0.5)
-                        .position(x: geo.size.width * 0.02, y: geo.size.height * 0.55)
-                    bloom(BubuColor.blueSoft, alpha: 0.14, radius: geo.size.width * 0.6)
-                        .position(x: geo.size.width * 0.85, y: geo.size.height * 0.95)
-                }
+                Ellipse()
+                    .fill(RadialGradient(colors: [BubuColor.lilac.opacity(0.42), BubuColor.lilac.opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: geo.size.width * 0.75))
+                    .frame(width: geo.size.width * 1.4, height: 360)
+                    .position(x: geo.size.width / 2, y: 110)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             content
         }
-    }
-
-    private func bloom(_ color: Color, alpha: Double, radius: CGFloat) -> some View {
-        Circle()
-            .fill(RadialGradient(colors: [color.opacity(alpha), color.opacity(0)],
-                                 center: .center, startRadius: 0, endRadius: radius))
-            .frame(width: radius * 2, height: radius * 2)
     }
 }
 

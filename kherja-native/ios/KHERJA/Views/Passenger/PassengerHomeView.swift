@@ -2,7 +2,7 @@ import SwiftUI
 import MapKit
 
 // P13 Home · P14 All services · tab shell (Accueil · Courses · Portefeuille · Profil, as Android PassengerGlassFlow).
-// Light "white / grey / navy liquid glass" design (spec: bubu-light prototype). View models / API wiring unchanged.
+// Purple stage design (board bubu-pitch v3): map-first home + one white sheet. View models / API wiring unchanged.
 // Launch scope (LaunchConfig): rides only (car or motorcycle) + BUBU AI; delivery, parcels, food and offline entries are removed.
 // Visual check: NOT VERIFIED (needs macOS).
 
@@ -35,16 +35,25 @@ struct PassengerTabView: View {
                         content: AnyView(NavigationStack {
                             PassengerHomeView(onOpenProfile: { selectedTab = "profile" })
                         })),
-            BubuTabPage(item: BubuNavItem(key: "trips", label: L("glass.service.rides"), icon: "directions_car"),
+            BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "route"),
                         content: AnyView(NavigationStack { MyRidesView() })),
             BubuTabPage(item: BubuNavItem(key: "wallet", label: L("tab.wallet"), icon: "wallet"),
                         content: AnyView(NavigationStack { WalletView(showsBack: false) })),
-            BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "profile"),
+            BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "person"),
                         content: AnyView(NavigationStack { ProfileView() })),
         ]
         BubuTabShell(pages: pages, selected: $selectedTab)
             .environmentObject(passengerVM)
             .environmentObject(parcelVM)
+            .overlay(alignment: .bottomTrailing) {
+                // BUBU AI entry: only when the server says `bubu_ai == true` (strict) and BUBU is on in Settings.
+                // The home tab shows its own floating "BUBU AI" capsule over the map; the other tabs keep the round FAB.
+                if selectedTab != "home" && settings.bubuEnabled && capabilities.capabilities.aiEnabled {
+                    AIFab { appState.openBubuChat = true }
+                        .padding()
+                        .padding(.bottom, 88)
+                }
+            }
             .onChange(of: appState.pendingDeepLink) { _, link in
                 if let link { routeDeepLink(link) }
             }
@@ -102,7 +111,9 @@ struct PassengerHomeState {
     var isOffline: Bool = false
     /// Real server-saved places only (never the demo fallback).
     var savedPlaces: [Place] = []
-    /// BUBU AI entry: shown only when the server says `bubu_ai == true` (strict).
+    /// Icon per saved place (home / work / pin), same order as `savedPlaces`.
+    var savedPlaceIcons: [String] = []
+    /// BUBU AI entry: shown only when the server says `bubu_ai == true` (strict) and the rider kept BUBU on.
     var aiAvailable: Bool = false
     /// Car or motorcycle, preselected for the booking flow.
     var vehicle: VehicleType = .car
@@ -116,152 +127,114 @@ struct PassengerHomeActions {
     var onBookRide: () -> Void = {}
     var onVehicle: (VehicleType) -> Void = { _ in }
     var onSavedPlace: (Place) -> Void = { _ in }
+    var onAddPlace: () -> Void = {}
 }
 
+/// Purple stage home (board screens 2 and 3): the real map full screen (lavender-washed), glass orbs on top
+/// (profile, bell), the floating "BUBU AI" capsule, then ONE white sheet: "Où allez-vous ?", the search field,
+/// Voiture / Moto tiles with the side-view vehicles (selected = lime + tick) and the saved-place chips.
+/// The floating nav sits over the bottom of the sheet. Everything mirrors for Arabic (RTL).
 struct PassengerHomeContent: View {
     let state: PassengerHomeState
     let actions: PassengerHomeActions
 
-    // Violet board "Accueil": greeting row, glass search pill with the dark AI orb, car / moto cards with the
-    // board's CAR / MOTO art, saved places, order button. The floating glass tab bar sits below.
+    private var initial: String {
+        state.userName.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "B"
+    }
+
     var body: some View {
-        BubuBackground {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    header.bubuHeaderIn()
-                    OfflineBanner()
-                    searchPill.bubuEnter(1)
-                    Text(L("ride.choose_vehicle")).bubuText(.section).bubuEnter(2)
-                    HStack(spacing: 12) {
-                        vehicleCard(.car)
-                        vehicleCard(.motorcycle)
+        ZStack(alignment: .bottom) {
+            HomeLiveMap()
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                topRow
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .bubuHeaderIn()
+                Spacer(minLength: 12)
+                if state.aiAvailable {
+                    HStack {
+                        Spacer()
+                        BubuAICapsule(action: actions.onAi)
                     }
-                    .bubuEnter(3)
-                    if !state.savedPlaces.isEmpty {
-                        Text(L("home.saved_places")).bubuText(.section).bubuEnter(4)
-                        ForEach(Array(state.savedPlaces.prefix(4).enumerated()), id: \.element.id) { index, place in
-                            placeRow(place).bubuEnter(5 + index)
-                        }
-                    }
-                    BubuButton(L("home.order_driver"), height: 52, action: actions.onBookRide)
-                        .bubuEnter(6)
-                        .padding(.top, 4)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+                    .bubuPopIn()
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
+                sheet
             }
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// Avatar · "Bonsoir, Amine" (violet) over "Where to?" · bell orb with a lime dot when unread.
-    private var header: some View {
-        HStack(spacing: 10) {
-            Button(action: actions.onAvatar) { BubuAvatar(name: state.userName, size: 46) }
-                .buttonStyle(BubuPressStyle())
-                .accessibilityLabel(L("tab.profile"))
-            VStack(alignment: .leading, spacing: 0) {
-                Text(state.greeting + " " + state.userName)
-                    .font(BubuFont.font(size: 19, weight: 700, arabic: false))
-                    .foregroundColor(BubuColor.navy)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(L("home.where_to")).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
+    /// Profile orb (initial) · bell orb. (The board's "drivers nearby" pill is left out: the app holds no such data.)
+    private var topRow: some View {
+        HStack(spacing: 8) {
+            Button(action: actions.onAvatar) {
+                Text(initial)
+                    .font(BubuFont.font(size: 16, weight: 700, arabic: false))
+                    .foregroundColor(BubuColor.stageDeep)
+                    .frame(width: 44, height: 44)
+                    .bubuFloatingGlass(Circle(), opacity: 0.8)
             }
+            .buttonStyle(BubuPressStyle())
+            .accessibilityLabel(L("tab.profile"))
             Spacer(minLength: 8)
-            GlassIconButton("notifications", size: 40, dot: state.unreadNotifications > 0,
+            GlassIconButton("notifications", size: 44, dot: state.unreadNotifications > 0,
                             accessibilityText: L("notifications.title"), action: actions.onBell)
         }
     }
 
-    /// Board glass pill: placeholder + dark round BUBU AI button (search glyph when AI is off).
-    private var searchPill: some View {
-        HStack(spacing: 8) {
-            Button(action: actions.onSearch) {
-                HStack {
-                    Text(L("home.search")).bubuText(.body, color: BubuColor.textSecondary).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
+    private var sheet: some View {
+        BubuStageSheet {
+            Text(L("home.where_to"))
+                .bubuText(.title, color: BubuColor.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .bubuEnter(0)
+            OfflineBanner()
+            BubuSearchField(placeholder: L("home.search"), action: actions.onSearch)
+                .padding(.top, 2)
+                .bubuEnter(1)
+            HStack(spacing: 12) {
+                BubuVehicleTile(type: .car, title: L("vehicle.car"), caption: L("stage.home.car_caption"),
+                                selected: state.vehicle == .car, action: { actions.onVehicle(.car) })
+                BubuVehicleTile(type: .motorcycle, title: L("vehicle.motorcycle"), caption: L("stage.home.moto_caption"),
+                                selected: state.vehicle == .motorcycle, action: { actions.onVehicle(.motorcycle) })
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("home.search"))
-            Button(action: state.aiAvailable ? actions.onAi : actions.onSearch) {
-                ZStack {
-                    Circle().fill(BubuColor.textPrimary)
-                    BubuIcon(state.aiAvailable ? "auto_awesome" : "search", size: 18, tint: .white)
+            .padding(.top, 2)
+            .bubuEnter(2)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(state.savedPlaces.prefix(4).enumerated()), id: \.element.id) { index, place in
+                        BubuPlaceChip(icon: index < state.savedPlaceIcons.count ? state.savedPlaceIcons[index] : "location_on",
+                                      title: place.name, action: { actions.onSavedPlace(place) })
+                    }
+                    BubuPlaceChip(icon: "add", accessibilityText: L("home.saved_places"), action: actions.onAddPlace)
                 }
-                .frame(width: 40, height: 40)
+                .padding(.vertical, 2)
             }
-            .buttonStyle(BubuPressStyle(pressedScale: 0.94))
-            .accessibilityLabel(state.aiAvailable ? L("glass.ai_title") : L("home.search"))
+            .padding(.bottom, 8)
+            .bubuEnter(3)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(height: 52)
-        .glassSurface(Capsule())
     }
+}
 
-    /// Board .veh card: lavender art well with CAR / MOTO, title, violet "+" orb. Selected = violet ring + lime check.
-    private func vehicleCard(_ type: VehicleType) -> some View {
-        let selected = state.vehicle == type
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return Button(action: { actions.onVehicle(type) }) {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    RadialGradient(colors: [Color(red: 220 / 255, green: 208 / 255, blue: 1),
-                                            Color(red: 241 / 255, green: 236 / 255, blue: 254 / 255)],
-                                   center: .bottom, startRadius: 0, endRadius: 140)
-                    VStack {
-                        Spacer(minLength: 0)
-                        BubuVehicleArt(type: type, width: 118)
-                            .bubuLoop(.float)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 6)
-                    if selected {
-                        BubuLimeBadge("✓").padding(8)
-                    }
-                }
-                .frame(height: 96)
-                HStack {
-                    Text(L(type.labelKey)).bubuText(.label).lineLimit(1)
-                    Spacer(minLength: 4)
-                    BubuOrb(icon: "add", on: true, size: 30)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-            }
-            .background(shape.fill(Color.white))
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(selected ? BubuColor.navy : Color.clear, lineWidth: 2))
-            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
-        }
-        .buttonStyle(BubuPressStyle())
-        .accessibilityLabel(L(type.labelKey))
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
+/// Real MapKit map for the home (the rider's own position when allowed, Algiers otherwise), muted and washed toward
+/// lavender so the white sheet and glass orbs read on top. Shows no invented markers.
+struct HomeLiveMap: View {
+    @State private var position = MapCameraPosition.userLocation(
+        fallback: .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 36.7538, longitude: 3.0588),
+                                             span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05))))
 
-    /// Board "Récents" row: white card, pin orb, place name + address.
-    private func placeRow(_ place: Place) -> some View {
-        Button(action: { actions.onSavedPlace(place) }) {
-            HStack(spacing: 10) {
-                BubuOrb(icon: "location_on")
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(place.name).bubuText(.label).lineLimit(1)
-                    if !place.address.isEmpty && place.address != place.name {
-                        Text(place.address).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(10)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
-            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
+    var body: some View {
+        Map(position: $position) {
+            UserAnnotation()
         }
-        .buttonStyle(BubuPressStyle())
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .tint(BubuColor.electric)
+        .overlay(BubuColor.lavender.opacity(0.22).allowsHitTesting(false))
+        .accessibilityLabel(L("map.accessibility"))
     }
 }
 
@@ -275,6 +248,7 @@ enum PassengerHomeRoute: Hashable {
 struct PassengerHomeView: View {
     @EnvironmentObject private var passengerVM: PassengerViewModel
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var settings: SettingsViewModel
     @EnvironmentObject private var capabilities: CapabilitiesStore
     @StateObject private var savedPlacesVM = SavedPlacesViewModel()
     @StateObject private var supportVM = SupportViewModel()
@@ -307,7 +281,14 @@ struct PassengerHomeView: View {
                                    unreadNotifications: supportVM.unreadCount,
                                    isOffline: !monitor.isOnline,
                                    savedPlaces: serverPlaces)
-        s.aiAvailable = capabilities.capabilities.aiEnabled
+        s.savedPlaceIcons = savedPlacesVM.places.map { saved in
+            switch saved.label {
+            case .home: return "home"
+            case .work: return "work"
+            case .other: return "location_on"
+            }
+        }
+        s.aiAvailable = settings.bubuEnabled && capabilities.capabilities.aiEnabled
         s.vehicle = passengerVM.vehicleType
         return s
     }
@@ -328,7 +309,8 @@ struct PassengerHomeView: View {
                 onSavedPlace: { place in
                     passengerVM.destination = place
                     showBookRide = true
-                }))
+                },
+                onAddPlace: { route = .places }))
         .navigationDestination(item: $route) { destination in
             switch destination {
             case .notifications: NotificationsView()
@@ -362,19 +344,16 @@ struct LiveMapView: View {
             UserAnnotation()
             if let lat = driverLatitude, let lon = driverLongitude {
                 Annotation(L("map.driver"), coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)) {
-                    ZStack {
-                        Circle().fill(BubuColor.navy)
-                        BubuIcon("car", size: 20, tint: .white)
-                    }
-                    .frame(width: 36, height: 36)
-                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                    // Board top-down car (lime = your driver).
+                    BubuCarTop(lime: true)
                 }
             }
         }
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .tint(BubuColor.electric)
         .frame(height: height)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-        .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.cardAlpha), radius: 12, x: 0, y: 8)
+        .overlay(shape.strokeBorder(BubuColor.lavender, lineWidth: 1))
         .accessibilityLabel(L("map.accessibility"))
     }
 }
@@ -383,8 +362,8 @@ struct LiveMapView: View {
 struct MapPlaceholderView: View {
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous).fill(BubuColor.lightBlue)
-            BubuIllustration("map_pin").frame(width: 90, height: 90)
+            BubuMapArt().clipShape(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous))
+            BubuYouAreHereDot()
         }
         .frame(height: 240)
         .accessibilityLabel(L("map.accessibility"))

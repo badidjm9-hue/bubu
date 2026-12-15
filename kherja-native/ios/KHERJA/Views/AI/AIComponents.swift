@@ -30,8 +30,8 @@ struct AIAvatar: View {
     var size: CGFloat = 32
     var body: some View {
         ZStack {
-            Circle().fill(BubuColor.navy)
-            BubuIcon("auto_awesome", size: size * 0.5, tint: .white)
+            Circle().fill(BubuColor.lilac)
+            BubuIcon("auto_awesome", size: size * 0.5, tint: BubuColor.stageDeep)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -67,14 +67,14 @@ struct AIOrb: View {
     var body: some View {
         ZStack {
             if active && !reduceMotion {
-                Circle().fill(BubuColor.aqua.opacity(0.28))
+                Circle().fill(BubuColor.lilac.opacity(0.35))
                     .frame(width: 96, height: 96)
                     .scaleEffect(pulse ? 1.3 : 0.85)
                     .opacity(pulse ? 0 : 0.9)
             }
-            Circle().fill(phase == .listening ? BubuColor.burgundy : BubuColor.navy)
+            Circle().fill(phase == .listening ? BubuColor.electric : BubuColor.stageDeep)
                 .frame(width: 72, height: 72)
-                .shadow(color: BubuColor.navy.opacity(0.35), radius: 10, x: 0, y: 8)
+                .shadow(color: BubuColor.stageDeep.opacity(0.35), radius: 10, x: 0, y: 8)
             BubuIcon(phase == .speaking ? "graphic_eq" : "mic", size: 30, tint: .white)
         }
         .frame(width: 96, height: 96)
@@ -141,7 +141,7 @@ struct AIPendingCard: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(BubuColor.lightBlue.opacity(0.55)))
+            .background(RoundedRectangle(cornerRadius: BubuRadius.md, style: .continuous).fill(BubuColor.tint))
         }
     }
 
@@ -166,7 +166,8 @@ struct AIPendingCard: View {
     }
 }
 
-/// One chat bubble. User = Aqua fill; assistant = white glass with the BUBU AI badge and a speaker button.
+/// One chat bubble on the BUBU AI stage. User = lilac with ink text; assistant = white with ink text, the lilac
+/// BUBU AI badge and a speaker button.
 struct AIBubble: View {
     let msg: AIChatMsg
     var showSpeaker: Bool = false
@@ -178,30 +179,26 @@ struct AIBubble: View {
             if !msg.fromUser { AIAvatar() }
             VStack(alignment: msg.fromUser ? .trailing : .leading, spacing: 4) {
                 Text(msg.text)
-                    .bubuText(.body, color: msg.fromUser ? .white : BubuColor.textPrimary)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    // Violet board BUBU AI: user = violet glass (tail bottom-trailing), assistant = white glass (tail bottom-leading).
+                    .bubuText(.bodyLg, color: BubuColor.ink)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    // Tail bottom-trailing for the rider, bottom-leading for BUBU AI.
                     .background {
-                        let shape = UnevenRoundedRectangle(topLeadingRadius: 20,
-                                                           bottomLeadingRadius: msg.fromUser ? 20 : 6,
-                                                           bottomTrailingRadius: msg.fromUser ? 6 : 20,
-                                                           topTrailingRadius: 20, style: .continuous)
-                        if msg.fromUser {
-                            Color.clear.bubuVioletGlass(shape, glow: false)
-                        } else {
-                            Color.clear.glassSurface(shape)
-                        }
+                        UnevenRoundedRectangle(topLeadingRadius: 22,
+                                               bottomLeadingRadius: msg.fromUser ? 22 : 6,
+                                               bottomTrailingRadius: msg.fromUser ? 6 : 22,
+                                               topTrailingRadius: 22, style: .continuous)
+                            .fill(msg.fromUser ? BubuColor.lilac : Color.white)
                     }
                 if msg.fromUser && msg.send == .failed {
                     HStack(spacing: 6) {
-                        BubuIcon("warning", size: 14, tint: BubuColor.burgundy)
-                        Text(L("ai.not_sent")).bubuText(.labelSm, color: BubuColor.burgundy)
-                        BubuTextButton(L("ai.retry"), color: BubuColor.burgundy, action: onRetry)
+                        BubuIcon("warning", size: 14, tint: .white)
+                        Text(L("ai.not_sent")).bubuText(.labelSm, color: .white)
+                        BubuTextButton(L("ai.retry"), color: .white, action: onRetry)
                     }
                 }
                 if !msg.fromUser && showSpeaker && msg.pending == nil {
                     Button(action: onSpeak) {
-                        BubuIcon("graphic_eq", size: 18, tint: BubuColor.navy)
+                        BubuIcon("graphic_eq", size: 18, tint: BubuColor.lilac)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }

@@ -23,7 +23,19 @@ struct SOSButton: View {
                 .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(L("sos.title"))
             } else {
-                BubuButton(L("safety.sos"), style: .burgundy, leadingIcon: "sos", height: 48) { open = true }
+                // SOS stays red (danger), never the deep purple of ordinary actions.
+                Button { open = true } label: {
+                    HStack(spacing: 8) {
+                        BubuIcon("sos", size: 20, tint: .white)
+                        Text(L("safety.sos")).bubuText(.button, color: .white).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(Capsule().fill(BubuColor.danger))
+                }
+                .buttonStyle(BubuPressStyle())
+                .accessibilityLabel(L("safety.sos"))
             }
         }
         .fullScreenCover(isPresented: $open) {

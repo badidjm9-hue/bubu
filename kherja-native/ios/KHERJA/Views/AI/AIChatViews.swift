@@ -20,10 +20,11 @@ struct AIFlowView: View {
     }
 
     var body: some View {
-        BubuBackground {
+        ZStack {
+            AIStageBackground()
             VStack(spacing: 0) {
                 header
-                OfflineBanner()
+                OfflineBanner().padding(.horizontal, BubuSpace.screen)
                 content
             }
         }
@@ -43,21 +44,26 @@ struct AIFlowView: View {
         }
     }
 
+    /// Board "BUBU AI" header on the white top light: lavender back circle, Space Mono eyebrow, history / new chat.
     private var header: some View {
-        HStack(spacing: 12) {
-            GlassIconButton("close", accessibilityText: L("ai.back")) { dismiss() }
-            AIAvatar(size: 36)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("ai.title")).bubuText(.heading).lineLimit(1)
-                Text(L("ai.subtitle")).bubuText(.bodySm).lineLimit(1)
+        HStack(spacing: 8) {
+            BubuCircleButton("arrow_back", style: .lavender, mirror: true, accessibilityText: L("ai.back")) { dismiss() }
+            Spacer(minLength: 4)
+            VStack(spacing: 2) {
+                BubuEyebrow(L("ai.title"), color: BubuColor.stageDeep)
+                Text(L("ai.subtitle")).bubuText(.caption).lineLimit(1)
             }
             Spacer(minLength: 4)
             if vm.s.gate == .ready {
-                GlassIconButton("history", accessibilityText: L("ai.history")) {
+                BubuCircleButton("history", style: .lavender, size: 38, accessibilityText: L("ai.history")) {
                     vm.loadHistory()
                     showHistory = true
                 }
-                GlassIconButton("add", accessibilityText: L("ai.new_chat")) { vm.newConversation() }
+                BubuCircleButton("add", style: .lavender, size: 38, accessibilityText: L("ai.new_chat")) {
+                    vm.newConversation()
+                }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
             }
         }
         .padding(.horizontal, BubuSpace.screen)
@@ -72,12 +78,19 @@ struct AIFlowView: View {
             Spacer()
         case .unavailable:
             Spacer()
-            EmptyState(title: L("ai.unavailable_title"), message: L("ai.unavailable_body"), illustration: "empty_box")
+            // White working card so the state text reads on the deep stage.
+            GlassCard(strong: true) {
+                EmptyState(title: L("ai.unavailable_title"), message: L("ai.unavailable_body"), illustration: "empty_box")
+            }
+            .padding(BubuSpace.screen)
             Spacer()
         case .offline:
             Spacer()
-            EmptyState(title: L("ai.offline_title"), message: L("ai.offline_body"),
-                       actionTitle: L("ai.try_again"), action: { vm.open() }, illustration: "error_cloud")
+            GlassCard(strong: true) {
+                EmptyState(title: L("ai.offline_title"), message: L("ai.offline_body"),
+                           actionTitle: L("ai.try_again"), action: { vm.open() }, illustration: "error_cloud")
+            }
+            .padding(BubuSpace.screen)
             Spacer()
         case .consent:
             AIConsentView(busy: vm.s.consentBusy, error: vm.s.consentError,
@@ -122,8 +135,8 @@ struct AIConsentView: View {
                                      status: .danger, icon: "warning")
                 }
                 BubuButton(L("ai.consent_accept"), loading: busy, action: onAccept)
-                BubuButton(L("ai.consent_privacy"), style: .glass, leadingIcon: "privacy_tip", height: 48, action: onPrivacy)
-                BubuTextButton(L("ai.consent_not_now"), color: BubuColor.textSecondary, action: onNotNow)
+                BubuButton(L("ai.consent_privacy"), style: .white, leadingIcon: "privacy_tip", height: 48, action: onPrivacy)
+                BubuTextButton(L("ai.consent_not_now"), color: .white, action: onNotNow)
                     .frame(maxWidth: .infinity)
             }
             .padding(BubuSpace.screen)
@@ -195,28 +208,57 @@ struct AIChatBody: View {
         }
     }
 
+    /// Board "Posez votre question.": deep spark disc with a lilac halo, the lilac display title, the greeting,
+    /// then the suggestions as translucent stage rows with a white "+" circle (they send at once, as before).
     private var greeting: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            AIBubble(msg: AIChatMsg(fromUser: false, text: L("ai.greeting")))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(chips, id: \.self) { key in
-                        Button {
-                            vm.setInput(L(key))
-                            vm.sendInput()
-                        } label: {
-                            Text(L(key)).bubuText(.labelMd, color: BubuColor.onLightBlue)
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(Capsule().fill(BubuColor.card.opacity(0.92)))
-                                .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
+        VStack(spacing: 12) {
+            ZStack {
+                Circle().fill(BubuColor.lilac.opacity(0.25)).frame(width: 74, height: 74)
+                Circle().fill(BubuColor.stageDeep).frame(width: 58, height: 58)
+                BubuIcon("auto_awesome", size: 28, tint: BubuColor.lilac)
+            }
+            .padding(.top, 36)
+            .bubuPopIn()
+            BubuDisplayTitle(line1: L("stage.ai.ask1"), line2: L("stage.ai.ask2"), size: 36, color: BubuColor.lilac,
+                             accent: BubuColor.lilac, alignment: .center)
+                .frame(maxWidth: .infinity)
+                .bubuEnter(0)
+            Text(L("ai.greeting"))
+                .bubuText(.body, color: BubuColor.lavender)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+                .bubuEnter(1)
+            VStack(spacing: 12) {
+                ForEach(Array(chips.enumerated()), id: \.element) { index, key in
+                    Button {
+                        vm.setInput(L(key))
+                        vm.sendInput()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(L(key))
+                                .font(BubuFont.font(size: 17, weight: 600, arabic: false))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            ZStack {
+                                Circle().fill(Color.white)
+                                BubuIcon("add", size: 16, tint: BubuColor.stageDeep)
+                            }
+                            .frame(width: 32, height: 32)
                         }
-                        .buttonStyle(BubuPressStyle())
-                        .disabled(!vm.s.canSend)
+                        .padding(.leading, 20)
+                        .padding(.trailing, 18)
+                        .padding(.vertical, 16)
+                        .bubuStageGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), opacity: 0.18)
+                        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
+                    .buttonStyle(BubuPressStyle())
+                    .disabled(!vm.s.canSend)
+                    .bubuEnter(2 + index)
                 }
             }
+            .padding(.top, 12)
         }
-        .aiDeblurIn()
     }
 
     /// Processing indicator: dots + sentence, announced to VoiceOver.
@@ -228,7 +270,7 @@ struct AIChatBody: View {
                 Text(L("ai.thinking")).bubuText(.bodySm, color: BubuColor.textSecondary)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
-            .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             Spacer()
         }
         .accessibilityElement(children: .combine)
@@ -236,24 +278,24 @@ struct AIChatBody: View {
         .accessibilityAddTraits(.updatesFrequently)
     }
 
+    /// Board composer: translucent surround, white field with the lilac ring (grows on focus), deep send circle.
     private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField(L("ai.placeholder"), text: Binding(get: { vm.s.input }, set: { vm.setInput($0) }), axis: .vertical)
-                .bubuText(.body)
+        HStack(spacing: 10) {
+            TextField("", text: Binding(get: { vm.s.input }, set: { vm.setInput($0) }),
+                      prompt: Text(L("ai.placeholder")).foregroundColor(BubuColor.textSecondary), axis: .vertical)
+                .bubuText(.bodyLg, color: BubuColor.ink)
                 .lineLimit(1...4)
                 .focused($inputFocused)
-                .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(Capsule().fill(Color.white.opacity(0.92)))
-                .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
                 .submitLabel(.send)
                 .onSubmit { vm.sendInput() }
             if vm.voiceAvailable && vm.s.input.isEmpty {
                 Button { vm.setVoiceMode(true) } label: {
                     ZStack {
-                        Circle().fill(BubuColor.lightBlue)
-                        BubuIcon("mic", size: 22, tint: BubuColor.navy)
+                        Circle().fill(BubuColor.lavender)
+                        BubuIcon("mic", size: 20, tint: BubuColor.stageDeep)
                     }
-                    .frame(width: 48, height: 48)
+                    .frame(width: 42, height: 42)
+                    .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(L("ai.mic"))
@@ -261,16 +303,25 @@ struct AIChatBody: View {
             Button { vm.sendInput() } label: {
                 ZStack {
                     Circle().fill(vm.s.canSend && !vm.s.input.trimmingCharacters(in: .whitespaces).isEmpty
-                                  ? BubuColor.navy : BubuColor.textTertiary.opacity(0.5))
+                                  ? BubuColor.stageDeep : BubuColor.lilac)
                     BubuIcon("arrow_upward", size: 20, tint: .white)
                 }
-                .frame(width: 48, height: 48)
+                .frame(width: 42, height: 42)
+                .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(BubuPressStyle())
             .disabled(!vm.s.canSend || vm.s.input.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityLabel(L("ai.send"))
         }
-        .padding(BubuSpace.screen)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white))
+        .bubuComposerGlow(radius: 16, focused: inputFocused)
+        .padding(10)
+        .bubuStageGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), opacity: 0.16)
+        .padding(.horizontal, BubuSpace.screen)
+        .padding(.bottom, 12)
     }
 }
 
@@ -408,8 +459,8 @@ struct AIHistorySheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(BubuRadius.sheet)
-        .presentationBackground(Color.white.opacity(0.96))
+        .presentationCornerRadius(32)
+        .presentationBackground(Color.white)
         .bubuDialog(isPresented: $showDelete, title: L("ai.delete_title"), message: L("ai.delete_body"), icon: "delete",
                     confirmTitle: L("ai.delete"), dismissTitle: L("ai.cancel"), destructive: true) {
             if let id = deleteId { vm.deleteConversation(id) }
@@ -420,18 +471,46 @@ struct AIHistorySheet: View {
 }
 
 /// Floating entry button (passenger only, shown only when `bubu_ai == true`). >= 56 pt target.
+/// Purple stage: deep disc with the lilac spark circle (the home tab uses the wider BubuAICapsule).
 struct AIFab: View {
     let onTap: () -> Void
     var body: some View {
         Button(action: onTap) {
             ZStack {
-                Circle().fill(BubuColor.navy)
-                    .shadow(color: BubuColor.navy.opacity(0.4), radius: 10, x: 0, y: 8)
-                BubuIcon("auto_awesome", size: 26, tint: .white)
+                Circle().fill(BubuColor.stageDeep)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                    .shadow(color: BubuColor.stageDeep.opacity(0.45), radius: 13, x: 0, y: 12)
+                Circle().fill(BubuColor.lilac).frame(width: 36, height: 36)
+                BubuIcon("auto_awesome", size: 18, tint: BubuColor.stageDeep)
             }
             .frame(width: 56, height: 56)
         }
         .buttonStyle(BubuPressStyle())
         .accessibilityLabel(L("ai.fab"))
+    }
+}
+
+/// BUBU AI stage (board screen 10): deep purple scene whose top fades from white through lavender and lilac,
+/// with a lilac band of light under the header and the electric glow low on the trailing side.
+struct AIStageBackground: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            BubuStageBackground(floorLight: false)
+            LinearGradient(stops: [.init(color: .white, location: 0),
+                                   .init(color: BubuColor.lavender, location: 0.42),
+                                   .init(color: BubuColor.lilac.opacity(0.35), location: 0.75),
+                                   .init(color: BubuColor.stageDeep.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 220)
+                .ignoresSafeArea(edges: .top)
+            Ellipse()
+                .fill(RadialGradient(colors: [BubuColor.lilac.opacity(0.6), BubuColor.lilac.opacity(0)],
+                                     center: .center, startRadius: 0, endRadius: 220))
+                .frame(height: 90)
+                .padding(.horizontal, -60)
+                .offset(y: 120)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

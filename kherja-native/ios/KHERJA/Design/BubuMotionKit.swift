@@ -1,10 +1,10 @@
 import SwiftUI
 import UIKit
 
-// BUBU motion layer — every number comes from Utilities/BubuMotionSpec.swift (generated from design/tokens.json,
-// 'Aqua Splash' reference motion). No hand-typed durations here. Every modifier reads
-// @Environment(\.accessibilityReduceMotion): with Reduce Motion the state change still happens, instantly,
-// and looping animations (float / pulse / radar / breathe) do not run. NOT VERIFIED (needs macOS).
+// BUBU motion layer — purple stage motion (design/MOTION_STAGE.md, tokens in Design/BubuStage.swift BubuStageMotion).
+// Some legacy numbers still come from Utilities/BubuMotionSpec.swift (generated). Every modifier reads
+// @Environment(\.accessibilityReduceMotion): with Reduce Motion entrances become a 150 ms crossfade and
+// looping animations (float / pulse / radar / breathe) do not run. NOT VERIFIED (needs macOS).
 
 enum BubuMotionKit {
     static func seconds(_ ms: Double) -> Double { ms / 1000 }
@@ -20,34 +20,30 @@ enum BubuMotionKit {
         BubuMotionSpec.headerEasing(duration: seconds(BubuMotionSpec.headerDurationMs))
             .delay(seconds(BubuMotionSpec.headerDelayMs))
     }
-    /// Violet board stagger: 70 ms between siblings (board .p > * nth-child delays).
-    static let boardStaggerMs: Double = 70
+    /// Stage stagger: 60 ms between blocks, at most 6 blocks.
+    static let boardStaggerMs: Double = 60
 
-    static func enter(index: Int) -> Animation {
-        BubuMotionSpec.enterEasing(duration: seconds(BubuMotionSpec.enterDurationMs))
-            .delay(seconds(BubuMotionSpec.enterDelayMs + Double(max(0, index)) * boardStaggerMs))
-    }
-    /// Violet board sheet: a spring with a small overshoot (board cubic-bezier(.22,1.3,.36,1), .8 s).
-    static var sheetUp: Animation { .spring(response: 0.62, dampingFraction: 0.78) }
-    /// Board sheets rise from below the fold, not just 28 pt.
+    /// Screen entrance block: rise 16 pt + fade, 360 ms, ease.stage, 60 ms apart (capped at 6 blocks).
+    static func enter(index: Int) -> Animation { BubuStageMotion.entrance(index) }
+    /// spring.sheet (response 0.5, damping 0.82).
+    static var sheetUp: Animation { BubuStageMotion.sheet }
+    /// Sheets rise from below the fold.
     static let sheetRise: CGFloat = 260
     static var footer: Animation {
         BubuMotionSpec.footerEasing(duration: seconds(BubuMotionSpec.footerDurationMs))
             .delay(seconds(BubuMotionSpec.footerDelayMs))
     }
-    static var popIn: Animation {
-        BubuMotionSpec.popInEasing(duration: seconds(BubuMotionSpec.popInDurationMs))
-            .delay(seconds(BubuMotionSpec.popInDelayMs))
-    }
-    static var press: Animation { BubuMotionSpec.pressEasing(duration: seconds(BubuMotionSpec.pressDurationMs)) }
+    /// spring.pop (badges, success marks, pins).
+    static var popIn: Animation { BubuStageMotion.pop.delay(0.08) }
+    /// dur.press 120 ms.
+    static var press: Animation { BubuStageMotion.press }
     static var ripple: Animation { BubuMotionSpec.rippleEasing(duration: seconds(BubuMotionSpec.rippleDurationMs)) }
 
-    /// Insert = surface-in curve, remove = surface-out curve (offers / requests / relayed lists).
+    /// Insert = slide in from the top with spring.pop, remove = collapse + fade 260 ms (requests, offers, messages).
     static var listItem: AnyTransition {
         .asymmetric(
-            insertion: .offset(y: BubuMotionSpec.enterFromTranslateY).combined(with: .opacity)
-                .animation(surfaceIn),
-            removal: .opacity.combined(with: .scale(scale: BubuMotionSpec.pageInFromScale)).animation(surfaceOut))
+            insertion: .move(edge: .top).combined(with: .opacity).animation(BubuStageMotion.pop),
+            removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .top)).animation(BubuStageMotion.exit(0.26)))
     }
 
     /// In-stack sheet: slides up from the bottom (sheetUp), leaves with surface-out.
@@ -86,42 +82,41 @@ private struct BubuAppearModifier: ViewModifier {
 
     private var animation: Animation {
         switch kind {
-        case .page: return BubuMotionKit.pageIn
-        case .header: return BubuMotionKit.header
+        case .page: return BubuStageMotion.stage(0.36)
+        case .header: return BubuStageMotion.stage(0.36)
         case .enter(let i): return BubuMotionKit.enter(index: i)
         case .sheetUp: return BubuMotionKit.sheetUp
-        case .footer: return BubuMotionKit.footer
+        case .footer: return BubuStageMotion.entrance(3)
         case .popIn: return BubuMotionKit.popIn
         }
     }
 
     private var fromOffset: CGFloat {
         switch kind {
-        case .header: return BubuMotionSpec.headerFromTranslateY
-        case .enter: return BubuMotionSpec.enterFromTranslateY
+        case .header: return -10
+        case .enter, .footer: return BubuStageMotion.rise
         case .sheetUp: return BubuMotionKit.sheetRise
-        case .footer: return BubuMotionSpec.footerFromTranslateY
         case .page, .popIn: return 0
         }
     }
 
     private var fromScale: CGFloat {
         switch kind {
-        case .page: return BubuMotionSpec.pageInFromScale
-        case .popIn: return BubuMotionSpec.splashAquaRippleFromScale
+        case .popIn: return 0.86
         default: return 1
         }
     }
 
     func body(content: Content) -> some View {
-        let visible = shown || reduceMotion
+        // Reduce Motion: no rise / scale, only a 150 ms crossfade.
+        let moved = !shown && !reduceMotion
         content
-            .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : fromOffset)
-            .scaleEffect(visible ? 1 : fromScale)
+            .opacity(shown ? 1 : 0)
+            .offset(y: moved ? fromOffset : 0)
+            .scaleEffect(moved ? fromScale : 1)
             .onAppear {
                 guard !shown else { return }
-                if reduceMotion { shown = true } else { withAnimation(animation) { shown = true } }
+                withAnimation(reduceMotion ? BubuStageMotion.reducedFade : animation) { shown = true }
             }
     }
 }
@@ -288,13 +283,16 @@ struct BubuAsyncButton: View {
 
 // MARK: - Count-up numbers
 
-/// Animated number for earnings / fares: the first number inside `text` counts up from 0 (ease-out, ~0.9 s,
-/// rolling digits via numericText) and the exact original string is shown at the end.
-/// Reduce Motion: the final text is shown at once. Text with no digits is shown as is.
+/// Animated number for earnings / fares (MOTION_STAGE "Numbers"): the first number inside `text` counts up from 0
+/// over 600 ms (ease-out, rolling digits via numericText, tabular digits so nothing jumps) and the exact original
+/// string is shown at the end. Reduce Motion: the final text is shown at once. Text with no digits is shown as is.
 struct BubuCountUpText: View {
     let text: String
     var style: BubuTextStyle = .title
     var color: Color? = nil
+    /// Overrides the style's size (stage display numbers: 28-52 pt) keeping its weight and family.
+    var fontSize: CGFloat? = nil
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Int? = nil
 
@@ -315,8 +313,17 @@ struct BubuCountUpText: View {
     }
 
     var body: some View {
-        Text(display)
-            .bubuText(style, color: color)
+        let digits = Text(display).monospacedDigit()
+        Group {
+            if let size = fontSize {
+                digits
+                    .font(BubuFont.font(size: size, weight: style.spec.weight, arabic: BubuFont.isArabic(locale),
+                                        family: style.spec.family))
+                    .foregroundColor(color ?? style.defaultColor)
+            } else {
+                digits.bubuText(style, color: color)
+            }
+        }
             .contentTransition(reduceMotion ? .identity : .numericText(value: Double(shown ?? target)))
             .accessibilityLabel(text)
             .task(id: text) { await run() }
@@ -325,12 +332,12 @@ struct BubuCountUpText: View {
     private func run() async {
         let goal = target
         guard !reduceMotion, goal > 0 else { shown = nil; return }
-        let steps = 18
+        let steps = 15
         for i in 0...steps {
             if Task.isCancelled { return }
             let p = Double(i) / Double(steps)
             shown = Int((Double(goal) * (1 - pow(1 - p, 3))).rounded())
-            try? await Task.sleep(for: .milliseconds(50))
+            try? await Task.sleep(for: .milliseconds(40))
         }
         shown = nil
     }

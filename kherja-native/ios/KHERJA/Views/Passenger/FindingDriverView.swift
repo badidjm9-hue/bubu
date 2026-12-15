@@ -109,7 +109,7 @@ struct FindingDriverContent: View {
         GlassCard(strong: true) {
             VStack(spacing: 14) {
                 SearchPulse().bubuPopIn()
-                Text(L("ride.finding_driver")).bubuText(.heading).multilineTextAlignment(.center).bubuEnter(0)
+                Text(L("ride.finding_driver")).bubuText(.heading, color: BubuColor.ink).multilineTextAlignment(.center).bubuEnter(0)
                 Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
                     .bubuEnter(1)
                 AmountPill(text: formatDZD(state.proposedFare), positive: true)
@@ -178,16 +178,14 @@ struct FindingDriverContent: View {
 /// Reduce Motion: no rings, the tile stays still.
 struct SearchPulse: View {
     var body: some View {
-        // Violet board "Recherche": the decorative map, three violet rings ping out from a violet point.
+        // Purple stage "Recherche": the decorative city map, electric rings ping out from the "you are here" dot.
         ZStack {
             BubuMapArt()
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .opacity(0.9)
-            BubuRadarPing(size: 160)
-            Circle().fill(BubuColor.navy).frame(width: 20, height: 20)
-                .overlay(Circle().strokeBorder(Color.white, lineWidth: 4))
+            BubuRadarPing(color: BubuColor.electric, size: 170)
+            BubuYouAreHereDot()
         }
-        .frame(height: 180)
+        .frame(height: 190)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }

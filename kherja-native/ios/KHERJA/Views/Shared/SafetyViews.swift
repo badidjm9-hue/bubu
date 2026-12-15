@@ -20,17 +20,17 @@ struct ShareTripButton: View {
 
     var body: some View {
         ShareLink(item: shareText) {
+            // Board "Partager le trajet": white capsule, share glyph, ink text (reads on the stage and on white sheets).
             HStack(spacing: 8) {
-                BubuIcon("share", size: 22)
-                Text(L("safety.share_trip")).bubuText(.button, color: BubuColor.navy).lineLimit(1)
+                BubuIcon("share", size: 20, tint: BubuColor.ink)
+                Text(L("safety.share_trip")).bubuText(.button, color: BubuColor.ink).lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.95), Color.white.opacity(0.78)],
-                                                      startPoint: .top, endPoint: .bottom)))
-            .overlay(Capsule().strokeBorder(BubuGlassStyle.border, lineWidth: 1))
-            .shadow(color: BubuColor.glassShadow.opacity(BubuElevation.buttonAlpha), radius: 9, x: 0, y: 8)
+            .frame(height: 52)
+            .background(Capsule().fill(Color.white))
+            .overlay(Capsule().strokeBorder(BubuColor.lavender, lineWidth: 1))
         }
     }
 }

@@ -21,6 +21,10 @@ struct ActiveTripState {
     var ratingError: String? = nil
     var isWorking: Bool = false
     var receiptPaymentId: UUID? = nil
+    /// False when the server sent no ETA: the "Arrive dans n min" headline is then replaced by a sentence.
+    var etaKnown: Bool = true
+    var pickupName: String = ""
+    var destinationName: String = ""
 }
 
 struct ActiveTripActions {
@@ -62,17 +66,22 @@ struct ActiveTripContent: View {
     }
 
     var body: some View {
-        BubuScreen(title: title, showsBack: false, trailingIcon: state.stage == .done ? nil : "close",
-                   trailingLabel: L("common.close"), onTrailing: actions.onClose) {
-            OfflineBanner()
+        Group {
             switch state.stage {
-            case .approaching, .arrived, .started: tracking
-            case .payment: payment
-            case .rating: rating
-            case .done: done
+            case .approaching, .arrived, .started:
+                trackingScene
+            case .payment, .rating:
+                arrivedPage
+            case .done:
+                BubuScreen(title: title, showsBack: false) {
+                    done
+                }
             case .cancelled:
-                EmptyState(title: L("ride.status.cancelled"), actionTitle: L("common.done"),
-                           action: actions.onClose, illustration: "empty_box")
+                BubuScreen(title: title, showsBack: false, trailingIcon: "close",
+                           trailingLabel: L("common.close"), onTrailing: actions.onClose) {
+                    EmptyState(title: L("ride.status.cancelled"), actionTitle: L("common.done"),
+                               action: actions.onClose, illustration: "empty_box")
+                }
             }
         }
         .bubuDialog(isPresented: $showCancelDialog, title: L("ride.cancel.confirm_title"),
@@ -81,91 +90,187 @@ struct ActiveTripContent: View {
                     onConfirm: actions.onCancelRide)
     }
 
-    // MARK: P25 / P26 / P27
+    // MARK: P25 / P26 / P27 — stage scene "Votre chauffeur"
 
-    @ViewBuilder private var tracking: some View {
-        if state.stage == .approaching {
-            // Violet board "Chauffeur arrive": ETA in violet over a glass well where the car drives in, then bobs.
-            VStack(spacing: 8) {
-                Text(String(format: L("trip.arriving_in"), state.etaMinutes))
-                    .font(BubuFont.font(size: 30, weight: 800, arabic: false))
-                    .foregroundColor(BubuColor.navy)
-                    .multilineTextAlignment(.center)
-                ZStack(alignment: .bottom) {
-                    RadialGradient(colors: [BubuArtColor.glassBottom.opacity(0.55), Color.white.opacity(0.6)],
-                                   center: .bottom, startRadius: 0, endRadius: 200)
-                    BubuCarDriveIn(type: state.ride?.vehicleType ?? .car, width: 190).padding(.bottom, 10)
+    /// Board screen 5: deep stage, "Arrive dans / n min", night map card with the real driver position, the driver
+    /// card, the route card (pickup -> destination · agreed fare), then Share (white capsule) + Cancel (link).
+    /// No ride PIN card: the app receives no ride code from the server, so none is shown.
+    private var trackingScene: some View {
+        ZStack {
+            BubuStageBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        BubuCircleButton("close", style: .stage, accessibilityText: L("common.close"),
+                                         action: actions.onClose)
+                        Spacer()
+                        BubuEyebrow(L("stage.trip.your_driver"), color: BubuColor.lilac)
+                        Spacer()
+                        Color.clear.frame(width: 44, height: 44)
+                    }
+                    .bubuHeaderIn()
+                    headline
+                        .padding(.top, 6)
+                        .bubuEnter(0)
+                    OfflineBanner()
+                    LiveMapView(driverLatitude: state.ride?.driver == nil ? nil : state.driverLatitude,
+                                driverLongitude: state.ride?.driver == nil ? nil : state.driverLongitude, height: 170)
+                        .overlay(RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                        .bubuEnter(1)
+                    if let driver = state.ride?.driver {
+                        DriverCard(driver: driver).bubuEnter(2)
+                    }
+                    routeCard.bubuEnter(3)
+                    if state.stage == .started || state.stage == .arrived {
+                        BubuRouteProgress(progress: progress, icon: state.ride?.vehicleType == .motorcycle ? "two_wheeler" : "directions_car")
+                            .padding(.horizontal, 4)
+                            .bubuEnter(4)
+                    }
+                    if let ride = state.ride {
+                        SyncStateBadge(state: ride.syncState)
+                        HStack(spacing: 10) {
+                            SOSButton(rideId: ride.id.uuidString.lowercased())
+                            ShareTripButton(ride: ride)
+                        }
+                        .padding(.top, 6)
+                        .bubuEnter(5)
+                    }
+                    if state.stage == .started {
+                        BubuButton(L("trip.arrived"), style: .white, action: actions.onFinishTrip)
+                    }
+                    if state.stage == .approaching {
+                        BubuTextButton(L("ride.cancel"), color: .white) { showCancelDialog = true }
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                .frame(width: 240, height: 130)
-                .glassSurface(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
             }
-            .frame(maxWidth: .infinity)
-            .bubuPopIn()
         }
-        LiveMapView(driverLatitude: state.ride?.driver == nil ? nil : state.driverLatitude,
-                    driverLongitude: state.ride?.driver == nil ? nil : state.driverLongitude, height: 200)
-            .bubuEnter(0)
-        if let driver = state.ride?.driver { DriverCard(driver: driver).bubuEnter(1) }
-        GlassCard(strong: true) {
-            VStack(spacing: 12) {
-                switch state.stage {
-                case .approaching:
-                    Text(String(format: L("trip.arriving_in"), state.etaMinutes)).bubuText(.title)
-                case .arrived:
-                    Text(L("trip.driver_arrived_body")).bubuText(.heading).multilineTextAlignment(.center)
-                default:
-                    Text(L("trip.in_progress_body")).bubuText(.heading).multilineTextAlignment(.center)
-                }
-                BubuRouteProgress(progress: progress)
-                Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
-                AmountPill(text: formatDZD(state.fareDZD), positive: true)
-                if let ride = state.ride { SyncStateBadge(state: ride.syncState) }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// "Arrive dans" + the minutes in lilac; the number slides when it changes. Other stages: one honest sentence.
+    @ViewBuilder private var headline: some View {
+        switch state.stage {
+        case .approaching where state.etaKnown:
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("stage.trip.arriving"))
+                    .foregroundColor(.white)
+                Text(String(format: L("ride.eta_min"), state.etaMinutes))
+                    .monospacedDigit()
+                    .foregroundColor(BubuColor.lilac)
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(state.etaMinutes)))
+                    .animation(reduceMotion ? nil : BubuStageMotion.short, value: state.etaMinutes)
             }
-            .frame(maxWidth: .infinity)
-        }
-        .bubuEnter(2)
-        if let ride = state.ride { SafetyRow(ride: ride).bubuEnter(3) }
-        if state.stage == .started {
-            BubuButton(L("trip.arrived"), action: actions.onFinishTrip)
-        }
-        if state.stage == .approaching {
-            BubuButton(L("ride.cancel"), style: .destructive, height: 48) { showCancelDialog = true }
+            .font(BubuFont.font(size: 40, weight: 700, arabic: false))
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .accessibilityElement(children: .combine)
+        case .approaching:
+            BubuDisplayTitle(line1: L("trip.on_the_way"), size: 34)
+        case .arrived:
+            BubuDisplayTitle(line1: L("trip.driver_arrived_body"), size: 34)
+        default:
+            BubuDisplayTitle(line1: L("trip.in_progress_body"), size: 34)
         }
     }
 
-    // MARK: P28 completed + cash payment
+    /// Board route card on the stage: pickup (lilac ring) -> destination (lime dot) · agreed fare.
+    private var routeCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Circle().fill(Color.white).frame(width: 10, height: 10)
+                    .overlay(Circle().strokeBorder(BubuColor.lilac, lineWidth: 3))
+                Text(state.pickupName).bubuText(.label, color: .white).lineLimit(1)
+            }
+            Rectangle().fill(BubuColor.lilac.opacity(0.7)).frame(width: 2, height: 10).padding(.leading, 4)
+            HStack(spacing: 10) {
+                Circle().fill(BubuColor.lime).frame(width: 10, height: 10)
+                Text(state.destinationName).bubuText(.label, color: .white).lineLimit(1)
+                Spacer(minLength: 6)
+                Text(formatDZD(state.fareDZD))
+                    .monospacedDigit()
+                    .font(BubuFont.font(size: 15, weight: 700, arabic: false))
+                    .foregroundColor(BubuColor.lime)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .bubuStageGlass(RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.12)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: P28 completed + cash payment · P29 rating — board screen 6 "Arrivé"
+
+    private var arrivedPage: some View {
+        BubuBackground {
+            ScrollView {
+                VStack(spacing: 16) {
+                    HStack {
+                        BubuLogoLockup(onStage: false)
+                        Spacer()
+                        BubuEyebrow(L("trip.completed_title"))
+                        if state.stage == .rating {
+                            BubuCircleButton("close", style: .lavender, size: 38, accessibilityText: L("common.close"),
+                                             action: actions.onClose)
+                        }
+                    }
+                    .bubuHeaderIn()
+                    arrivedHero.bubuEnter(0)
+                    VStack(spacing: 6) {
+                        BubuEyebrow(L("stage.trip.arrived_eyebrow"))
+                        BubuStageNumber(text: formatDZD(state.fareDZD), size: 52)
+                        Text([L("payment.cash"), state.route].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .bubuText(.bodySm)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .bubuEnter(1)
+                    if state.stage == .payment { payment } else { rating }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// Lavender well with the lilac glow, the side-view vehicle and the electric check that pops in.
+    private var arrivedHero: some View {
+        ZStack(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: BubuRadius.card, style: .continuous)
+                .fill(LinearGradient(colors: [BubuColor.tint, BubuColor.lavender], startPoint: .top, endPoint: .bottom))
+            Ellipse()
+                .fill(RadialGradient(colors: [BubuColor.lilac.opacity(0.8), BubuColor.lilac.opacity(0)],
+                                     center: .center, startRadius: 0, endRadius: 110))
+                .frame(width: 220, height: 120)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            BubuVehicleSide(type: state.ride?.vehicleType ?? .car)
+                .frame(width: 220, height: 94)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            BubuCheckBadge(size: 44).padding(14)
+        }
+        .frame(height: 168)
+        .accessibilityHidden(true)
+    }
 
     @ViewBuilder private var payment: some View {
-        // Trip completed: navy check pops in, the fare counts up (prototype "Arrivée et note").
-        VStack(spacing: 12) {
-            // Violet glass disc pops, then the check draws (board "Arrivée et note").
-            BubuCheckBadge(size: 104)
-            Text(L("trip.completed_title")).bubuText(.heading).multilineTextAlignment(.center).bubuEnter(0)
-            BubuCountUpText(text: formatDZD(state.fareDZD), style: .displayLg, color: BubuColor.navy)
-                .bubuEnter(1)
-            BubuLimeBadge(L("payment.cash"))
-            Text(state.route).bubuText(.body, color: BubuColor.textSecondary).multilineTextAlignment(.center)
-                .bubuEnter(2)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-        GlassCard(strong: true) {
+        BubuWhiteCard(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(L("payment.title")).bubuText(.section)
-                    Spacer()
-                    Text(formatDZD(state.fareDZD)).bubuText(.price, color: BubuColor.navy)
-                }
                 HStack(spacing: 12) {
-                    GlassIconTile("cash", size: BubuSize.iconTileSm)
+                    BubuOrb(icon: "cash", size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("payment.cash")).bubuText(.label)
+                        Text(L("payment.cash")).bubuText(.label, color: BubuColor.ink)
                         Text(L("payment.cash_hint")).bubuText(.caption)
                     }
                     Spacer()
                 }
                 HStack(spacing: 12) {
-                    GlassIconTile("payment", size: BubuSize.iconTileSm)
+                    BubuOrb(icon: "payment", size: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("payment.digital")).bubuText(.label, color: BubuColor.textTertiary)
                         Text(L("payment.digital_placeholder")).bubuText(.caption)
@@ -175,30 +280,32 @@ struct ActiveTripContent: View {
                 .opacity(0.6)
             }
         }
-        .bubuEnter(3)
+        .bubuEnter(2)
         if let error = state.paymentError {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
         }
         BubuButton(L("payment.confirm"), loading: state.isWorking, action: actions.onConfirmCash)
+            .bubuEnter(3)
     }
 
-    // MARK: P29 rating
-
     @ViewBuilder private var rating: some View {
-        GlassCard(strong: true) {
-            VStack(spacing: 14) {
-                Text(L("payment.rate_driver")).bubuText(.heading)
-                // Stars pop in one after another (board .st); selected = violet glass orbs.
-                BubuStarRating(rating: $stars, size: 46)
-                BubuTextField(L("rating.comment"), text: $comment, multiline: true)
-            }
-            .frame(maxWidth: .infinity)
+        VStack(spacing: 12) {
+            Text(L("stage.trip.how_was_it"))
+                .font(BubuFont.font(size: 22, weight: 700, arabic: false))
+                .foregroundColor(BubuColor.ink)
+                .multilineTextAlignment(.center)
+            // Stars fill one after another (50 ms apart, spring.pop); filled = electric.
+            BubuStarRating(rating: $stars, size: 32)
         }
-        .bubuEnter(0)
+        .frame(maxWidth: .infinity)
+        .bubuEnter(2)
+        BubuTextField(L("rating.comment"), text: $comment, multiline: true)
+            .bubuEnter(3)
         if let error = state.ratingError {
             BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
         }
         BubuButton(L("rating.submit"), loading: state.isWorking) { actions.onSubmitRating(stars, comment) }
+        BubuTextButton(L("common.later"), action: actions.onClose)
     }
 
     // MARK: P30 receipt / done
@@ -241,7 +348,7 @@ struct ActiveTripView: View {
 
     private var state: ActiveTripState {
         let ride = vm.currentRide
-        return ActiveTripState(
+        var s = ActiveTripState(
             stage: stage, ride: ride,
             route: ride.map { "\($0.pickup.name) → \($0.destination.name)" } ?? "",
             fareDZD: vm.agreedFare ?? ride?.fareDZD ?? 0,
@@ -249,6 +356,10 @@ struct ActiveTripView: View {
             driverLatitude: ride?.trip?.driverLatitude, driverLongitude: ride?.trip?.driverLongitude,
             paymentError: paymentError, ratingError: vm.errorMessage, isWorking: isWorking,
             receiptPaymentId: lastPayment?.id)
+        s.etaKnown = ride?.etaMinutes != nil
+        s.pickupName = ride?.pickup.name ?? ""
+        s.destinationName = ride?.destination.name ?? ""
+        return s
     }
 
     var body: some View {

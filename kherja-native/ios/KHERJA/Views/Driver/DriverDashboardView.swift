@@ -30,9 +30,9 @@ struct DriverTabView: View {
                         })),
             BubuTabPage(item: BubuNavItem(key: "trips", label: L("tab.my_trips"), icon: "route"),
                         content: AnyView(NavigationStack { DriverTripsView() })),
-            BubuTabPage(item: BubuNavItem(key: "earnings", label: L("tab.earnings"), icon: "payments"),
+            BubuTabPage(item: BubuNavItem(key: "earnings", label: L("tab.earnings"), icon: "bar_chart"),
                         content: AnyView(NavigationStack { DriverEarningsView() })),
-            BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "profile"),
+            BubuTabPage(item: BubuNavItem(key: "profile", label: L("tab.profile"), icon: "person"),
                         content: AnyView(NavigationStack { DriverProfileView() })),
         ]
         BubuTabShell(pages: pages, selected: $selectedTab)
@@ -155,73 +155,66 @@ struct DriverDashboardContent: View {
         return L("home.greeting.evening")
     }
 
-    // Violet board "Chauffeur · Tableau de bord": greeting row + bell orb, white "online" card with the lime pulse
-    // dot and a violet switch, violet glass "today's earnings" card, then the 2 x 2 tiles.
+    // Purple stage driver dashboard (board screen 7): deep stage header with the lime B lockup and the online switch,
+    // "Prêt à / rouler." display, real stats (today's earnings, weekly rides, rating; hidden when unknown).
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
-                BubuAvatar(name: state.name, size: 46)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6) {
-                        Text(greeting + " " + (state.name.split(separator: " ").first.map(String.init) ?? ""))
-                            .font(BubuFont.font(size: 19, weight: 700, arabic: false))
-                            .foregroundColor(BubuColor.navy)
-                            .lineLimit(1)
-                        if state.approval == .approved {
-                            BubuIcon("verified", size: 16, tint: BubuColor.navy, filled: true)
-                        }
-                    }
-                    Text(ratingLine).bubuText(.bodySm, color: BubuColor.textSecondary).lineLimit(1)
-                }
+                BubuLogoLockup(onStage: true)
                 Spacer(minLength: 8)
                 GlassIconButton("notifications", size: 40, dot: state.unreadNotifications > 0,
                                 accessibilityText: L("notifications.title")) { actions.onOpen(.notifications) }
+                onlineCard
             }
             .bubuHeaderIn()
-            onlineCard.bubuEnter(0)
+            BubuDisplayTitle(line1: L("stage.driver.ready1"), line2: L("stage.driver.ready2"), size: 42)
+                .bubuEnter(0)
             if let error = state.onlineError {
-                Text(error).bubuText(.bodySm, color: BubuColor.danger)
+                Text(error).bubuText(.bodySm, color: BubuColor.lime)
             }
-            BubuVioletCard(radius: 24, padding: 18) {
-                Text(L("driver.dash.today_earnings")).bubuText(.bodySm, color: BubuOnVioletSoft)
-                BubuCountUpText(text: state.todayNet.map { formatDZD($0) } ?? "\u{2014}", style: .displayLg, color: .white)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                Text([state.weeklyTrips.map { "\(L("driver.dash.rides")) \($0)" },
-                      state.weeklyCommission.map { "\(L("earnings.commission")) \(formatDZD($0))" }]
-                        .compactMap { $0 }.joined(separator: " \u{00B7} "))
-                    .bubuText(.caption, color: BubuOnVioletSoft)
+            HStack(alignment: .top, spacing: 8) {
+                if let trips = state.weeklyTrips {
+                    stat(value: "\(trips)", label: L("driver.dash.rides"))
+                }
+                if let net = state.todayNet {
+                    stat(value: formatDZD(net), label: L("driver.dash.today_earnings"))
+                }
+                if state.rating > 0 {
+                    stat(value: String(format: "%.1f", state.rating), label: "\u{2605}")
+                }
             }
             .bubuEnter(1)
         }
-        .padding(.horizontal, BubuSpace.screen)
+        .padding(.horizontal, 20)
         .padding(.top, 12)
+        .padding(.bottom, 36)
+        .background(BubuStageBackground(floorLight: false)
+            .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous))
+            .ignoresSafeArea(edges: .top))
     }
 
+    private func stat(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            BubuCountUpText(text: value, style: .title, color: .white, fontSize: 28).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).bubuText(.bodySm, color: BubuColor.lilac).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "En ligne" + the stage switch (lime track, pulsing ring while online).
     private var onlineCard: some View {
         Button(action: actions.onToggleOnline) {
-            HStack(spacing: 10) {
-                BubuOnlineDot(online: state.isOnline)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(state.isOnline ? L("driver.status.online") : L("driver.status.offline")).bubuText(.label)
-                    Text(state.isOnline ? L("driver.dash.online_hint") : L("driver.offline_note"))
-                        .bubuText(.caption, color: BubuColor.textSecondary).lineLimit(2)
-                }
-                Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                Text(state.isOnline ? L("driver.status.online") : L("driver.status.offline"))
+                    .bubuText(.labelMd, color: .white).lineLimit(1)
                 if state.toggling {
-                    BubuSpinner(color: BubuColor.navy, size: 22)
+                    BubuSpinner(color: .white, size: 22)
                 } else {
-                    ZStack(alignment: state.isOnline ? .trailing : .leading) {
-                        Capsule().fill(state.isOnline ? BubuColor.navy : BubuColor.hairline)
-                        Circle().fill(Color.white).frame(width: 22, height: 22).padding(3)
-                    }
-                    .frame(width: 48, height: 28)
-                    .animation(BubuMotion.animationsEnabled ? BubuMotionKit.state : nil, value: state.isOnline)
+                    BubuStageSwitch(isOn: state.isOnline, onStage: true)
                 }
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
-            .shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
             .opacity(canGoOnline ? 1 : 0.6)
+            .frame(minHeight: 44)
         }
         .buttonStyle(BubuPressStyle())
         .disabled(!canGoOnline || state.toggling)

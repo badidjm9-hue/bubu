@@ -193,11 +193,9 @@ struct DriverRequestsView: View {
     private var requestsHeader: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(L("driver.requests.list_title"))
-                    .font(BubuFont.font(size: 24, weight: 800, arabic: false))
-                    .foregroundColor(BubuColor.textPrimary)
+                BubuEyebrow(L("driver.requests.list_title"))
                 Text(vm.isOnline ? String(format: L("driver.requests.nearby_count"), visible.count) : L("driver.offline_note"))
-                    .bubuText(.bodySm, color: BubuColor.textSecondary)
+                    .bubuText(.title, color: BubuColor.ink)
             }
             Spacer()
             BubuOnlineDot(online: vm.isOnline)
@@ -208,20 +206,9 @@ struct DriverRequestsView: View {
         HStack(spacing: 6) {
             ForEach(DriverRequestSort.allCases, id: \.self) { option in
                 let on = option == sort
-                Button(action: {
-                    BubuHaptics.tap()
-                    withAnimation(BubuMotion.animationsEnabled ? BubuMotionKit.surfaceIn : nil) { sort = option }
-                }) {
-                    Text(L(option.labelKey))
-                        .bubuText(.labelMd, color: on ? .white : BubuColor.textSecondary)
-                        .lineLimit(1)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(on ? BubuColor.navy : Color.white))
-                        .overlay(Capsule().strokeBorder(on ? BubuColor.navy : BubuColor.hairline, lineWidth: 1))
+                BubuFilterChip(title: L(option.labelKey), on: on) {
+                    withAnimation(BubuMotion.animationsEnabled ? BubuStageMotion.short : nil) { sort = option }
                 }
-                .buttonStyle(BubuPressStyle())
-                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
             Spacer(minLength: 0)
         }
@@ -315,6 +302,7 @@ struct DriverRequestChoiceCard: View {
     let onHide: () -> Void
     @State private var left = 0
     @State private var total = 0
+    @State private var flash = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -332,7 +320,7 @@ struct DriverRequestChoiceCard: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -351,8 +339,9 @@ struct DriverRequestChoiceCard: View {
                         Spacer(minLength: 6)
                         VStack(alignment: .trailing, spacing: 4) {
                             Text(formatDZD(requestFare(ride)))
-                                .font(BubuFont.font(size: 20, weight: 800, arabic: false))
-                                .foregroundColor(BubuColor.navy)
+                                .monospacedDigit()
+                                .font(BubuFont.font(size: 24, weight: 700, arabic: false))
+                                .foregroundColor(BubuColor.electric)
                                 .lineLimit(1)
                             if isClosest {
                                 BubuLimeBadge(L("driver.requests.sort.closest"))
@@ -370,50 +359,39 @@ struct DriverRequestChoiceCard: View {
             }
             .buttonStyle(.plain)
             if expiresAt != nil && total > 0 {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(BubuColor.outlineVariant)
-                        Capsule()
-                            .fill(LinearGradient(colors: [BubuColor.navyMid, BubuColor.navy], startPoint: .leading, endPoint: .trailing))
-                            .frame(width: geo.size.width * CGFloat(left) / CGFloat(max(total, 1)))
-                            .animation(reduceMotion ? nil : .linear(duration: 1), value: left)
-                    }
-                }
-                .frame(height: 5)
+                BubuExpiryBar(fraction: CGFloat(left) / CGFloat(max(total, 1)))
                 .environment(\.layoutDirection, .leftToRight)
                 .accessibilityLabel(String(format: "%d:%02d", left / 60, left % 60))
             }
             HStack(spacing: 8) {
-                BubuButton(L("driver.requests.accept"), enabled: !blocked, height: 40, action: onAccept)
+                BubuButton(L("driver.requests.accept"), style: .lime, enabled: !blocked, height: 48, action: onAccept)
                 Button(action: onCounter) {
-                    Text(L("driver.requests.propose")).bubuText(.labelMd, color: BubuColor.navy)
-                        .padding(.horizontal, 14)
-                        .frame(height: 40)
+                    Text(L("driver.requests.propose")).bubuText(.button, color: BubuColor.ink)
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
                         .background(Capsule().fill(Color.white))
-                        .overlay(Capsule().strokeBorder(BubuColor.hairline, lineWidth: 1))
                 }
                 .buttonStyle(BubuPressStyle())
                 .disabled(blocked)
                 .opacity(blocked ? 0.5 : 1)
                 Button(action: onHide) {
-                    Text("✕").bubuText(.labelMd, color: BubuColor.textSecondary)
-                        .frame(width: 40, height: 40)
+                    BubuIcon("close", size: 18, tint: BubuColor.stageDeep)
+                        .frame(width: 42, height: 42)
                         .background(Circle().fill(Color.white))
-                        .overlay(Circle().strokeBorder(BubuColor.hairline, lineWidth: 1))
                 }
                 .buttonStyle(BubuPressStyle())
                 .accessibilityLabel(L("driver.requests.hide"))
             }
         }
-        .padding(12)
-        .background {
-            if highlighted {
-                Color.clear.glassSurface(shape)
-            } else {
-                shape.fill(Color.white).shadow(color: BubuColor.shadowNavy.opacity(0.08), radius: 11, x: 0, y: 8)
-            }
+        .padding(14)
+        // Board request card: lavender, radius 24; a new (first) request flashes a lime edge on arrival.
+        .background(shape.fill(BubuColor.lavender))
+        .overlay(shape.strokeBorder(BubuColor.lime, lineWidth: 2).opacity(flash ? 1 : 0))
+        .onAppear {
+            guard highlighted, !reduceMotion else { return }
+            flash = true
+            withAnimation(.easeOut(duration: 0.4).delay(0.4)) { flash = false }
         }
-        .overlay(shape.strokeBorder(highlighted ? BubuColor.navy : Color.clear, lineWidth: 2))
         .onAppear {
             left = BubuServerDate.secondsUntil(expiresAt)
             total = left

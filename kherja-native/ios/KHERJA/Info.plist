@@ -80,6 +80,12 @@
 		<string>InstrumentSans_700Bold.ttf</string>
 		<string>RedHatMono_500Medium.ttf</string>
 		<string>RedHatMono_600SemiBold.ttf</string>
+		<string>ReadexPro_400Regular.ttf</string>
+		<string>ReadexPro_500Medium.ttf</string>
+		<string>ReadexPro_600SemiBold.ttf</string>
+		<string>ReadexPro_700Bold.ttf</string>
+		<string>SpaceMono_400Regular.ttf</string>
+		<string>SpaceMono_700Bold.ttf</string>
 	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
