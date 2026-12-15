@@ -89,7 +89,7 @@ fun PassengerHomeScreenGlass(appState: AppState, nav: NavController, outerNav: N
                 onAi = { nav.navigate(Routes.BUBU_CHAT) },
                 onRides = { newRequest(); nav.navigate(Routes.RIDE_DESTINATION) }, onDelivery = { nav.navigate(Routes.DELIVERY_HOME) },
                 onParcels = { nav.navigate(Routes.PARCEL) }, onSeeAllServices = { nav.navigate(Routes.ALL_SERVICES) },
-                onVehicle = { vehicle = it },
+                onVehicle = { vehicle = it }, onAddPlace = { nav.navigate(Routes.SAVED_PLACES) },
                 onOffline = { if (features.smsFallback) nav.navigate(Routes.OFFLINE_REQUEST) else nav.navigate(dz.kherja.app.ui.screens.mesh.MeshEntry.PASSENGER_HUB) },
             ),
             map = { m, pad -> dz.kherja.app.ui.shared.KherjaMap(modifier = m, fill = true, userLatitude = here?.latitude, userLongitude = here?.longitude, attributionPadding = pad) },
@@ -211,7 +211,7 @@ fun PassengerGlassFlow(
     val showBar = route in TAB_ROUTES
     val items = listOf(
         BubuNavItem(Routes.PASSENGER_HOME, stringResource(R.string.glass_nav_home), "home"),
-        BubuNavItem(Routes.MY_RIDES, stringResource(R.string.glass_nav_trips), "directions_car"),
+        BubuNavItem(Routes.MY_RIDES, stringResource(R.string.glass_nav_trips), "s_trips"),
         BubuNavItem(Routes.WALLET, stringResource(R.string.gd_wallet_title), "account_balance_wallet"),
         BubuNavItem(Routes.PROFILE, stringResource(R.string.glass_nav_profile), "person"),
     )

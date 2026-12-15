@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes du style « scène violette » (FR). Les nombres d'exemple de la maquette ne sont jamais des textes : chaque nombre affiché est une vraie donnée. -->
+<resources>
+    <string name="stage_search_place">Rechercher un lieu</string>
+    <string name="stage_car_capacity">Jusqu\'à 4 personnes</string>
+    <string name="stage_moto_capacity">1 passager</string>
+    <string name="stage_add_place">Ajouter un lieu</string>
+    <string name="stage_tagline_1">Votre trajet,</string>
+    <string name="stage_tagline_2">sans détour.</string>
+    <string name="stage_opening_lead">Voiture ou moto. Le prix s\'affiche avant de commander.</string>
+    <string name="stage_sign_in">Se connecter</string>
+    <string name="stage_create_account">Créer un compte</string>
+    <string name="stage_splash_line">Voiture · Moto · BUBU AI</string>
+    <string name="stage_your_driver">Votre chauffeur</string>
+    <string name="stage_arrives_in">Arrive dans</string>
+    <string name="stage_on_the_way">En route</string>
+    <string name="stage_minutes">%1$d min</string>
+    <string name="stage_ride_code">Code de course</string>
+    <string name="stage_ride_code_hint">Donnez-le au chauffeur</string>
+    <string name="stage_current_position">Position actuelle</string>
+    <string name="stage_you_arrived">Vous êtes arrivé</string>
+    <string name="stage_ride_done">Course terminée</string>
+    <string name="stage_how_was_trip">Comment était votre trajet ?</string>
+    <string name="stage_comment_optional">Un commentaire (facultatif)</string>
+    <string name="stage_send_rating">Envoyer ma note</string>
+    <string name="stage_later">Plus tard</string>
+    <string name="stage_ready_1">Prêt à</string>
+    <string name="stage_ready_2">rouler.</string>
+    <string name="stage_offline_1">Vous êtes</string>
+    <string name="stage_offline_2">hors ligne.</string>
+    <string name="stage_last_rides">Dernières courses</string>
+    <string name="stage_see_requests">Voir les demandes (%1$d)</string>
+    <string name="stage_live">En direct</string>
+    <string name="stage_sort_nearest">Plus proche</string>
+    <string name="stage_sort_best_paid">Mieux payé</string>
+    <string name="stage_sort_shortest">Plus court</string>
+    <string name="stage_propose">Proposer</string>
+    <string name="stage_skip">Ignorer</string>
+    <string name="stage_choose_vehicle">Voiture ou moto ?</string>
+    <string name="stage_order_car">Commander la voiture</string>
+    <string name="stage_order_moto">Commander la moto</string>
+    <string name="stage_rating_label">note</string>
+    <string name="stage_cash">Espèces</string>
+    <string name="stage_requests_title">Demandes</string>
+    <plurals name="stage_requests_near">
+        <item quantity="one">%d demande près de vous</item>
+        <item quantity="many">%d demandes près de vous</item>
+        <item quantity="other">%d demandes près de vous</item>
+    </plurals>
+</resources>

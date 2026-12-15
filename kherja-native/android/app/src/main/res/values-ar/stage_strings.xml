@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نصوص أسلوب «المسرح البنفسجي» (AR). أرقام الأمثلة في التصميم ليست نصوصًا: كل رقم يظهر بيانات حقيقية. -->
+<resources>
+    <string name="stage_search_place">ابحث عن وجهة</string>
+    <string name="stage_car_capacity">حتى 4 ركاب</string>
+    <string name="stage_moto_capacity">راكب واحد</string>
+    <string name="stage_add_place">إضافة مكان</string>
+    <string name="stage_tagline_1">رحلتك،</string>
+    <string name="stage_tagline_2">بلا تعقيد.</string>
+    <string name="stage_opening_lead">سيارة أو دراجة نارية. يظهر السعر قبل الطلب.</string>
+    <string name="stage_sign_in">تسجيل الدخول</string>
+    <string name="stage_create_account">إنشاء حساب</string>
+    <string name="stage_splash_line">سيارة · دراجة · BUBU AI</string>
+    <string name="stage_your_driver">سائقك</string>
+    <string name="stage_arrives_in">يصل خلال</string>
+    <string name="stage_on_the_way">في الطريق</string>
+    <string name="stage_minutes">%1$d د</string>
+    <string name="stage_ride_code">رمز الرحلة</string>
+    <string name="stage_ride_code_hint">أعطه للسائق</string>
+    <string name="stage_current_position">موقعك الحالي</string>
+    <string name="stage_you_arrived">وصلت</string>
+    <string name="stage_ride_done">اكتملت الرحلة</string>
+    <string name="stage_how_was_trip">كيف كانت رحلتك؟</string>
+    <string name="stage_comment_optional">تعليق (اختياري)</string>
+    <string name="stage_send_rating">إرسال تقييمي</string>
+    <string name="stage_later">لاحقًا</string>
+    <string name="stage_ready_1">جاهز</string>
+    <string name="stage_ready_2">للانطلاق.</string>
+    <string name="stage_offline_1">أنت الآن</string>
+    <string name="stage_offline_2">غير متصل.</string>
+    <string name="stage_last_rides">آخر الرحلات</string>
+    <string name="stage_see_requests">عرض الطلبات (%1$d)</string>
+    <string name="stage_live">مباشر</string>
+    <string name="stage_sort_nearest">الأقرب</string>
+    <string name="stage_sort_best_paid">الأعلى أجرًا</string>
+    <string name="stage_sort_shortest">الأقصر</string>
+    <string name="stage_propose">اقتراح سعر</string>
+    <string name="stage_skip">تجاهل</string>
+    <string name="stage_choose_vehicle">سيارة أم دراجة؟</string>
+    <string name="stage_order_car">اطلب السيارة</string>
+    <string name="stage_order_moto">اطلب الدراجة</string>
+    <string name="stage_rating_label">التقييم</string>
+    <string name="stage_cash">نقدًا</string>
+    <string name="stage_requests_title">الطلبات</string>
+    <plurals name="stage_requests_near">
+        <item quantity="zero">لا توجد طلبات بالقرب منك</item>
+        <item quantity="one">طلب واحد بالقرب منك</item>
+        <item quantity="two">طلبان بالقرب منك</item>
+        <item quantity="few">%d طلبات بالقرب منك</item>
+        <item quantity="many">%d طلبًا بالقرب منك</item>
+        <item quantity="other">%d طلب بالقرب منك</item>
+    </plurals>
+</resources>

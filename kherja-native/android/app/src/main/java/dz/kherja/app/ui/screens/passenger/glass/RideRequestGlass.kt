@@ -69,6 +69,8 @@ import dz.kherja.app.ui.glass.BoardVehicleArt
 import dz.kherja.app.ui.glass.LimeBadge
 import dz.kherja.app.ui.glass.vehicleWell
 import dz.kherja.app.ui.glass.whiteGlass
+import dz.kherja.app.ui.glass.boardStagger
+import dz.kherja.app.ui.glass.selectionPop
 import dz.kherja.app.ui.glass.BubuA11y
 import dz.kherja.app.ui.glass.BubuButton
 import dz.kherja.app.ui.glass.BubuButtonStyle
@@ -395,29 +397,36 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
     val liveOk = liveMap != null && !LocalInspectionMode.current && hasKey
     val minutesShort = state.route.durationMin?.let { stringResource(R.string.gp_minutes_short, it) }
     val meta = state.route.distanceKm?.let { km -> BubuFormat.distanceKm(km, lang) + (if (minutesShort != null) " · $minutesShort" else "") }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFE4E9F3))) {
-        val mapMod = Modifier.fillMaxWidth().height(maxHeight * 0.55f)
-        if (liveOk) liveMap!!(mapMod) else NBLightMap(mapMod)
-        // back + "A -> B" pill
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+        val mapMod = Modifier.fillMaxWidth().height(maxHeight * 0.46f)
+        Box(mapMod) {
+            if (liveOk) liveMap!!(Modifier.fillMaxSize()) else NBLightMap(Modifier.fillMaxSize())
+            // stage `.frame`: dashed lilac frame inside the map
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(12.dp).statusBarsPadding()) {
+                drawRoundRect(BubuColor.Lilac, cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))))
+            }
+        }
+        // back orb + the route pill (from -> to; each half edits its place)
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 22.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, shadow = true)
-            val pill = RoundedCornerShape(24.dp)
+            dz.kherja.app.ui.glass.GlassIconButton("arrow_back", actions.onBack, size = 44.dp, mirror = true, contentDescription = stringResource(R.string.gp_back))
+            val pill = RoundedCornerShape(30.dp)
             Row(
-                Modifier.weight(1f).heightIn(min = 48.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = pill, color = BubuColor.Navy, alpha = 0.12f).clip(pill).background(Color.White).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.weight(1f).heightIn(min = 44.dp).whiteGlass(pill).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.weight(1f).heightIn(min = 48.dp).pressScale(actions.onEditPickup), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.weight(1f).heightIn(min = 44.dp).pressScale(actions.onEditPickup), contentAlignment = Alignment.CenterStart) {
                     Text(
                         if (state.pickupMissing) stringResource(R.string.rq_choose_pickup) else if (state.pickupIsGps) stringResource(R.string.rq_current_location) else state.route.pickup,
-                        style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = BubuColor.TextSecondary), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                BubuIcon("arrow_forward", size = 18.dp, tint = BubuColor.TextSecondary, mirror = true)
-                Box(Modifier.weight(1f).heightIn(min = 48.dp).pressScale(actions.onEditDestination), contentAlignment = Alignment.CenterStart) {
-                    Text(state.route.dropoff, style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BubuIcon("location_on", size = 17.dp, tint = BubuColor.Electric)
+                Box(Modifier.weight(1f).heightIn(min = 44.dp).pressScale(actions.onEditDestination), contentAlignment = Alignment.CenterStart) {
+                    Text(state.route.dropoff, style = BubuType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BubuColor.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -427,12 +436,13 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
         if (sheetPx > 0) Box(Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = sheetDp + 10.dp)) { NearbyDriversPill(state.nearbyDrivers, state.selected) }
         NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.80f).onSizeChanged { sheetPx = it.height }) {
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.rq_choose_ride), style = BubuType.heading.copy(fontSize = 21.sp, fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f))
-                    if (meta != null) Text(meta, style = BubuType.label.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 1)
+                Column(Modifier.boardStagger(0)) {
+                    // stage eyebrow: the REAL route distance / time (hidden when unknown)
+                    if (meta != null) Text(dz.kherja.app.ui.glass.eyebrowText(meta), style = BubuType.eyebrow, maxLines = 1)
+                    Text(stringResource(R.string.stage_choose_vehicle), style = BubuType.title.copy(color = BubuColor.Ink))
                 }
                 OfflineStrip(state.offline)
                 when {
@@ -456,42 +466,35 @@ fun RideConfirmContent(state: RideConfirmUiState, actions: RideConfirmActions, l
                 if (state.sameRoute) BubuInlineError(stringResource(R.string.rq_same_place))
                 if (state.requestFailed) BubuInlineError(stringResource(R.string.gp_request_failed))
                 BubuButton(
-                    stringResource(R.string.rq_request_ride) + if (estimate != null) " · " + money(state.proposedDzd) else "",
-                    actions.onRequest, enabled = canRequest, loading = state.submitting, height = 60.dp, trailingIcon = "arrow_forward",
+                    stringResource(if (state.selected == VehicleType.CAR) R.string.stage_order_car else R.string.stage_order_moto),
+                    actions.onRequest, enabled = canRequest, loading = state.submitting, trailingIcon = "arrow_forward",
                 )
             }
         }
     }
 }
 
-/** One vehicle row: the selection (2 dp blue edge, light blue fill, navy tile) eases in with a spring when you tap it. */
+/** One vehicle row (stage): lime when selected (crossfade + selection pop), lavender otherwise; side-view vehicle, name, REAL ETA, price. */
 @Composable
 private fun VehicleRow(o: VehicleOption, selected: Boolean, from: Boolean, onSelect: (VehicleType) -> Unit) {
     val name = vehicleLabel(o.type)
-    val spec = spring<Color>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
-    val border by animateColorAsState(if (selected) BubuColor.Navy else BubuColor.Hairline, spec, label = "vBorder")
-    val fill by animateColorAsState(if (selected) BubuColor.Navy else Color.White, spec, label = "vFill")
-    val tile by animateColorAsState(if (selected) BubuColor.Navy else NBPage, spec, label = "vTile")
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val fill by animateColorAsState(if (selected) BubuColor.Lime else BubuColor.Lavender, m.state(), label = "vFill")
     val shape = RoundedCornerShape(22.dp)
     val eta = o.etaMinutes?.let { stringResource(R.string.gp_eta_away, it) } ?: stringResource(R.string.gp_eta_unknown)
     val price = o.fareDzd?.let { if (from) stringResource(R.string.rq_from_price, money(it)) else money(it) } ?: stringResource(R.string.gp_dash)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 70.dp).clip(shape).background(fill).border(if (selected) 2.dp else 1.5.dp, border, shape)
-            .pressScale({ onSelect(o.type) }).padding(horizontal = 16.dp, vertical = 8.dp)
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).selectionPop(selected).clip(shape).background(fill)
+            .pressScale({ onSelect(o.type) }).padding(start = 10.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
             .semantics(mergeDescendants = true) { role = Role.RadioButton; this.selected = selected },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(width = 72.dp, height = 46.dp).clip(RoundedCornerShape(14.dp)).vehicleWell(), contentAlignment = Alignment.BottomCenter) {
-            BoardVehicleArt(if (o.type == VehicleType.CAR) BoardVehicle.Car else BoardVehicle.Moto, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
-        }
+        BoardVehicleArt(if (o.type == VehicleType.CAR) BoardVehicle.Car else BoardVehicle.Moto, Modifier.width(88.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(name, style = BubuType.section.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = if (selected) Color.White else BubuColor.TextPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (selected) LimeBadge("✓")
-            }
-            Text(eta, style = BubuType.bodySm.copy(fontSize = 13.sp, color = if (selected) Color(0xFFE4DCFF) else BubuColor.TextSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = BubuType.section.copy(color = BubuColor.Ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(eta, style = BubuType.caption.copy(color = if (selected) BubuColor.Ink else BubuColor.TextSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(price, style = BubuType.priceSm.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (selected) Color.White else BubuColor.Navy), maxLines = 1)
+        Text(price, style = BubuType.priceSm.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold, color = BubuColor.Ink), maxLines = 1)
     }
 }
 
@@ -503,19 +506,19 @@ private fun PriceCard(state: RideConfirmUiState, estimate: Double?, actions: Rid
     val canUp = estimate != null && FareStepper.canIncrease(state.proposedDzd, estimate)
     val changed = estimate != null && state.proposedDzd.toInt() != estimate.toInt()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFEEF5FF)).padding(horizontal = 12.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BubuColor.Tint).border(1.dp, BubuColor.Lavender, RoundedCornerShape(22.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.alpha(if (can) 1f else 0.45f)) { NBRoundButton("remove", stringResource(R.string.gp_fare_decrease), { if (can) actions.onMinus() }, bg = Color.White, tint = BubuColor.Blue, size = 52.dp) }
+            Box(Modifier.alpha(if (can) 1f else 0.45f)) { NBRoundButton("remove", stringResource(R.string.gp_fare_decrease), { if (can) actions.onMinus() }, bg = BubuColor.Lavender, tint = BubuColor.StageDeep, size = 48.dp) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.rq_your_price), style = BubuType.labelMd.copy(color = BubuColor.TextSecondary))
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-                    AnimatedAmount(state.proposedDzd, BubuFormat.number(state.proposedDzd.toLong(), lang), BubuType.price.copy(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold))
-                    Text(BubuFormat.currency(lang), style = BubuType.bodyLg.copy(color = BubuColor.Blue, fontWeight = FontWeight.Bold), modifier = Modifier.padding(bottom = 5.dp))
+                    AnimatedAmount(state.proposedDzd, BubuFormat.number(state.proposedDzd.toLong(), lang), BubuType.price.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold, color = BubuColor.Electric))
+                    Text(BubuFormat.currency(lang), style = BubuType.bodyLg.copy(color = BubuColor.Electric, fontWeight = FontWeight.Bold), modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
-            Box(Modifier.alpha(if (canUp) 1f else 0.45f)) { NBRoundButton("add", stringResource(R.string.gp_fare_increase), { if (canUp) actions.onPlus() }, bg = Color.White, tint = BubuColor.Blue, size = 52.dp) }
+            Box(Modifier.alpha(if (canUp) 1f else 0.45f)) { NBRoundButton("add", stringResource(R.string.gp_fare_increase), { if (canUp) actions.onPlus() }, bg = BubuColor.Lavender, tint = BubuColor.StageDeep, size = 48.dp) }
         }
         Text(stringResource(R.string.rq_price_hint), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
         if (estimate != null) {
@@ -554,13 +557,14 @@ private fun WomenOnlyRow(on: Boolean, onChange: (Boolean) -> Unit, notAllowed: B
 
 @Composable
 private fun PaymentNote() {
+    // stage payment row: tint, lavender edge, wallet in a lavender circle
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(20.dp)).background(NBPage).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(20.dp)).background(BubuColor.Tint).border(1.dp, BubuColor.Lavender, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BubuIcon("payments", size = 22.dp, tint = BubuColor.Navy)
+        Box(Modifier.size(36.dp).clip(CircleShape).background(BubuColor.Lavender), contentAlignment = Alignment.Center) { BubuIcon("account_balance_wallet", size = 17.dp, tint = BubuColor.StageDeep) }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.rq_pay_cash), style = BubuType.bodyLg.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            Text(stringResource(R.string.rq_pay_cash), style = BubuType.bodyLg.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = BubuColor.Ink))
             Text(stringResource(R.string.rq_pay_cash_sub), style = BubuType.bodySm)
         }
     }

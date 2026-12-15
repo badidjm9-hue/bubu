@@ -31,7 +31,11 @@ class KherjaApp : Application() {
     lateinit var container: AppContainer
         private set
 
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // A failure in a background startup job (push token, token migration, sync) must never kill the process: an uncaught
+    // throwable in this scope would reach the thread's default handler and close the app right after it opened.
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.w("KherjaApp", "background startup job failed", e)
+    })
 
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)

@@ -36,8 +36,8 @@ object BubuEnterFrame {
         val local = (elapsedMs - BubuMotionTokens.staggerDelay(index)).toFloat() / BubuMotionTokens.ENTER_MS
         return BubuMotionTokens.Enter.transform(local.coerceIn(0f, 1f))
     }
-    fun alpha(p: Float) = dz.kherja.app.ui.glass.BubuMotionSpec.EnterFromOpacity + (1f - dz.kherja.app.ui.glass.BubuMotionSpec.EnterFromOpacity) * p
-    fun translateDp(p: Float) = dz.kherja.app.ui.glass.BubuMotionSpec.EnterFromTranslateY * (1f - p)
+    fun alpha(p: Float) = p
+    fun translateDp(p: Float) = StageMotion.RISE_DP * (1f - p)
 }
 
 /**
@@ -130,12 +130,12 @@ fun DrawScope.drawTrimmedPath(path: Path, fraction: Float, color: Color, width: 
     drawPath(out, color, style = Stroke(width, cap = StrokeCap.Round))
 }
 
-/** Route draw-in progress: 0→1 once per [key] over surface-in·3 (840 ms); Reduce Motion → 1 at once. */
+/** Route draw-in progress: 0→1 once per [key] over 900 ms (ease.stage); Reduce Motion → 1 at once. */
 @Composable
 fun rememberRouteDraw(key: Any?): Float {
     val m = bubuMotion()
     val a = remember(key) { Animatable(if (m.reduced) 1f else 0f) }
-    LaunchedEffect(key) { if (!m.reduced) a.animateTo(1f, tween(BubuMotionTokens.SURFACE_IN_MS * 3, easing = BubuMotionTokens.SurfaceIn)) }
+    LaunchedEffect(key) { if (!m.reduced) a.animateTo(1f, tween(StageMotion.ROUTE_MS, easing = StageMotion.EaseStage)) }
     return a.value
 }
 

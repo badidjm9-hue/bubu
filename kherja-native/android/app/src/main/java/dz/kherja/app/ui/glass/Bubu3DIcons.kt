@@ -1,6 +1,8 @@
 package dz.kherja.app.ui.glass
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -92,34 +94,24 @@ fun Bubu3DImage(id: Int, size: Dp, modifier: Modifier = Modifier) {
 }
 
 /**
- * Light liquid-glass icon orb (prototype `.ic`): soft radial white -> light grey body, a narrow soft white highlight on top and a
- * small soft navy shadow. [active] = navy body with a white glyph (selected / primary). Visual only; callers own the touch target.
+ * Stage icon orb (`.nav .o` / `.circ`): tint disc with a lavender hairline and a deep purple glyph. [active] = deep purple disc
+ * with a white glyph (selected / primary). [glass] = white glass disc with a soft deep purple float shadow (orbs over the map,
+ * back / bell buttons). Visual only; callers own the touch target.
  */
 @Composable
 fun BubuOrb(
     icon: String, size: Dp, modifier: Modifier = Modifier, active: Boolean = false, danger: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape, mirror: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape, mirror: Boolean = false, glass: Boolean = false,
 ) {
+    val glyph = if (active || danger) androidx.compose.ui.graphics.Color.White else BubuColor.StageDeep
     val body = when {
-        danger -> listOf(androidx.compose.ui.graphics.Color(0xFFFF6B78), BubuColor.Danger)
-        active -> listOf(androidx.compose.ui.graphics.Color(0xFF7B55F0), BubuColor.NavyMid, BubuColor.Navy)
-        else -> listOf(androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color(0xFFF1F3F8), androidx.compose.ui.graphics.Color(0xFFE2E6EE))
+        danger -> Modifier.clip(shape).background(BubuColor.Danger)
+        active -> Modifier.clip(shape).background(BubuColor.StageDeep)
+        glass -> Modifier.whiteGlass(shape)
+        else -> Modifier.clip(shape).background(BubuColor.Tint).border(1.dp, BubuColor.Lavender, shape)
     }
-    val glyph = if (active || danger) androidx.compose.ui.graphics.Color.White else BubuColor.Navy
     androidx.compose.foundation.layout.Box(
-        modifier.size(size)
-            .bubuShadow(y = 3.dp, blur = 8.dp, shape = shape, color = BubuColor.Navy, alpha = if (active) 0.22f else 0.10f)
-            .clip(shape)
-            .drawBehind {
-                drawRect(androidx.compose.ui.graphics.Brush.radialGradient(body, center = androidx.compose.ui.geometry.Offset(this.size.width * 0.3f, this.size.height * 0.2f), radius = this.size.maxDimension * 1.05f))
-                // narrow soft top highlight
-                val w = this.size.width * 0.48f; val h = this.size.height * 0.26f
-                drawOval(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = if (active) 0.28f else 0.9f), androidx.compose.ui.graphics.Color.Transparent), startY = this.size.height * 0.09f, endY = this.size.height * 0.09f + h),
-                    topLeft = androidx.compose.ui.geometry.Offset(this.size.width * 0.22f, this.size.height * 0.09f), size = androidx.compose.ui.geometry.Size(w, h)
-                )
-            },
+        modifier.size(size).then(body),
         contentAlignment = androidx.compose.ui.Alignment.Center
-    ) { BubuIcon(icon, size = size * 0.45f, tint = glyph, mirror = mirror) }
+    ) { BubuIcon(icon, size = size * 0.48f, tint = glyph, mirror = mirror) }
 }
-

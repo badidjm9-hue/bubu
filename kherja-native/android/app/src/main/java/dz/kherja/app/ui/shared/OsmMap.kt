@@ -68,10 +68,14 @@ private fun configureOsm(context: Context) {
     osmConfigured = true
 }
 
-/** Soft, slightly desaturated and lightened tiles, so the map sits quietly behind the glass UI. */
+/**
+ * Stage tint: tiles are mostly desaturated, then pulled toward lavender (#EBE3FE), so the real map reads like the board's
+ * lavender city (white roads stay white, blocks and water turn lilac-grey) and sits quietly behind the sheet.
+ */
 private fun softTileFilter(): ColorMatrixColorFilter {
-    val m = ColorMatrix().apply { setSaturation(0.55f) }
-    m.postConcat(ColorMatrix(floatArrayOf(0.92f, 0f, 0f, 0f, 22f, 0f, 0.92f, 0f, 0f, 22f, 0f, 0f, 0.95f, 0f, 28f, 0f, 0f, 0f, 1f, 0f)))
+    val m = ColorMatrix().apply { setSaturation(0.3f) }
+    // out = 0.74 * in + 0.26 * lavender (235, 227, 254)
+    m.postConcat(ColorMatrix(floatArrayOf(0.74f, 0f, 0f, 0f, 61f, 0f, 0.74f, 0f, 0f, 59f, 0f, 0f, 0.74f, 0f, 66f, 0f, 0f, 0f, 1f, 0f)))
     return ColorMatrixColorFilter(m)
 }
 
@@ -81,13 +85,38 @@ private fun markerDrawable(context: Context, kind: OsmMarkerKind): Drawable {
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp); val p = Paint(Paint.ANTI_ALIAS_FLAG); val r = size / 2f
     fun disc(radius: Float, color: Int) { p.color = color; c.drawCircle(r, r, radius, p) }
+    // stage markers: origin = white dot with a deep ring, destination = deep pin with a lime centre, you = electric dot in a
+    // white ring (its pulse is [PulseOverlay]), driver = the top-view car in lime (board `#car-top-lime`)
     when (kind) {
-        OsmMarkerKind.PICKUP -> { disc(r * 0.86f, 0x40000000); disc(r * 0.78f, 0xFFFFFFFF.toInt()); disc(r * 0.58f, 0xFF5126D8.toInt()) }
-        OsmMarkerKind.DROPOFF -> { disc(r * 0.86f, 0x40000000); disc(r * 0.78f, 0xFFFFFFFF.toInt()); disc(r * 0.62f, 0xFF17132B.toInt()); disc(r * 0.26f, 0xFFC8F560.toInt()) }
-        OsmMarkerKind.DRIVER -> { disc(r * 0.86f, 0x40000000); disc(r * 0.78f, 0xFFFFFFFF.toInt()); disc(r * 0.62f, 0xFF6A3FE6.toInt()); disc(r * 0.22f, 0xFFFFFFFF.toInt()) }
-        OsmMarkerKind.USER -> { disc(r * 0.95f, 0x331A73E8); disc(r * 0.46f, 0xFFFFFFFF.toInt()); disc(r * 0.36f, 0xFF1A73E8.toInt()) }
+        OsmMarkerKind.PICKUP -> { disc(r * 0.62f, 0x33280F62); disc(r * 0.52f, 0xFF280F62.toInt()); disc(r * 0.30f, 0xFFFFFFFF.toInt()) }
+        OsmMarkerKind.DROPOFF -> { disc(r * 0.80f, 0x40280F62); disc(r * 0.72f, 0xFF280F62.toInt()); disc(r * 0.28f, 0xFFC4EE87.toInt()) }
+        OsmMarkerKind.USER -> { disc(r * 0.70f, 0x55280F62); disc(r * 0.62f, 0xFFFFFFFF.toInt()); disc(r * 0.42f, 0xFF5318EB.toInt()) }
+        OsmMarkerKind.DRIVER -> {
+            val k = size / 40f
+            fun rr(x: Float, y: Float, w: Float, h: Float, rad: Float, color: Int) { p.color = color; c.drawRoundRect(android.graphics.RectF((x + 9f) * k, (y + 2f) * k, (x + 9f + w) * k, (y + 2f + h) * k), rad * k, rad * k, p) }
+            rr(2f, 2.5f, 18f, 34f, 8f, 0x40280F62)
+            rr(2f, 1f, 18f, 34f, 8f, 0xFFC4EE87.toInt())
+            rr(5f, 8f, 12f, 7f, 3f, 0xFF280F62.toInt())
+            rr(5f, 24f, 12f, 5f, 2.5f, 0xB3280F62.toInt())
+        }
     }
     return BitmapDrawable(context.resources, bmp)
+}
+
+/**
+ * "You are here" pulse (stage motion 7): a ring grows 0 → 22 dp around the user dot while fading 0.35 → 0, every 2.4 s.
+ * Drawn under the markers; still (a faint fixed ring) with Reduce Motion.
+ */
+private class PulseOverlay(private val mapView: MapView, var point: GeoPoint, private val animate: Boolean) : org.osmdroid.views.overlay.Overlay() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5318EB.toInt() }
+    override fun draw(c: Canvas, projection: org.osmdroid.views.Projection) {
+        val pt = projection.toPixels(point, null)
+        val d = mapView.resources.displayMetrics.density
+        val t = if (animate) (android.os.SystemClock.uptimeMillis() % 2400L) / 2400f else 0.3f
+        paint.alpha = ((1f - t) * 0.35f * 255).toInt()
+        c.drawCircle(pt.x.toFloat(), pt.y.toFloat(), (11f + 22f * t) * d, paint)
+        if (animate) mapView.postInvalidateDelayed(40)
+    }
 }
 
 /**
@@ -117,6 +146,7 @@ fun OsmMapView(
             controller.setZoom(zoom); controller.setCenter(center)
         }
     }
+    val animatePulse = !dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -155,7 +185,8 @@ fun OsmMapView(
             factory = { mapView },
             modifier = Modifier.matchParentSize(),
             update = { v ->
-                v.overlays.removeAll { it is Marker }
+                v.overlays.removeAll { it is Marker || it is PulseOverlay }
+                markers.firstOrNull { it.kind == OsmMarkerKind.USER }?.let { u -> v.overlays.add(PulseOverlay(v, GeoPoint(u.latitude, u.longitude), animatePulse)) }
                 markers.forEach { m ->
                     v.overlays.add(Marker(v).apply {
                         position = GeoPoint(m.latitude, m.longitude)
@@ -172,7 +203,7 @@ fun OsmMapView(
             "© OpenStreetMap",
             modifier = Modifier.align(Alignment.BottomStart).padding(attributionPadding)
                 .clip(RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-            style = TextStyle(fontSize = 10.sp, color = Color(0xFF5E5875))
+            style = TextStyle(fontSize = 10.sp, color = Color(0xFF5F5873))
         )
     }
 }

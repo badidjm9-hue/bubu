@@ -31,6 +31,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -172,7 +179,7 @@ fun BubuPage(
             }
             if (footer != null) {
                 Column(
-                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.6f))))
+                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = 0.92f), Color.White)))
                         .navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp), content = footer
                 )
@@ -182,33 +189,32 @@ fun BubuPage(
 }
 
 // ============================================================================ choice / toggle / info
-/** Selectable pill (filters, categories, tip amounts): blue when selected, glass when not. */
+/** Stage chip (sort chips, filters, tip amounts): deep purple pill when selected, lavender when not (220 ms crossfade). */
 @Composable
 fun BubuChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: String? = null) {
-    val bg by animateColorAsState(if (selected) BubuColor.Blue else BubuColor.Card.copy(alpha = 0.78f), label = "chipBg")
-    val fg = if (selected) Color.White else BubuColor.Navy
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val bg by animateColorAsState(if (selected) BubuColor.StageDeep else BubuColor.Lavender, m.state(), label = "chipBg")
+    val fg by animateColorAsState(if (selected) Color.White else BubuColor.StageDeep, m.state(), label = "chipFg")
     Row(
-        modifier.bubuShadow(y = 3.dp, blur = 10.dp, shape = RoundedCornerShape(BubuRadius.Pill))
-            .clip(RoundedCornerShape(BubuRadius.Pill)).background(bg)
-            .border(1.dp, if (selected) BubuColor.Blue else BubuColor.Outline.copy(alpha = 0.5f), RoundedCornerShape(BubuRadius.Pill))
-            .heightIn(min = 48.dp).pressScale(onClick).padding(horizontal = 16.dp, vertical = 10.dp).semantics { contentDescription = text; this.selected = selected },
+        modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(bg)
+            .heightIn(min = 44.dp).pressScale(onClick).padding(horizontal = 14.dp, vertical = 9.dp).semantics { contentDescription = text; this.selected = selected },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (icon != null) BubuIcon(icon, size = 18.dp, tint = if (selected) Color.White else null)
-        Text(text, style = BubuType.label.copy(color = fg), maxLines = 2)
+        if (icon != null) BubuIcon(icon, size = 18.dp, tint = fg)
+        Text(text, style = BubuType.label.copy(color = fg, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2)
     }
 }
 
-/** Glass card that is a single choice (vehicle, payment method, category). Selected = 2 px blue ring + radio dot. */
+/** Single-choice card (vehicle, payment method, category): lime when selected (selection pop), lavender when not. */
 @Composable
 fun GlassOptionCard(
     selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(BubuRadius.Card)
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val bg by animateColorAsState(if (selected) BubuColor.Lime else BubuColor.Lavender, m.state(), label = "optBg")
     Box(
-        modifier.fillMaxWidth().bubuShadow(shape = shape).clip(shape)
-            .background(Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.92f), BubuColor.Card.copy(alpha = 0.62f))))
-            .border(if (selected) 2.dp else 1.dp, if (selected) SolidColor(BubuColor.Blue) else SolidColor(BubuColor.Outline.copy(alpha = 0.35f)), shape)
+        modifier.fillMaxWidth().selectionPop(selected).clip(shape).background(bg)
             .pressScale(onClick, enabled = enabled)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,25 +226,30 @@ fun GlassOptionCard(
 
 @Composable
 fun BubuRadio(selected: Boolean) {
+    // stage tick: deep circle with a lime check when selected, empty lavender-edged circle otherwise
     Box(
-        Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) BubuColor.Blue else BubuColor.TextTertiary, CircleShape),
+        Modifier.size(24.dp).clip(CircleShape).background(if (selected) BubuColor.StageDeep else Color.White).border(if (selected) 0.dp else 2.dp, BubuColor.Lilac, CircleShape),
         contentAlignment = Alignment.Center
-    ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(BubuColor.Blue)) }
+    ) { if (selected) BubuIcon("check", size = 15.dp, tint = BubuColor.Lime) }
 }
 
 @Composable
 fun BubuSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val track by animateColorAsState(if (checked) BubuColor.Blue else BubuColor.TextTertiary.copy(alpha = 0.45f), label = "swTrack")
-    // 52 x 48 dp touch target around the 52 x 32 track; real switch semantics (TalkBack: "switch, on/off").
+    // stage switch: lime track + deep knob when on, lavender track + white knob when off; the knob springs across (spring.pop)
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val track by animateColorAsState(if (checked) BubuColor.Lime else BubuColor.Lavender, m.state(), label = "swTrack")
+    val knob by animateColorAsState(if (checked) BubuColor.StageDeep else Color.White, m.state(), label = "swKnob")
+    val x by androidx.compose.animation.core.animateFloatAsState(if (checked) 1f else 0f, m.pop(), label = "swX")
+    // 54 x 48 dp touch target around the 54 x 32 track; real switch semantics (TalkBack: "switch, on/off").
     Box(
-        modifier.size(width = 52.dp, height = 48.dp)
+        modifier.size(width = 54.dp, height = 48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onChange(it) }),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(width = 52.dp, height = 32.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(track).padding(3.dp)) {
+        Box(Modifier.size(width = 54.dp, height = 32.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(track).padding(3.dp)) {
             Box(
-                Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(26.dp)
-                    .bubuShadow(y = 2.dp, blur = 6.dp, shape = CircleShape).clip(CircleShape).background(BubuColor.Card)
+                Modifier.offset(x = 22.dp * x).size(26.dp).clip(CircleShape).background(knob)
+                    .border(if (checked) 0.dp else 1.dp, BubuColor.Lilac.copy(alpha = 0.6f), CircleShape)
             )
         }
     }
@@ -252,12 +263,12 @@ fun GlassToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit,
 
 /** Label : value row used by receipts / details (label secondary, value bold, right aligned). */
 @Composable
-fun BubuInfoRow(label: String, value: String, modifier: Modifier = Modifier, emphasize: Boolean = false, valueColor: Color = BubuColor.Navy) {
+fun BubuInfoRow(label: String, value: String, modifier: Modifier = Modifier, emphasize: Boolean = false, valueColor: Color = if (emphasize) BubuColor.Electric else BubuColor.Ink) {
     Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Text(label, style = BubuType.bodySm, modifier = Modifier.weight(0.45f))
         Spacer(Modifier.width(10.dp))
         Text(
-            value, style = (if (emphasize) BubuType.priceSm else BubuType.label.copy(fontSize = 14.sp)).copy(color = valueColor),
+            value, style = (if (emphasize) BubuType.priceSm else BubuType.label.copy(fontSize = 15.sp)).copy(color = valueColor),
             modifier = Modifier.weight(0.55f), textAlign = TextAlign.End
         )
     }
@@ -265,7 +276,7 @@ fun BubuInfoRow(label: String, value: String, modifier: Modifier = Modifier, emp
 
 @Composable
 fun BubuDivider(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(1.dp).background(BubuColor.TextTertiary.copy(alpha = 0.18f)))
+    Box(modifier.fillMaxWidth().height(1.dp).background(BubuColor.Lavender))
 }
 
 /** Inline validation / error line (burgundy, with the error glyph). */
@@ -273,7 +284,7 @@ fun BubuDivider(modifier: Modifier = Modifier) {
 fun BubuInlineError(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         BubuIcon("error_circle", size = 16.dp)
-        Text(text, style = BubuType.caption.copy(color = BubuColor.Burgundy), modifier = Modifier.weight(1f))
+        Text(text, style = BubuType.caption.copy(color = BubuColor.Danger), modifier = Modifier.weight(1f))
     }
 }
 
@@ -287,7 +298,7 @@ fun BubuStepper(
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Box(Modifier.alpha50(canMinus)) { GlassIconButton("minus", { if (canMinus) onMinus() }, size = 44.dp, contentDescription = minusDescription) }
-            Text(valueText, style = BubuType.price.copy(color = BubuColor.Navy), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+            Text(valueText, style = BubuType.price.copy(color = BubuColor.Electric), textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
             Box(Modifier.alpha50(canPlus)) { GlassIconButton("plus", { if (canPlus) onPlus() }, size = 44.dp, contentDescription = plusDescription) }
         }
         if (caption != null) Text(caption, style = BubuType.caption, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
@@ -296,19 +307,44 @@ fun BubuStepper(
 
 private fun Modifier.alpha50(enabled: Boolean): Modifier = if (enabled) this else this.alpha(0.45f)
 
-/** 1–5 star rating (tap to set). */
+/** 1–5 star rating (tap to set). On tap the stars fill one after another, 50 ms apart, each with a small spring (stage stars). */
 @Composable
 fun BubuStarRating(stars: Int, onChange: ((Int) -> Unit)?, modifier: Modifier = Modifier, size: Dp = 44.dp, starDescription: @Composable (Int) -> String = { it.toString() }) {
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 1..5) {
             val on = i <= stars
             val desc = starDescription(i)
+            val scale = remember { androidx.compose.animation.core.Animatable(1f) }
+            val first = remember { booleanArrayOf(true) }
+            LaunchedEffect(on) {
+                if (first[0]) { first[0] = false; return@LaunchedEffect }
+                if (on && !m.reduced) {
+                    kotlinx.coroutines.delay(((i - 1) * dz.kherja.app.ui.glass.motion.StageMotion.STAR_STAGGER_MS).toLong())
+                    scale.snapTo(0.6f); scale.animateTo(1f, dz.kherja.app.ui.glass.motion.StageMotion.pop())
+                }
+            }
             Box(
-                Modifier.size(size).let { m -> if (onChange != null) m.pressScale({ onChange(i) }) else m }.semantics { contentDescription = desc },
+                Modifier.size(size).let { mm -> if (onChange != null) mm.pressScale({ onChange(i) }) else mm }.semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center
-            ) { BubuIcon("star", size = size * 0.78f, filled = on, tint = if (on) BubuColor.Blue else BubuColor.OutlineVariant) }
+            ) { BubuIcon("star", size = size * 0.78f, filled = true, tint = if (on) BubuColor.Electric else BubuColor.Lavender, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) }
         }
     }
+}
+
+/**
+ * Selection pop (stage motion 4): when [selected] turns on, the element springs from 0.97 to 1 (spring.pop). The background
+ * crossfade is the caller's animateColorAsState. Reduce Motion → nothing.
+ */
+fun Modifier.selectionPop(selected: Boolean): Modifier = composed {
+    val m = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val s = remember { androidx.compose.animation.core.Animatable(1f) }
+    val first = remember { booleanArrayOf(true) }
+    LaunchedEffect(selected) {
+        if (first[0]) { first[0] = false; return@LaunchedEffect }
+        if (selected && !m.reduced) { s.snapTo(0.97f); s.animateTo(1f, dz.kherja.app.ui.glass.motion.StageMotion.pop()) }
+    }
+    this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
 /** Code boxes (OTP 4, delivery PIN 4 legacy / 6 new). One hidden text field drives the boxes; 6 boxes are narrower so they fit 360 dp. */
@@ -327,9 +363,9 @@ fun BubuCodeBoxes(value: String, onChange: (String) -> Unit, modifier: Modifier 
                     val shape = RoundedCornerShape(BubuRadius.Input)
                     val focus = i == value.length
                     Box(
-                        Modifier.size(width = if (wide) 62.dp else 46.dp, height = if (wide) 68.dp else 60.dp).bubuShadow(y = 4.dp, blur = 14.dp, shape = shape).clip(shape)
-                            .background(if (c != null) BubuColor.LightBlue.copy(alpha = 0.3f) else Color.White)
-                            .border(if (error) 2.dp else if (focus) 2.dp else 1.dp, if (error) BubuColor.Burgundy else if (focus || c != null) BubuColor.Blue else BubuColor.OutlineVariant.copy(alpha = 0.6f), shape),
+                        Modifier.size(width = if (wide) 62.dp else 46.dp, height = if (wide) 68.dp else 60.dp).clip(shape)
+                            .background(if (c != null) BubuColor.Tint else Color.White)
+                            .border(if (error) 2.dp else if (focus) 2.dp else 1.dp, if (error) BubuColor.Danger else if (focus) BubuColor.Lilac else BubuColor.Lavender, shape),
                         contentAlignment = Alignment.Center
                     ) { Text(c?.toString() ?: "", style = BubuType.title) }
                 }
@@ -345,9 +381,9 @@ fun BubuPinDisplay(pin: String, modifier: Modifier = Modifier) {
         pin.forEach { ch ->
             val shape = RoundedCornerShape(BubuRadius.Input)
             Box(
-                Modifier.size(width = 62.dp, height = 72.dp).bubuShadow(shape = shape, color = BubuColor.Blue).clip(shape)
-                    .background(BubuGradient.primary()), contentAlignment = Alignment.Center
-            ) { Text(ch.toString(), style = BubuType.display.copy(color = Color.White)) }
+                Modifier.size(width = 62.dp, height = 72.dp).clip(shape)
+                    .background(BubuColor.Lime), contentAlignment = Alignment.Center
+            ) { Text(ch.toString(), style = BubuType.display.copy(color = BubuColor.Ink, fontFeatureSettings = "tnum")) }
         }
     }
 }
@@ -358,7 +394,7 @@ fun BubuPageDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0 until count) {
             val sel = i == selected
-            Box(Modifier.height(8.dp).width(if (sel) 28.dp else 8.dp).clip(CircleShape).background(if (sel) BubuColor.Blue else BubuColor.OutlineVariant))
+            Box(Modifier.height(8.dp).width(if (sel) 28.dp else 8.dp).clip(CircleShape).background(if (sel) BubuColor.StageDeep else BubuColor.Lavender))
         }
     }
 }
@@ -367,7 +403,7 @@ fun BubuPageDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
 @Composable
 fun BubuTwoLine(title: String, subtitle: String?, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(title, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -390,31 +426,25 @@ fun BubuMapView(
         if (live) liveMap!!(Modifier.fillMaxSize()) else {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width; val h = size.height
-                drawRect(Brush.verticalGradient(listOf(Color(0xFFE6F8FD), Color(0xFFDBF5FF))))
-                // water (top-right bay) and park (left)
-                drawOval(Color(0xFF8ADFF2).copy(alpha = 0.55f), Offset(w * 0.62f, -h * 0.12f), Size(w * 0.7f, h * 0.30f))
-                drawRoundRect(Color(0xFFCDEBD6).copy(alpha = 0.75f), Offset(w * 0.02f, h * 0.30f), Size(w * 0.16f, h * 0.20f), CornerRadius(24f, 24f))
-                // city blocks + street grid
-                val road = Color.White
-                val blk = Color(0xFFCDEEF7)
-                for (r in 0..6) for (c in 0..4) {
-                    val bx = w * (0.04f + c * 0.22f); val by = h * (0.02f + r * 0.15f)
-                    drawRoundRect(blk, Offset(bx, by), Size(w * 0.18f, h * 0.115f), CornerRadius(14f, 14f))
+                // stage city (decorative; the route below is a schematic, labelled by [previewChip])
+                val k = maxOf(w / 360f, h / 760f)
+                clipRect {
+                    translate((w - 360f * k) / 2f, (h - 760f * k) / 2f) {
+                        scale(k, k, pivot = Offset.Zero) { drawStageCity() }
+                    }
                 }
-                for (r in 0..6) drawLine(road, Offset(0f, h * (0.135f + r * 0.15f)), Offset(w, h * (0.135f + r * 0.15f)), 10f)
-                for (c in 0..4) drawLine(road, Offset(w * (0.225f + c * 0.22f), 0f), Offset(w * (0.225f + c * 0.22f), h), 10f)
                 if (showRoute) {
                     val p = Path().apply {
                         moveTo(w * 0.30f, h * 0.20f); lineTo(w * 0.30f, h * 0.42f); lineTo(w * 0.52f, h * 0.42f)
                         lineTo(w * 0.52f, h * 0.27f); lineTo(w * 0.74f, h * 0.27f); lineTo(w * 0.74f, h * 0.58f)
                     }
-                    drawTrimmedPath(p, draw, BubuColor.Burgundy, 5.dp.toPx())
+                    drawTrimmedPath(p, draw, BubuColor.Electric, 5.dp.toPx())
                     if (progress != null) {
                         val q = Path().apply { moveTo(w * 0.30f, h * 0.20f); lineTo(w * 0.30f, h * 0.42f); lineTo(w * 0.30f + (w * 0.22f) * ((progress * 3f - 1f).coerceIn(0f, 1f)), h * 0.42f) }
-                        drawPath(q, BubuColor.Blue, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(q, BubuColor.StageDeep, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
-                    pin(Offset(w * 0.30f, h * 0.20f), BubuColor.Burgundy)
-                    pin(Offset(w * 0.74f, h * 0.58f), BubuColor.Blue)
+                    pin(Offset(w * 0.30f, h * 0.20f), BubuColor.Electric)
+                    pin(Offset(w * 0.74f, h * 0.58f), BubuColor.StageDeep)
                 }
             }
         }
@@ -446,7 +476,7 @@ fun BubuMapSheetLayout(
     topEndIcon: String? = null, onTopEnd: (() -> Unit)? = null, topEndDescription: String? = null,
     map: @Composable (Modifier) -> Unit, sheet: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize().background(BubuColor.Background)) {
+    Box(modifier.fillMaxSize().background(Color.White)) {
         map(Modifier.fillMaxSize())
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen, vertical = 8.dp),
@@ -455,12 +485,9 @@ fun BubuMapSheetLayout(
             if (onBack != null) GlassIconButton("chevron_left", onBack, mirror = true, contentDescription = backDescription) else Spacer(Modifier.size(44.dp))
             if (topEndIcon != null && onTopEnd != null) GlassIconButton(topEndIcon, onTopEnd, contentDescription = topEndDescription)
         }
-        val shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet)
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().bubuShadow(y = (-6).dp, blur = 30.dp, shape = shape, alpha = BubuElevation.FloatAlpha)
-                .clip(shape).background(Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.97f), BubuColor.Card.copy(alpha = 0.90f))))
-                .border(1.dp, GlassBorderBrush, shape)
-                .navigationBarsPadding().imePadding().padding(horizontal = BubuSpace.Screen).padding(top = 20.dp, bottom = 16.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetSpringUp().glassSheet()
+                .navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = sheet
         )
     }
@@ -475,10 +502,10 @@ fun BubuRouteCard(pickup: String, dropoff: String, modifier: Modifier = Modifier
             Modifier.fillMaxWidth().let { if (onPickup != null) it.pressScale(onPickup) else it }.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.size(14.dp).clip(CircleShape).border(4.dp, BubuColor.Blue, CircleShape).background(BubuColor.Card))
+            Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White).border(3.5.dp, BubuColor.StageDeep, CircleShape))
             Column(Modifier.weight(1f)) {
                 if (pickupLabel != null) Text(pickupLabel, style = BubuType.caption)
-                Text(pickup, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pickup, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         BubuDivider()
@@ -486,10 +513,10 @@ fun BubuRouteCard(pickup: String, dropoff: String, modifier: Modifier = Modifier
             Modifier.fillMaxWidth().let { if (onDropoff != null) it.pressScale(onDropoff) else it }.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(BubuColor.Burgundy))
+            Box(Modifier.size(14.dp).clip(CircleShape).background(BubuColor.StageDeep), contentAlignment = Alignment.Center) { Box(Modifier.size(6.dp).clip(CircleShape).background(BubuColor.Lime)) }
             Column(Modifier.weight(1f)) {
                 if (dropoffLabel != null) Text(dropoffLabel, style = BubuType.caption)
-                Text(dropoff, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(dropoff, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -501,19 +528,30 @@ fun BubuDriverCard(
     name: String, subtitle: String?, modifier: Modifier = Modifier, ratingText: String? = null,
     onCall: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, callDescription: String? = null, messageDescription: String? = null,
 ) {
-    GlassCard(modifier.fillMaxWidth(), contentPadding = 12.dp) {
+    // stage driver card: white 24 dp card, lilac initials disc, bold name, lavender call / message circles
+    WhiteGlassCard(modifier.fillMaxWidth(), contentPadding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BubuAvatar(name, size = 56.dp)
+            BubuAvatar(name, size = 48.dp)
             Column(Modifier.weight(1f)) {
-                Text(name, style = BubuType.section.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = BubuType.section, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (ratingText != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BubuIcon("star", size = 15.dp, tint = BubuColor.Star)
                     Text(ratingText, style = BubuType.bodySm, maxLines = 1)
+                    BubuIcon("star", size = 14.dp, tint = BubuColor.Electric, filled = true)
                 }
                 if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (onCall != null) GlassIconButton("phone", onCall, contentDescription = callDescription)
-            if (onMessage != null) GlassIconButton("chat", onMessage, contentDescription = messageDescription)
+            if (onCall != null) StageCircleButton("phone", onCall, callDescription)
+            if (onMessage != null) StageCircleButton("chat", onMessage, messageDescription)
+        }
+    }
+}
+
+/** Stage `.circ.lav`: 42 dp lavender circle with a deep purple glyph, 48 dp touch target. */
+@Composable
+fun StageCircleButton(icon: String, onClick: () -> Unit, description: String?, modifier: Modifier = Modifier, deep: Boolean = false, mirror: Boolean = false) {
+    Box(modifier.size(48.dp).pressScale(onClick).semantics { if (description != null) contentDescription = description }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(if (deep) BubuColor.StageDeep else BubuColor.Lavender), contentAlignment = Alignment.Center) {
+            BubuIcon(icon, size = 19.dp, tint = if (deep) Color.White else BubuColor.StageDeep, mirror = mirror)
         }
     }
 }
@@ -521,7 +559,7 @@ fun BubuDriverCard(
 /** Large soft-3D hero area (illustration over a pale blue gradient) used by onboarding, tracking and success screens. */
 @Composable
 fun BubuHeroArt(illustration: String, modifier: Modifier = Modifier, height: Dp = 220.dp) {
-    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(BubuRadius.Sheet)).background(BubuGradient.heroCard().let { Brush.verticalGradient(listOf(Color(0xFFDBF5FF), Color(0xFFF5FAFD))) })) {
+    Box(modifier.fillMaxWidth().height(height).vehicleWell(RoundedCornerShape(BubuRadius.Card))) {
         BubuIllustration(illustration, Modifier.fillMaxSize().padding(8.dp))
     }
 }

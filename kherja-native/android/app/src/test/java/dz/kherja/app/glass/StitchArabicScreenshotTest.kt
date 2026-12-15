@@ -20,7 +20,7 @@ class StitchArabicScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = LayoutDirection.RTL), theme = "android:Theme.Material.Light.NoActionBar")
     private fun snap(name: String, content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } } } }
-    private val nav = listOf(BubuNavItem("home", "الرئيسية", "home"), BubuNavItem("trips", "رحلاتي", "directions_car"), BubuNavItem("deliveries", "التوصيلات", "local_shipping"), BubuNavItem("profile", "حسابي", "person"))
+    private val nav = listOf(BubuNavItem("home", "الرئيسية", "home"), BubuNavItem("trips", "رحلاتي", "s_trips"), BubuNavItem("deliveries", "التوصيلات", "local_shipping"), BubuNavItem("profile", "حسابي", "person"))
     private val route = RouteSummary("حيدرة، الجزائر", "البريد المركزي، وسط الجزائر", 5.4, 11)
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,8 +55,8 @@ data class BubuNavItem(val key: String, val label: String, val icon: String, val
 /** Measured height (dp) of the floating bottom bar incl. its margins and the navigation-bar inset; null until the shell has measured it. */
 val LocalBubuNavHeight = androidx.compose.runtime.compositionLocalOf<Dp?> { null }
 
-/** Fallback bar height (no inset) used before the first measurement and in previews: 16 margin + 6 pad + 40 orb + 2 + label + 6 pad + 16 margin. */
-private val NavBarFallback = 112.dp
+/** Fallback bar height (no inset) used before the first measurement and in previews: 12 margin + 74 pill + 12 margin. */
+private val NavBarFallback = 98.dp
 
 /** Space the last item of a scrolling tab screen must leave at the bottom so it clears the floating nav pill (+ system nav bar). */
 @Composable
@@ -68,39 +69,62 @@ fun bubuNavClearance(extra: Dp = 12.dp): Dp {
 @Composable
 fun bubuSystemBottom(extra: Dp = 16.dp): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + extra
 
-/** Size of every liquid-glass orb on Home and in the nav. */
-val BubuOrbSize = 40.dp
+/** Size of the round glass orbs on Home (profile / bell) and of icon buttons. */
+val BubuOrbSize = 44.dp
+
+/** Nav item circle (stage `.nav .o`). */
+private val NavOrb = 38.dp
 
 /**
- * Floating glass bottom bar. Every item is a liquid-glass orb (soft white-lavender body, top specular, thin rim);
- * the selected item is the violet glass orb with a white glyph. Labels are always fully visible: the font shrinks
- * (12 -> 9 sp) to fit one line, and only if that still cannot fit the label wraps to 2 lines. Items are equally
- * weighted so 3 to 5 items lay out evenly. Respects the system navigation-bar inset.
+ * Stage floating nav (`.nav`): a white 90 % glass pill (32 dp corners) floating 12 dp above the bottom edge. Every item is an
+ * icon inside a 38 dp tint circle with a 12 sp label under it; the active item's circle is deep purple with a white icon, and
+ * that dark circle SLIDES to the tapped item (spring.sheet) instead of jumping. Labels are never clipped: they shrink
+ * (12 -> 9 sp) to fit one line, and wrap to 2 lines only if that still cannot fit. Respects the system navigation-bar inset.
  */
 @Composable
 fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, indicatorOverride: Float? = null) {
-    val shape = RoundedCornerShape(BubuRadius.Pill)
+    val shape = RoundedCornerShape(32.dp)
     val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
-    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Row(
+    val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
+    val slide by animateFloatAsState(selectedIndex.toFloat(), motion.indicatorSpring(), label = "navIndicator")
+    val pos = indicatorOverride ?: slide
+    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 12.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.fillMaxWidth().navFloatUp()
-                .whiteGlass(shape).background(Color.White.copy(alpha = 0.6f))
-                .padding(horizontal = 2.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.Top
+                .bubuShadow(y = 12.dp, blur = 30.dp, shape = shape, color = BubuColor.StageDeep, alpha = 0.22f)
+                .clip(shape).background(Color.White.copy(alpha = 0.92f)).border(1.dp, BubuColor.Lavender, shape)
+                .heightIn(min = 74.dp).padding(horizontal = 4.dp, vertical = 8.dp)
         ) {
-            items.forEach { item ->
-                val selected = item.key == selectedKey
-                val tint by animateColorAsState(if (selected) BubuColor.Navy else Color(0xFF6F6890), motion.state(), label = "navTint")
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).pressScale({ onSelect(item.key) }).padding(horizontal = 0.dp, vertical = 2.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = item.label; role = Role.Tab; this.selected = selected },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Box {
-                        BubuOrb(item.icon, BubuOrbSize, active = selected)
-                        if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
+            val cell = maxWidth / items.size.coerceAtLeast(1)
+            // the sliding dark circle, under the glyphs
+            if (items.isNotEmpty()) Box(
+                Modifier.offset(x = cell * pos + (cell - NavOrb) / 2).size(NavOrb)
+                    .bubuShadow(y = 8.dp, blur = 16.dp, shape = CircleShape, color = BubuColor.StageDeep, alpha = 0.35f)
+                    .clip(CircleShape).background(BubuColor.StageDeep)
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                items.forEachIndexed { i, item ->
+                    val selected = item.key == selectedKey
+                    val near = (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
+                    val labelTint by animateColorAsState(if (selected) BubuColor.StageDeep else BubuColor.TextSecondary, motion.state(), label = "navTint")
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).pressScale({ onSelect(item.key) })
+                            .semantics(mergeDescendants = true) { contentDescription = item.label; role = Role.Tab; this.selected = selected },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Box {
+                            Box(
+                                Modifier.size(NavOrb).clip(CircleShape).background(BubuColor.Tint.copy(alpha = 1f - near))
+                                    .border(1.dp, BubuColor.Lavender.copy(alpha = 1f - near), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val glyph = androidx.compose.ui.graphics.lerp(BubuColor.StageDeep, Color.White, near)
+                                BubuIcon(item.icon, size = 19.dp, tint = glyph)
+                            }
+                            if (item.badge > 0) BubuBadge(item.badge, Modifier.align(Alignment.TopEnd))
+                        }
+                        NavLabel(item.label, labelTint, selected)
                     }
-                    NavLabel(item.label, tint, selected)
                 }
             }
         }
@@ -111,7 +135,7 @@ fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (Stri
 @Composable
 private fun NavLabel(text: String, color: Color, selected: Boolean) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val weight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+    val weight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium
     val base = BubuType.labelSm
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         // keep a 8% safety margin: a label that exactly fills its cell would touch (and clip) at the edge
@@ -139,10 +163,10 @@ fun BubuTopBar(
         modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = BubuSpace.Screen, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // board: back orb + 20 sp title on pushed pages; 26 sp title on tab roots
-        if (onBack != null) GlassIconButton("arrow_back", onBack, size = 40.dp, mirror = true, contentDescription = backDescription ?: "Back")
+        // stage: back orb + 22 sp title on pushed pages; 28 sp bold tight title on tab roots
+        if (onBack != null) GlassIconButton("arrow_back", onBack, size = 44.dp, mirror = true, contentDescription = backDescription ?: "Back")
         Column(Modifier.weight(1f)) {
-            Text(title, style = BubuType.title.copy(fontSize = if (onBack == null) 26.sp else 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = BubuColor.TextPrimary), maxLines = 1)
+            Text(title, style = (if (onBack == null) BubuType.title else BubuType.heading).copy(color = BubuColor.Ink), maxLines = 2)
             if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 1)
         }
         if (trailingIcon != null && onTrailing != null) GlassIconButton(trailingIcon, onTrailing, badge = trailingBadge, contentDescription = if (trailingIcon == "notifications") androidx.compose.ui.res.stringResource(dz.kherja.app.R.string.notifications_title) else null)
@@ -171,19 +195,26 @@ fun BubuGreetingHeader(
 }
 
 // ============================================================================ tabs
-/** Segmented glass tabs (reference admin: Overview / Rides / Deliveries) with an animated blue pill. */
+/** Stage segmented control (`.seg`): lavender track, the selected segment is a deep purple pill that slides (spring.sheet). */
 @Composable
 fun BubuSegmentedTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().whiteGlass(RoundedCornerShape(24.dp)).padding(4.dp)
-    ) {
-        tabs.forEachIndexed { i, label ->
-            val sel = i == selected
-            val fg by animateColorAsState(if (sel) Color.White else BubuColor.TextSecondary, label = "tabFg")
-            Box(
-                Modifier.weight(1f).then(if (sel) Modifier.violetGlass(RoundedCornerShape(20.dp), shadow = false) else Modifier.clip(RoundedCornerShape(20.dp))).heightIn(min = 48.dp).pressScale({ onSelect(i) }).padding(vertical = 11.dp),
-                contentAlignment = Alignment.Center
-            ) { Text(label, style = BubuType.label.copy(color = fg), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val pos by animateFloatAsState(selected.toFloat(), motion.indicatorSpring(), label = "seg")
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(BubuColor.Lavender).padding(4.dp)) {
+        Row(Modifier.fillMaxWidth().drawBehind {
+            val cell = size.width / tabs.size.coerceAtLeast(1)
+            val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - cell * (pos + 1) else cell * pos
+            drawRoundRect(BubuColor.StageDeep, Offset(x, 0f), Size(cell, size.height), CornerRadius(size.height / 2f))
+        }) {
+            tabs.forEachIndexed { i, label ->
+                val sel = i == selected
+                val fg by animateColorAsState(if (sel) Color.White else BubuColor.StageDeep, motion.state(), label = "tabFg")
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(30.dp)).heightIn(min = 44.dp).pressScale({ onSelect(i) }).padding(horizontal = 6.dp, vertical = 10.dp)
+                        .semantics { role = Role.Tab; this.selected = sel },
+                    contentAlignment = Alignment.Center
+                ) { Text(label, style = BubuType.label.copy(color = fg, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            }
         }
     }
 }
@@ -195,16 +226,16 @@ fun BubuRouteProgress(progress: Float, modifier: Modifier = Modifier) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), spring(BubuMotion.SpringDamping, 120f), label = "route")
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().height(36.dp)) {
         val w = maxWidth
-        Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(4.dp).clip(CircleShape).background(BubuColor.Blue.copy(alpha = 0.18f)))
-        Box(Modifier.align(Alignment.CenterStart).width(w * p).height(4.dp).clip(CircleShape).background(BubuGradient.primary()))
-        Box(Modifier.align(Alignment.CenterStart).size(16.dp).clip(CircleShape).background(BubuColor.Burgundy).border(3.dp, Color.White, CircleShape))
-        Box(Modifier.align(Alignment.CenterEnd).size(16.dp).clip(CircleShape).background(BubuColor.Blue.copy(alpha = 0.55f)).border(3.dp, Color.White, CircleShape))
+        Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(4.dp).clip(CircleShape).background(BubuColor.Lavender))
+        Box(Modifier.align(Alignment.CenterStart).width(w * p).height(4.dp).clip(CircleShape).background(BubuColor.Electric))
+        Box(Modifier.align(Alignment.CenterStart).size(16.dp).clip(CircleShape).background(Color.White).border(3.dp, BubuColor.StageDeep, CircleShape))
+        Box(Modifier.align(Alignment.CenterEnd).size(16.dp).clip(CircleShape).background(BubuColor.StageDeep).border(3.dp, Color.White, CircleShape))
         val x: Dp by animateDpAsState(((w - 36.dp) * p), label = "routeX")
         Box(
-            Modifier.padding(start = x).align(Alignment.CenterStart).size(36.dp).bubuShadow(shape = CircleShape, color = BubuColor.Blue, alpha = 0.35f)
-                .clip(CircleShape).background(BubuGradient.primary()).border(2.dp, Color.White, CircleShape),
+            Modifier.padding(start = x).align(Alignment.CenterStart).size(36.dp)
+                .clip(CircleShape).background(BubuColor.Lime).border(2.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center
-        ) { BubuIcon("car", size = 20.dp, tint = Color.White) }
+        ) { BubuIcon("car", size = 20.dp, tint = BubuColor.StageDeep) }
     }
 }
 
@@ -217,14 +248,14 @@ fun BubuTimeline(steps: List<TimelineStep>, modifier: Modifier = Modifier) {
         steps.forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val dot = when { s.current -> BubuColor.Blue; s.done -> BubuColor.Success; else -> BubuColor.TextTertiary.copy(alpha = 0.5f) }
+                    val dot = when { s.current -> BubuColor.Electric; s.done -> BubuColor.StageDeep; else -> BubuColor.Lavender }
                     Box(Modifier.size(if (s.current) 22.dp else 18.dp).clip(CircleShape).background(dot).border(3.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
                         if (s.done && !s.current) BubuIcon("check", size = 10.dp, tint = Color.White)
                     }
-                    if (i < steps.lastIndex) Box(Modifier.width(2.dp).height(34.dp).background(if (s.done) BubuColor.Success.copy(alpha = 0.5f) else BubuColor.TextTertiary.copy(alpha = 0.3f)))
+                    if (i < steps.lastIndex) Box(Modifier.width(2.dp).height(34.dp).background(if (s.done) BubuColor.Lilac else BubuColor.Lavender))
                 }
                 Column(Modifier.padding(bottom = 14.dp)) {
-                    Text(s.title, style = BubuType.label.copy(color = if (s.done || s.current) BubuColor.Navy else BubuA11y.TextHint))
+                    Text(s.title, style = BubuType.label.copy(color = if (s.done || s.current) BubuColor.Ink else BubuA11y.TextHint))
                     if (s.subtitle != null) Text(s.subtitle, style = BubuType.caption)
                 }
             }

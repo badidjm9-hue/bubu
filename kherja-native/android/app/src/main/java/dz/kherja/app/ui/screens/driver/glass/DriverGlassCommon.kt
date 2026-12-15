@@ -74,8 +74,8 @@ object DriverTab { const val HOME = "home"; const val TRIPS = "trips"; const val
 @Composable
 fun driverNavItems(): List<BubuNavItem> = listOf(
     BubuNavItem(DriverTab.HOME, stringResource(R.string.gd_nav_home), "home"),
-    BubuNavItem(DriverTab.TRIPS, stringResource(R.string.gd_nav_trips), "route"),
-    BubuNavItem(DriverTab.EARNINGS, stringResource(R.string.gd_nav_earnings), "payments"),
+    BubuNavItem(DriverTab.TRIPS, stringResource(R.string.gd_nav_trips), "s_trips"),
+    BubuNavItem(DriverTab.EARNINGS, stringResource(R.string.gd_nav_earnings), "bar_chart"),
     BubuNavItem(DriverTab.PROFILE, stringResource(R.string.gd_nav_profile), "person"),
 )
 
@@ -219,7 +219,7 @@ fun DriverMapSheetScreen(
 /** Minimum touch target for every tappable control of the driver app (in-car use, gloves, big thumbs). */
 val DriverTouchMin = 48.dp
 /** Height of the ONE primary action of a screen. */
-val DriverPrimaryHeight = 60.dp
+val DriverPrimaryHeight = 52.dp
 
 /**
  * Primary / secondary pill of the driver app: >= 56 dp (>= 48 dp when [compact]), grows with the font scale and wraps to two lines
@@ -230,21 +230,19 @@ fun DriverButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: BubuButtonStyle = BubuButtonStyle.Primary,
     enabled: Boolean = true, loading: Boolean = false, leadingIcon: String? = null, trailingIcon: String? = null, compact: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(BubuRadius.Pill)
+    val shape = if (style == BubuButtonStyle.Lime) RoundedCornerShape(4.dp) else RoundedCornerShape(BubuRadius.Pill)
+    // Same stage look as BubuButton: deep pill, white pill on a stage, lime 4 dp rectangle for "do it".
     val (bg, fg, border) = when (style) {
-        BubuButtonStyle.Primary -> Triple(BubuColor.Navy, BubuColor.OnPrimary, null)
-        BubuButtonStyle.Accent -> Triple(BubuColor.Blue, BubuColor.OnPrimary, null)
-        BubuButtonStyle.Burgundy -> Triple(BubuColor.Burgundy, BubuColor.OnPrimary, null)
-        // Visible edge on the pale glass background (Outline #6D797E on white = 4.7:1; OutlineVariant was ~1.6:1 and the button vanished).
-        BubuButtonStyle.Glass -> Triple(BubuColor.SurfaceLow, BubuColor.Navy, BubuColor.OutlineVariant)
-        BubuButtonStyle.Destructive -> Triple(BubuColor.LightBurgundy, BubuColor.OnLightBurgundy, BubuColor.Burgundy.copy(alpha = 0.6f))
-        BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.Blue, BubuColor.Blue)
+        BubuButtonStyle.Primary, BubuButtonStyle.Burgundy -> Triple(BubuColor.StageDeep, BubuColor.OnPrimary, null)
+        BubuButtonStyle.Accent -> Triple(Color.White, BubuColor.Ink, null)
+        BubuButtonStyle.Glass -> Triple(Color.White, BubuColor.StageDeep, BubuColor.Lavender)
+        BubuButtonStyle.Destructive -> Triple(BubuColor.DangerSoft, BubuColor.OnDangerSoft, BubuColor.Danger.copy(alpha = 0.5f))
+        BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.StageDeep, BubuColor.StageDeep)
+        BubuButtonStyle.Lime -> Triple(BubuColor.Lime, BubuColor.Ink, null)
     }
-    val glow = style == BubuButtonStyle.Primary || style == BubuButtonStyle.Accent || style == BubuButtonStyle.Burgundy
     Box(
         modifier.fillMaxWidth().heightIn(min = if (compact) DriverTouchMin else DriverPrimaryHeight)
-            .then(if (glow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = bg, alpha = 0.30f) else Modifier)
-            .clip(shape).background(bg).let { if (border != null) it.border(1.5.dp, border, shape) else it }
+            .clip(shape).background(bg).let { if (border != null) it.border(1.dp, border, shape) else it }
             .alpha(if (enabled) 1f else 0.6f)
             .pressScale(onClick = { if (enabled && !loading) onClick() }, enabled = enabled, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
             .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = text; if (!enabled) disabled() }
@@ -254,7 +252,7 @@ fun DriverButton(
         if (loading) BubuSpinner(color = fg)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (leadingIcon != null) BubuIcon(leadingIcon, size = 22.dp, tint = fg)
-            Text(text, style = BubuType.button.copy(color = fg, fontSize = if (compact) 16.sp else 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+            Text(text, style = BubuType.button.copy(color = fg, fontSize = if (compact) 16.sp else 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
             if (trailingIcon != null) BubuIcon(trailingIcon, size = 20.dp, tint = fg, mirror = true)
         }
     }
@@ -262,9 +260,9 @@ fun DriverButton(
 
 /** Text-only secondary action with a 48 dp hit area. */
 @Composable
-fun DriverTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.Blue) {
+fun DriverTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.StageDeep) {
     Box(modifier.heightIn(min = DriverTouchMin).widthIn(min = DriverTouchMin).pressScale(onClick).semantics { role = Role.Button }, contentAlignment = Alignment.Center) {
-        Text(text, style = BubuType.label.copy(color = color), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+        Text(text, style = BubuType.button.copy(color = color, fontSize = 15.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
     }
 }
 
@@ -272,7 +270,7 @@ fun DriverTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
 fun clockText(seconds: Int): String { val s = seconds.coerceAtLeast(0); return "%d:%02d".format(java.util.Locale.US, s / 60, s % 60) }
 
 /** Colour of a countdown: calm, then warning under a minute, then danger under 20 s (never colour alone: the number is always shown). */
-fun countdownTone(seconds: Int): Color = when { seconds <= 20 -> BubuColor.Danger; seconds <= 60 -> BubuColor.Warning; else -> BubuColor.Blue }
+fun countdownTone(seconds: Int): Color = when { seconds <= 20 -> BubuColor.Danger; seconds <= 60 -> BubuColor.Warning; else -> BubuColor.Electric }
 
 /**
  * "Time left 1:52" + a thin bar that only ever shrinks. [totalSeconds] is the real server window (120 s), so the bar is truthful.

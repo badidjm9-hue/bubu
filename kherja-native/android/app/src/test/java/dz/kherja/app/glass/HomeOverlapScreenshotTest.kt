@@ -32,7 +32,7 @@ internal abstract class HomeOverlapShots(private val tag: String, private val pl
 
     @Composable private fun androidx.compose.foundation.layout.BoxScope.Nav(selected: String) {
         val items = listOf(
-            BubuNavItem("home", stringResource(R.string.glass_nav_home), "home"), BubuNavItem("trips", stringResource(R.string.glass_nav_trips), "directions_car"),
+            BubuNavItem("home", stringResource(R.string.glass_nav_home), "home"), BubuNavItem("trips", stringResource(R.string.glass_nav_trips), "s_trips"),
             BubuNavItem("wallet", stringResource(R.string.gd_wallet_title), "account_balance_wallet"), BubuNavItem("profile", stringResource(R.string.glass_nav_profile), "person"),
         )
         BubuBottomBar(items, selected, {}, Modifier.align(Alignment.BottomCenter))

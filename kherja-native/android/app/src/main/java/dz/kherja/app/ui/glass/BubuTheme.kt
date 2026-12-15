@@ -13,58 +13,75 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dz.kherja.app.R
 
 /**
- * BUBU glass theme. Fonts: Plus Jakarta Sans (Latin: EN/FR) and IBM Plex Sans Arabic (Arabic), chosen from the
- * active locale. All values come from design/tokens.json via BubuTokens.kt (generated).
+ * BUBU "purple stage" theme. ONE family for every language: Readex Pro (OFL, Latin + Arabic in the same design, so the app
+ * looks the same in FR / EN / AR), and Space Mono (OFL) only for small uppercase eyebrow labels. Colours come from
+ * design/tokens.json via BubuTokens.kt (generated); the type SIZES of the stage board (body 16, inputs 17, buttons 16 bold,
+ * section titles 28 bold tight, display 40-44) are set here on top of the generated scale.
  *
- * The reference design is a LIGHT, glass-on-soft-blue look; dark mode is intentionally not offered
- * (the BUBU brand is white/blue/burgundy) so the app always renders the reference palette.
+ * Light only: deep purple stage scenes and primary buttons, white working sheets, lilac light, lime for the chosen thing.
  */
-val BubuLatinFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans_regular, FontWeight.W400),
-    Font(R.font.plus_jakarta_sans_medium, FontWeight.W500),
-    Font(R.font.plus_jakarta_sans_semibold, FontWeight.W600),
-    Font(R.font.plus_jakarta_sans_bold, FontWeight.W700),
-    Font(R.font.plus_jakarta_sans_extrabold, FontWeight.W800),
+val BubuReadexFamily = FontFamily(
+    Font(R.font.readex_pro_regular, FontWeight.W400),
+    Font(R.font.readex_pro_medium, FontWeight.W500),
+    Font(R.font.readex_pro_semibold, FontWeight.W600),
+    Font(R.font.readex_pro_bold, FontWeight.W700),
+    Font(R.font.readex_pro_bold, FontWeight.W800),
 )
-val BubuDisplayFamily = FontFamily(
-    Font(R.font.instrument_sans_regular, FontWeight.W400),
-    Font(R.font.instrument_sans_medium, FontWeight.W500),
-    Font(R.font.instrument_sans_semibold, FontWeight.W600),
-    Font(R.font.instrument_sans_bold, FontWeight.W700),
+/** Space Mono: eyebrows ("VOTRE CHAUFFEUR", "DERNIÈRES COURSES"), uppercase, never for Arabic words. */
+val BubuSpaceMonoFamily = FontFamily(
+    Font(R.font.space_mono_regular, FontWeight.W400),
+    Font(R.font.space_mono_bold, FontWeight.W700),
 )
-val BubuMonoFamily = FontFamily(
-    Font(R.font.red_hat_mono_medium, FontWeight.W500),
-    Font(R.font.red_hat_mono_semibold, FontWeight.W600),
-)
-/** Arabic: IBM Plex Sans Arabic (OFL, @fontsource 5.3.0, Arabic+Latin subsets merged into one TTF per weight; picked over Cairo / Readex Pro / Noto Kufi — see design/status/arabic_font_comparison.png). */
-val BubuArabicFamily = FontFamily(
-    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.W400),
-    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.W500),
-    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.W600),
-    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.W700),
-    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.W800),
-)
+/** Kept names (older call sites): all Readex Pro now. */
+val BubuLatinFamily = BubuReadexFamily
+val BubuDisplayFamily = BubuReadexFamily
+val BubuArabicFamily = BubuReadexFamily
+/** Codes / PINs / ids: Readex Pro with tabular digits (Space Mono is reserved for eyebrows). */
+val BubuMonoFamily = BubuReadexFamily
 
 val LocalBubuIsArabic = compositionLocalOf { false }
 
+/** Stage board sizes on top of the generated scale (BubuTypeScale is generated and stays untouched). */
+private fun stage(s: BubuTextSpec): BubuTextSpec = when {
+    s === BubuTypeScale.DisplayLg -> s.copy(size = 42, lineHeight = 44, letterSpacing = -1.2f)
+    s === BubuTypeScale.Display -> s.copy(size = 34, lineHeight = 38, letterSpacing = -0.9f)
+    s === BubuTypeScale.Title -> s.copy(size = 28, lineHeight = 32, letterSpacing = -0.8f)
+    s === BubuTypeScale.Heading -> s.copy(size = 22, lineHeight = 27, letterSpacing = -0.5f)
+    s === BubuTypeScale.Section -> s.copy(size = 18, weight = 700, lineHeight = 23, letterSpacing = -0.3f)
+    s === BubuTypeScale.BodyLg -> s.copy(size = 17, weight = 400, lineHeight = 24)
+    s === BubuTypeScale.Body -> s.copy(size = 16, lineHeight = 23)
+    s === BubuTypeScale.BodySm -> s.copy(size = 14, lineHeight = 19, letterSpacing = 0f)
+    s === BubuTypeScale.Caption -> s.copy(size = 13, lineHeight = 18, letterSpacing = 0f)
+    s === BubuTypeScale.Label -> s.copy(size = 15, lineHeight = 20, letterSpacing = 0f)
+    s === BubuTypeScale.LabelMd -> s.copy(size = 13, lineHeight = 17, letterSpacing = 0f)
+    s === BubuTypeScale.LabelSm -> s.copy(size = 12, lineHeight = 15, letterSpacing = 0f)
+    s === BubuTypeScale.Button -> s.copy(size = 16, weight = 700, lineHeight = 20, letterSpacing = -0.15f)
+    s === BubuTypeScale.Price -> s.copy(size = 28, lineHeight = 32, letterSpacing = -0.8f)
+    s === BubuTypeScale.PriceSm -> s.copy(size = 17, lineHeight = 21, letterSpacing = -0.3f)
+    s === BubuTypeScale.Status -> s.copy(size = 12, lineHeight = 15, letterSpacing = 0f)
+    else -> s
+}
+
 @Composable
 @ReadOnlyComposable
-private fun spec(s: BubuTextSpec, color: androidx.compose.ui.graphics.Color = BubuColor.TextPrimary): TextStyle {
+private fun spec(raw: BubuTextSpec, color: androidx.compose.ui.graphics.Color = BubuColor.TextPrimary): TextStyle {
     val ar = LocalBubuIsArabic.current
+    val s = stage(raw)
     return TextStyle(
-        // Stitch: Instrument Sans (display/headline), Plus Jakarta Sans (body/label), Red Hat Mono (ids/PIN/amounts).
-        // Arabic always uses IBM Plex Sans Arabic; PIN/ID mono keeps its Latin digits.
-        fontFamily = when { ar && s.family != "mono" -> BubuArabicFamily; s.family == "display" -> BubuDisplayFamily; s.family == "mono" -> BubuMonoFamily; else -> BubuLatinFamily },
+        fontFamily = BubuReadexFamily,
         // Arabic letters join: any tracking breaks the joins, so Arabic text is never letter-spaced.
         letterSpacing = (if (ar) 0f else s.letterSpacing).sp,
         fontWeight = FontWeight(s.weight),
         fontSize = s.size.sp,
         // Arabic needs extra line height so tashkeel (diacritics) are never clipped.
         lineHeight = (if (ar) s.lineHeight * 1.15f else s.lineHeight.toFloat()).sp,
+        // Prices, counters and codes never jump while they change.
+        fontFeatureSettings = if (s.family == "mono" || raw === BubuTypeScale.Price || raw === BubuTypeScale.PriceSm) "tnum" else null,
         color = color,
     )
 }
@@ -88,10 +105,17 @@ object BubuType {
     val labelMd @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.LabelMd)
     val labelSm @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.LabelSm)
     val mono @Composable @ReadOnlyComposable get() = spec(BubuTypeScale.MonoMd)
+    /** Stage eyebrow: Space Mono 12 sp UPPERCASE (call sites pass the text through [eyebrowText]). Arabic falls back to Readex medium. */
+    val eyebrow @Composable @ReadOnlyComposable get() = if (LocalBubuIsArabic.current)
+        TextStyle(fontFamily = BubuReadexFamily, fontWeight = FontWeight.W500, fontSize = 13.sp, lineHeight = 18.sp, color = BubuColor.Electric)
+    else TextStyle(fontFamily = BubuSpaceMonoFamily, fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.25.sp, color = BubuColor.Electric)
 }
 
+/** Eyebrow text: uppercase in Latin scripts (Arabic has no case). */
+fun eyebrowText(s: String): String = s.uppercase()
+
 private fun bubuLightScheme() = lightColorScheme(
-    primary = BubuColor.Blue, onPrimary = BubuColor.White,
+    primary = BubuColor.StageDeep, onPrimary = BubuColor.White,
     primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Navy,
     secondary = BubuColor.Burgundy, onSecondary = BubuColor.White,
     secondaryContainer = BubuColor.LightBurgundy, onSecondaryContainer = BubuColor.Burgundy,
@@ -106,7 +130,7 @@ private val BubuShapes = Shapes(
     small = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Sm),
     medium = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Md),
     large = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Card),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(BubuRadius.Sheet),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
 )
 
 @Composable

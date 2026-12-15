@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -45,7 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import kotlinx.coroutines.launch
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -69,7 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // ============================================================================ page background
-/** The Night Blue page: flat cool mist, no decoration behind content. */
+/** Stage page: white working surface with a soft lilac light at the top. */
 @Composable
 fun BubuBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     // board phone ground: lavender glow top-right fading into #F6F3FC
@@ -109,31 +111,28 @@ fun GlassCard(
     contentPadding: Dp = BubuSpace.Lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // board `.card`: solid white, 22 dp corners, 0 8 22 violet-ink shadow @ 8 %
-    val cardShape = if (shape == RoundedCornerShape(BubuRadius.Card)) RoundedCornerShape(22.dp) else shape
-    val b = modifier.bubuShadow(y = 8.dp, blur = 22.dp, shape = cardShape, color = BubuColor.ShadowNavy, alpha = 0.08f).clip(cardShape).background(BubuColor.Card)
+    // stage `.card`: tint fill, 1 dp lavender edge, 24 dp corners, NO drop shadow ([strong] = white, for cards on a tint page)
+    val b = modifier.clip(shape).background(if (strong) Color.White else BubuColor.Tint).border(1.dp, BubuColor.Lavender, shape)
     Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
 }
 
 /** Board `.glass` card: white liquid glass (search fields, PIN boxes, highlighted rows, chat bubbles). */
 @Composable
-fun WhiteGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(22.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
-    val b = modifier.whiteGlass(shape)
+fun WhiteGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(24.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
+    val b = modifier.clip(shape).background(Color.White).border(1.dp, BubuColor.Lavender, shape)
     Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
 }
 
-/** Board `.glass-v` card: violet liquid glass with white text (earnings, payment mode, support, selected role). */
+/** Stage `.deepc` card: deep purple with white text (earnings, payment mode, support, selected role). */
 @Composable
-fun VioletGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(26.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
+fun VioletGlassCard(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(24.dp), onClick: (() -> Unit)? = null, contentPadding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
     val b = modifier.violetGlass(shape)
     Column((if (onClick != null) b.pressScale(onClick) else b).padding(contentPadding), content = content)
 }
 
 /**
- * Press / release feedback used by EVERY tappable glass element (buttons, cards, tiles, rows, chips) — the
- * design-reference motion (BubuMotionSpec): scale to 0.96 in 220 ms cubic-bezier(.22,1,.36,1), and an aqua
- * ripple dot (64 dp, aqua @0.28, scale 0→2.6, opacity .45→0, 550 ms) from the touch point on pointer-down.
- * Drawn in graphicsLayer / draw phase (no relayout). Reduce Motion → no scale, no ripple.
+ * Press / release feedback used by EVERY tappable element (buttons, cards, tiles, rows, chips) — stage motion: scale to 0.97
+ * while pressed (120 ms) and spring back. Drawn in graphicsLayer (no relayout). Reduce Motion → no scale.
  * [pressed] is kept for source compatibility but the spec scale is used. [guardMs] > 0 ignores a second
  * tap inside that window (double-tap protection for async actions).
  */
@@ -142,37 +141,14 @@ fun Modifier.pressScale(onClick: () -> Unit, enabled: Boolean = true, pressed: F
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
     val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+    // stage press: 0.97 in 120 ms (ease.stage), springs back with spring.pop; no ripple
     val s by animateFloatAsState(
-        if (isPressed && !motion.reduced) BubuMotionSpec.PressScale else 1f,
+        if (isPressed && !motion.reduced) dz.kherja.app.ui.glass.motion.StageMotion.PRESS_SCALE else 1f,
         if (isPressed) motion.pressDown() else motion.pressReturn(), label = "press"
     )
-    val rippleProgress = remember { androidx.compose.animation.core.Animatable(1f) }
-    val rippleAt = remember { floatArrayOf(0f, 0f) }
-    if (ripple && !motion.reduced) {
-        androidx.compose.runtime.LaunchedEffect(interaction) {
-            interaction.interactions.collect { i ->
-                if (i is androidx.compose.foundation.interaction.PressInteraction.Press) {
-                    rippleAt[0] = i.pressPosition.x; rippleAt[1] = i.pressPosition.y
-                    rippleProgress.snapTo(0f)
-                    launch { rippleProgress.animateTo(1f, motion.ripple()) }
-                }
-            }
-        }
-    }
     val lastClick = remember { longArrayOf(0L) }
     this
         .graphicsLayer { scaleX = s; scaleY = s }
-        .drawWithContent {
-            drawContent()
-            val p = rippleProgress.value
-            if (p < 1f) {
-                val r = (BubuMotionSpec.RippleSizeDp / 2f).dp.toPx() * BubuMotionSpec.RippleToScale * p
-                drawCircle(
-                    BubuColor.Aqua.copy(alpha = BubuMotionSpec.RippleColorAlpha * BubuMotionSpec.RippleFromOpacity * (1f - p)),
-                    radius = r, center = Offset(rippleAt[0], rippleAt[1])
-                )
-            }
-        }
         .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
             val now = android.os.SystemClock.uptimeMillis()
             if (guardMs <= 0L || now - lastClick[0] >= guardMs) { lastClick[0] = now; onClick() }
@@ -180,8 +156,12 @@ fun Modifier.pressScale(onClick: () -> Unit, enabled: Boolean = true, pressed: F
 }
 
 // ============================================================================ buttons
-/** Primary = navy (the main action on light screens). Accent = BUBU blue (the main action on dark screens, and secondary emphasis). */
-enum class BubuButtonStyle { Primary, Burgundy, Glass, Destructive, Ghost, Accent }
+/**
+ * Stage buttons. Primary = deep purple pill (the main action on white). Accent = white pill (the main action on a deep purple
+ * stage). Glass = white pill with a lavender edge (secondary). Lime = the compact "do it" action (Accepter, Créer un compte):
+ * a 4 dp-radius lime rectangle, deliberately not a pill, dark text.
+ */
+enum class BubuButtonStyle { Primary, Burgundy, Glass, Destructive, Ghost, Accent, Lime }
 
 /**
  * Pill buttons from the reference: blue gradient (Share Ride / Next), burgundy (Book a Ride →),
@@ -200,32 +180,26 @@ fun BubuButton(
     height: Dp = BubuSize.ButtonHeight,
     danger: Boolean = false,
 ) {
-    // Stitch buttons: solid fills (no gradient), full pill, label-lg/md semibold, press = scale .98.
-    val shape = RoundedCornerShape(BubuRadius.Pill)
+    // Stage buttons: solid fills, 52 dp pills (Lime: 4 dp rectangle), 16 sp bold labels, press = 0.97 + spring back.
+    val shape = if (style == BubuButtonStyle.Lime) RoundedCornerShape(4.dp) else RoundedCornerShape(BubuRadius.Pill)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val (bg0, fg0, border0) = when (style) {
-        BubuButtonStyle.Primary -> Triple<Brush, Color, BorderStroke?>(Brush.horizontalGradient(listOf(BubuColor.NavyMid, BubuColor.Navy)), BubuColor.OnPrimary, null)
-        BubuButtonStyle.Accent -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Blue), BubuColor.OnPrimary, null)
-        BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Burgundy), BubuColor.OnPrimary, null)
-        // visible edge on light glass (white-on-white borders vanished): 1.5 dp aqua-teal @ 45 %
-        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Card.copy(alpha = 0.96f)), BubuColor.Navy, BorderStroke(1.5.dp, BubuColor.Blue.copy(alpha = 0.45f)))
-        BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), BubuColor.OnPrimary, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.LightBurgundy), BubuColor.OnLightBurgundy, null)
-        BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.Blue, BorderStroke(1.5.dp, BubuColor.Blue))
+        BubuButtonStyle.Primary, BubuButtonStyle.Burgundy -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.StageDeep), BubuColor.OnPrimary, null)
+        BubuButtonStyle.Accent -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White), BubuColor.Ink, null)
+        BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White), BubuColor.StageDeep, BorderStroke(1.dp, BubuColor.Lavender))
+        BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), BubuColor.OnPrimary, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.DangerSoft), BubuColor.OnDangerSoft, null)
+        BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.StageDeep, BorderStroke(1.5.dp, BubuColor.StageDeep))
+        BubuButtonStyle.Lime -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Lime), BubuColor.Ink, null)
     }
-    val glow = when (style) { BubuButtonStyle.Primary -> BubuColor.Navy; BubuButtonStyle.Accent -> BubuColor.Blue; BubuButtonStyle.Burgundy -> BubuColor.Burgundy; else -> BubuColor.ShadowNavy }
-    // Disabled = clearly different (flat grey fill + dark-grey label, still >= 4.5:1), not just 50 % opacity of a teal pill.
-    val (bg, fg, border) = if (enabled) Triple(bg0, fg0, border0) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.OutlineVariant), BubuColor.TextSecondary, null)
-    val hasShadow = enabled && (style == BubuButtonStyle.Primary || style == BubuButtonStyle.Accent) || style == BubuButtonStyle.Burgundy
+    // Disabled = clearly different (flat lavender fill + grey label, still >= 4.5:1), not just 50 % opacity.
+    val (bg, fg, border) = if (enabled) Triple(bg0, fg0, border0) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Lavender), BubuColor.TextSecondary, null)
+    val deepFill = enabled && (style == BubuButtonStyle.Primary || style == BubuButtonStyle.Burgundy)
     val m = modifier
         // accessibility: never below 48 dp, and it GROWS (instead of clipping the label) with large font scales
         .fillMaxWidth().heightIn(min = height.coerceAtLeast(48.dp))
-        .then(if (hasShadow) Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = shape, color = glow, alpha = 0.30f) else Modifier)
         .clip(shape).background(bg)
-        .then(if (enabled && style == BubuButtonStyle.Primary) Modifier.drawBehind {
-            // board `.btn::after`: glossy top highlight
-            drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), startY = 2.dp.toPx(), endY = size.height * 0.47f),
-                topLeft = Offset(size.width * 0.1f, 2.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width * 0.8f, size.height * 0.45f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
-        }.shineSweep() else Modifier)
+        // stage `.btn.deep`: inset 1 dp white top line (no drop shadow, no shine)
+        .then(if (deepFill) Modifier.drawBehind { drawRect(Color.White.copy(alpha = 0.18f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) } else Modifier)
         .let { if (border != null) it.border(border, shape) else it }
         .pressScale(onClick = { if (enabled && !loading) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick() } }, enabled = enabled, pressed = BubuMotion.PressScale, guardMs = dz.kherja.app.ui.glass.motion.BubuMotionTokens.DOUBLE_TAP_GUARD_MS)
         .semantics { contentDescription = text }
@@ -235,9 +209,9 @@ fun BubuButton(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (busy) BubuSpinner(color = fg)
                 else {
-                    if (leadingIcon != null) BubuIcon(leadingIcon, size = 20.dp, tint = fg)
-                    Text(text, color = fg, style = BubuType.button.copy(color = fg), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                    if (trailingIcon != null) BubuIcon(trailingIcon, size = 18.dp, tint = fg, mirror = true)
+                    if (leadingIcon != null) BubuIcon(leadingIcon, size = 18.dp, tint = fg)
+                    Text(text, color = fg, style = BubuType.button.copy(color = fg), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+                    if (trailingIcon != null) BubuIcon(trailingIcon, size = 17.dp, tint = fg, mirror = true)
                 }
             }
         }
@@ -245,9 +219,9 @@ fun BubuButton(
 }
 
 @Composable
-fun BubuTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.Blue) {
+fun BubuTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = BubuColor.StageDeep) {
     Text(
-        text, color = color, style = BubuType.label.copy(color = color),
+        text, color = color, style = BubuType.button.copy(color = color, fontSize = 15.sp),
         // 48 dp minimum touch target (age-inclusive: large, easy to hit)
         modifier = modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically).pressScale(onClick).padding(horizontal = 8.dp, vertical = 6.dp), textAlign = TextAlign.Center
     )
@@ -255,19 +229,19 @@ fun BubuTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 
 @Composable
 fun GlassIconButton(
-    icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 38.dp, badge: Int = 0,
+    icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp, badge: Int = 0,
     contentDescription: String? = null, mirror: Boolean = false, dot: Boolean = false, active: Boolean = false,
 ) {
-    // Stitch button-icon: 44px round, bg-surface/85, white border, shadow 0 8 20 -6 navy .12, 20px glyph.
+    // Stage `.orb`: white glass disc, deep purple glyph, soft deep purple float shadow.
     // The TOUCH target is always >= 48 dp (the visual circle may be smaller): press + semantics live on the outer box.
     val target = if (size < 48.dp) 48.dp else size
     Box(
         modifier.size(target).pressScale(onClick).semantics { if (contentDescription != null) this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
-        BubuOrb(icon, size, active = active, mirror = mirror)
+        BubuOrb(icon, size, active = active, mirror = mirror, glass = !active)
         if (badge > 0) BubuBadge(badge, Modifier.align(Alignment.TopEnd))
-        if (dot && badge == 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(10.dp).clip(CircleShape).background(BubuColor.Burgundy).border(2.dp, Color.White, CircleShape))
+        if (dot && badge == 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(10.dp).clip(CircleShape).background(BubuColor.Electric).border(2.dp, Color.White, CircleShape))
     }
 }
 
@@ -280,27 +254,27 @@ fun BubuTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default, visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null, minHeight: Dp = BubuSize.InputHeight,
 ) {
-    val shape = RoundedCornerShape(minHeight / 2)
-    val borderColor = if (error != null) BubuColor.Danger else BubuColor.OutlineVariant
+    // stage field: white, 18 dp corners, lavender edge; focused = 2 dp lilac ring (fades in, 220 ms) + soft lilac glow
+    val shape = RoundedCornerShape(18.dp)
+    val focus = remember { MutableInteractionSource() }
+    val focused by focus.collectIsFocusedAsState()
     Column(modifier) {
         if (label != null) {
             Text(label, style = BubuType.label.copy(color = BubuColor.TextSecondary), modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         }
         Row(
-            Modifier.fillMaxWidth().height(minHeight)
-                // board input: white liquid glass pill; violet edge only on error
-                .whiteGlass(shape).background(Color.White.copy(alpha = 0.55f))
-                .then(if (error != null) Modifier.border(2.dp, borderColor, shape) else Modifier)
-                .padding(horizontal = 22.dp).alpha(if (enabled) 1f else 0.55f),
+            Modifier.fillMaxWidth().heightIn(min = minHeight)
+                .stageField(shape, focused, error != null)
+                .padding(horizontal = 18.dp).alpha(if (enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (leadingIcon != null) { BubuIcon(leadingIcon, size = 22.dp); Spacer(Modifier.width(10.dp)) }
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(placeholder, style = BubuType.body.copy(color = BubuA11y.TextHint))
+            if (leadingIcon != null) { BubuIcon(leadingIcon, size = 22.dp, tint = BubuColor.Electric); Spacer(Modifier.width(10.dp)) }
+            Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                if (value.isEmpty()) Text(placeholder, style = BubuType.bodyLg.copy(color = BubuA11y.TextHint))
                 BasicTextField(
                     value = value, onValueChange = onValueChange, enabled = enabled, singleLine = singleLine,
-                    textStyle = BubuType.bodyLg, cursorBrush = SolidColor(BubuColor.Blue),
-                    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
+                    textStyle = BubuType.bodyLg, cursorBrush = SolidColor(BubuColor.Electric),
+                    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, interactionSource = focus,
                     visualTransformation = visualTransformation, modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -321,22 +295,21 @@ fun BubuSearchBar(
     value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
     onFilter: (() -> Unit)? = null,
 ) {
-    // Stitch search: full pill, h44, bg-surface/90, white border, search glyph 20 inside, optional 44px tune button.
+    // stage search: white, 18 dp corners, electric search glyph, 2 dp lilac ring + soft lilac glow (the one glowing field)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        val shape = RoundedCornerShape(BubuRadius.Pill)
+        val shape = RoundedCornerShape(18.dp)
         Row(
-            Modifier.weight(1f).height(44.dp)
-                .bubuShadow(y = 8.dp, blur = 24.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.08f)
-                .clip(shape).background(BubuColor.Card.copy(alpha = 0.90f)).border(1.dp, BubuColor.Hairline, shape).padding(horizontal = 16.dp),
+            Modifier.weight(1f).heightIn(min = 52.dp)
+                .stageField(shape, focused = true, error = false).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BubuIcon("search", size = 20.dp, tint = BubuColor.TextSecondary)
+            BubuIcon("search", size = 22.dp, tint = BubuColor.Electric)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(placeholder, style = BubuType.body.copy(color = BubuColor.TextSecondary))
+                if (value.isEmpty()) Text(placeholder, style = BubuType.bodyLg.copy(color = BubuColor.TextSecondary))
                 androidx.compose.foundation.text.BasicTextField(
-                    value = value, onValueChange = onValueChange, singleLine = true, textStyle = BubuType.body,
-                    cursorBrush = SolidColor(BubuColor.Blue), modifier = Modifier.fillMaxWidth()
+                    value = value, onValueChange = onValueChange, singleLine = true, textStyle = BubuType.bodyLg,
+                    cursorBrush = SolidColor(BubuColor.Electric), modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -363,11 +336,18 @@ fun BubuIcon(
 ) {
     // 1) Stitch's own icon set: Material Symbols Outlined (generated ids). Legacy names are mapped by BubuSymbolAlias.
     val sym = BubuSymbolAlias.resolve(name)
-    val symId = BubuSymbolIds.ids[if (filled) sym + "_fill" else sym] ?: BubuSymbolIds.ids[sym]
     val m = modifier.size(size).let { if (mirror) it.mirrorInRtl() else it }
+    // 0) the stage line icons (board symbols) for the names they cover
+    val stage = StageIcons.vector(sym)
+    if (stage != null) {
+        Image(androidx.compose.ui.graphics.vector.rememberVectorPainter(stage), contentDescription = null, modifier = m, contentScale = ContentScale.Fit,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint ?: BubuColor.StageDeep))
+        return
+    }
+    val symId = BubuSymbolIds.ids[if (filled) sym + "_fill" else sym] ?: BubuSymbolIds.ids[sym]
     if (symId != null) {
         Image(painterResource(symId), contentDescription = null, modifier = m, contentScale = ContentScale.Fit,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint ?: BubuColor.Navy))
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint ?: BubuColor.StageDeep))
         return
     }
     // 2) legacy duotone PNG (only for names Stitch has no symbol for)
@@ -399,13 +379,12 @@ fun GlassTile(
 ) {
     val shape = RoundedCornerShape(BubuRadius.Tile)
     val fill = when {
-        tint != null -> Brush.verticalGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.30f)))
-        else -> Brush.verticalGradient(listOf(BubuColor.Card.copy(alpha = 0.92f), BubuColor.Card.copy(alpha = 0.55f)))
+        selected -> BubuColor.Lime
+        tint != null -> tint.copy(alpha = 0.45f)
+        else -> BubuColor.Lavender
     }
     val base = modifier.size(size)
-        .bubuShadow(y = 6.dp, blur = 18.dp, shape = shape)
         .clip(shape).background(fill)
-        .border(if (selected) 2.dp else 1.dp, if (selected) SolidColor(BubuColor.Blue) else GlassBorderBrush, shape)
     Box(if (onClick != null) base.pressScale(onClick) else base, contentAlignment = Alignment.Center, content = content)
 }
 
@@ -439,11 +418,11 @@ enum class BubuStatus { Success, Warning, Danger, Info, Neutral, Burgundy }
 @Composable
 fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier) {
     val (bg, fg) = when (status) {
-        BubuStatus.Success -> BubuColor.Lime to BubuColor.OnLime
-        BubuStatus.Warning -> BubuColor.WarningSoft to Color(0xFF9A6A00)
-        BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.Burgundy
-        BubuStatus.Info -> BubuColor.LightBlue to BubuColor.Blue
-        BubuStatus.Neutral -> BubuColor.Card.copy(alpha = 0.8f) to BubuColor.TextSecondary
+        BubuStatus.Success -> BubuColor.Lime to BubuColor.Ink
+        BubuStatus.Warning -> BubuColor.WarningSoft to BubuColor.OnWarningSoft
+        BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.OnDangerSoft
+        BubuStatus.Info -> BubuColor.Lavender to BubuColor.StageDeep
+        BubuStatus.Neutral -> BubuColor.Tint to BubuColor.TextSecondary
     }
     Box(
         modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(bg).padding(horizontal = 12.dp, vertical = 5.dp),
@@ -455,8 +434,8 @@ fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier)
 @Composable
 fun BubuBadge(count: Int, modifier: Modifier = Modifier) {
     Box(
-        modifier.defaultMinSize(18.dp, 18.dp).clip(CircleShape).background(BubuColor.Burgundy)
-            .border(1.5.dp, BubuColor.Hairline, CircleShape).padding(horizontal = 4.dp),
+        modifier.defaultMinSize(18.dp, 18.dp).clip(CircleShape).background(BubuColor.Electric)
+            .border(1.5.dp, Color.White, CircleShape).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) { Text(if (count > 99) "99+" else count.toString(), style = BubuType.status.copy(color = Color.White, fontSize = 10.sp)) }
 }
@@ -464,17 +443,15 @@ fun BubuBadge(count: Int, modifier: Modifier = Modifier) {
 /** Round avatar with the blue ring of the reference (initials fallback). */
 @Composable
 fun BubuAvatar(name: String, modifier: Modifier = Modifier, size: Dp = BubuSize.Avatar, imageName: String? = null) {
+    // stage avatar: lilac disc, deep purple initials (no ring, no photo invented)
     Box(
-        modifier.size(size).clip(CircleShape)
-            .background(BubuGradient.primary())
-            .border(2.dp, Brush.linearGradient(listOf(BubuColor.Blue, BubuColor.BlueSoft)), CircleShape)
-            .padding(2.dp).clip(CircleShape).background(BubuColor.LightBlue),
+        modifier.size(size).clip(CircleShape).background(BubuColor.Lilac),
         contentAlignment = Alignment.Center
     ) {
         if (imageName != null) BubuIllustration(imageName, Modifier.fillMaxSize(), ContentScale.Crop)
         else Text(
             name.trim().split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "B" },
-            style = BubuType.heading.copy(color = BubuColor.Blue, fontSize = (size.value * 0.36f).sp)
+            style = BubuType.heading.copy(color = BubuColor.StageDeep, fontSize = (size.value * 0.34f).sp)
         )
     }
 }
@@ -485,9 +462,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, actionText: Stri
         Text(title, style = BubuType.section)
         if (actionText != null && onAction != null) {
             Row(Modifier.pressScale(onAction), verticalAlignment = Alignment.CenterVertically) {
-                Text(actionText, style = BubuType.label.copy(color = BubuColor.Blue))
+                Text(actionText, style = BubuType.label.copy(color = BubuColor.Electric, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
                 Spacer(Modifier.width(2.dp))
-                BubuIcon("chevron_right", size = 14.dp, tint = BubuColor.Burgundy, mirror = true)
+                BubuIcon("chevron_right", size = 14.dp, tint = BubuColor.Electric, mirror = true)
             }
         }
     }
@@ -503,7 +480,7 @@ fun GlassListRow(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (icon != null) GlassIconTile(icon, size = BubuSize.IconTileSm)
             Column(Modifier.weight(1f)) {
-                Text(title, style = BubuType.label.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, style = BubuType.bodySm, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (trailing != null) trailing()
@@ -515,14 +492,39 @@ fun GlassListRow(
 /** "-850 DZD" burgundy / "+2,000 DZD" green capsule from the wallet screen. */
 @Composable
 fun AmountPill(text: String, positive: Boolean, modifier: Modifier = Modifier) {
-    val c = if (positive) BubuColor.Success else BubuColor.Burgundy
+    val c = if (positive) BubuColor.Success else BubuColor.StageDeep
     Box(
-        modifier.bubuShadow(y = 3.dp, blur = 10.dp, shape = RoundedCornerShape(BubuRadius.Pill))
-            .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Card.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 9.dp)
+        modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(Color.White).border(1.dp, BubuColor.Lavender, RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp, vertical = 9.dp)
     ) { Text(text, style = BubuType.priceSm.copy(color = c)) }
 }
 
 @Composable
-fun BubuSpinner(modifier: Modifier = Modifier, color: Color = BubuColor.Blue, size: Dp = 22.dp) {
+fun BubuSpinner(modifier: Modifier = Modifier, color: Color = BubuColor.Electric, size: Dp = 22.dp) {
     androidx.compose.material3.CircularProgressIndicator(modifier.size(size), color = color, strokeWidth = 2.5.dp)
+}
+
+/**
+ * Stage input surface: white fill, lavender hairline; when [focused] a 2 dp lilac ring (2 dp outside) and a soft lilac glow
+ * (stage `.search` / `.composer`, the ONLY elements that glow). [error] = 2 dp danger edge.
+ */
+fun Modifier.stageField(shape: Shape, focused: Boolean, error: Boolean): Modifier = composed {
+    val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
+    val ring by animateFloatAsState(if (focused) 1f else 0f, motion.state(), label = "ring")
+    this
+        .drawBehind {
+            if (ring > 0f) {
+                val o = 3.dp.toPx() * ring
+                val outline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width + o * 2, size.height + o * 2), layoutDirection, this)
+                // soft lilac glow below the field
+                val glow = shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height), layoutDirection, this)
+                translate(0f, 10.dp.toPx() * ring) {
+                    drawOutline(glow, Brush.verticalGradient(listOf(BubuColor.Lilac.copy(alpha = 0f), BubuColor.Lilac.copy(alpha = 0.32f * ring)), startY = 0f, endY = size.height))
+                }
+                translate(-o, -o) {
+                    drawOutline(outline, BubuColor.Lilac.copy(alpha = ring), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                }
+            }
+        }
+        .clip(shape).background(Color.White)
+        .border(if (error) 2.dp else 1.dp, if (error) BubuColor.Danger else BubuColor.Lavender, shape)
 }

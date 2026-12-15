@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Purple stage" redesign copy (EN). Example numbers of the design board are never strings: every number on screen is real data. -->
+<resources>
+    <string name="stage_search_place">Search for a place</string>
+    <string name="stage_car_capacity">Up to 4 people</string>
+    <string name="stage_moto_capacity">1 passenger</string>
+    <string name="stage_add_place">Add a place</string>
+    <string name="stage_bubu_ai" translatable="false">BUBU AI</string>
+    <string name="stage_tagline_1">Your ride,</string>
+    <string name="stage_tagline_2">no detour.</string>
+    <string name="stage_opening_lead">Car or motorcycle. The price shows before you order.</string>
+    <string name="stage_sign_in">Sign in</string>
+    <string name="stage_create_account">Create an account</string>
+    <string name="stage_splash_line">Car · Moto · BUBU AI</string>
+    <string name="stage_your_driver">Your driver</string>
+    <string name="stage_arrives_in">Arrives in</string>
+    <string name="stage_on_the_way">On the way</string>
+    <string name="stage_minutes">%1$d min</string>
+    <string name="stage_ride_code">Ride code</string>
+    <string name="stage_ride_code_hint">Give it to the driver</string>
+    <string name="stage_current_position">Current position</string>
+    <string name="stage_you_arrived">You have arrived</string>
+    <string name="stage_ride_done">Ride complete</string>
+    <string name="stage_how_was_trip">How was your ride?</string>
+    <string name="stage_comment_optional">A comment (optional)</string>
+    <string name="stage_send_rating">Send my rating</string>
+    <string name="stage_later">Later</string>
+    <string name="stage_ready_1">Ready to</string>
+    <string name="stage_ready_2">ride.</string>
+    <string name="stage_offline_1">You are</string>
+    <string name="stage_offline_2">offline.</string>
+    <string name="stage_last_rides">Latest rides</string>
+    <string name="stage_see_requests">See requests (%1$d)</string>
+    <string name="stage_live">Live</string>
+    <string name="stage_sort_nearest">Nearest</string>
+    <string name="stage_sort_best_paid">Best paid</string>
+    <string name="stage_sort_shortest">Shortest</string>
+    <string name="stage_propose">Propose</string>
+    <string name="stage_skip">Skip</string>
+    <string name="stage_choose_vehicle">Car or moto?</string>
+    <string name="stage_order_car">Order the car</string>
+    <string name="stage_order_moto">Order the moto</string>
+    <string name="stage_rating_label">rating</string>
+    <string name="stage_cash">Cash</string>
+    <string name="stage_requests_title">Requests</string>
+    <plurals name="stage_requests_near">
+        <item quantity="one">%d request near you</item>
+        <item quantity="other">%d requests near you</item>
+    </plurals>
+</resources>

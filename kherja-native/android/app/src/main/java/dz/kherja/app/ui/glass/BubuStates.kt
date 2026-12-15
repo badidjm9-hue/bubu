@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -73,8 +74,7 @@ fun BubuHeroCard(
     // Stitch hero (card-elevated): rounded-xl, bg-surface/85, p20, grid 7/5 — text left, 112px-high rounded-20 image right.
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        modifier.fillMaxWidth().bubuShadow(y = 16.dp, blur = 36.dp, shape = shape, color = BubuColor.Blue, alpha = 0.16f)
-            .clip(shape).background(BubuColor.Card.copy(alpha = 0.85f)).border(1.dp, BubuColor.Hairline, shape).padding(20.dp),
+        modifier.fillMaxWidth().clip(shape).background(BubuColor.Tint).border(1.dp, BubuColor.Lavender, shape).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(7f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,8 +84,7 @@ fun BubuHeroCard(
             }
             if (ctaText != null && onCta != null) {
                 Row(
-                    Modifier.bubuShadow(y = 10.dp, blur = 24.dp, shape = RoundedCornerShape(BubuRadius.Pill), color = BubuColor.Burgundy, alpha = 0.35f)
-                        .clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.Burgundy).pressScale(onCta)
+                    Modifier.clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.StageDeep).pressScale(onCta)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -94,8 +93,7 @@ fun BubuHeroCard(
                 }
             }
         }
-        Box(Modifier.weight(5f).height(height).bubuShadow(y = 8.dp, blur = 20.dp, shape = RoundedCornerShape(BubuRadius.Lg), color = BubuColor.ShadowNavy, alpha = 0.12f)
-            .clip(RoundedCornerShape(BubuRadius.Lg))) { BubuIllustration(illustration, Modifier.fillMaxSize(), ContentScale.Crop) }
+        Box(Modifier.weight(5f).height(height).clip(RoundedCornerShape(BubuRadius.Lg))) { BubuIllustration(illustration, Modifier.fillMaxSize(), ContentScale.Crop) }
     }
 }
 
@@ -104,12 +102,11 @@ fun BubuHeroCard(
 fun BubuBalanceCard(label: String, amount: String, modifier: Modifier = Modifier, onAction: (() -> Unit)? = null, actionIcon: String = "plus") {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Box(
-        modifier.fillMaxWidth().bubuShadow(shape = shape, color = BubuColor.Blue, alpha = 0.30f).clip(shape).background(BubuGradient.walletCard())
+        modifier.fillMaxWidth().clip(shape).background(BubuColor.StageDeep).drawBehind { drawStageGlows() }
     ) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent), endY = 160f)))
         Row(Modifier.padding(20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(label, style = BubuType.bodyLg.copy(color = Color.White.copy(alpha = 0.92f)))
+                Text(label, style = BubuType.bodyLg.copy(color = BubuColor.Lilac))
                 Spacer(Modifier.height(4.dp))
                 Text(amount, style = BubuType.display.copy(color = Color.White))
             }
@@ -123,7 +120,7 @@ fun BubuBalanceCard(label: String, amount: String, modifier: Modifier = Modifier
 fun BubuNavyHeader(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(bottomStart = BubuRadius.Sheet, bottomEnd = BubuRadius.Sheet)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(BubuGradient.navyHeaderVertical()).padding(horizontal = BubuSpace.Screen, vertical = BubuSpace.Lg),
+        modifier.fillMaxWidth().clip(shape).background(BubuColor.StageDeep).drawBehind { drawStageGlows() }.padding(horizontal = BubuSpace.Screen, vertical = BubuSpace.Lg),
         verticalArrangement = Arrangement.spacedBy(14.dp), content = content
     )
 }
@@ -133,12 +130,12 @@ fun BubuNavyHeader(modifier: Modifier = Modifier, content: @Composable ColumnSco
 fun BubuEarningsCard(label: String, amount: String, modifier: Modifier = Modifier, icon: String = "analytics") {
     val shape = RoundedCornerShape(BubuRadius.Card)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(BubuColor.Card.copy(alpha = 0.14f)).padding(18.dp),
+        modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color.White.copy(alpha = 0.18f), shape).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = BubuType.bodyLg.copy(color = Color.White.copy(alpha = 0.9f)))
-            Text(amount, style = BubuType.display.copy(color = Color.White))
+            Text(label, style = BubuType.bodyLg.copy(color = BubuColor.Lilac))
+            Text(amount, style = BubuType.display.copy(color = Color.White, fontFeatureSettings = "tnum"))
         }
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(BubuRadius.Md)).background(BubuColor.Card.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
             BubuIcon(icon, size = 28.dp, tint = Color.White)
@@ -152,15 +149,15 @@ fun BubuStatCard(label: String, value: String, modifier: Modifier = Modifier, de
     GlassCard(modifier, contentPadding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = BubuType.label, modifier = Modifier.weight(1f), maxLines = 1)
-            if (icon != null) BubuIcon(icon, size = 22.dp)
+            if (icon != null) BubuIcon(icon, size = 22.dp, tint = BubuColor.StageDeep)
         }
         Spacer(Modifier.height(6.dp))
-        Text(value, style = BubuType.title)
+        Text(value, style = BubuType.title.copy(fontFeatureSettings = "tnum"))
         if (delta != null) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 BubuIcon(if (positive) "trend_up" else "trend_down", size = 16.dp)
-                Text(delta, style = BubuType.label.copy(color = if (positive) BubuColor.Success else BubuColor.Burgundy))
+                Text(delta, style = BubuType.label.copy(color = if (positive) BubuColor.Success else BubuColor.Danger))
             }
         }
     }
@@ -168,7 +165,7 @@ fun BubuStatCard(label: String, value: String, modifier: Modifier = Modifier, de
 
 /** Smooth area line chart (reference admin chart & driver earnings). Values are drawn left→right. */
 @Composable
-fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 140.dp, color: Color = BubuColor.Blue) {
+fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp = 140.dp, color: Color = BubuColor.Electric) {
     Canvas(modifier.fillMaxWidth().height(height)) {
         if (values.size < 2) return@Canvas
         val maxV = (values.maxOrNull() ?: 1f).coerceAtLeast(1f); val minV = values.minOrNull() ?: 0f
@@ -176,7 +173,7 @@ fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp
         val stepX = size.width / (values.size - 1)
         fun pt(i: Int) = Offset(i * stepX, size.height - ((values[i] - minV) / range) * (size.height * 0.82f) - size.height * 0.08f)
         // faint grid
-        for (g in 0..3) drawLine(Color(0xFF6D797E).copy(alpha = 0.18f), Offset(0f, size.height * g / 3f), Offset(size.width, size.height * g / 3f), 1.dp.toPx())
+        for (g in 0..3) drawLine(BubuColor.Lavender, Offset(0f, size.height * g / 3f), Offset(size.width, size.height * g / 3f), 1.dp.toPx())
         val line = Path().apply {
             moveTo(pt(0).x, pt(0).y)
             for (i in 1 until values.size) {
@@ -194,12 +191,12 @@ fun BubuLineChart(values: List<Float>, modifier: Modifier = Modifier, height: Dp
 @Composable
 fun Modifier.shimmer(): Modifier {
     // Reduce Motion: a static soft block (no sweeping highlight).
-    if (dz.kherja.app.ui.glass.motion.LocalReduceMotion.current) return this.background(BubuColor.Card.copy(alpha = 0.55f), RoundedCornerShape(BubuRadius.Sm))
+    if (dz.kherja.app.ui.glass.motion.LocalReduceMotion.current) return this.background(BubuColor.Lavender.copy(alpha = 0.7f), RoundedCornerShape(BubuRadius.Sm))
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
     return this.background(
         Brush.horizontalGradient(
-            listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.35f)),
+            listOf(BubuColor.Lavender.copy(alpha = 0.7f), BubuColor.Tint, BubuColor.Lavender.copy(alpha = 0.7f)),
             startX = x * 600f, endX = x * 600f + 600f
         ), RoundedCornerShape(BubuRadius.Sm)
     )
@@ -229,7 +226,7 @@ private fun StateColumn(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         BubuIllustration(illustration, Modifier.size(150.dp))
-        Text(title, style = BubuType.heading, textAlign = TextAlign.Center)
+        Text(title, style = BubuType.heading.copy(color = BubuColor.Ink), textAlign = TextAlign.Center)
         if (body != null) Text(body, style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
         if (actionText != null && onAction != null) { Spacer(Modifier.height(4.dp)); BubuButton(actionText, onAction, style = actionStyle) }
         if (secondaryText != null && onSecondary != null) BubuTextButton(secondaryText, onSecondary)
@@ -252,16 +249,16 @@ fun SuccessState(title: String, modifier: Modifier = Modifier, body: String? = n
 @Composable
 fun BubuNoticeBanner(text: String, status: BubuStatus, modifier: Modifier = Modifier, icon: String? = null, actionText: String? = null, onAction: (() -> Unit)? = null) {
     val (bg, fg) = when (status) {
-        BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.LightBurgundy to BubuColor.Burgundy
-        BubuStatus.Warning -> BubuColor.WarningSoft to Color(0xFF9A6A00)
-        BubuStatus.Success -> BubuColor.SuccessSoft to BubuColor.Success
-        else -> BubuColor.LightBlue to BubuColor.Blue
+        BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.OnDangerSoft
+        BubuStatus.Warning -> BubuColor.WarningSoft to BubuColor.OnWarningSoft
+        BubuStatus.Success -> BubuColor.Lime to BubuColor.Ink
+        else -> BubuColor.Lavender to BubuColor.StageDeep
     }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(BubuRadius.Md)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (icon != null) BubuIcon(icon, size = 22.dp)
+        if (icon != null) BubuIcon(icon, size = 22.dp, tint = fg)
         Text(text, style = BubuType.bodySm.copy(color = fg), modifier = Modifier.weight(1f))
         if (actionText != null && onAction != null) BubuTextButton(actionText, onAction, color = fg)
     }
@@ -274,27 +271,23 @@ fun BubuDialog(
     confirmText: String, onConfirm: () -> Unit, dismissText: String? = null, destructive: Boolean = false, content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        // Reference popIn keyframes: scale .94 → 1.015 (70 %) → 1, opacity 0 → 1 (450 ms); Reduce Motion → static.
+        // Stage pop: scale .94 -> 1 with spring.pop, fading in; Reduce Motion → static.
         val reduced = dz.kherja.app.ui.glass.motion.LocalReduceMotion.current
         val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0.94f) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            if (!reduced) pop.animateTo(1f, androidx.compose.animation.core.keyframes {
-                durationMillis = BubuMotionSpec.PopInDurationMs.toInt()
-                0.94f at 0 using BubuMotionSpec.PopInEasing
-                1.015f at (BubuMotionSpec.PopInDurationMs * 0.7f).toInt() using BubuMotionSpec.PopInEasing
-            })
+            if (!reduced) pop.animateTo(1f, dz.kherja.app.ui.glass.motion.StageMotion.pop())
         }
         GlassCard(modifier.fillMaxWidth().graphicsLayer {
             scaleX = pop.value; scaleY = pop.value
             alpha = if (reduced) 1f else ((pop.value - 0.94f) / 0.06f).coerceIn(0f, 1f)
-        }, shape = RoundedCornerShape(BubuRadius.Sheet), strong = true, contentPadding = 22.dp) {
+        }, shape = RoundedCornerShape(28.dp), strong = true, contentPadding = 22.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (icon != null) GlassIconTile(icon, size = 64.dp, tint = if (destructive) BubuColor.LightBurgundy else BubuColor.LightBlue)
+                if (icon != null) GlassIconTile(icon, size = 64.dp, tint = if (destructive) BubuColor.DangerSoft else BubuColor.Lavender)
                 Text(title, style = BubuType.heading, textAlign = TextAlign.Center)
                 if (message != null) Text(message, style = BubuType.body.copy(color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
                 if (content != null) content()
                 Spacer(Modifier.height(4.dp))
-                BubuButton(confirmText, onConfirm, style = if (destructive) BubuButtonStyle.Burgundy else BubuButtonStyle.Primary)
+                BubuButton(confirmText, onConfirm, style = if (destructive) BubuButtonStyle.Destructive else BubuButtonStyle.Primary, danger = destructive)
                 if (dismissText != null) BubuButton(dismissText, onDismiss, style = BubuButtonStyle.Glass, height = 48.dp)
             }
         }
@@ -306,9 +299,7 @@ fun BubuDialog(
 fun BubuBottomSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = BubuRadius.Sheet, topEnd = BubuRadius.Sheet),
-        containerColor = BubuColor.Card.copy(alpha = 0.96f), dragHandle = {
-            Box(Modifier.padding(vertical = 10.dp).width(44.dp).height(5.dp).clip(CircleShape).background(BubuColor.TextTertiary.copy(alpha = 0.5f)))
-        }
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = Color.White, dragHandle = { StageHandle(Modifier.padding(vertical = 10.dp)) }
     ) { Column(modifier.fillMaxWidth().padding(horizontal = BubuSpace.Screen).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content) }
 }

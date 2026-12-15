@@ -31,13 +31,13 @@ internal class Txt(
 
 internal val EN = Txt("Good morning,", "Amine Boudiaf", "Hay Hydra, Algiers", "Grande Poste, Algiers", "Home", "Work", "Aéroport Houari Boumediene", "Yassine Benali", "Renault Clio", "Karim Haddad", "Dacia Logan",
     "grande po", "Grande Poste", "Rue Larbi Ben M'hidi, Alger", "Samira Haddad",
-    listOf(BubuNavItem("home", "Home", "home"), BubuNavItem("trips", "My Trips", "directions_car"), BubuNavItem("deliveries", "Deliveries", "local_shipping"), BubuNavItem("profile", "Profile", "person")))
+    listOf(BubuNavItem("home", "Home", "home"), BubuNavItem("trips", "My Trips", "s_trips"), BubuNavItem("deliveries", "Deliveries", "local_shipping"), BubuNavItem("profile", "Profile", "person")))
 internal val AR = Txt("صباح الخير،", "أمين بوضياف", "حيدرة، الجزائر", "البريد المركزي، الجزائر", "المنزل", "العمل", "مطار هواري بومدين", "ياسين بن علي", "رينو كليو", "كريم حداد", "داسيا لوغان",
     "البريد", "البريد المركزي", "شارع العربي بن مهيدي، الجزائر", "سميرة حداد",
-    listOf(BubuNavItem("home", "الرئيسية", "home"), BubuNavItem("trips", "رحلاتي", "directions_car"), BubuNavItem("deliveries", "التوصيلات", "local_shipping"), BubuNavItem("profile", "الملف", "person")))
+    listOf(BubuNavItem("home", "الرئيسية", "home"), BubuNavItem("trips", "رحلاتي", "s_trips"), BubuNavItem("deliveries", "التوصيلات", "local_shipping"), BubuNavItem("profile", "الملف", "person")))
 internal val FR = Txt("Bonjour,", "Amine Boudiaf", "Hydra, Alger", "Grande Poste, Alger", "Domicile", "Travail", "Aéroport Houari Boumediene", "Yassine Benali", "Renault Clio", "Karim Haddad", "Dacia Logan",
     "grande po", "Grande Poste", "Rue Larbi Ben M'hidi, Alger", "Samira Haddad",
-    listOf(BubuNavItem("home", "Accueil", "home"), BubuNavItem("trips", "Mes courses", "directions_car"), BubuNavItem("deliveries", "Livraisons", "local_shipping"), BubuNavItem("profile", "Profil", "person")))
+    listOf(BubuNavItem("home", "Accueil", "home"), BubuNavItem("trips", "Mes courses", "s_trips"), BubuNavItem("deliveries", "Livraisons", "local_shipping"), BubuNavItem("profile", "Profil", "person")))
 
 /** Renders the simplified request flows for one language / font scale. Concrete subclasses below pick EN, AR (RTL), FR and fontScale 1.3. */
 internal abstract class PassengerRequestShots(private val t: Txt, private val tag: String) {

@@ -33,7 +33,7 @@ val CardBorderGray = BubuColor.OutlineVariant
 
 /** One light Aqua scheme for the whole app (the brand has no dark mode; BubuTheme documents the same decision). */
 private val AquaColors = lightColorScheme(
-    primary = BubuColor.Blue, onPrimary = KherjaWhite,
+    primary = BubuColor.StageDeep, onPrimary = KherjaWhite,
     primaryContainer = BubuColor.LightBlue, onPrimaryContainer = BubuColor.Navy,
     secondary = BubuColor.Secondary, onSecondary = KherjaWhite,
     secondaryContainer = BubuColor.SecondaryContainer, onSecondaryContainer = BubuColor.Navy,
@@ -55,35 +55,36 @@ private val AquaColors = lightColorScheme(
  * - body 15 sp (bodyLarge / bodyMedium)
  * - caption 12 sp (labelSmall)
  */
+private val Readex = dz.kherja.app.ui.glass.BubuReadexFamily
 private val KherjaTypography = Typography(
     headlineSmall = TextStyle(
-        fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp,
+        fontFamily = Readex, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp,
         letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
-        fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp,
+        fontFamily = Readex, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp,
         letterSpacing = (-0.25).sp
     ),
     titleMedium = TextStyle(
-        fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp
+        fontFamily = Readex, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
-        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp
+        fontFamily = Readex, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp
     ),
     bodyLarge = TextStyle(
-        fontSize = 15.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp
+        fontFamily = Readex, fontSize = 15.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp
     ),
     bodyMedium = TextStyle(
-        fontSize = 15.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp
+        fontFamily = Readex, fontSize = 15.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp
     ),
     bodySmall = TextStyle(
-        fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 17.sp
+        fontFamily = Readex, fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 17.sp
     ),
     labelMedium = TextStyle(
-        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp
+        fontFamily = Readex, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 16.sp
+        fontFamily = Readex, fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 16.sp
     )
 )
 

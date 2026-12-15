@@ -53,7 +53,7 @@ class MotionFramesScreenshotTest {
     }
 
     @Test fun bottomBarIndicatorGlide() {
-        val items = listOf(BubuNavItem("home", "Home", "home"), BubuNavItem("trips", "My Trips", "directions_car"), BubuNavItem("deliveries", "Deliveries", "local_shipping"), BubuNavItem("profile", "Profile", "person"))
+        val items = listOf(BubuNavItem("home", "Home", "home"), BubuNavItem("trips", "My Trips", "s_trips"), BubuNavItem("deliveries", "Deliveries", "local_shipping"), BubuNavItem("profile", "Profile", "person"))
         listOf(0f, 0.8f, 1.9f, 3.04f, 3f).forEachIndexed { i, pos -> snap("motion_bottom_bar_glide_f$i") { Column { Box(Modifier.height(40.dp)); BubuBottomBar(items, "profile", {}, indicatorOverride = pos) } } }
     }
 

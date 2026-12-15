@@ -103,8 +103,8 @@ android {
         buildConfigField("boolean", "DIAG_CRASH", ((project.findProperty("bubu.diagCrash") as String?) == "true").toString())
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 12
-        versionName = "1.1.0-beta10b"
+        versionCode = 13
+        versionName = "1.2.0-beta1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -195,6 +195,7 @@ android {
     // org.jetbrains.kotlin.plugin.compose Gradle plugin (applied above),
     // so no composeOptions.kotlinCompilerExtensionVersion is set here.
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
             // FlavorConfigTest: both apps must read the SAME base-URL property.
             test.systemProperty("bubu.expectedDebugBaseUrl", debugBaseUrl)
@@ -348,6 +349,9 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.25.0")
     // RoomMigrationTest: real SQLite on the JVM to run the migration SQL (no emulator here).
     testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
+    // Startup smoke test (real Application + MainActivity on the JVM).
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

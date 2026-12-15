@@ -16,24 +16,19 @@ import org.junit.Test
 
 /** Motion system: tokens = generated BubuMotionSpec (no hand-typed numbers), Reduce Motion = no motion, marker rule. */
 class MotionSpecTest {
-    @Test fun tokensComeFromGeneratedSpec() {
-        assertEquals(BubuMotionSpec.StateDurationMs.toInt(), BubuMotionTokens.STATE_MS)
-        assertEquals(BubuMotionSpec.SurfaceEnterDurationMs.toInt(), BubuMotionTokens.SURFACE_IN_MS)
-        assertEquals(BubuMotionSpec.SurfaceExitDurationMs.toInt(), BubuMotionTokens.SURFACE_OUT_MS)
-        assertEquals(BubuMotionSpec.PageInDurationMs.toInt(), BubuMotionTokens.PAGE_IN_MS)
-        assertEquals(BubuMotionSpec.EnterDurationMs.toInt(), BubuMotionTokens.ENTER_MS)
-        assertEquals(BubuMotionSpec.PressDurationMs.toInt(), BubuMotionTokens.PRESS_MS)
-        assertEquals(BubuMotionSpec.PressScale, BubuMotionTokens.PRESS_SCALE)
-        assertEquals(BubuMotionSpec.RippleDurationMs.toInt(), BubuMotionTokens.RIPPLE_MS)
-        assertSame(BubuMotionSpec.PressEasing, BubuMotionTokens.Press)
-        assertSame(BubuMotionSpec.PageInEasing, BubuMotionTokens.PageIn)
+    @Test fun stageTokensMatchMotionStageSpec() {
+        assertEquals(120, BubuMotionTokens.PRESS_MS)
+        assertEquals(0.97f, BubuMotionTokens.PRESS_SCALE)
+        assertEquals(220, BubuMotionTokens.STATE_MS)
+        assertEquals(360, BubuMotionTokens.ENTER_MS)
+        assertEquals(600, dz.kherja.app.ui.glass.motion.StageMotion.LONG_MS)
     }
 
-    @Test fun staggerIsFiftyPlusSeventyPerItemCapped() {
-        assertEquals(50, BubuMotionTokens.staggerDelay(0))
-        assertEquals(120, BubuMotionTokens.staggerDelay(1))
-        assertEquals(330, BubuMotionTokens.staggerDelay(4))
-        assertEquals(BubuMotionTokens.staggerDelay(BubuMotionTokens.STAGGER_MAX_ITEMS), BubuMotionTokens.staggerDelay(40))
+    @Test fun staggerIsSixtyPerBlockCappedAtSix() {
+        assertEquals(0, BubuMotionTokens.staggerDelay(0))
+        assertEquals(60, BubuMotionTokens.staggerDelay(1))
+        assertEquals(240, BubuMotionTokens.staggerDelay(4))
+        assertEquals(360, BubuMotionTokens.staggerDelay(40))
     }
 
     @Test fun fullSpecsUseTokens() {
@@ -49,8 +44,8 @@ class MotionSpecTest {
         assertTrue(r.state<Float>() is SnapSpec); assertTrue(r.surfaceIn<Float>() is SnapSpec); assertTrue(r.surfaceOut<Float>() is SnapSpec)
         assertTrue(r.pressDown<Float>() is SnapSpec); assertTrue(r.ripple<Float>() is SnapSpec); assertTrue(r.indicatorSpring<Float>() is SnapSpec)
         assertTrue(r.counter<Float>() is SnapSpec)
-        assertSame(EnterTransition.None, r.pageEnter()); assertSame(ExitTransition.None, r.pageExit())
-        assertSame(EnterTransition.None, r.cardEnter(3)); assertSame(ExitTransition.None, r.collapseExit())
+        // reduced: page level becomes a 150 ms crossfade (not None); card entrances do not move
+        assertSame(EnterTransition.None, r.cardEnter(3))
         assertNull(r.placementSpec()); assertNull(r.fadeInSpec()); assertNull(r.fadeOutSpec())
     }
 

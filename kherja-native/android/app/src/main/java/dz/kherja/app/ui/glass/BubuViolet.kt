@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -63,12 +64,14 @@ private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
 
 /** Board `.play` easings. */
 object BubuBoardEase {
-    val Up = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)
-    val Pop = CubicBezierEasing(0.3f, 1.7f, 0.5f, 1f)
-    val Spring = CubicBezierEasing(0.22f, 1.3f, 0.36f, 1f)
-    val Draw = CubicBezierEasing(0.6f, 0f, 0.2f, 1f)
+    /** ease.stage */
+    val Up = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+    /** spring.pop as an easing (small overshoot) for one-shot progress values */
+    val Pop = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+    val Spring = CubicBezierEasing(0.22f, 1.2f, 0.36f, 1f)
+    val Draw = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
     val Drive = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-    const val STAGGER_MS = 70
+    const val STAGGER_MS = dz.kherja.app.ui.glass.motion.StageMotion.STAGGER_MS
 }
 
 /** One-shot 0→1 progress after [delayMs] over [durMs] (Reduce Motion / previews / snapshots: 1 at once). */
@@ -84,35 +87,35 @@ fun rememberBoardProgress(key: Any? = Unit, delayMs: Int = 0, durMs: Int = 600, 
 private val blurOk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /**
- * White liquid glass (board `.glass`): white 78%→42% diagonal gradient, white hairline, inner top highlight,
- * soft violet shadow. Translucent fill only: blurring the backdrop needs the backdrop, so it is not faked here.
+ * Stage white glass (`.orb` / `.gpill` / nav): white 88 %, white hairline, inner top highlight; when [shadow] a soft DEEP
+ * PURPLE float shadow (only for things floating over the map — never a grey card shadow).
  */
 fun Modifier.whiteGlass(shape: Shape = RoundedCornerShape(24.dp), shadow: Boolean = true): Modifier =
-    (if (shadow) this.bubuShadow(y = 12.dp, blur = 30.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.14f) else this)
+    (if (shadow) this.bubuShadow(y = 12.dp, blur = 26.dp, shape = shape, color = BubuColor.StageDeep, alpha = 0.22f) else this)
         .clip(shape)
-        .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.78f), Color.White.copy(alpha = 0.42f)), start = Offset(0f, 0f), end = Offset(400f, 900f)))
-        .drawBehind {
-            // inner top highlight + faint violet floor
-            drawRect(Brush.verticalGradient(listOf(Color.White, Color.Transparent), endY = 1.5.dp.toPx()))
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, BubuColor.Navy.copy(alpha = 0.05f)), startY = size.height - 16.dp.toPx(), endY = size.height))
-        }
-        .border(1.dp, Color.White.copy(alpha = 0.85f), shape)
+        .background(Color.White.copy(alpha = 0.88f))
+        .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.White, Color.Transparent), endY = 1.5.dp.toPx())) }
+        .border(1.dp, Color.White.copy(alpha = 0.95f), shape)
 
-/** Violet liquid glass (board `.glass-v`): earnings card, payment-mode card, check circle, selected tabs. */
+/** Stage deep surface (`.deepc` / active orb): solid deep purple, faint white top line. */
 fun Modifier.violetGlass(shape: Shape = RoundedCornerShape(24.dp), shadow: Boolean = true): Modifier =
-    (if (shadow) this.bubuShadow(y = 14.dp, blur = 30.dp, shape = shape, color = BubuColor.Navy, alpha = 0.38f) else this)
+    (if (shadow) this.bubuShadow(y = 10.dp, blur = 20.dp, shape = shape, color = BubuColor.StageDeep, alpha = 0.30f) else this)
         .clip(shape)
-        .background(Brush.linearGradient(listOf(Color(0xEB825CFF), BubuColor.Navy.copy(alpha = 0.88f)), start = Offset.Zero, end = Offset(400f, 900f)))
-        .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), endY = 1.5.dp.toPx())) }
-        .border(1.dp, Color.White.copy(alpha = 0.35f), shape)
+        .background(BubuColor.StageDeep)
+        .drawBehind { drawRect(Color.White.copy(alpha = 0.16f), size = Size(size.width, 1.dp.toPx())) }
 
-/** Glass bottom sheet surface over the map (board `.sheet`): white 86%→96%, white top line, 30 dp corners. */
+/** Stage bottom sheet (`.sheet`): white, 32 dp top corners, soft deep purple shadow upward. */
 fun Modifier.glassSheet(): Modifier {
-    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-    return this.bubuShadow(y = (-10).dp, blur = 30.dp, shape = shape, color = BubuColor.ShadowNavy, alpha = 0.10f)
+    val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    return this.bubuShadow(y = (-12).dp, blur = 30.dp, shape = shape, color = BubuColor.StageDeep, alpha = 0.18f)
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Color.White.copy(alpha = 0.96f))))
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0f))), shape)
+        .background(Color.White)
+}
+
+/** Sheet grab handle (`.handle`): 42 x 5 lavender bar. */
+@Composable
+fun StageHandle(modifier: Modifier = Modifier) {
+    Box(modifier.size(width = 42.dp, height = 5.dp).clip(RoundedCornerShape(5.dp)).background(BubuColor.Lavender))
 }
 
 /** Android 12+: real RenderEffect blur of the layer itself (used on decorative backdrops behind glass). No-op before S. */
@@ -129,18 +132,18 @@ fun LimeBadge(text: String, modifier: Modifier = Modifier, popDelayMs: Int = 700
     val k = rememberBoardProgress(text, popDelayMs, 500, BubuBoardEase.Pop)
     Box(
         modifier.graphicsLayer { scaleX = k; scaleY = k; alpha = k.coerceIn(0f, 1f) }
-            .clip(RoundedCornerShape(10.dp)).background(BubuColor.Lime).padding(horizontal = 8.dp, vertical = 3.dp),
+            .clip(RoundedCornerShape(4.dp)).background(BubuColor.Lime).padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = BubuType.status.copy(color = BubuColor.OnLime, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1) }
+    ) { Text(text, style = BubuType.status.copy(color = BubuColor.Ink, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1) }
 }
 
-/** Online dot: lime with a pale ring that pulses out every 1.8 s. Offline → grey, still. */
+/** Online dot: lime with a ring that pulses out every 2.4 s. Offline → grey, still. */
 @Composable
 fun OnlineDot(online: Boolean, modifier: Modifier = Modifier, size: Dp = 12.dp) {
     val still = nbStill() || !online
     val pulse = if (still) 0f else {
         val t = rememberInfiniteTransition(label = "online")
-        val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse"); v
+        val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(dz.kherja.app.ui.glass.motion.StageMotion.PULSE_MS, easing = LinearEasing), RepeatMode.Restart), label = "pulse"); 1f - v
     }
     Canvas(modifier.size(size + 14.dp)) {
         val c = center; val r = size.toPx() / 2f
@@ -157,15 +160,15 @@ fun OnlineDot(online: Boolean, modifier: Modifier = Modifier, size: Dp = 12.dp) 
 @Composable
 fun LimeCard(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BubuColor.Lime).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BubuColor.Lime).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween, content = content,
     )
 }
 
 // ============================================================================ motion helpers
-/** Board `.btn::before`: a soft white shine sweeps across every 3.2 s (first after 1.2 s). Still → nothing drawn. */
+/** Former shine sweep: the stage look has no shine, so this draws nothing (kept for call sites). */
 fun Modifier.shineSweep(): Modifier = composed {
-    if (nbStill()) return@composed this
+    if (true) return@composed this
     val t = rememberInfiniteTransition(label = "shine")
     val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, 1200, LinearEasing), RepeatMode.Restart), label = "shine")
     this.drawWithContent {
@@ -179,16 +182,18 @@ fun Modifier.shineSweep(): Modifier = composed {
     }
 }
 
-/** Board stagger: child [index] rises 16 dp and fades in, 600 ms, 70 ms apart. */
+/** Stage entrance: block [index] rises 16 dp and fades in, 360 ms, ease.stage, 60 ms apart (max 6 blocks). */
 fun Modifier.boardStagger(index: Int): Modifier = composed {
-    val k = rememberBoardProgress(Unit, index.coerceIn(0, 8) * BubuBoardEase.STAGGER_MS, 600, BubuBoardEase.Up)
+    val k = rememberBoardProgress(Unit, dz.kherja.app.ui.glass.motion.StageMotion.staggerDelay(index), dz.kherja.app.ui.glass.motion.StageMotion.MEDIUM_MS, BubuBoardEase.Up)
     this.graphicsLayer { alpha = k.coerceIn(0f, 1f); translationY = (1f - k) * 16.dp.toPx() }
 }
 
-/** Board `sheet` spring: slides up from 100 % with a slight overshoot. */
+/** Stage sheet: slides up with spring.sheet (damping 0.82, stiffness 300). */
 fun Modifier.sheetSpringUp(): Modifier = composed {
-    val k = rememberBoardProgress(Unit, 0, 800, BubuBoardEase.Spring)
-    this.graphicsLayer { translationY = (1f - k) * size.height }
+    val still = nbStill()
+    val a = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) a.animateTo(1f, dz.kherja.app.ui.glass.motion.StageMotion.sheet()) }
+    this.graphicsLayer { translationY = (1f - a.value) * size.height }
 }
 
 /** Board `nav`: the nav pill floats up 120 % after 200 ms with a spring. */
@@ -198,12 +203,12 @@ fun Modifier.navFloatUp(): Modifier = composed {
 }
 
 // ============================================================================ check circle
-/** Violet glass check circle: pops in, then the check stroke draws (board "Vous êtes arrivé !"). */
+/** Electric check circle: pops in (spring.pop), then the check stroke draws (stage "Vous êtes arrivé"). */
 @Composable
 fun GlassCheckCircle(modifier: Modifier = Modifier, size: Dp = 104.dp) {
-    val pop = rememberBoardProgress("ck", 100, 600, BubuBoardEase.Pop)
-    val draw = rememberBoardProgress("ckd", 550, 500, androidx.compose.animation.core.FastOutSlowInEasing)
-    Box(modifier.size(size).graphicsLayer { scaleX = pop; scaleY = pop; alpha = pop.coerceIn(0f, 1f) }.violetGlass(CircleShape), contentAlignment = Alignment.Center) {
+    val pop = rememberBoardProgress("ck", 100, 500, BubuBoardEase.Pop)
+    val draw = rememberBoardProgress("ckd", 450, 400, BubuBoardEase.Up)
+    Box(modifier.size(size).graphicsLayer { scaleX = pop; scaleY = pop; alpha = pop.coerceIn(0f, 1f) }.bubuShadow(y = 10.dp, blur = 20.dp, shape = CircleShape, color = BubuColor.Electric, alpha = 0.45f).clip(CircleShape).background(BubuColor.Electric), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size * 0.42f)) {
             val s = this.size.width / 24f
             val path = Path().apply { moveTo(5f * s, 12f * s); lineTo(10f * s, 17f * s); lineTo(19f * s, 7f * s) }
@@ -212,61 +217,83 @@ fun GlassCheckCircle(modifier: Modifier = Modifier, size: Dp = 104.dp) {
     }
 }
 
-// ============================================================================ CAR() / MOTO()
-private val carBody by lazy { p("M14 56c0-9 4-15 14-17l22-4 18-14c4-3 9-5 15-5h22c7 0 12 2 16 7l11 13 14 3c6 2 10 7 10 14v5c0 3-2 5-5 5H19c-3 0-5-2-5-5z") }
-private val carWin by lazy { p("M58 35l14-12c3-2 6-3 10-3h20c4 0 8 2 10 5l9 10z") }
-private val carLine by lazy { p("M22 45c20-3 90-5 120-1") }
-private val motoFrame by lazy { p("M40 58l18-22h34l14 8 16 14") }
-private val motoTank by lazy { p("M56 38c4-10 14-14 30-14h12c6 0 10 4 10 9v5H60z") }
-private val motoHi by lazy { p("M60 28c10-4 24-4 34-2") }
-private val motoBar by lazy { p("M108 24l10-10h10") }
+// ============================================================================ stage vehicles (board #car-side / #moto-side, 150 x 64)
+private val carBody by lazy { p("M12 44c0-9 6-14 17-15l16-1 15-14c4-4 8-5 14-5h26c6 0 10 2 14 7l11 12c12 1 19 5 19 13v6c0 3-2 5-5 5H17c-3 0-5-2-5-5z") }
+private val carWinFront by lazy { p("M52 28l13-13c2-2 4-3 8-3h12v16z") }
+private val carWinBack by lazy { p("M90 12h11c4 0 7 2 10 6l8 10H90z") }
+private val motoFrame by lazy { p("M34 46l22-16h36l24 16") }
+private val motoTank by lazy { p("M52 30c6-11 24-14 42-9l10 9z") }
+private val motoSeat by lazy { p("M40 27l26-5 4 6-28 4z") }
 
-private val Ink = Color(0xFF1C1730)
-private val Steel = Color(0xFF3C3652)
-private fun rim(c: Offset, r: Float) = Brush.radialGradient(listOf(Color(0xFFE9E4F7), Color(0xFF9A93B3), Steel), c, r)
+private val BodyTop = Color(0xFF6A3FE6)
+private val GlassTop = Color.White
 
-/** Draws the board CAR() into the 160 x 80 box at the scope origin, scaled to [width] px. */
+/** Stage side-view car (board `#car-side`) into a 150 x 64 box at the origin, scaled to [width] px. */
 fun DrawScope.drawBoardCar(width: Float) {
-    val s = width / 160f
+    val s = width / 150f
     scale(s, s, pivot = Offset.Zero) {
-        drawOval(BubuColor.ShadowNavy.copy(alpha = 0.16f), Offset(14f, 67f), Size(132f, 10f))
-        drawPath(carBody, Brush.verticalGradient(0f to Color(0xFF8A66FF), 0.55f to BubuColor.Navy, 1f to Color(0xFF3A1AA8), startY = 16f, endY = 71f))
-        drawPath(carWin, Brush.verticalGradient(listOf(Color(0xFFF3EEFF), Color(0xFFB9A4FF)), startY = 20f, endY = 35f))
-        drawLine(BubuColor.Navy, Offset(90f, 20f), Offset(90f, 35f), 3f)
-        drawPath(carLine, Color.White.copy(alpha = 0.45f), style = Stroke(2f, cap = StrokeCap.Round))
-        drawRoundRect(BubuColor.Lime, Offset(138f, 47f), Size(9f, 5f), CornerRadius(2.5f))
-        drawRoundRect(Color(0xFFFFB4C0), Offset(15f, 49f), Size(7f, 4f), CornerRadius(2f))
-        for (x in listOf(44f, 120f)) { val c = Offset(x, 63f); drawCircle(Ink, 12f, c); drawCircle(rim(c, 6.5f), 6.5f, c) }
+        drawOval(BubuColor.Ink.copy(alpha = 0.16f), Offset(14f, 53f), Size(124f, 10f))
+        drawPath(carBody, Brush.verticalGradient(listOf(BodyTop, BubuColor.StageDeep), startY = 9f, endY = 55f))
+        val glass = Brush.linearGradient(listOf(GlassTop, BubuColor.Lilac), start = Offset(52f, 12f), end = Offset(119f, 28f))
+        drawPath(carWinFront, glass, alpha = 0.95f)
+        drawPath(carWinBack, glass, alpha = 0.95f)
+        drawLine(Color.White.copy(alpha = 0.22f), Offset(88f, 30f), Offset(88f, 50f), 1.5f)
+        drawLine(Color.White.copy(alpha = 0.28f), Offset(26f, 34f), Offset(132f, 34f), 2f, cap = StrokeCap.Round)
+        drawRoundRect(BubuColor.Lime, Offset(134f, 35f), Size(7f, 5f), CornerRadius(2f))
+        drawRoundRect(BubuColor.Lilac, Offset(12f, 35f), Size(5f, 5f), CornerRadius(2f))
+        for (x in listOf(40f, 116f)) { val c = Offset(x, 50f); drawCircle(BubuColor.Ink, 11f, c); drawCircle(BubuColor.Lilac, 5f, c) }
     }
 }
 
-/** Draws the board MOTO() into the 160 x 80 box at the scope origin, scaled to [width] px. */
+/** Stage side-view motorcycle (board `#moto-side`) into a 150 x 64 box at the origin, scaled to [width] px. */
 fun DrawScope.drawBoardMoto(width: Float) {
-    val s = width / 160f
+    val s = width / 150f
     scale(s, s, pivot = Offset.Zero) {
-        drawOval(BubuColor.ShadowNavy.copy(alpha = 0.16f), Offset(22f, 68.5f), Size(116f, 9f))
-        for (x in listOf(40f, 122f)) { val c = Offset(x, 58f); drawCircle(Ink, 15f, c); drawCircle(rim(c, 8f), 8f, c) }
-        drawPath(motoFrame, Steel, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(motoTank, Brush.verticalGradient(listOf(Color(0xFF8A66FF), Color(0xFF3A1AA8)), startY = 24f, endY = 38f))
-        drawPath(motoHi, Color.White.copy(alpha = 0.5f), style = Stroke(2f, cap = StrokeCap.Round))
-        drawPath(motoBar, Steel, style = Stroke(4f, cap = StrokeCap.Round))
-        drawRoundRect(BubuColor.Lime, Offset(124f, 12f), Size(9f, 5f), CornerRadius(2.5f))
-        drawLine(BubuColor.Lime, Offset(62f, 34f), Offset(90f, 34f), 3f, cap = StrokeCap.Round)
+        drawOval(BubuColor.Ink.copy(alpha = 0.16f), Offset(16f, 53f), Size(116f, 10f))
+        for (x in listOf(34f, 116f)) { val c = Offset(x, 46f); drawCircle(BubuColor.Ink, 13f, c, style = Stroke(6f)); drawCircle(BubuColor.Lilac, 4f, c) }
+        drawPath(motoFrame, BubuColor.StageDeep, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(motoTank, Brush.verticalGradient(listOf(BodyTop, BubuColor.StageDeep), startY = 19f, endY = 30f))
+        drawPath(motoSeat, BubuColor.Ink)
+        drawLine(BubuColor.StageDeep, Offset(116f, 46f), Offset(104f, 16f), 5f, cap = StrokeCap.Round)
+        drawLine(BubuColor.Ink, Offset(100f, 14f), Offset(112f, 11f), 4f, cap = StrokeCap.Round)
+        drawCircle(BubuColor.Lime, 5f, Offset(110f, 23f))
+        drawLine(BubuColor.Lilac, Offset(44f, 41f), Offset(72f, 41f), 4f, cap = StrokeCap.Round)
+    }
+}
+
+/** Stage top-view car (board `#car-top`, 22 x 36) for map markers; [lime] = the assigned driver. Drawn centred on [center], [heightPx] tall. */
+fun DrawScope.drawCarTop(center: Offset, heightPx: Float, lime: Boolean = false, rotationDeg: Float = 0f) {
+    val k = heightPx / 36f
+    rotate(rotationDeg, center) {
+        translate(center.x - 11f * k, center.y - 18f * k) {
+            scale(k, k, pivot = Offset.Zero) {
+                drawRoundRect(BubuColor.StageDeep.copy(alpha = 0.25f), Offset(2f, 3f), Size(18f, 34f), CornerRadius(8f))
+                drawRoundRect(if (lime) BubuColor.Lime else BubuColor.StageDeep, Offset(2f, 1f), Size(18f, 34f), CornerRadius(8f))
+                val glass = if (lime) BubuColor.StageDeep else BubuColor.Lilac
+                drawRoundRect(glass, Offset(5f, 8f), Size(12f, 7f), CornerRadius(3f))
+                drawRoundRect(glass.copy(alpha = 0.7f), Offset(5f, 24f), Size(12f, 5f), CornerRadius(2.5f))
+                if (!lime) { drawRoundRect(BubuColor.Lime, Offset(4f, 1.5f), Size(4f, 2.5f), CornerRadius(1f)); drawRoundRect(BubuColor.Lime, Offset(14f, 1.5f), Size(4f, 2.5f), CornerRadius(1f)) }
+            }
+        }
     }
 }
 
 enum class BoardVehicle { Car, Moto }
 
-/** Side-view violet sedan / motorbike (board CAR() / MOTO()), 2:1. */
+/**
+ * Side-view car / motorcycle (stage `#car-side` / `#moto-side`, 150:64). [mirrorRtl] (default) flips it in RTL so the vehicle
+ * always drives in the reading direction (board `.flipx`).
+ */
 @Composable
-fun BoardVehicleArt(vehicle: BoardVehicle, modifier: Modifier = Modifier) {
-    Canvas(modifier.aspectRatio(2f)) { if (vehicle == BoardVehicle.Car) drawBoardCar(size.width) else drawBoardMoto(size.width) }
+fun BoardVehicleArt(vehicle: BoardVehicle, modifier: Modifier = Modifier, mirrorRtl: Boolean = true) {
+    Canvas((if (mirrorRtl) modifier.mirrorInRtl() else modifier).aspectRatio(150f / 64f)) { if (vehicle == BoardVehicle.Car) drawBoardCar(size.width) else drawBoardMoto(size.width) }
 }
 
-/** Lavender radial well the vehicle sits in (board `.veh .im` and the arriving / vehicle hero). */
+/** Stage vehicle well (arrived hero): tint → lavender, with a lilac glow under the vehicle. */
 fun Modifier.vehicleWell(shape: Shape = RoundedCornerShape(0.dp)): Modifier = this.clip(shape).drawBehind {
-    drawRect(Color(0xFFF1ECFE))
-    drawRect(Brush.radialGradient(listOf(Color(0xFFDCD0FF), Color(0xFFF1ECFE)), center = Offset(size.width / 2f, size.height), radius = size.width * 0.9f))
+    drawRect(Brush.verticalGradient(listOf(BubuColor.Tint, BubuColor.Lavender)))
+    drawOval(Brush.radialGradient(listOf(BubuColor.Lilac.copy(alpha = 0.8f), BubuColor.Lilac.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.5f), radius = size.width * 0.32f),
+        topLeft = Offset(size.width * 0.18f, size.height * 0.18f), size = Size(size.width * 0.64f, size.height * 0.64f))
 }
 
 /** The arriving car: drives in from the left (1.3 s), then idles with a 3 dp bob every 2.4 s. */
@@ -278,58 +305,82 @@ fun BoardArrivingVehicle(vehicle: BoardVehicle, modifier: Modifier = Modifier, k
         val t = rememberInfiniteTransition(label = "bob")
         val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, 1500, androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "bob"); v
     }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     BoardVehicleArt(vehicle, modifier.graphicsLayer {
-        translationX = -(1f - drive) * size.width * 1.4f
+        translationX = (if (rtl) 1f else -1f) * (1f - drive) * size.width * 1.4f
         translationY = -3.dp.toPx() * bob
     })
 }
 
-// ============================================================================ MAP()
-private val boardRoads by lazy {
-    listOf("M-20 230C120 200 260 190 420 150", "M-20 480C140 470 260 450 420 420", "M90 -20C80 300 60 600 70 880", "M290 -20C300 300 310 600 300 880").map(::p)
+// ============================================================================ MAP() — stage city (board `#map-city`, 360 x 760)
+private val cityBlocks = listOf(
+    floatArrayOf(14f, 20f, 92f, 110f), floatArrayOf(152f, 26f, 92f, 96f), floatArrayOf(302f, 14f, 70f, 128f),
+    floatArrayOf(156f, 196f, 94f, 86f), floatArrayOf(302f, 214f, 70f, 78f),
+    floatArrayOf(10f, 326f, 96f, 124f), floatArrayOf(156f, 352f, 96f, 78f), floatArrayOf(304f, 330f, 70f, 112f),
+    floatArrayOf(156f, 530f, 94f, 66f), floatArrayOf(10f, 540f, 96f, 62f), floatArrayOf(304f, 606f, 70f, 84f),
+    floatArrayOf(10f, 700f, 100f, 70f), floatArrayOf(152f, 700f, 100f, 70f),
+)
+private val cityParks = listOf(floatArrayOf(20f, 168f, 96f, 104f), floatArrayOf(160f, 446f, 118f, 62f))
+private val cityWater by lazy { p("M-10 640C90 610 180 660 370 600v40c-190 60-280 10-380 40z") }
+private val cityRoads by lazy {
+    listOf(
+        p("M-20 150L380 190") to 9f, p("M-20 300c100-20 180 40 280 20s120-60 140-50") to 16f, p("M130-20c-10 180 20 320 5 480s-25 220-10 340") to 16f,
+        p("M275-20c-10 140 30 240 15 400s-30 220-10 420") to 10f, p("M-20 515L380 480") to 10f,
+    )
 }
-private val boardDashed by lazy { listOf(boardRoads[0], boardRoads[3]) }
-private val boardRiver by lazy { p("M-20 600C80 560 140 640 240 600S380 520 420 540V700C340 690 300 760 200 740S40 700 -20 730z") }
-private val boardParks by lazy { listOf(p("M230 230h110v80c0 10-8 18-18 18h-74c-10 0-18-8-18-18z"), p("M30 330h80v60c0 8-6 14-14 14H44c-8 0-14-6-14-14z")) }
+private val cityDashed by lazy { listOf(cityRoads[1].first, cityRoads[2].first) }
 
-/** Default board route ("Choix du trajet"). */
+/** Stage map palette: day (lavender, white roads) and night (inside a deep purple stage card). */
+data class StageMapColors(val bg: Color, val block: Color, val park: Color, val water: Color, val road: Color, val line: Color) {
+    companion object {
+        val Day = StageMapColors(Color(0xFFF4EFFE), Color(0xFFE9E0FD), Color(0xFFE2F4C8), Color(0xFFDCCDFD), Color.White, Color(0xFFE0D3FB))
+        val Night = StageMapColors(Color(0xFF2D146B), Color(0xFF38197C), Color(0xFF3B2D72), Color(0xFF230D55), Color(0xFF4A2B93), Color(0xFF5F40AC))
+    }
+}
+
+/** Draws the stage city into a 360 x 760 artboard at the scope origin (caller scales / translates). */
+fun DrawScope.drawStageCity(c: StageMapColors = StageMapColors.Day) {
+    drawRect(c.bg, Offset(-400f, -400f), Size(1160f, 1560f))
+    cityBlocks.forEach { b -> drawRoundRect(c.block, Offset(b[0], b[1]), Size(b[2], b[3]), CornerRadius(12f)) }
+    cityParks.forEach { b -> drawRoundRect(c.park, Offset(b[0], b[1]), Size(b[2], b[3]), CornerRadius(24f)) }
+    drawPath(cityWater, c.water)
+    cityRoads.forEach { (path, w) -> drawPath(path, c.road, style = Stroke(w, cap = StrokeCap.Round)) }
+    cityDashed.forEach { drawPath(it, c.line, style = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 7f)))) }
+}
+
+/** Default stage route ("Choix du trajet"), in the 390 x 844 artboard of [BoardMap]. */
 const val BOARD_ROUTE = "M90 330 C 150 220, 250 260, 300 120"
 const val BOARD_ROUTE_DRIVER = "M90 520 C 150 400, 240 420, 300 120"
 const val BOARD_ROUTE_DETAIL = "M40 700 C 120 420, 260 500, 300 120"
 const val BOARD_ROUTE_TRIP = "M70 560 C 120 430, 240 420, 300 120"
 
 /**
- * Decorative board map (390 x 844 artboard, slice-fit): lavender ground, lavender river, lime-tinted parks, light blocks,
- * white curved roads with dashed centre lines; optional violet route with a glow that draws, then a dark pin with a
- * lime centre that drops with a bounce at (300,120). Not a real map: use only where the screen had a decorative backdrop.
+ * Decorative stage map (slice-fit): the board city (lavender blocks, lime parks, lilac water, white roads with dashed centre
+ * lines); optional electric route that draws over 900 ms (ease.stage), then a deep pin with a lime centre that drops 10 dp
+ * with spring.pop at (300,120). [night] = the deep purple variant. Not a real map: only where a screen had a decorative
+ * backdrop (the real map is OsmMapView); never draws a driver or a price.
  */
 @Composable
-fun BoardMap(modifier: Modifier = Modifier, route: String? = null, key: Any? = Unit) {
+fun BoardMap(modifier: Modifier = Modifier, route: String? = null, key: Any? = Unit, night: Boolean = false) {
     val routePath = remember(route) { route?.let(::p) }
-    val draw = rememberBoardProgress(key, 350, 1400, BubuBoardEase.Draw)
-    val drop = rememberBoardProgress(key, 1600, 600, BubuBoardEase.Pop)
-    Canvas(modifier.background(Color(0xFFEDE8F8))) {
+    val draw = rememberBoardProgress(key, 300, dz.kherja.app.ui.glass.motion.StageMotion.ROUTE_MS, BubuBoardEase.Draw)
+    val drop = rememberBoardProgress(key, 300 + dz.kherja.app.ui.glass.motion.StageMotion.ROUTE_MS, 500, BubuBoardEase.Pop)
+    val colors = if (night) StageMapColors.Night else StageMapColors.Day
+    Canvas(modifier.background(colors.bg)) {
         val k = maxOf(size.width / 390f, size.height / 844f)
         val ox = (size.width - 390f * k) / 2f
         val oy = boardMapOffsetY(size.width, size.height, routePath)
         clipRect {
             translate(ox, oy) {
                 scale(k, k, pivot = Offset.Zero) {
-                    drawPath(boardRiver, Color(0xFFDCD3FA))
-                    boardParks.forEach { drawPath(it, Color(0xFFE6F7C9)) }
-                    for (i in 0 until 22) {
-                        drawRoundRect(Color(0xFFF7F4FE), Offset(((i * 83) % 360 + 6).toFloat(), ((i * 139) % 800 + 10).toFloat()),
-                            Size((34 + (i * 17) % 40).toFloat(), (26 + (i * 13) % 34).toFloat()), CornerRadius(8f))
-                    }
-                    boardRoads.forEach { drawPath(it, Color.White, style = Stroke(16f, cap = StrokeCap.Round)) }
-                    boardDashed.forEach { drawPath(it, Color(0xFFE2DAF6), style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 8f)))) }
+                    scale(390f / 360f, 844f / 760f, pivot = Offset.Zero) { drawStageCity(colors) }
                     if (routePath != null) {
-                        drawTrimmedPath(routePath, draw, BubuColor.Navy.copy(alpha = 0.25f), 16f)
-                        drawTrimmedPath(routePath, draw, BubuColor.Navy, 6f)
+                        drawTrimmedPath(routePath, draw, BubuColor.Electric.copy(alpha = 0.18f), 14f)
+                        drawTrimmedPath(routePath, draw, BubuColor.Electric, 5f)
                         val a = drop.coerceIn(0f, 1.2f)
                         if (a > 0f) {
-                            val c = Offset(300f, 120f - 30f * (1f - drop))
-                            drawCircle(BubuColor.TextPrimary.copy(alpha = a.coerceAtMost(1f)), 13f, c)
+                            val c = Offset(300f, 120f - dz.kherja.app.ui.glass.motion.StageMotion.PIN_DROP_DP * (1f - drop))
+                            drawCircle(BubuColor.StageDeep.copy(alpha = a.coerceAtMost(1f)), 13f, c)
                             drawCircle(BubuColor.Lime.copy(alpha = a.coerceAtMost(1f)), 5f, c)
                         }
                     }
@@ -352,7 +403,7 @@ fun boardMapOffsetY(w: Float, h: Float, route: Path?): Float {
 // ============================================================================ radar
 /** Radar: three violet rings ping out every 2.4 s (0.8 s apart) from a violet dot with a white ring. Still → static rings. */
 @Composable
-fun BoardRadar(modifier: Modifier = Modifier, active: Boolean = true, color: Color = BubuColor.Navy, dot: Boolean = true) {
+fun BoardRadar(modifier: Modifier = Modifier, active: Boolean = true, color: Color = BubuColor.Electric, dot: Boolean = true) {
     val still = nbStill() || !active
     val t = if (still) 0f else {
         val tr = rememberInfiniteTransition(label = "radar")
@@ -371,12 +422,41 @@ fun BoardRadar(modifier: Modifier = Modifier, active: Boolean = true, color: Col
 }
 
 // ============================================================================ page ground
-/** Board phone ground: lavender radial glow top-right fading to #F6F3FC. */
+/** Stage page ground (`.white` + `.lightglow`): white with a soft lilac light across the top. */
 @Composable
 fun BoardBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().background(BubuColor.Background).drawBehind {
-        drawRect(Brush.radialGradient(listOf(Color(0xFFE6DCFF), BubuColor.Background), center = Offset(size.width * 0.8f, 0f), radius = size.width * 1.2f))
-    }, content = content)
+    Box(modifier.fillMaxSize().background(Color.White).drawBehind { drawStageLight() }, content = content)
+}
+
+/** The lilac light of a white page: an ellipse of lilac 42 % fading out, across the top 360 dp. */
+fun DrawScope.drawStageLight() {
+    val h = 360.dp.toPx().coerceAtMost(size.height)
+    drawOval(
+        Brush.radialGradient(listOf(BubuColor.Lilac.copy(alpha = 0.42f), BubuColor.Lilac.copy(alpha = 0f)), center = Offset(size.width / 2f, h * 0.3f), radius = size.width * 0.85f),
+        topLeft = Offset(-size.width * 0.2f, -h * 0.25f), size = Size(size.width * 1.4f, h),
+    )
+}
+
+/**
+ * Deep purple stage scene (`.stage`): deep fill, a lilac light top-start and an electric light bottom-end; the lilac light
+ * drifts 12 dp back and forth over 6 s (stage ambience), off with Reduce Motion.
+ */
+@Composable
+fun StageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val still = nbStill()
+    val drift = if (still) 0f else {
+        val t = rememberInfiniteTransition(label = "ambience")
+        val v by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(dz.kherja.app.ui.glass.motion.StageMotion.AMBIENCE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "drift"); v
+    }
+    Box(modifier.fillMaxSize().background(BubuColor.StageDeep).drawBehind { drawStageGlows(drift * dz.kherja.app.ui.glass.motion.StageMotion.AMBIENCE_DP.dp.toPx()) }, content = content)
+}
+
+/** The two stage glows (lilac top-start, electric bottom-end), shifted by [dx] px. */
+fun DrawScope.drawStageGlows(dx: Float = 0f) {
+    val r1 = 210.dp.toPx(); val r2 = 220.dp.toPx()
+    drawCircle(Brush.radialGradient(listOf(BubuColor.Lilac.copy(alpha = 0.40f), BubuColor.Lilac.copy(alpha = 0f)), center = Offset(dx + 20.dp.toPx(), 60.dp.toPx()), radius = r1), r1, Offset(dx + 20.dp.toPx(), 60.dp.toPx()))
+    val c2 = Offset(size.width - 10.dp.toPx() - dx, size.height * 0.62f)
+    drawCircle(Brush.radialGradient(listOf(BubuColor.Electric.copy(alpha = 0.55f), BubuColor.Electric.copy(alpha = 0f)), center = c2, radius = r2), r2, c2)
 }
 
 // ============================================================================ B logo

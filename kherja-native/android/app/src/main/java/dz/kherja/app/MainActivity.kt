@@ -271,7 +271,8 @@ private fun RootScreen(
             user.role == UserRole.DRIVER -> Routes.DRIVER_ROLE
             else -> Routes.PASSENGER_HOME
         }
-        navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
+        // The NavHost graph is built inside Scaffold's subcomposition; never let a navigate that races it crash the start.
+        runCatching { navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } } }
     }
     Scaffold(
     ) { padding ->

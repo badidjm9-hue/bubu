@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- BUBU Aqua theme (light only: the brand has no dark mode). MaterialTheme inside Compose is BubuTheme/KherjaTheme. -->
+    <!-- BUBU stage theme (light only). MaterialTheme inside Compose is BubuTheme/KherjaTheme. -->
     <style name="Theme.KHERJA.Base" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/bubu_teal</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">#FFDBF5FF</item>
+        <item name="colorPrimaryContainer">#FFEBE3FE</item>
         <item name="colorOnPrimaryContainer">@color/bubu_navy</item>
-        <item name="colorSecondary">#FF396472</item>
+        <item name="colorSecondary">#FF5318EB</item>
         <item name="colorOnSecondary">@color/white</item>
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/bubu_navy</item>

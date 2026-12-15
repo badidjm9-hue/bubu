@@ -90,7 +90,8 @@ class PushRegistrar(private val api: ApiService) {
     suspend fun fetchAndRegisterToken(): Boolean {
         val token = try {
             FirebaseMessaging.getInstance().token.await()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Throwable, not Exception: a missing / misconfigured Firebase component in a minified build surfaces as an Error.
             return false
         }
         fcmToken = token

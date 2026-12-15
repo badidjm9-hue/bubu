@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BUBU Night Blue palette (design/tokens.json → BubuTokens.kt). XML mirror for window / splash / launcher only;
-     Compose reads BubuColor. The pre-Aqua royal_blue / burgundy / light_gray / bubu_fur resources were removed. -->
+<!-- BUBU "purple stage" palette (design/tokens.json → BubuTokens.kt). XML mirror for window / splash / launcher only;
+     Compose reads BubuColor. Names kept so the window background and themes stay wired. -->
 <resources>
-    <color name="bubu_aqua">#FF4DA3FF</color>
-    <color name="bubu_teal">#FF1A63D1</color>
-    <color name="bubu_navy">#FF0A1530</color>
-    <color name="bubu_sky_top">#FF0E1A33</color>
-    <color name="bubu_sky_mid">#FF080F1F</color>
-    <color name="bubu_night_end">#FF05080F</color>
-    <color name="bubu_background">#FFF2F5FB</color>
+    <color name="bubu_aqua">#FFC6A5FF</color>
+    <color name="bubu_teal">#FF280F62</color>
+    <color name="bubu_navy">#FF0C021C</color>
+    <color name="bubu_sky_top">#FF280F62</color>
+    <color name="bubu_sky_mid">#FF280F62</color>
+    <color name="bubu_night_end">#FF280F62</color>
+    <color name="bubu_background">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
 </resources>
