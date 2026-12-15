@@ -67,7 +67,7 @@ const fill = (p, val) => p.replace(/\{[^}]+\}/g, val);
   const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_id', 'profile_photo'];
   const mkDriver = async () => { const u = await login(rnd()); const reg = await req('POST', '/drivers/register', { vehicle: { type: 'car', make: 'K', model: 'R', plate_number: 'S-1' } }, u.token);
     for (const d of DOCS) { const doc = await req('POST', '/drivers/documents', { type: d, file_url: 'https://example.com/' + d + '.pdf' }, u.token); await req('POST', '/admin/drivers/' + reg.json.id + '/documents/' + doc.json.id + '/review', { status: 'approved' }, admin); }
-    await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, admin); const t = (await login(u.user.phone)).token; await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, t); return { token: t, pid: reg.json.id, user: u.user }; };
+    await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, admin); const t = (await login(u.user.phone)).token; await req('POST', '/admin/wallet/drivers/' + reg.json.id + '/adjustments', { kind: 'adjustment', amount_dzd: 3125, reason: 'test credit', idempotency_key: 'fund-' + reg.json.id }, admin); await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, t); return { token: t, pid: reg.json.id, user: u.user }; };
   const A = await login(rnd()), B = await login(rnd()), R = await login(rnd()), A2 = await mkDriver(), C = await mkDriver();
 
   // ---- login enumeration, token handling

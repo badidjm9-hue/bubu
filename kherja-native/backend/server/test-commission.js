@@ -42,6 +42,8 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   }
   const drv = await makeDriver();
   check('fixture: driver approved', drv.approve === 200);
+  // wallet V3: rides are paid from a prepaid wallet; fund the fixture driver so he can go online (the weekly engine below is the LEGACY parcel/goods/food path)
+  await req('POST', '/admin/wallet/drivers/' + drv.pid + '/adjustments', { kind: 'adjustment', amount_dzd: 3125, reason: 'test credit', idempotency_key: 'fund-' + drv.pid }, admin);
   const on0 = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, drv.token);
   check('driver goes online', on0.status === 200 && on0.json.is_online === true, 'HTTP ' + on0.status);
   const rider = (await login(phone())).access_token;
@@ -115,27 +117,20 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   check('driver summary: outstanding = accrued commission, blocked', sum.json.blocked === true && Math.abs(sum.json.outstanding_dzd - expected) < 0.01 && sum.json.overdue_dzd > 0, JSON.stringify({ o: sum.json.outstanding_dzd, b: sum.json.blocked }));
   const settlementId = (await req('GET', '/drivers/commission/settlements', null, drv.token)).json.data[0].id;
 
-  // ---------- enforcement: blocked driver cannot work
+  // ---------- enforcement. RETIRED for rides by wallet V3 (2026-12-15, design/WALLET_V3.md): an overdue WEEKLY settlement no longer blocks going online,
+  // negotiating or accepting RIDES (the ride block is the prepaid wallet, covered in test-wallet.js). It still blocks the legacy parcel / goods / food paths.
   const offNow = await req('GET', '/drivers/me', null, drv.token);
-  check('blocked driver was forced offline', offNow.json.is_online === false);
+  check('RETIRED RULE: an overdue weekly settlement does NOT force a ride driver offline any more', offNow.json.is_online === true);
   const blockedOn = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, drv.token);
-  check('blocked driver cannot go online (403 COMMISSION_OVERDUE, with the overdue amount)', blockedOn.status === 403 && blockedOn.json.code === 'COMMISSION_OVERDUE' && blockedOn.json.details && blockedOn.json.details.overdue_dzd > 0, 'HTTP ' + blockedOn.status + ' ' + JSON.stringify(blockedOn.json));
+  check('RETIRED RULE: ...and does not stop him going online (wallet is funded)', blockedOn.status === 200 && blockedOn.json.is_online === true, 'HTTP ' + blockedOn.status + ' ' + JSON.stringify(blockedOn.json));
   const p2 = await req('POST', '/parcels', { pickup: { address_text: 'A' }, dropoff: { address_text: 'B' }, recipient_name: 'R', recipient_phone: '+213555000222', size: 'small', weight_kg: 1, payment_method: 'cash' }, rider);
   const blockedAccept = await req('POST', '/drivers/requests/' + p2.json.id + '/accept', {}, drv.token);
-  check('blocked driver cannot accept work (403)', blockedAccept.status === 403, 'HTTP ' + blockedAccept.status);
-  const blockedQueue = await req('GET', '/drivers/requests', null, drv.token);
-  check('blocked driver queue is empty and flagged', blockedQueue.json.commission_blocked === true && blockedQueue.json.data.length === 0);
+  check('LEGACY (parcels, switched off): the weekly block still refuses parcel work (403 COMMISSION_OVERDUE)', blockedAccept.status === 403 && blockedAccept.json.code === 'COMMISSION_OVERDUE', 'HTTP ' + blockedAccept.status);
   const rideY = await req('POST', '/rides', { pickup: { address_text: 'A' }, dropoff: { address_text: 'B' }, vehicle_type: 'car', payment_method: 'cash', proposed_fare: 700 }, rider);
   const coBlocked = await req('POST', '/rides/' + rideY.json.id + '/counter-offer', { counter_fare: 650 }, drv.token);
-  check('BYPASS CLOSED: blocked driver cannot counter-offer (403 COMMISSION_OVERDUE)', coBlocked.status === 403 && coBlocked.json.code === 'COMMISSION_OVERDUE', 'HTTP ' + coBlocked.status + ' ' + JSON.stringify(coBlocked.json));
-  const offersX = await req('GET', '/rides/' + rideX.json.id + '/offers', null, rider);
-  const pendingCo = (offersX.json.data || offersX.json || []).find((o) => o.kind === 'counter_offer' && o.status === 'pending');
-  const riderAcceptsOld = await req('POST', '/rides/' + rideX.json.id + '/offers/' + pendingCo.id + '/accept', {}, rider);
-  check('BYPASS CLOSED: rider cannot accept an old counter-offer of a now-blocked driver (403)', riderAcceptsOld.status === 403, 'HTTP ' + riderAcceptsOld.status);
-  const tripsBlocked = await req('GET', '/trips/active', null, drv.token);
-  check('no trip was created for the blocked driver by that attempt', tripsBlocked.status !== 200 || !tripsBlocked.json || !tripsBlocked.json.id || tripsBlocked.json.ride_id !== rideX.json.id);
+  check('RETIRED RULE: an overdue weekly settlement no longer blocks counter-offers on rides (funded wallet)', coBlocked.status === 201, 'HTTP ' + coBlocked.status + ' ' + JSON.stringify(coBlocked.json));
   const adminAssign = await req('POST', '/parcels/' + p2.json.id + '/assign', { driver_id: drv.pid }, admin);
-  check('admin cannot assign work to a blocked driver either (403)', adminAssign.status === 403);
+  check('LEGACY: admin cannot assign a parcel to a weekly-blocked driver either (403)', adminAssign.status === 403);
 
   // ---------- payment flow: proof required, reject, resubmit, approve, unblock
   const noProof = await req('POST', '/drivers/commission/settlements/' + settlementId + '/payments', { method: 'flexy', amount_dzd: expected }, drv.token);
@@ -158,14 +153,14 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   const rej = await req('POST', '/admin/commissions/payments/' + pay1.json.id + '/reject', { reason: 'proof unreadable' }, staffReview.token);
   check('reviewer rejects the payment with a reason', rej.status === 200 && rej.json.payment.status === 'rejected' && rej.json.driver_unblocked === false);
   const stillBlocked = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, drv.token);
-  check('rejected payment leaves the driver blocked', stillBlocked.status === 403);
+  check('rejected payment leaves the weekly settlement open (parcel work still refused)', (await req('POST', '/drivers/requests/' + p2.json.id + '/accept', {}, drv.token)).status === 403 && stillBlocked.status === 200);
   const pay2 = await req('POST', '/drivers/commission/settlements/' + settlementId + '/payments', { method: 'baridimob', amount_dzd: expected, reference: 'BM-7', proof_url: 'https://example.com/p2.png' }, drv.token);
   const ok = await req('POST', '/admin/commissions/payments/' + pay2.json.id + '/approve', {}, staffReview.token);
   check('reviewer approves → settlement paid and driver unblocked', ok.status === 200 && ok.json.settlement.status === 'paid' && ok.json.driver_unblocked === true, JSON.stringify(ok.json && ok.json.settlement));
   const reOn = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, drv.token);
-  check('driver can go online again after confirmed payment', reOn.status === 200 && reOn.json.is_online === true);
+  check('driver is online after the confirmed payment', reOn.status === 200 && reOn.json.is_online === true);
   const reAcc = await req('POST', '/drivers/requests/' + p2.json.id + '/accept', {}, drv.token);
-  check('and can accept work again', reAcc.status === 200);
+  check('and can accept parcel work again (legacy weekly block lifted)', reAcc.status === 200);
   const notifs = await req('GET', '/notifications', null, drv.token);
   check('driver was notified (rejected, approved, reactivated)', ['commission_payment_rejected', 'commission_payment_approved', 'commission_unblocked'].every((t) => (notifs.json.data || []).some((n) => n.type === t)));
   const overview = await req('GET', '/admin/commissions/overview', null, staffView.token);

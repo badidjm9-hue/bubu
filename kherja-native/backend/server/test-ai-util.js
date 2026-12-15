@@ -45,10 +45,13 @@ async function boot(tag, env) {
     for (const id of ids) await req('POST', '/admin/drivers/' + reg.json.id + '/documents/' + id + '/review', { status: 'approved' }, T.admin);
     await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, T.admin);
     const tk = (await T.login(a.phone)).token;
+    if (o.funds !== 0) await T.fund(reg.json.id, o.funds || 3125); // wallet V3: a driver needs a prepaid balance to go online
     if (o.online !== false) await req('POST', '/drivers/online', { latitude: o.lat ?? 36.75, longitude: o.lng ?? 3.05 }, tk);
     await T.noQuiet(tk);
     return { token: tk, pid: reg.json.id, uid: a.id, phone: a.phone };
   };
+  // wallet V3 test helper: credit a driver's prepaid balance through the staff adjustment endpoint (idempotent per call)
+  T.fund = (pid, dzd) => req('POST', '/admin/wallet/drivers/' + pid + '/adjustments', { kind: 'adjustment', amount_dzd: dzd, reason: 'test credit' }, T.admin, { 'Idempotency-Key': 'fund-' + pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) });
   T.conv = async (token, lang) => (await req('POST', '/ai/conversations', lang ? { lang } : {}, token)).json.id;
   T.say = (token, conv, text, extra) => req('POST', '/ai/conversations/' + conv + '/messages', { text, ...(extra || {}) }, token);
   T.tick = (nowMs) => req('POST', '/admin/scheduling/tick', { now: new Date(nowMs).toISOString() }, T.admin);

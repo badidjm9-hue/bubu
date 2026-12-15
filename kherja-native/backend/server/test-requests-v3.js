@@ -75,8 +75,8 @@ const rideBody = (x) => ({ pickup: PICK, dropoff: DROP, vehicle_type: 'car', pay
   const acc = await req('POST', '/drivers/requests/' + ride3.json.id + '/accept', {}, dr3.token);
   for (const st of ['driver_en_route', 'arrived', 'in_progress', 'completed']) await req('POST', '/trips/' + acc.json.id + '/status', { status: st }, dr3.token);
   let e = await req('GET', '/drivers/earnings?period=all', null, dr3.token);
-  check('cash ride shows in earnings: cash_gross 800, commission 15% (120), net 680; ledger still 0', e.status === 200 && e.json.cash_gross_dzd === 800 && e.json.cash_commission_dzd === 120 && e.json.cash_net_dzd === 680 && e.json.cash_jobs_count === 1 && e.json.ledger_gross_dzd === 0 && e.json.gross_dzd === 0, JSON.stringify(e.json).slice(0, 300));
-  check('total_* = ledger + cash', e.json.total_gross_dzd === 800 && e.json.total_commission_dzd === 120 && e.json.total_net_dzd === 680);
+  check('cash ride shows in earnings: cash_gross 800, no percentage commission (wallet V3: the flat fee is taken from the prepaid wallet, not from earnings), net 800; ledger still 0', e.status === 200 && e.json.cash_gross_dzd === 800 && e.json.cash_commission_dzd === 0 && e.json.cash_net_dzd === 800 && e.json.cash_jobs_count === 1 && e.json.ledger_gross_dzd === 0 && e.json.gross_dzd === 0, JSON.stringify(e.json).slice(0, 300));
+  check('total_* = ledger + cash', e.json.total_gross_dzd === 800 && e.json.total_commission_dzd === 0 && e.json.total_net_dzd === 800);
   const dbp = rawDb(); const pay = dbp.prepare("SELECT id FROM payments WHERE reference_type = 'ride' AND reference_id = ?").get(ride3.json.id); dbp.close();
   const cf = await req('POST', '/payments/' + pay.id + '/confirm-cash', {}, pass3.token);
   e = await req('GET', '/drivers/earnings?period=all', null, dr3.token);

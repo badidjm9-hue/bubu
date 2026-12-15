@@ -263,8 +263,8 @@ const fake = http.createServer((req, res) => {
       && payA.polled.provider_reference === 'ord_' + payA.paymentId.slice(0, 8),
       'checkout_url=' + (payA.polled && payA.polled.checkout_url));
     const refA = payA.polled.provider_reference;
-    const commissionA = round2(850 * COMMISSION_RATE); // 127.50
-    const netA = round2(850 - commissionA);            // 722.50
+    // wallet V3 (2026-12-15): a RIDE payment carries no percentage commission any more (the flat fee comes from the driver's prepaid wallet): driver credit = full amount, no 'commission' row
+    const netA = 850;
 
     // ================= (1) successful payment event =======================
     const paidA = await webhook(evt(refA, 'paid', 'evt_paid_A'));
@@ -275,24 +275,24 @@ const fake = http.createServer((req, res) => {
     const payerRowA = ledA.rows.find((r) => r.user_id === samiraId && r.kind === 'ride_fare');
     const driverNetA = ledA.rows.find((r) => r.user_id === ahmedId && r.kind === 'ride_fare');
     const commissionRowA = ledA.rows.find((r) => r.user_id === ahmedId && r.kind === 'commission');
-    check('(1) ledger posted exactly once: 3 rows (payer debit, driver net, commission)',
-      ledA.count === 3 && !!payerRowA && !!driverNetA && !!commissionRowA, 'rows=' + ledA.count + ' ' + JSON.stringify(ledA.rows.map((r) => [r.kind, r.amount_dzd])));
-    check('(1) commission computed: 15% of 850 DA = 127.50 DA, driver net 722.50 DA',
-      payerRowA && moneyEq(payerRowA.amount_dzd, -850) && driverNetA && moneyEq(driverNetA.amount_dzd, netA) && commissionRowA && moneyEq(commissionRowA.amount_dzd, -commissionA),
+    check('(1) ledger posted exactly once: 2 rows (payer debit, driver earning), no commission row for a ride',
+      ledA.count === 2 && !!payerRowA && !!driverNetA && !commissionRowA, 'rows=' + ledA.count + ' ' + JSON.stringify(ledA.rows.map((r) => [r.kind, r.amount_dzd])));
+    check('(1) no percentage on a ride: payer -850, driver +850 (full amount)',
+      payerRowA && moneyEq(payerRowA.amount_dzd, -850) && driverNetA && moneyEq(driverNetA.amount_dzd, netA) && !commissionRowA,
       'payer=' + (payerRowA && payerRowA.amount_dzd) + ' net=' + (driverNetA && driverNetA.amount_dzd) + ' commission=' + (commissionRowA && commissionRowA.amount_dzd));
 
     // ================= (5) duplicate delivery, same event ================
     const dupA = await webhook(evt(refA, 'paid', 'evt_paid_A'));
     check('(5) duplicate delivery of same event id -> already_paid:true', dupA.status === 200 && dupA.json && dupA.json.already_paid === true, JSON.stringify(dupA.json));
     const ledA2 = ledger(payA.paymentId);
-    check('(5) duplicate delivery posts nothing extra (ledger still 3 rows, sums unchanged)',
-      ledA2.count === 3 && moneyEq(ledA2.sum, ledA.sum), 'rows=' + ledA2.count + ' sum=' + ledA2.sum);
+    check('(5) duplicate delivery posts nothing extra (ledger still 2 rows, sums unchanged)',
+      ledA2.count === 2 && moneyEq(ledA2.sum, ledA.sum), 'rows=' + ledA2.count + ' sum=' + ledA2.sum);
 
     // ================= (6) replay, new event id, same reference ==========
     const replayA = await webhook(evt(refA, 'paid', 'evt_paid_A_replay'));
     check('(6) replay of already-paid event (new event id) -> already_paid:true', replayA.status === 200 && replayA.json && replayA.json.already_paid === true, JSON.stringify(replayA.json));
     const ledA3 = ledger(payA.paymentId);
-    check('(6) replay posts nothing extra (ledger still 3 rows)', ledA3.count === 3 && moneyEq(ledA3.sum, ledA.sum), 'rows=' + ledA3.count);
+    check('(6) replay posts nothing extra (ledger still 2 rows)', ledA3.count === 2 && moneyEq(ledA3.sum, ledA.sum), 'rows=' + ledA3.count);
 
     // ================= (2) failed event ===================================
     const payB = await makeDigitalPayment(700);
@@ -321,7 +321,7 @@ const fake = http.createServer((req, res) => {
     const paidD = await webhook(evt(refD, 'paid', 'evt_paid_D'), { style: 'v1' });
     check('(4) paid leg (t,v1 signature) -> received:true', paidD.status === 200 && paidD.json && paidD.json.received === true, JSON.stringify(paidD.json));
     const ledD1 = ledger(payD.paymentId);
-    check('(4) paid leg posts ledger once (3 rows)', ledD1.count === 3, 'rows=' + ledD1.count);
+    check('(4) paid leg posts ledger once (2 rows)', ledD1.count === 2, 'rows=' + ledD1.count);
     const refundD = await webhook(evt(refD, 'refunded', 'evt_refund_D'), { style: 'sha256' });
     const afterRefundD = await getPayment(payD.paymentId, samira);
     const ledD2 = ledger(payD.paymentId);

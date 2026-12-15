@@ -29,6 +29,7 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
     for (const id of ids) await req('POST', '/admin/drivers/' + reg.json.id + '/documents/' + id + '/review', { status: 'approved' }, admin);
     await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, admin);
     const tk = (await login(a.user.phone)).access_token;
+    await req('POST', '/admin/wallet/drivers/' + reg.json.id + '/adjustments', { kind: 'adjustment', amount_dzd: 3125, reason: 'test credit', idempotency_key: 'fund-' + reg.json.id }, admin); // wallet V3: balance needed to go online
     await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, tk);
     return { token: tk, pid: reg.json.id, name: a.user.full_name };
   }
@@ -131,12 +132,15 @@ const DOCS = ['driving_licence', 'vehicle_registration', 'insurance', 'national_
   const riderAsDriver = await req('POST', '/rides/' + ride3.id + '/driver-offers', { fare_dzd: 650 }, rider);
   check('a rider (no driver profile) cannot open an offer', riderAsDriver.status >= 400 && riderAsDriver.status < 500);
 
-  // 8 — commission block also stops negotiating
-  raw.prepare("INSERT INTO commission_accruals (id, driver_id, source_type, source_id, gross_dzd, rate, commission_dzd, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-    .run('neg-acc-1', D[2].pid, 'ride', 'neg-old-ride', 1000, 0.15, 150, 'accrued', new Date(Date.now() - 21 * 86400000).toISOString());
-  await req('POST', '/admin/commissions/run-settlement', {}, admin);
+  // 8 — wallet V3: an empty wallet stops negotiating (same 403 COMMISSION_OVERDUE shape). The old weekly settlement no longer blocks rides.
+  await req('POST', '/admin/wallet/drivers/' + D[2].pid + '/adjustments', { kind: 'adjustment', amount_dzd: -3125, reason: 'test drain', idempotency_key: 'drain-' + D[2].pid }, admin);
   const blocked = await req('POST', '/rides/' + ride3.id + '/driver-offers', { fare_dzd: 650 }, D[2].token);
-  check('a commission-blocked driver cannot open an offer (403 COMMISSION_OVERDUE)', blocked.status === 403 && blocked.json.code === 'COMMISSION_OVERDUE', 'HTTP ' + blocked.status);
+  check('a driver whose wallet is below the flat commission cannot open an offer (403 COMMISSION_OVERDUE)', blocked.status === 403 && blocked.json.code === 'COMMISSION_OVERDUE', 'HTTP ' + blocked.status);
+  raw.prepare("INSERT INTO commission_accruals (id, driver_id, source_type, source_id, gross_dzd, rate, commission_dzd, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .run('neg-acc-1', D[3].pid, 'ride', 'neg-old-ride', 1000, 0.15, 150, 'accrued', new Date(Date.now() - 21 * 86400000).toISOString());
+  await req('POST', '/admin/commissions/run-settlement', {}, admin);
+  const weekly = await req('POST', '/rides/' + ride3.id + '/driver-offers', { fare_dzd: 650 }, D[3].token);
+  check('an OVERDUE legacy weekly settlement no longer blocks a funded driver from negotiating', weekly.status !== 403, 'HTTP ' + weekly.status);
 
   // 9 — admin sees the threads
   const adm = await req('GET', '/admin/rides/' + ride.id, null, admin);

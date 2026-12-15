@@ -19,6 +19,7 @@ const NAV = [
   { id: 'safety', icon: 'sos', ok: () => can('safety.view') },
   { id: 'finance', icon: 'finance', ok: () => can('finance.view') || can('payments.confirm') },
   { id: 'commissions', icon: 'commissions', ok: () => can('commissions.view') },
+  { id: 'wallet', icon: 'balance', ok: () => can('commissions.view') },
   { id: 'pricing', icon: 'pricing', ok: () => can('config.view') },
   { id: 'staff', icon: 'staff', ok: () => isSuper() },
   { id: 'analytics', icon: 'analytics', ok: () => can('stats.view') || can('finance.view') },
@@ -27,7 +28,7 @@ const NAV = [
 const loaders = {
   overview: () => import('./pages/overview.js'), users: () => import('./pages/users.js'), drivers: () => import('./pages/drivers.js'),
   rides: () => import('./pages/rides.js'), deliveries: () => import('./pages/deliveries.js'), parcels: () => import('./pages/parcels.js'),
-  finance: () => import('./pages/finance.js'), commissions: () => import('./pages/commissions.js'), pricing: () => import('./pages/pricing.js'),
+  finance: () => import('./pages/finance.js'), commissions: () => import('./pages/commissions.js'), wallet: () => import('./pages/wallet.js'), pricing: () => import('./pages/pricing.js'),
   mesh: () => import('./pages/mesh.js'), safety: () => import('./pages/safety.js'),
   staff: () => import('./pages/staff.js'), analytics: () => import('./pages/analytics.js'), settings: () => import('./pages/settings.js'),
 };

@@ -240,8 +240,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE TABLE IF NOT EXISTS platform_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
-  base_fare_car_dzd REAL NOT NULL DEFAULT 250, per_km_car_dzd REAL NOT NULL DEFAULT 40,
-  base_fare_motorcycle_dzd REAL NOT NULL DEFAULT 150, per_km_motorcycle_dzd REAL NOT NULL DEFAULT 40,
+  base_fare_car_dzd REAL NOT NULL DEFAULT 250, per_km_car_dzd REAL NOT NULL DEFAULT 100.75,
+  base_fare_motorcycle_dzd REAL NOT NULL DEFAULT 150, per_km_motorcycle_dzd REAL NOT NULL DEFAULT 85.75,
   parcel_base_dzd REAL NOT NULL DEFAULT 0, parcel_per_km_dzd REAL NOT NULL DEFAULT 60,
   food_delivery_fee_dzd REAL NOT NULL DEFAULT 0, food_delivery_per_km_dzd REAL NOT NULL DEFAULT 90,
   commission_grace_days INTEGER NOT NULL DEFAULT 3,
@@ -573,6 +573,30 @@ CREATE TABLE IF NOT EXISTS commission_payment_events (
   actor TEXT NOT NULL, actor_user_id TEXT, visibility TEXT NOT NULL DEFAULT 'driver', message TEXT, data TEXT, created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comm_events_payment ON commission_payment_events(payment_id, created_at);
+-- Driver prepaid wallet V3 (2026-12-15, design/WALLET_V3.md). Money is stored as INTEGER HUNDREDTHS of a dinar (31.25 DA = 3125), so it is exact.
+-- Balance = SUM(amount_cents). idempotency_key is UNIQUE: one ride_fee per ride ('ride_fee:<ride id>'), one credit per approved top-up ('topup:<id>').
+-- (no FK on driver_id: on Postgres this DDL runs before pgReconcile; integrity is enforced by the wallet code.)
+CREATE TABLE IF NOT EXISTS driver_wallet_ledger (
+  id TEXT PRIMARY KEY, driver_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('topup','ride_fee','refund','adjustment')),
+  amount_cents INTEGER NOT NULL, ride_id TEXT, topup_id TEXT,
+  idempotency_key TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, actor TEXT NOT NULL DEFAULT 'system'
+);
+CREATE INDEX IF NOT EXISTS idx_wallet_ledger_driver ON driver_wallet_ledger(driver_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_ride_fee ON driver_wallet_ledger(ride_id) WHERE kind = 'ride_fee';
+CREATE TABLE IF NOT EXISTS wallet_topups (
+  id TEXT PRIMARY KEY, driver_id TEXT NOT NULL,
+  method TEXT NOT NULL CHECK (method IN ('baridimob','flexy')),
+  amount_cents INTEGER NOT NULL CHECK (amount_cents > 0), package_id TEXT,
+  reference TEXT, reference_norm TEXT, proof_url TEXT, proof_storage_key TEXT, proof_hash TEXT, proof_mime TEXT, proof_size INTEGER, flags TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','needs_info')),
+  info_question TEXT, driver_message TEXT, rejection_code TEXT, rejection_reason TEXT, review_note TEXT,
+  reviewed_by TEXT, reviewed_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_wallet_topups_driver ON wallet_topups(driver_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_wallet_topups_status ON wallet_topups(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_wallet_topups_hash ON wallet_topups(proof_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_topup_driver_ref ON wallet_topups(driver_id, method, reference_norm) WHERE reference_norm IS NOT NULL AND status IN ('pending','approved','needs_info');
 `;
 // Columns added to existing tables by contracts v2 (SQLite migrate() step 14 and pgMigrate).
 // Legacy delivery-PIN rows keep pin_length = 4 via the column DEFAULT; new rows are written with 6.
@@ -610,6 +634,9 @@ const V2_COLUMNS = [
   ['commission_payments', 'flags', 'TEXT'], ['commission_payments', 'review_state', 'TEXT'],
   ['commission_payments', 'info_requested_at', 'TEXT'], ['commission_payments', 'info_question', 'TEXT'],
   ['commission_payments', 'rejection_code', 'TEXT'],
+  // Wallet V3 (2026-12-15): flat per-ride commission (DA) and the editable top-up packages [{id, price_dzd, rides}].
+  ['platform_config', 'commission_flat_dzd', 'DOUBLE PRECISION NOT NULL DEFAULT 31.25'],
+  ['platform_config', 'wallet_packages', "TEXT NOT NULL DEFAULT '[{\"id\":\"pack_20\",\"price_dzd\":625,\"rides\":20},{\"id\":\"pack_40\",\"price_dzd\":1250,\"rides\":40},{\"id\":\"pack_100\",\"price_dzd\":3125,\"rides\":100}]'"],
 ];
 // Indexes that depend on V2_COLUMNS (created after the columns exist, both engines).
 const V2_INDEXES = [
@@ -901,6 +928,7 @@ function pgMigrate(db) {
   // Backend v3: schema reconciliation — db.js is the single source of truth. Anything the (older, hand-written) postgres.sql lacks is
   // generated from an in-memory SQLite database built by the SAME code path (SCHEMA + V2_DDL + migrate()), so Postgres cannot drift.
   pgReconcile(db);
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = ?').get(WALLET_V3_PRICING)) walletV3Pricing(db);
   seedFood(db);
   // Fix round (2026-12-01): backfill demo restaurant addresses on PG DBs
   // migrated from SQLite (same values as sqlite migrate() step 12). Only
@@ -1224,6 +1252,23 @@ function migrate(db) {
     ['idx_driver_offers_expiry', 'driver_offers(status, expires_at)'],
     ['idx_rides_rider_created', 'rides(rider_id, created_at)'],
   ]);
+  // 16) Wallet V3 (2026-12-15): per-km rates move from the old default 40 to 100.75 (car) / 85.75 (motorcycle). Idempotent, see walletV3Pricing().
+  if (!db.prepare("SELECT 1 FROM schema_migrations WHERE version = ?").get(WALLET_V3_PRICING)) runStep(db, '16 wallet v3 per-km rates', () => walletV3Pricing(db));
+}
+// Owner decision 2026-12-15: car 100.75 DA/km, motorcycle 85.75 DA/km. An existing database is rewritten ONLY where the value still equals the old
+// seeded default 40 (an admin-edited value is kept) and every change is written to pricing_history. base_fare / min_fare / service_fee are NOT touched.
+// A marker row (committed last, same transaction on SQLite) makes it run once; the conditional UPDATEs make a half-finished run safe to repeat.
+const WALLET_V3_PRICING = 'wallet-v3-per-km-2026-12-15';
+const WALLET_V3_RATES = { per_km_car_dzd: 100.75, per_km_motorcycle_dzd: 85.75 };
+function walletV3Pricing(db) {
+  const row = db.prepare('SELECT per_km_car_dzd, per_km_motorcycle_dzd FROM platform_config WHERE id = 1').get();
+  const t = nowIso();
+  if (row) for (const [field, value] of Object.entries(WALLET_V3_RATES)) {
+    if (Number(row[field]) !== 40) continue;
+    const r = db.prepare('UPDATE platform_config SET ' + field + ' = ?, updated_at = ? WHERE id = 1 AND ' + field + ' = 40').run(value, t);
+    if (r.changes === 1) db.prepare('INSERT INTO pricing_history (id, field, old_value, new_value, changed_by, changed_at) VALUES (?,?,?,?,?,?)').run(uuid(), field, '40', String(value), null, t);
+  }
+  db.prepare('INSERT INTO schema_migrations (version) VALUES (?) ON CONFLICT (version) DO NOTHING').run(WALLET_V3_PRICING);
 }
 function runStepIfMissingIndexes(db, list) {
   const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map((r) => r.name));
@@ -1431,7 +1476,7 @@ function seed(db) {
   if (process.env.NODE_ENV === 'production') {
     db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
       parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-      VALUES (1, 250, 40, 150, 40, 0, 60, 0, 0.15, ?, '+21323000000', ?, NULL)`)
+      VALUES (1, 250, 100.75, 150, 85.75, 0, 60, 0, 0.15, ?, '+21323000000', ?, NULL)`)
       .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t);
     console.log('[kherja] production database: platform_config only, no demo accounts seeded');
     return false;
@@ -1497,9 +1542,12 @@ function seed(db) {
   db.prepare(`INSERT INTO notifications (id, user_id, type, title, body, data, created_at)
     VALUES (?,?,?,?,?,?,?)`).run(uuid(), samiraId, 'trip_completed', 'Trip completed',
     'Your ride with Ahmed B. (Toyota Corolla) is complete. Fare 850 DA.', JSON.stringify({ ride_id: rideId }), t);
+  // Dev demo only: the demo driver starts with a funded wallet (100 rides) so the demo / smoke flows can go online.
+  db.prepare('INSERT INTO driver_wallet_ledger (id, driver_id, kind, amount_cents, idempotency_key, created_at, actor) VALUES (?,?,?,?,?,?,?)')
+    .run(uuid(), ahmedProfileId, 'adjustment', 312500, 'seed:demo-driver-credit', t, 'system');
   db.prepare(`INSERT INTO platform_config (id, base_fare_car_dzd, per_km_car_dzd, base_fare_motorcycle_dzd, per_km_motorcycle_dzd,
     parcel_base_dzd, parcel_per_km_dzd, food_delivery_fee_dzd, commission_rate, service_cities, support_phone, updated_at, updated_by)
-    VALUES (1, 250, 40, 150, 40, 0, 60, 0, 0.15, ?, '+21323000000', ?, ?)`)
+    VALUES (1, 250, 100.75, 150, 85.75, 0, 60, 0, 0.15, ?, '+21323000000', ?, ?)`)
     .run(JSON.stringify(['Algiers', 'Oran', 'Constantine']), t, adminId);
   return true;
 }

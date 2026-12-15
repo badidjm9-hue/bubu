@@ -1,6 +1,6 @@
 # Wallet V3: prepaid driver balance (inDrive style) and fixed commission
 
-Status: DECIDED BY THE OWNER, NOT IMPLEMENTED YET. This replaces the weekly settlement model described in `design/COMMISSION_PAYMENTS_V2.md` and `backend/server/commission.js`.
+Status: DECIDED BY THE OWNER. Backend IMPLEMENTED 2026-12-15 (`backend/server/wallet.js`, `test-wallet.js`, contract in `CONTRACTS_V2.md` section 8, admin page `admin-site` Wallet); apps not yet. This replaces the weekly settlement model described in `design/COMMISSION_PAYMENTS_V2.md` and `backend/server/commission.js`.
 
 ## Rules (owner decisions)
 

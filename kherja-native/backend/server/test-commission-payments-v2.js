@@ -82,7 +82,7 @@ const localOf = (iso) => new Date(new Date(iso).getTime() + 3600000).toISOString
   r = await req('GET', '/drivers/commission', null, A.token);
   check('summary: blocked, policy constants and copy_value exposed', r.json.blocked === true && r.json.policy.max_pending_per_settlement === 3 && r.json.policy.needs_info_expiry_days === 5 && r.json.policy.reject_codes.includes('proof_unreadable') && r.json.payment_methods.find((m) => m.method === 'flexy').copy_value === '0550123456', r.json && r.json.policy);
   const on0 = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, A.token);
-  check('overdue driver is blocked from going online', on0.status === 403);
+  check('RETIRED RULE (wallet V3): an overdue WEEKLY settlement no longer blocks a funded ride driver from going online', on0.status === 200);
 
   // ------------------------------------------------------------------ 3. submission rules
   r = await pay(A, { amount_dzd: 1500, reference: 'FX 100001' });
@@ -258,7 +258,7 @@ const localOf = (iso) => new Date(new Date(iso).getTime() + 3600000).toISOString
   r = await req('POST', '/admin/commissions/payments/' + p1.json.id + '/approve', { note: 'checked against Flexy history' }, sReview);
   check('approve partial (300 of 1000): settlement NOT paid, driver NOT unblocked', r.status === 200 && r.json.payment.status === 'approved' && r.json.settlement.status !== 'paid' && r.json.settlement.paid_dzd === 300 && r.json.driver_unblocked === false, r.json);
   let on = await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, A.token);
-  check('partially paid overdue settlement keeps the driver blocked', on.status === 403, on.status);
+  check('RETIRED RULE (wallet V3): a partially paid overdue settlement does not block rides either (the weekly state itself is still tracked)', on.status === 200, on.status);
   check('approved notification states the remaining amount', (await T.notes(A.token, 'commission_payment_approved')).some((n) => /300/.test(n.body) && /700/.test(n.body)));
   // the payment pending at this point: re.json (200 baridimob); approve it, then pay the rest
   r = await req('POST', '/admin/commissions/payments/' + re.json.id + '/approve', {}, sReview);
@@ -307,7 +307,7 @@ const localOf = (iso) => new Date(new Date(iso).getTime() + 3600000).toISOString
   check('a staff token is not a driver: driver endpoints refuse it', r.status === 403 || r.status === 404);
 
   // ------------------------------------------------------------------ 12. reminders (injected clock, quiet hours, dedupe)
-  const C1 = await driverWithSettlement(600, 1);          // week-old settlement; we move its due date around
+  const C1 = await driverWithSettlement(600, 8);          // week-old settlement; we move its due date around
   const setDue = (sid, ms, status) => { const d = T.open(); d.prepare('UPDATE commission_settlements SET due_date = ?, status = ? WHERE id = ?').run(new Date(ms).toISOString(), status || 'due', sid); d.close(); };
   const base = nowMs();
   setDue(C1.sid, base + 3 * DAY);
@@ -336,21 +336,21 @@ const localOf = (iso) => new Date(new Date(iso).getTime() + 3600000).toISOString
   check('(the settlement really was blocked by the overdue roll)', typeof cb.json.blocked === 'boolean');
 
   // everything already submitted and waiting for staff: no nagging
-  const C2 = await driverWithSettlement(300, 1);
+  const C2 = await driverWithSettlement(300, 8);
   setDue(C2.sid, base + 20 * 3600000);
   const full = await pay(C2, { amount_dzd: 300, reference: 'FX 300001' });
   await T.tick(base + 3600000);
   check('no reminder while the full amount is already submitted and awaiting review', full.status === 201 && (await T.notes(C2.token)).filter((n) => /^commission_(reminder|overdue)/.test(n.type)).length === 0);
 
   // quiet hours: a driver who kept the default 22:00-07:00 window gets the "normal" reminder after it, not during
-  const Q = await driverWithSettlement(250, 1, { noQuiet: false });
+  const Q = await driverWithSettlement(250, 8, { noQuiet: false });
   const night = algiers(plusDays(1), '23:30');
   setDue(Q.sid, night + 36 * 3600000);
   await T.tick(night);
   check('quiet hours: reminder deferred at 23:30 Algiers (not delivered yet)', (await T.notes(Q.token, 'commission_reminder_due_soon')).length === 0);
   await T.tick(algiers(plusDays(2), '07:05'));
   check('quiet hours: delivered once the window ends (07:05)', (await T.notes(Q.token, 'commission_reminder_due_soon')).length === 1);
-  const Hn = await driverWithSettlement(250, 1, { noQuiet: false });
+  const Hn = await driverWithSettlement(250, 8, { noQuiet: false });
   setDue(Hn.sid, night + 36 * 3600000);
   await req('PUT', '/ai/prefs/proactive_notifications', { value: false }, Hn.token);
   await T.tick(algiers(plusDays(3), '12:00'));

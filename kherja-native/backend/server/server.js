@@ -38,6 +38,7 @@ function requireStorage() {
 
 const commissionEngine = require('./commission');
 const cp = require('./commission-payments'); // manual payment flow V2 (design/COMMISSION_PAYMENTS_V2.md)
+const wallet = require('./wallet'); // driver prepaid wallet V3: flat per-ride commission deducted from a prepaid balance (design/WALLET_V3.md)
 const { clock: schedClock } = require('./sched');
 const PORT = Number(process.env.PORT || 8080);
 // B6: DEMO_OTP defaults to FALSE. Only an explicit DEMO_OTP=true enables the
@@ -305,7 +306,9 @@ const PRICING_CONFIG_FIELDS = ['base_fare_car_dzd', 'per_km_car_dzd', 'base_fare
   'per_km_motorcycle_dzd', 'parcel_base_dzd', 'parcel_per_km_dzd', 'food_delivery_fee_dzd', 'food_delivery_per_km_dzd', 'commission_rate',
   // Contracts v2 §4 (2026-12-03): min fares, service fee, grocery/shopping rates, delivery-PIN policy.
   'min_fare_car_dzd', 'min_fare_motorcycle_dzd', 'service_fee_dzd', 'grocery_per_km_dzd', 'shopping_per_km_dzd',
-  'delivery_pin_ttl_hours', 'delivery_pin_max_attempts'];
+  'delivery_pin_ttl_hours', 'delivery_pin_max_attempts',
+  // Wallet V3 (2026-12-15): flat commission per completed ride, deducted from the driver's prepaid balance. Never sent to a passenger or driver token.
+  'commission_flat_dzd'];
 // Integer-valued pricing fields with their allowed range (validated in PATCH /admin/config).
 const PRICING_INT_FIELDS = { delivery_pin_ttl_hours: [1, 720], delivery_pin_max_attempts: [1, 20] };
 // Fields a regional (wilaya) override may set: every per-km / base / min field.
@@ -408,7 +411,7 @@ function loadConfig() {
   // created before the seed, or a hand-built one) must not 500 every
   // fare/estimate call — fall back to the documented defaults.
   if (!row) {
-    return { base_fare_car_dzd: 250, per_km_car_dzd: 40, base_fare_motorcycle_dzd: 150, per_km_motorcycle_dzd: 40,
+    return { base_fare_car_dzd: 250, per_km_car_dzd: 100.75, base_fare_motorcycle_dzd: 150, per_km_motorcycle_dzd: 85.75, commission_flat_dzd: 31.25, wallet_packages: wallet.defaultPackages(),
       parcel_base_dzd: 0, parcel_per_km_dzd: 60, food_delivery_fee_dzd: 0, food_delivery_per_km_dzd: 90, commission_grace_days: 3, commission_rate: 0.15,
       min_fare_car_dzd: 250, min_fare_motorcycle_dzd: 150, service_fee_dzd: 0, grocery_per_km_dzd: 90, shopping_per_km_dzd: 60,
       delivery_pin_ttl_hours: 72, delivery_pin_max_attempts: 5,
@@ -426,6 +429,7 @@ function loadConfig() {
     min_fare_car_dzd: d(row.min_fare_car_dzd, 250), min_fare_motorcycle_dzd: d(row.min_fare_motorcycle_dzd, 150),
     service_fee_dzd: d(row.service_fee_dzd, 0), grocery_per_km_dzd: d(row.grocery_per_km_dzd, 90), shopping_per_km_dzd: d(row.shopping_per_km_dzd, 60),
     delivery_pin_ttl_hours: d(row.delivery_pin_ttl_hours, 72), delivery_pin_max_attempts: d(row.delivery_pin_max_attempts, 5),
+    commission_flat_dzd: d(row.commission_flat_dzd, 31.25), wallet_packages: wallet.packages(db),
     service_cities: JSON.parse(row.service_cities), support_phone: row.support_phone, updated_at: row.updated_at,
   };
 }
@@ -994,6 +998,8 @@ function maybeRollSettlements(force) {
   lastSettlementRoll = now;
   try { commissionEngine.rollSettlements(db); } catch (e) { console.error('[commission] settlement roll failed: ' + e.message); }
 }
+// LEGACY weekly-settlement block. Since the wallet V3 (2026-12-15) it applies to NO ride path any more (see assertDriverFunded); it only still guards the
+// switched-off parcel / goods / food code paths. Old settlements and accruals stay in the database untouched.
 function assertNotCommissionBlocked(profile) {
   maybeRollSettlements();
   const b = commissionEngine.blockState(db, profile.id);
@@ -1002,6 +1008,23 @@ function assertNotCommissionBlocked(profile) {
       'Weekly commission is overdue (' + b.overdue_dzd + ' DZD). Settle it to receive requests again.',
       { overdue_dzd: b.overdue_dzd, oldest_due_date: b.oldest_due_date });
   }
+}
+// Wallet V3: a driver whose prepaid balance is below the flat commission cannot go online or take ride work. Computed on every call, never a stored
+// flag. SAME error code and shape the apps already handle for the weekly block (403 COMMISSION_OVERDUE, details.overdue_dzd / oldest_due_date, both
+// neutral here); details.reason = 'wallet_low' tells the new wallet-aware client why. { bind: true } = accepting / confirming a ride (reserves the fee of
+// rides the driver is already carrying). The flat amount itself is never in the response.
+function walletBlockedError(b) {
+  return new ApiError(403, 'COMMISSION_OVERDUE', 'Your balance is too low to receive requests. Top up your wallet to go online again.',
+    { reason: 'wallet_low', overdue_dzd: 0, oldest_due_date: null, balance_dzd: wallet.fromCents(b.balance_cents), rides_left: Math.max(0, Math.floor(b.balance_cents / b.flat_cents)) });
+}
+function assertDriverFunded(profile, opts) {
+  const b = wallet.blockState(db, profile.id, opts);
+  if (b.blocked) throw walletBlockedError(b);
+}
+function driverWalletBlocked(profile) { return wallet.blockState(db, profile.id).blocked; }
+// A driver whose balance can no longer cover a ride stops receiving requests: taken offline (the BLOCK itself stays computed on read, this only clears is_online).
+function forceOfflineIfWalletBlocked(profileId) {
+  if (wallet.blockState(db, profileId).blocked) db.prepare('UPDATE driver_profiles SET is_online = 0, updated_at = ? WHERE id = ? AND is_online = 1').run(nowIso(), profileId);
 }
 // Women-driver option: a request flagged prefer_female_driver is for APPROVED drivers whose gender is female AND was verified by staff
 // (driver_profiles.gender_verified, set after document review) — a self-declaration alone never unlocks it.
@@ -1021,11 +1044,11 @@ function assertSameRealm(profile, row) {
   const a = getUser(profile.user_id), b = getUser(owner);
   if (a && b && !!a.is_tester !== !!b.is_tester) throw new ApiError(409, 'TESTER_ISOLATION', 'Tester and real accounts cannot be matched');
 }
-function requireApprovedOnlineDriver(profile, vehicleType, row) {
+function requireApprovedOnlineDriver(profile, vehicleType, row, opts) {
   if (profile.approval_status !== 'approved') throw forbidden('Driver is not approved (status: ' + profile.approval_status + ')');
   assertWomenEligible(profile, row);
   assertSameRealm(profile, row);
-  assertNotCommissionBlocked(profile);
+  if (opts && opts.ride) assertDriverFunded(profile, opts); else assertNotCommissionBlocked(profile);
   if (!profile.is_online) throw conflict('Driver must be online to accept work');
   if (vehicleType) {
     const v = vehicleOut(profile.id);
@@ -1037,10 +1060,10 @@ function requireApprovedOnlineDriver(profile, vehicleType, row) {
 // Rides only (Phase 9, 2026-12-01): a Courier delivers parcels/food — they
 // never take passenger rides. Food/parcel accept paths use
 // requireApprovedOnlineDriver directly, so couriers keep working there.
-function requireRideDriver(profile, vehicleType, row) {
+function requireRideDriver(profile, vehicleType, row, opts) {
   const u = getUser(profile.user_id);
   if (u && u.role === 'courier') throw forbidden('Couriers deliver orders and parcels — they cannot accept passenger rides');
-  return requireApprovedOnlineDriver(profile, vehicleType, row);
+  return requireApprovedOnlineDriver(profile, vehicleType, row, { ...(opts || {}), ride: true });
 }
 
 // Core dispatcher used by HTTP and by POST /sync/queue replay.
@@ -1459,7 +1482,7 @@ route('POST', '/rides/:rideId/counter-offer', 'required', (ctx) => {
   if (driver.approval_status !== 'approved') throw forbidden('Driver is not approved');
   assertWomenEligible(driver, r);
   assertSameRealm(driver, r);
-  assertNotCommissionBlocked(driver); // an overdue weekly commission blocks new negotiations too
+  assertDriverFunded(driver); // a wallet below the flat commission blocks new negotiations too (wallet V3; the weekly block no longer applies to rides)
   // Phase 4 — counter-offers are bounded like the initial proposal.
   const fare = assertFareInRange(ctx.body.counter_fare, estimateFare(r.vehicle_type, r.distance_km ?? 5.2, r.pickup_wilaya), 'counter_fare');
   const id = uuid(), t = nowIso();
@@ -1497,7 +1520,7 @@ route('POST', '/rides/:rideId/offers/:offerId/accept', 'required', (ctx) => {
     driverProfile = getDriverProfile(driverId);
     if (!driverProfile) throw conflict('Counter-offer has no driver');
   }
-  requireRideDriver(driverProfile, r.vehicle_type, r);
+  requireRideDriver(driverProfile, r.vehicle_type, r, { bind: true }); // binding: the fee of rides already in progress is reserved (wallet V3)
   const t = nowIso();
   // B10/B11: atomic — conditional offer claim (loses a race safely), decline
   // the rest, update the ride, and create the trip in one transaction.
@@ -1564,6 +1587,7 @@ route('POST', '/trips/:tripId/status', 'required', (ctx) => {
   const now = nowIso();
   // B10: trip update + ride update + event + (on completion) payment row +
   // driver trip counter commit atomically.
+  let walletCharge = null;
   withTransaction(db, () => {
     const sets = ['status = ?', 'updated_at = ?']; const vals = [next, now];
     if (next === 'in_progress') { sets.push('started_at = ?'); vals.push(now); }
@@ -1585,7 +1609,10 @@ route('POST', '/trips/:tripId/status', 'required', (ctx) => {
       }
       notify(ride.rider_id, 'trip_completed', 'Trip completed', 'Your ride is complete. Fare ' + ride.fare_dzd + ' DA.', { ride_id: t.ride_id });
       db.prepare('UPDATE driver_profiles SET total_trips = total_trips + 1 WHERE id = ?').run(profile.id);
-      commissionEngine.accrueCommission(db, { driverProfileId: profile.id, sourceType: 'ride', sourceId: t.ride_id, grossDzd: ride.fare_dzd, at: now });
+      // Wallet V3: the FLAT commission is deducted from the prepaid balance in THIS transaction, once per ride id (UNIQUE ledger key). The old percentage
+      // accrual (commission_accruals) is no longer written for rides; existing accruals / settlements stay untouched.
+      walletCharge = wallet.chargeRide(db, { driverProfileId: profile.id, rideId: t.ride_id, at: now });
+      if (walletCharge.charged) forceOfflineIfWalletBlocked(profile.id);
     }
     if (next === 'cancelled') {
       const ride = db.prepare('SELECT * FROM rides WHERE id = ?').get(t.ride_id);
@@ -1593,6 +1620,7 @@ route('POST', '/trips/:tripId/status', 'required', (ctx) => {
       notify(ride.rider_id, 'trip_cancelled', 'Trip cancelled', 'Your driver cancelled the trip.', { ride_id: t.ride_id });
     }
   });
+  walletNotifyAfterRide(profile.id, t.ride_id, walletCharge); // after the commit: balance-running-low / empty push (never inside the money transaction)
   return { status: 200, body: tripOut(db.prepare('SELECT * FROM trips WHERE id = ?').get(t.id)) };
 }, { idem: true });
 
@@ -1787,7 +1815,8 @@ route('GET', '/drivers/approval-status', 'required', (ctx) => {
 route('POST', '/drivers/online', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   if (profile.approval_status !== 'approved') throw forbidden('Driver profile is not approved (status: ' + profile.approval_status + ')');
-  assertNotCommissionBlocked(profile);
+  if ((getUser(profile.user_id) || {}).role === 'courier') assertNotCommissionBlocked(profile); // legacy weekly block: couriers only (parcels / food, switched off)
+  else assertDriverFunded(profile);
   db.prepare('UPDATE driver_profiles SET is_online = 1, current_latitude = ?, current_longitude = ?, last_location_at = ?, updated_at = ? WHERE id = ?')
     .run(ctx.body.latitude ?? profile.current_latitude, ctx.body.longitude ?? profile.current_longitude, nowIso(), nowIso(), profile.id);
   return { status: 200, body: driverSelfOut(getDriverProfile(profile.id)) };
@@ -1835,11 +1864,13 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
       expires_at: new Date(new Date(x.created_at).getTime() + 120 * 1000).toISOString(),
       distance_to_pickup_km: distTo(x.pickup_lat, x.pickup_lng) })),
   ].sort((a, b) => (a.offered_at < b.offered_at ? 1 : -1));
-  maybeRollSettlements();
-  const cb = commissionEngine.blockState(db, profile.id);
-  if (cb.blocked) {
-    // Commission overdue: the queue is empty and the client is told why.
-    return { status: 200, body: { data: [], page: p.page, page_size: p.page_size, total: 0, commission_blocked: true, overdue_dzd: cb.overdue_dzd, oldest_due_date: cb.oldest_due_date } };
+  if ((getUser(profile.user_id) || {}).role === 'courier') { // legacy weekly block: couriers only (parcels / food, switched off)
+    maybeRollSettlements();
+    const cb = commissionEngine.blockState(db, profile.id);
+    if (cb.blocked) return { status: 200, body: { data: [], page: p.page, page_size: p.page_size, total: 0, commission_blocked: true, overdue_dzd: cb.overdue_dzd, oldest_due_date: cb.oldest_due_date } };
+  } else if (driverWalletBlocked(profile)) {
+    // Wallet below the flat commission (wallet V3): the queue is empty and the client is told why (same flags the weekly block used).
+    return { status: 200, body: { data: [], page: p.page, page_size: p.page_size, total: 0, commission_blocked: true, blocked_reason: 'wallet_low', overdue_dzd: 0, oldest_due_date: null } };
   }
   const goodsRows = db.prepare("SELECT * FROM goods_deliveries WHERE status IN ('created','searching') AND driver_id IS NULL" + womenOnly + " ORDER BY created_at DESC").all();
   for (const gd of goodsRows) {
@@ -1887,7 +1918,7 @@ route('POST', '/drivers/requests/:requestId/accept', 'required', (ctx) => {
   if (!r) throw notFound('Request');
   if (r.expires_at && r.expires_at <= nowIso() && ['searching', 'offered', 'counter_offered'].includes(r.status)) throw conflict('Request has expired');
   if (!['searching', 'offered', 'counter_offered', 'accepted'].includes(r.status)) throw conflict('Request is no longer available (status: ' + r.status + ')');
-  requireRideDriver(profile, r.vehicle_type, r);
+  requireRideDriver(profile, r.vehicle_type, r, { bind: true });
   const t = nowIso();
   const trip = withTransaction(db, () => {
     // Conditional claim: only one driver can flip the ride out of a
@@ -2505,15 +2536,17 @@ function postPaymentLedger(payment) {
 function postPaymentLedgerTx(payment) {
   const t = nowIso();
   const cfg = getConfig();
-  const commission = round2(payment.amount_dzd * cfg.commission_rate);
+  // Wallet V3: a RIDE carries no percentage commission any more (the flat fee is taken from the driver's prepaid wallet at completion).
+  // Parcels / goods keep the old percentage path (switched-off features, code kept compiling).
+  const commission = payment.reference_type === 'ride' ? 0 : round2(payment.amount_dzd * cfg.commission_rate);
   const kind = payment.reference_type === 'ride' ? 'ride_fare' : 'parcel_fee';
   db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
     .run(uuid(), payment.payer_id, kind, -payment.amount_dzd, 'DZD', payment.id, 'Payment ' + payment.amount_dzd + ' DA', t);
   const driverUserId = driverUserIdForPayment(payment);
   if (driverUserId) {
     db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(uuid(), driverUserId, kind, round2(payment.amount_dzd - commission), 'DZD', payment.id, 'Net earning (after commission)', t);
-    db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(uuid(), driverUserId, kind, round2(payment.amount_dzd - commission), 'DZD', payment.id, commission ? 'Net earning (after commission)' : 'Earning', t);
+    if (commission) db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(uuid(), driverUserId, 'commission', -commission, 'DZD', payment.id, 'Commission ' + Math.round(cfg.commission_rate * 100) + '%', t);
   }
 }
@@ -2527,7 +2560,7 @@ function postRefundLedger(payment) {
   withTransaction(db, () => {
     const t = nowIso();
     const cfg = getConfig();
-    const commission = round2(payment.amount_dzd * cfg.commission_rate);
+    const commission = payment.reference_type === 'ride' ? 0 : round2(payment.amount_dzd * cfg.commission_rate); // wallet V3: no percentage on rides
     const kind = payment.reference_type === 'ride' ? 'ride_fare' : 'parcel_fee';
     db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(uuid(), payment.payer_id, 'refund', payment.amount_dzd, 'DZD', payment.id, 'Refund ' + payment.amount_dzd + ' DA (via payment webhook)', t);
@@ -2535,7 +2568,7 @@ function postRefundLedger(payment) {
     if (driverUserId) {
       db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(uuid(), driverUserId, kind, -round2(payment.amount_dzd - commission), 'DZD', payment.id, 'Refund reversal (net earning)', t);
-      db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
+      if (commission) db.prepare('INSERT INTO transactions (id, user_id, kind, amount_dzd, currency, payment_id, description, created_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(uuid(), driverUserId, 'commission', commission, 'DZD', payment.id, 'Refund reversal (commission)', t);
     }
     db.prepare("UPDATE payments SET status = 'refunded', updated_at = ? WHERE id = ?").run(t, payment.id);
@@ -3154,6 +3187,7 @@ route('PATCH', '/admin/config', 'admin', (ctx) => {
     if (PRICING_INT_FIELDS[f] && (!Number.isInteger(v) || v < PRICING_INT_FIELDS[f][0] || v > PRICING_INT_FIELDS[f][1]))
       throw badRequest(f + ' must be an integer ' + PRICING_INT_FIELDS[f][0] + '-' + PRICING_INT_FIELDS[f][1], { field: f });
     if (f === 'commission_rate') { if (v > 0.5) throw badRequest('commission_rate must be 0-0.5'); newRate = v; continue; }
+    if (f === 'commission_flat_dzd' && !(v >= 0.01 && v <= 1000 && Math.abs(Math.round(v * 100) - v * 100) < 1e-6)) throw badRequest('commission_flat_dzd must be between 0.01 and 1000 with at most 2 decimals', { field: f });
     sets.push(f + ' = ?'); vals.push(v);
   }
   if (b.commission_grace_days !== undefined) {
@@ -3486,7 +3520,7 @@ route('POST', '/offline-requests/:id/accept', 'required', (ctx) => {
   if (!r) throw notFound('Offline request');
   r = expireOfflineIfStale(r);
   if (!['pending_sms', 'dispatched'].includes(r.status)) throw conflict('Offline request cannot be accepted in status ' + r.status);
-  requireRideDriver(profile, r.vehicle_type);
+  requireRideDriver(profile, r.vehicle_type, undefined, { bind: true });
   const t = nowIso();
   const out = withTransaction(db, () => {
     // The offline rider may not have an account yet: create a rider row for
@@ -3828,6 +3862,159 @@ route('GET', '/admin/pricing/history', 'perm:config.view', () => {
   const commission = commissionEngine.rateHistory(db, { limit: 200 }).map((h) => ({ ...h, changed_by_user: userBrief(h.changed_by) }));
   return { status: 200, body: { pricing, commission } };
 });
+// ================================================================ Driver wallet V3 (2026-12-15, design/WALLET_V3.md)
+// Prepaid balance + flat commission per completed ride (deducted in the trip-completion transaction, see POST /trips/:id/status).
+// Money is stored as integer hundredths of a dinar (wallet.js). The flat amount is never returned by any driver / passenger endpoint.
+function wm(fn) {
+  try { return fn(); } catch (e) {
+    if (e instanceof wallet.WalletError) {
+      const code = e.status === 404 ? 'NOT_FOUND' : e.status === 409 ? 'CONFLICT' : 'VALIDATION_ERROR';
+      throw new ApiError(e.status, code, e.message, { reason: e.code });
+    }
+    throw e;
+  }
+}
+function walletNotify(profileId, type, vars, dedupe, data) {
+  const p = getDriverProfile(profileId);
+  if (!p) return 'skipped';
+  return schedApi.sendProactive(p.user_id, type, vars, { dedupe, data: { wallet: true, ...(data || {}) } });
+}
+// After the completion commit: tell the driver when the balance just fell below 3 rides, or can no longer cover a ride (a notification failure never fails the ride).
+function walletNotifyAfterRide(profileId, rideId, charge) {
+  try {
+    const c = wallet.crossing(charge);
+    if (!c) return;
+    walletNotify(profileId, c === 'empty' ? 'wallet_empty' : 'wallet_low', { rides: wallet.ridesLeft(db, profileId) }, 'wallet:' + c + ':' + rideId, { ride_id: rideId });
+  } catch (e) { console.error('[wallet] notification failed (non-fatal): ' + (e && e.message ? e.message : e)); }
+}
+function walletProofCheck(ctx, b) { return readCommissionProof(ctx, b); }
+async function storeWalletProof(profile, rp) {
+  const client = requireStorage();
+  const key = storage.buildObjectKey(profile.id, 'wallet_proof', rp.validated.ext);
+  await client.put(key, rp.file.data, rp.validated.mime);
+  rp.proof.storageKey = key; rp.proof.url = client.presignedGetUrl(key, 900);
+}
+function topupForDriver(profile, id) {
+  const tp = wallet.get(db, id);
+  if (!tp || tp.driver_id !== profile.id) throw notFound('Top-up'); // a driver can only ever see his own
+  return tp;
+}
+const walletSubmitLimit = (profile) => rateLimit('wallet-topup:' + profile.id, wallet.policy().submit_per_hour, 60 * 60 * 1000, 'top-up submissions');
+
+route('GET', '/drivers/wallet', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: wallet.summary(db, profile.id) };
+});
+route('GET', '/drivers/wallet/ledger', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: wm(() => wallet.ledgerPage(db, profile.id, { cursor: ctx.query.cursor, limit: ctx.query.limit })) };
+});
+route('GET', '/drivers/wallet/packages', 'required', (ctx) => {
+  requireDriverProfile(ctx);
+  const pol = wallet.policy();
+  return { status: 200, body: { data: wallet.packages(db).map((x) => ({ id: x.id, price_dzd: x.price_dzd, rides: x.rides })), custom_amount: { min_dzd: pol.topup_min_dzd, max_dzd: pol.topup_max_dzd } } };
+});
+route('GET', '/drivers/wallet/topup-instructions', 'required', (ctx) => {
+  requireDriverProfile(ctx);
+  return { status: 200, body: wallet.instructions(db) };
+});
+route('POST', '/drivers/wallet/topups', 'required', async (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const b = ctx.multipart ? ctx.multipart.fields : (ctx.body || {});
+  walletSubmitLimit(profile);
+  const rp = walletProofCheck(ctx, b);
+  const args = { driverProfileId: profile.id, method: String(b.method || ''), amountDzd: b.amount_dzd, packageId: b.package_id, reference: b.reference, proof: rp.proof };
+  wm(() => wallet.checkTopup(db, args)); // every rule BEFORE the file is stored: a refused top-up leaves no blob behind
+  if (rp.file) await storeWalletProof(profile, rp);
+  const tp = wm(() => wallet.submitTopup(db, args));
+  audit(ctx.user.id, ctx.user.role, 'wallet_topup_submitted', 'wallet_topup', tp.id, { method: tp.method, amount_dzd: wallet.fromCents(tp.amount_cents), package_id: tp.package_id });
+  return { status: 201, body: wallet.topupOut(tp), resourceId: tp.id };
+}, { idem: true });
+route('GET', '/drivers/wallet/topups', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  const p = parsePagination(ctx.query);
+  const r = wallet.listForDriver(db, profile.id, { limit: p.page_size, offset: p.offset });
+  return { status: 200, body: pageWrap(r.rows.map(wallet.topupOut), r.total, p) };
+});
+route('GET', '/drivers/wallet/topups/:id', 'required', (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  return { status: 200, body: wallet.topupOut(topupForDriver(profile, ctx.params.id)) };
+});
+route('POST', '/drivers/wallet/topups/:id/respond', 'required', async (ctx) => {
+  const { profile } = requireDriverProfile(ctx);
+  topupForDriver(profile, ctx.params.id);
+  const b = ctx.multipart ? ctx.multipart.fields : (ctx.body || {});
+  walletSubmitLimit(profile);
+  const rp = walletProofCheck(ctx, b);
+  const args = { topupId: ctx.params.id, driverProfileId: profile.id, message: b.message, reference: b.reference, proof: rp.proof };
+  wm(() => wallet.checkRespond(db, args));
+  if (rp.file) await storeWalletProof(profile, rp);
+  const tp = wm(() => wallet.respond(db, args));
+  audit(ctx.user.id, ctx.user.role, 'wallet_topup_info_provided', 'wallet_topup', tp.id, { new_proof: !!rp.proof });
+  return { status: 200, body: wallet.topupOut(tp) };
+}, { idem: true });
+
+// ---- staff side (same permission model and audit trail as the commission payments)
+function walletTopupStaff(tp) {
+  return { ...wallet.topupStaffOut(tp), proof_download_url: proofDownloadUrl(tp), driver: driverBrief(tp.driver_id) };
+}
+route('GET', '/admin/wallet/topups', 'perm:commissions.view', (ctx) => {
+  const p = parsePagination(ctx.query);
+  const r = wm(() => wallet.listForStaff(db, ctx.query, { limit: p.page_size, offset: p.offset }));
+  const counts = {};
+  for (const x of db.prepare('SELECT status, COUNT(*) AS c FROM wallet_topups GROUP BY status').all()) counts[x.status] = Number(x.c);
+  return { status: 200, body: { ...pageWrap(r.rows.map(walletTopupStaff), r.total, p), summary: counts } };
+});
+route('GET', '/admin/wallet/topups/:id', 'perm:commissions.view', (ctx) => {
+  const tp = wallet.get(db, ctx.params.id);
+  if (!tp) throw notFound('Top-up');
+  return { status: 200, body: { ...walletTopupStaff(tp), wallet: wallet.summary(db, tp.driver_id) } };
+});
+function reviewWalletTopup(ctx, action) {
+  const body = ctx.body || {};
+  const r = wm(() => wallet.review(db, withTransaction, { topupId: ctx.params.id, reviewerId: ctx.user.id, action, reasonCode: body.reason_code, reason: body.reason, question: body.question, note: body.note }));
+  const tp = r.topup, amount = wallet.fromCents(tp.amount_cents);
+  audit(ctx.user.id, ctx.user.role, 'wallet_topup_' + (action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'info_requested'), 'wallet_topup', tp.id,
+    { driver_id: tp.driver_id, amount_dzd: amount, reason_code: tp.rejection_code || undefined });
+  if (action === 'approve') walletNotify(tp.driver_id, 'wallet_topup_approved', { amount, rides: wallet.ridesLeft(db, tp.driver_id) }, 'wtopup:' + tp.id + ':approved', { topup_id: tp.id });
+  else if (action === 'reject') walletNotify(tp.driver_id, 'wallet_topup_rejected', { amount, reason: rejectReasonText(tp) }, 'wtopup:' + tp.id + ':rejected', { topup_id: tp.id, reason_code: tp.rejection_code });
+  else walletNotify(tp.driver_id, 'wallet_topup_needs_info', { question: tp.info_question }, 'wtopup:' + tp.id + ':info:' + Date.now(), { topup_id: tp.id });
+  return { status: 200, body: { topup: walletTopupStaff(tp), wallet: wallet.summary(db, tp.driver_id), driver_unblocked: r.unblocked } };
+}
+route('POST', '/admin/wallet/topups/:id/approve', 'perm:commissions.review', (ctx) => reviewWalletTopup(ctx, 'approve'), { idem: true });
+route('POST', '/admin/wallet/topups/:id/reject', 'perm:commissions.review', (ctx) => reviewWalletTopup(ctx, 'reject'), { idem: true });
+route('POST', '/admin/wallet/topups/:id/request-info', 'perm:commissions.review', (ctx) => reviewWalletTopup(ctx, 'needs_info'), { idem: true });
+route('GET', '/admin/wallet/packages', 'perm:commissions.view', () => ({ status: 200, body: { data: wallet.packages(db), reject_codes: wallet.REJECT_CODES } }));
+route('PUT', '/admin/wallet/packages', 'perm:commissions.manage', (ctx) => {
+  const next = wm(() => wallet.validatePackages((ctx.body || {}).packages));
+  const before = wallet.packages(db), t = nowIso();
+  withTransaction(db, () => {
+    db.prepare('UPDATE platform_config SET wallet_packages = ?, updated_at = ?, updated_by = ? WHERE id = 1').run(JSON.stringify(next), t, ctx.user.id);
+    db.prepare('INSERT INTO pricing_history (id, field, old_value, new_value, changed_by, changed_at) VALUES (?,?,?,?,?,?)').run(uuid(), 'wallet_packages', JSON.stringify(before), JSON.stringify(next), ctx.user.id, t);
+  });
+  invalidateConfig();
+  audit(ctx.user.id, ctx.user.role, 'wallet_packages_updated', 'platform_config', '1', { count: next.length });
+  return { status: 200, body: { data: next } };
+});
+route('GET', '/admin/wallet/drivers/:driverId', 'perm:commissions.view', (ctx) => {
+  const p = getDriverProfile(ctx.params.driverId);
+  if (!p) throw notFound('Driver');
+  return { status: 200, body: { driver: driverBrief(p.id), wallet: wallet.summary(db, p.id), ...wm(() => wallet.ledgerPage(db, p.id, { cursor: ctx.query.cursor, limit: ctx.query.limit })) } };
+});
+// Staff correction of a balance (kind adjustment | refund). Needs an Idempotency-Key (or body.idempotency_key); the balance can never go below zero.
+route('POST', '/admin/wallet/drivers/:driverId/adjustments', 'perm:commissions.manage', (ctx) => {
+  const p = getDriverProfile(ctx.params.driverId);
+  if (!p) throw notFound('Driver');
+  const b = ctx.body || {};
+  const key = ctx.req.headers['idempotency-key'] || b.idempotency_key;
+  const reason = String(b.reason == null ? '' : b.reason).trim();
+  if (reason.length < 3 || reason.length > 300) throw badRequest('reason is required (3-300 characters)', { field: 'reason' });
+  const r = wm(() => wallet.adjust(db, withTransaction, { driverProfileId: p.id, kind: b.kind || 'adjustment', amountDzd: b.amount_dzd, key, reviewerId: ctx.user.id, rideId: isUuid(b.ride_id) ? b.ride_id : null }));
+  if (r.applied) forceOfflineIfWalletBlocked(p.id);
+  if (r.applied) audit(ctx.user.id, ctx.user.role, 'wallet_adjustment', 'driver_profile', p.id, { kind: b.kind || 'adjustment', amount_dzd: b.amount_dzd, reason });
+  return { status: r.applied ? 201 : 200, body: { applied: r.applied, ledger_id: r.id, wallet: wallet.summary(db, p.id) } };
+});
+
 route('PATCH', '/admin/drivers/:driverId/commission-rate', 'perm:pricing.edit', (ctx) => {
   const p = getDriverProfile(ctx.params.driverId);
   if (!p) throw notFound('Driver');
@@ -4205,7 +4392,7 @@ function confirmOfferAsPassenger(user, o, r) {
   r = rideForNegotiation(r.id);
   const driverProfile = getDriverProfile(o.driver_id);
   if (!driverProfile) throw conflict('Driver not found');
-  requireRideDriver(driverProfile, r.vehicle_type, r); // still approved / online / not commission-blocked / women-only eligible
+  requireRideDriver(driverProfile, r.vehicle_type, r, { bind: true }); // still approved / online / funded wallet / women-only eligible
   const ride = withTransaction(db, () => {
     const claimed = db.prepare("UPDATE rides SET status = 'accepted', fare_dzd = ?, driver_id = ?, updated_at = ? WHERE id = ? AND status IN ('searching','offered','counter_offered')")
       .run(o.current_fare_dzd, o.driver_id, t, r.id);
@@ -4632,7 +4819,7 @@ async function meshApply(e, payload, origin) {
       // courier exclusion and vehicle type are enforced exactly as online.
       if (origin.role === 'courier') throw forbidden('Couriers cannot accept passenger rides');
       if (profile.approval_status !== 'approved') throw forbidden('Driver is not approved');
-      assertNotCommissionBlocked(profile);
+      assertDriverFunded(profile);
       const v = vehicleOut(profile.id);
       if (!v || v.type !== r.vehicle_type) throw conflict('Driver vehicle does not match the requested ' + r.vehicle_type);
       const existing = db.prepare('SELECT * FROM driver_offers WHERE ride_id = ? AND driver_id = ?').get(r.id, profile.id);
@@ -5204,7 +5391,7 @@ async function callRoute(user, method, pathname, body) {
 }
 const aiDeps = { commissionTick, db, route, ApiError, badRequest, forbidden, notFound, conflict, notify, audit, getUser, getDriverProfile, getDriverProfileByUser, requireDriverProfile, estimateFare, maps,
   placeIn, pickupWilaya, normWilaya, round2, haversineKm, isUuid, parsePagination, pageWrap, createRideCore, callRoute, driverOut, vehicleOut, isWomenDriver, assertSameRealm,
-  commissionBlocked: (p) => { maybeRollSettlements(); return commissionEngine.blockState(db, p.id).blocked; }, withTransaction, uuid, nowIso, rlTake, rateLimit, readClientEventId, readFemalePreference, legal };
+  commissionBlocked: (p) => driverWalletBlocked(p), withTransaction, uuid, nowIso, rlTake, rateLimit, readClientEventId, readFemalePreference, legal };
 const schedApi = require('./sched').install(aiDeps);
 const aiApi = require('./ai').install({ ...aiDeps, sched: schedApi });
 

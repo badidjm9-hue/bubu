@@ -15,7 +15,10 @@ const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./
   // K: commission overdue -> must never receive work
   const raw = T.open(); const t0 = new Date().toISOString();
   raw.prepare("INSERT INTO commission_settlements (id, driver_id, week_start, week_end, due_dzd, paid_dzd, status, due_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").run('00000000-0000-4000-8000-0000000000aa', K.pid, '2026-10-05', '2026-10-11', 900, 0, 'overdue', '2026-10-14', t0, t0); raw.close();
-  check('driver K is commission-blocked', (await req('GET', '/drivers/requests', null, K.token)).json.commission_blocked === true);
+  // wallet V3: the block that matters now is an empty prepaid wallet (the overdue weekly settlement above no longer blocks rides, K is drained below)
+  check('K is funded at first: an old overdue weekly settlement does NOT block him', (await req('GET', '/drivers/requests', null, K.token)).json.commission_blocked === false);
+  await T.fund(K.pid, -3125);
+  check('driver K is wallet-blocked (balance 0)', (await req('GET', '/drivers/requests', null, K.token)).json.commission_blocked === true);
 
   const mk = async (token, time, o) => { const r = await req('POST', '/scheduled-rides', { pickup: PLACE_A, dropoff: PLACE_B, vehicle_type: 'car', payment_method: 'cash', local: { date: day, time }, ...(o || {}) }, token); if (r.status !== 201) throw new Error('create ' + JSON.stringify(r.json)); return r.json; };
   const r1 = await mk(P1.token, '07:00'), r2 = await mk(P1.token, '09:00'), r3 = await mk(P1.token, '09:20'), r4 = await mk(P1.token, '12:00');
@@ -37,7 +40,7 @@ const { boot, check, algiers, plusDays, PLACE_A, PLACE_B, finish } = require('./
   check('matching: motorcycle driver only gets the motorcycle ride', ids(pC).join() === r5.id);
   check('matching: zone — only the Oran driver gets the Oran pickup, car drivers in Alger do not', ids(pZ).includes(r6.id) && !ids(pA).includes(r6.id) && !ids(pB).includes(r6.id));
   check('matching: women-only ride goes to the verified woman driver only', ids(pF).includes(r7.id) && !ids(pA).includes(r7.id) && !ids(pB).includes(r7.id) && !ids(pZ).includes(r7.id));
-  check('matching: a commission-blocked driver gets nothing', pK.length === 0);
+  check('matching: a wallet-blocked driver gets nothing', pK.length === 0);
   check('matching: car drivers in Alger A and B both get the ordinary car rides', [r1, r2, r3, r4, r8, r9].every((r) => ids(pA).includes(r.id) && ids(pB).includes(r.id)));
   check('proposals carry the server estimate, never a guarantee', pA.every((p) => p.scheduled_ride.fare_is_estimate === true && typeof p.scheduled_ride.fare_estimate_dzd === 'number') && (await req('GET', '/drivers/scheduled-proposals', null, A.token)).json.guaranteed === false);
   check('drivers got ONE "rides available tomorrow" notification each (grouped)', (await T.notes(A.token, 'night_dispatch_available')).length === 1 && (await T.notes(C.token, 'night_dispatch_available')).length === 1 && (await T.notes(K.token, 'night_dispatch_available')).length === 0);

@@ -14,6 +14,9 @@
 //    online and from accepting any work. Approving enough payments unblocks
 //    the driver automatically (the block is computed, never a stored flag, so
 //    it can not get stuck).
+//  - SUPERSEDED FOR RIDES (2026-12-15, design/WALLET_V3.md): rides now pay a FLAT fee from a prepaid
+//    wallet (wallet.js). This engine is kept, with all its tables and data, for the switched-off
+//    parcel / goods / food paths and for the old settlements; no ride is accrued or blocked by it.
 //
 // Pure functions over a node:sqlite handle: no HTTP, no globals. server.js wires
 // the routes and notifications.
@@ -205,12 +208,13 @@ function rollSettlements(db, now) {
       const after = recomputeSettlement(db, row.id, nowD);
       if (after && before !== 'overdue' && after.status === 'overdue') summary.marked_overdue++;
     }
-    // Force blocked drivers offline.
+    // Force blocked drivers offline. Wallet V3 (2026-12-15): the weekly settlement no longer blocks RIDE drivers (their block is the prepaid wallet),
+    // so only couriers (parcels / food, switched off) are still taken offline here. Settlements of ride drivers stay in the database, untouched.
     const blocked = db.prepare(`SELECT DISTINCT driver_id FROM commission_settlements
       WHERE status = 'overdue' AND (due_dzd - paid_dzd) > ?`).all(EPS);
     summary.drivers_blocked = blocked.length;
     for (const b of blocked) {
-      const r = db.prepare('UPDATE driver_profiles SET is_online = 0, updated_at = ? WHERE id = ? AND is_online = 1').run(nowIso(), b.driver_id);
+      const r = db.prepare("UPDATE driver_profiles SET is_online = 0, updated_at = ? WHERE id = ? AND is_online = 1 AND user_id IN (SELECT id FROM users WHERE role = 'courier')").run(nowIso(), b.driver_id);
       summary.drivers_forced_offline += r.changes;
     }
     db.exec('COMMIT');

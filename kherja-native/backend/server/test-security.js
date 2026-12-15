@@ -333,7 +333,7 @@ async function startServer() {
     const rideBody = { pickup: { address_text: 'Hay Hydra, Algiers', latitude: 36.745, longitude: 3.05 }, dropoff: { address_text: 'Grande Poste, Algiers', latitude: 36.771, longitude: 3.059 }, vehicle_type: 'car', payment_method: 'cash' };
     const est = await req('POST', '/rides/estimate', { pickup: rideBody.pickup, dropoff: rideBody.dropoff, vehicle_type: 'car' }, riderA);
     const estFare = est.json.estimates[0].fare_dzd;
-    check('fare: estimate baseline sane (250-500 DZD for ~3km car)', estFare >= 250 && estFare <= 500, 'estimate=' + estFare);
+    check('fare: estimate baseline sane (250-700 DZD for ~3km car; wallet V3 rate 100.75/km)', estFare >= 250 && estFare <= 700, 'estimate=' + estFare);
     for (const [label, fare] of [['far below estimate (1 DA)', 1], ['zero fare', 0], ['negative fare', -50], ['huge fare (1,000,000 DA)', 1000000], ['far above estimate (10x)', estFare * 10]]) {
       const r = await req('POST', '/rides', { ...rideBody, proposed_fare: fare }, riderA);
       check('fare: ride create ' + label + ' -> 400', r.status === 400 && r.json && r.json.code === 'VALIDATION_ERROR', 'HTTP ' + r.status);

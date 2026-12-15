@@ -53,8 +53,14 @@ async function makeDriver(admin, type) {
   }
   await req('POST', '/admin/drivers/' + reg.json.id + '/approve', {}, admin);
   const tk = (await login(a.user.phone)).token;
+  await fundDriver(admin, reg.json.id, 3125); // wallet V3: prepaid balance needed to go online
   await req('POST', '/drivers/online', { latitude: 36.75, longitude: 3.05 }, tk);
   return { token: tk, pid: reg.json.id, user: a.user, phone: a.user.phone };
+}
+// wallet V3: credit a driver's prepaid balance through the staff adjustment endpoint (needs commissions.manage; super_admin has it)
+async function fundDriver(admin, pid, dzd) {
+  const r = await req('POST', '/admin/wallet/drivers/' + pid + '/adjustments', { kind: 'adjustment', amount_dzd: dzd, reason: 'test credit' }, admin, { 'Idempotency-Key': 'fund-' + pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2) });
+  if (r.status !== 201) throw new Error('fundDriver failed ' + r.status + ' ' + JSON.stringify(r.json));
 }
 async function makeStaff(admin, perms) {
   const ph = phone();
@@ -71,4 +77,4 @@ function deviceKey() {
     sign: (data, enc) => crypto.sign('sha256', Buffer.from(data, 'utf8'), { key: privateKey, dsaEncoding: enc || 'der' }).toString('base64'),
   };
 }
-module.exports = { B, DB_PATH, makeChecker, req, phone, login, adminLogin, makeDriver, makeStaff, rawDb, deviceKey };
+module.exports = { B, DB_PATH, makeChecker, req, phone, login, adminLogin, makeDriver, fundDriver, makeStaff, rawDb, deviceKey };

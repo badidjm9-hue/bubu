@@ -472,9 +472,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE TABLE IF NOT EXISTS platform_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   base_fare_car_dzd NUMERIC(12,2) NOT NULL DEFAULT 250,
-  per_km_car_dzd NUMERIC(12,2) NOT NULL DEFAULT 40,
+  per_km_car_dzd NUMERIC(12,2) NOT NULL DEFAULT 100.75,
   base_fare_motorcycle_dzd NUMERIC(12,2) NOT NULL DEFAULT 150,
-  per_km_motorcycle_dzd NUMERIC(12,2) NOT NULL DEFAULT 40,
+  per_km_motorcycle_dzd NUMERIC(12,2) NOT NULL DEFAULT 85.75,
   parcel_base_dzd NUMERIC(12,2) NOT NULL DEFAULT 300,
   parcel_per_km_dzd NUMERIC(12,2) NOT NULL DEFAULT 30,
   food_delivery_fee_dzd NUMERIC(12,2) NOT NULL DEFAULT 150,

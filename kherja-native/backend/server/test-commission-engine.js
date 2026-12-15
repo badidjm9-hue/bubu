@@ -107,7 +107,8 @@ ok('after the deadline the unpaid settlement is overdue', C.listSettlements(db, 
 ok('driver 2 (also unpaid) overdue too', C.listSettlements(db, { driverProfileId: D2 }).rows[0].status === 'overdue');
 const bs = C.blockState(db, D1);
 ok('driver 1 blocked for the remaining 170', bs.blocked && bs.overdue_dzd === 170, JSON.stringify(bs));
-ok('blocked drivers are forced offline', db.prepare('SELECT is_online FROM driver_profiles WHERE id = ?').get(D1).is_online === 0 && r.drivers_forced_offline === 2, JSON.stringify(r));
+// wallet V3 (2026-12-15): the weekly block no longer applies to RIDE drivers, so the roll-up only forces COURIERS offline (legacy parcel / food path); these two are role 'driver'
+ok('RETIRED RULE: ride drivers are NOT forced offline by an overdue weekly settlement any more (couriers still are)', db.prepare('SELECT is_online FROM driver_profiles WHERE id = ?').get(D1).is_online === 1 && r.drivers_forced_offline === 0 && r.drivers_blocked === 2, JSON.stringify(r));
 
 // --- paying the rest unblocks automatically (driver 2 only pays; driver 1 stays blocked)
 const p3 = C.submitPayment(db, { settlementId: s2.id, driverProfileId: D2, method: 'chargily', amountDzd: 45, reference: 'CHG-1' });

@@ -163,8 +163,10 @@ on both engines, so no handler code changes between them.
   plate `12345 112 16`, approved, all 5 documents approved
 - Completed ride: Hay Hydra → Grande Poste, 850 DA, car
 - Parcel: 450 DA, all 7 tracking stages, delivery PIN `4821`
-- `platform_config`: car base 250 DA, per_km 40 DA, moto base 150 DA,
-  commission 0.15 (15%)
+- `platform_config`: car base 250 DA, per_km 100.75 DA, moto base 150 DA,
+  per_km 85.75 DA (wallet V3), flat commission 31.25 DA per completed ride,
+  legacy `commission_rate` 0.15 (no longer used for rides). The demo driver
+  starts with a funded wallet (3125 DA = 100 rides).
 
 Log in as any seeded user with the demo OTP `1234`
 (`send-otp` then `verify-otp`).
@@ -797,6 +799,7 @@ exists** — the client is verified against a local stub S3 endpoint in
 | `maps.js` | **Phase 5.** Distance/ETA provider interface: `haversine` + Google/Mapbox live routing (async) |
 | `test-storage.js` | **Phase 7.** Storage tests (51 checks: stub S3 + local provider, validation, presigned URLs) |
 | `test-push.js` | **Phase 7.** Push tests (43 checks: per-platform routing, retry, dead tokens, lifecycle, E2E) |
+| `test-wallet.js` | **Wallet V3.** 139 checks: flat deduction exactly once, idempotent retry / concurrent completions, 31.25 allowed / 31.24 blocked, cancel never charges, top-up flow + review + authz, per-km rates never leaked, migration |
 | `test-pricing.js` | **Phase 7.** Pricing / maps-fare tests (55 checks: server-authoritative fares, live-routing probe) |
 | `test-payments.js` | **Phase 7.** Payment-webhook tests (24 checks: paid/failed/pending/refunded, idempotency, signatures) |
 | `.env.example` | **Phase 5.** Every env var, all values EMPTY, with where-to-get-each-one comments |
@@ -807,3 +810,32 @@ exists** — the client is verified against a local stub S3 endpoint in
 | `test-ai-{conversation,booking,routine,night,notifications,security}.js` | **BUBU AI.** 209 checks, each suite starts its own server + scratch DB with the Gemini double (no real network): `node test-ai-booking.js` |
 | `package.json` | No dependencies; `npm start` / `npm test` |
 | `kherja.db` | SQLite database file (created on first run; do not commit secrets in it) |
+
+## Driver wallet V3 (2026-12-15) - prepaid balance, flat commission per ride
+
+Owner decisions: `design/WALLET_V3.md`. Code: `wallet.js` (pure functions over the db handle), routes in `server.js`
+("Driver wallet V3"), tests `test-wallet.js`, migration `db.js` (`walletV3Pricing`, schema_migrations marker `wallet-v3-per-km-2026-12-15`).
+
+- **Rules.** Passengers pay the driver in cash. A COMPLETED ride deducts the flat commission (`platform_config.commission_flat_dzd`, default 31.25 DA, car and
+  motorcycle) from the driver's prepaid balance **in the same transaction that completes the ride** (`POST /trips/:id/status` -> `completed`). One deduction per ride id, ever
+  (`driver_wallet_ledger.idempotency_key = 'ride_fee:<ride id>'` is UNIQUE, so a retry, a double completion or concurrent completions cannot charge twice). A cancelled ride is never charged.
+  The percentage `commission_rate`, `commission_accruals` and the weekly settlement are NOT used for rides any more (tables and data are kept; the legacy engine still guards the switched-off parcel/goods/food paths and couriers).
+- **Money** is stored as integer hundredths of a dinar (`amount_cents`), so 31.25 DA is exact. Balance = `SUM(driver_wallet_ledger.amount_cents)`. Kinds: `topup`, `ride_fee`, `refund`, `adjustment`.
+- **Block rule (computed on every read, never a stored flag).** Balance below the flat commission => the driver cannot go online (`POST /drivers/online`), cannot counter-offer / open a negotiation thread / accept a request, gets an empty
+  `GET /drivers/requests` (`commission_blocked: true, blocked_reason: "wallet_low"`) and no night-dispatch proposals. Balance exactly 31.25 is allowed, 31.24 is blocked. The error is the EXISTING blocked shape so the apps' handling keeps working:
+  `403 {"code":"COMMISSION_OVERDUE","details":{"reason":"wallet_low","overdue_dzd":0,"oldest_due_date":null,"balance_dzd":12.5,"rides_left":0}}` (`details.reason = "wallet_low"` is the new machine sub-code; no new top-level code).
+  When accepting / confirming a ride the fee of rides the driver is ALREADY carrying (active trips) is reserved first, so overlapping trips can never drive the balance negative. A driver already mid-trip can always finish it.
+  After the deduction, a driver who can no longer cover a ride is taken offline. Approving a top-up unblocks automatically. Tester accounts (`is_tester`) are exempt, like they are from accruals.
+- **The flat amount is never a field** of any driver/passenger response. The wallet returns `balance_dzd` and `rides_left = floor(balance / flat)`.
+- **Per-km fares.** `per_km_car_dzd = 100.75`, `per_km_motorcycle_dzd = 85.75` (new installs; an existing DB is migrated once, only a value still equal to the old default 40, with `pricing_history` rows). They are edited with
+  `PATCH /admin/config` (permission `pricing.edit`, audited) and are NEVER returned by a passenger/driver endpoint (`test-wallet.js` scans estimate, ride, offers, queue, profile, capabilities, wallet, notifications and both assistants).
+  Formula unchanged: `max(min_fare, base_fare + per_km * km) + service_fee`; negotiation unchanged. `base_fare`, `min_fare`, `service_fee` are untouched (open question for the owner).
+- **Top-ups** (BaridiMob RIP / Flexy number from the SAME admin payment-info as the commission V2 flow, `PATCH /admin/commissions/payment-info`): multipart proof file (same storage validation, SHA-256 duplicate detection, receipt number, rate limit), staff review
+  (approve / reject with reason code / needs_info). Approving writes the ledger credit exactly once (`topup:<id>` key + conditional status flip, one transaction).
+- **Notifications** (proactive service, high priority): `wallet_topup_approved`, `wallet_topup_rejected`, `wallet_topup_needs_info`, `wallet_low` (fell below 3 rides), `wallet_empty` (cannot cover a ride). None states the per-ride amount.
+- **Env (all optional):** `WALLET_TOPUP_MIN_DZD` (100), `WALLET_TOPUP_MAX_DZD` (100000), `WALLET_MAX_OPEN_TOPUPS` (3), `WALLET_SUBMIT_PER_HOUR` (10), `WALLET_ADJUST_MAX_DZD` (100000).
+
+Driver routes (driver token; a driver only ever sees his own wallet): `GET /drivers/wallet`, `GET /drivers/wallet/ledger?cursor&limit`, `GET /drivers/wallet/packages`, `GET /drivers/wallet/topup-instructions`,
+`POST /drivers/wallet/topups` (multipart or JSON, `Idempotency-Key`), `GET /drivers/wallet/topups`, `GET /drivers/wallet/topups/:id`, `POST /drivers/wallet/topups/:id/respond` (answer a needs_info question).
+Staff routes: `GET /admin/wallet/topups` and `/:id` (`commissions.view`), `POST /admin/wallet/topups/:id/approve|reject|request-info` (`commissions.review`), `GET|PUT /admin/wallet/packages` (view / `commissions.manage`),
+`GET /admin/wallet/drivers/:driverId` (`commissions.view`), `POST /admin/wallet/drivers/:driverId/adjustments` (`commissions.manage`, needs `Idempotency-Key`). Full contract: `design/CONTRACTS_V2.md` section 8 and `openapi.yaml`.

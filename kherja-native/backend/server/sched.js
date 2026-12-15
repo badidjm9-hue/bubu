@@ -71,12 +71,13 @@ const TPL = {
   scheduled_direct_request: T(['Ride request for you', 'A passenger asked for you on {when}. Estimated fare {fare} DA.'], ['Demande pour vous', 'Un passager vous demande le {when}. Tarif estimé {fare} DA.'], ['طلب موجّه إليك', 'طلب منك راكب رحلة بتاريخ {when}. السعر التقديري {fare} دج.']),
   scheduled_proposal_lost: T(['Ride taken', 'The ride on {when} was taken by another driver.'], ['Course prise', 'La course du {when} a été prise par un autre chauffeur.'], ['أُخذت الرحلة', 'أخذ سائق آخر رحلة {when}.']),
 };
+Object.assign(TPL, require('./wallet').NOTIFY_TPL); // driver wallet V3 notifications (top-up approved / rejected / needs info, balance low / empty)
 Object.assign(TPL, require('./commission-payments').NOTIFY_TPL); // commission payment notifications (V2) share this service: dedupe, quiet hours, languages
 function fmt(s, v) { return s.replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? String(v[k]) : '')); }
 const PRIORITY = { ai_booking_confirmed: 'high', scheduled_driver_assigned: 'high', scheduled_driver_lost: 'high', scheduled_no_replacement: 'high', scheduled_no_driver: 'high',
   scheduled_passenger_cancelled: 'high', scheduled_rescheduled: 'high', scheduled_assignment_lost: 'high', scheduled_ready_check: 'high', scheduled_replacement_needed: 'high',
   scheduled_searching: 'normal', scheduled_ride_reminder: 'high', night_dispatch_available: 'normal', scheduled_programme_accepted: 'normal', scheduled_direct_request: 'normal',
-  scheduled_proposal_lost: 'low', routine_generated: 'low', ...require('./commission-payments').NOTIFY_PRIORITY };
+  scheduled_proposal_lost: 'low', routine_generated: 'low', ...require('./commission-payments').NOTIFY_PRIORITY, ...require('./wallet').NOTIFY_PRIORITY };
 
 // ------------------------------------------------------------------ install
 function install(D) {

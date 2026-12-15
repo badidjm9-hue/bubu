@@ -222,8 +222,8 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const motoEst = est1.json.estimates.find((e) => e.vehicle_type === 'motorcycle');
     const dist = carEst.distance_km;
     check('B2 estimate Hay Hydra -> Grande Poste ~3.0 km on haversine', dist !== null && dist > 2.9 && dist < 3.1, 'distance_km=' + dist);
-    check('B3 car fare = base 250 + 40/km (no per-minute component)', carEst.fare_dzd === round2(250 + 40 * dist), 'fare=' + carEst.fare_dzd + ' expected=' + round2(250 + 40 * dist));
-    check('B4 moto fare = base 150 + 40/km', motoEst.fare_dzd === round2(150 + 40 * dist), 'fare=' + motoEst.fare_dzd + ' expected=' + round2(150 + 40 * dist));
+    check('B3 car fare = base 250 + 100.75/km (no per-minute component)', carEst.fare_dzd === round2(250 + 100.75 * dist), 'fare=' + carEst.fare_dzd + ' expected=' + round2(250 + 100.75 * dist));
+    check('B4 moto fare = base 150 + 85.75/km', motoEst.fare_dzd === round2(150 + 85.75 * dist), 'fare=' + motoEst.fare_dzd + ' expected=' + round2(150 + 85.75 * dist));
     check('B5 estimate fare band is estimate +/-50 DA', carEst.fare_min_dzd === Math.max(100, round2(carEst.fare_dzd - 50)) && carEst.fare_max_dzd === round2(carEst.fare_dzd + 50), JSON.stringify(carEst));
     const carLo = round2(Math.max(1, carEst.fare_dzd * 0.5));
     const carHi = round2(carEst.fare_dzd * 3);
@@ -317,10 +317,10 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const confirm = await req('POST', '/payments/' + ridePay.id + '/confirm-cash', {}, samira, { 'Idempotency-Key': idemKey() });
     check('B30 payer confirms cash receipt (ledger posts)', confirm.status === 200 && confirm.json.status === 'paid', 'HTTP ' + confirm.status);
     const earn = await req('GET', '/drivers/earnings?period=all', null, ahmed);
-    check('B31 ledger delta for the 800 DA fare: gross +680 (net), commission +120 (15%), net +560',
-      earn.status === 200 && round2(earn.json.gross_dzd - earnBefore.json.gross_dzd) === 680
-        && round2(earn.json.commission_dzd - earnBefore.json.commission_dzd) === 120
-        && round2(earn.json.net_dzd - earnBefore.json.net_dzd) === 560,
+    check('B31 ledger delta for the 800 DA fare: gross +800, no percentage commission on a ride (wallet V3), net +800',
+      earn.status === 200 && round2(earn.json.gross_dzd - earnBefore.json.gross_dzd) === 800
+        && round2(earn.json.commission_dzd - earnBefore.json.commission_dzd) === 0
+        && round2(earn.json.net_dzd - earnBefore.json.net_dzd) === 800,
       'before=' + JSON.stringify(earnBefore.json) + ' after=' + JSON.stringify(earn.json));
 
     // ---- Driver direct-accept does not change the fare either
@@ -356,7 +356,7 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     if (dG === 5.2) {
       check('C1 estimate uses live Google routing (5.2 km road distance)', true, 'distance_km=5.2');
       const carG = estG.json.estimates.find((e) => e.vehicle_type === 'car');
-      check('C2 live-routed car fare = 250 + 40*5.2 = 458', carG.fare_dzd === 458, 'fare=' + carG.fare_dzd);
+      check('C2 live-routed car fare = 250 + 100.75*5.2 = 773.9', carG.fare_dzd === 773.9, 'fare=' + carG.fare_dzd);
     } else if (dG !== null && dG > 2.9 && dG < 3.1) {
       skip('C1/C2 estimate still haversine (~3.0 km) — async fare path NOT wired yet; haversine fallback is the safe behaviour until the wiring patch lands (see maps.js header / Phase 7 report). No live-routing claim is made.', 'distance_km=' + dG);
     } else {
@@ -376,7 +376,7 @@ const postePlace = { address_text: 'Grande Poste, Algiers', latitude: 36.771, lo
     const dF = estF.json && estF.json.estimates && estF.json.estimates[0] && estF.json.estimates[0].distance_km;
     check('C3 estimate succeeds with haversine distance when provider returns 500', estF.status === 200 && dF !== null && dF > 2.9 && dF < 3.1, 'HTTP ' + estF.status + ' distance_km=' + dF);
     const rideF = await req3('POST', '/rides', { pickup: hydraPlace, dropoff: postePlace, vehicle_type: 'car', payment_method: 'cash' }, samira3, { 'Idempotency-Key': idemKey() });
-    check('C4 ride creation succeeds when provider returns 500 (booking never blocked)', rideF.status === 201 && rideF.json.fare_dzd === round2(250 + 40 * dF), 'HTTP ' + rideF.status + ' fare=' + (rideF.json && rideF.json.fare_dzd));
+    check('C4 ride creation succeeds when provider returns 500 (booking never blocked)', rideF.status === 201 && rideF.json.fare_dzd === round2(250 + 100.75 * dF), 'HTTP ' + rideF.status + ' fare=' + (rideF.json && rideF.json.fare_dzd));
   } finally {
     await stopServer(srv3);
   }

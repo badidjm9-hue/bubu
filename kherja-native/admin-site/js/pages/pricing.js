@@ -11,7 +11,7 @@ const GROUPS = {
   rides: { icon: 'car', fields: ['base_fare_car_dzd', 'per_km_car_dzd', 'min_fare_car_dzd'] },
   motorcycle: { icon: 'motorcycle', fields: ['base_fare_motorcycle_dzd', 'per_km_motorcycle_dzd', 'min_fare_motorcycle_dzd'] },
   delivery: { icon: 'delivery', fields: ['parcel_base_dzd', 'parcel_per_km_dzd', 'food_delivery_fee_dzd', 'food_delivery_per_km_dzd', 'grocery_per_km_dzd', 'shopping_per_km_dzd'] },
-  fees: { icon: 'payments', fields: ['service_fee_dzd', 'delivery_pin_ttl_hours', 'delivery_pin_max_attempts'] },
+  fees: { icon: 'payments', fields: ['service_fee_dzd', 'commission_flat_dzd', 'delivery_pin_ttl_hours', 'delivery_pin_max_attempts'] }, // commission_flat_dzd = wallet V3 flat amount per completed ride (staff only)
 };
 /* integer policy fields, same ranges the backend enforces */
 const INT_RANGE = { delivery_pin_ttl_hours: [1, 720], delivery_pin_max_attempts: [1, 20] };

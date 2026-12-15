@@ -467,7 +467,7 @@ paths:
       operationId: createRide
       tags: [Rides]
       summary: Create a ride request (books a ride; driver matching starts server-side)
-      description: 'Phase 4 fare bounds: a client-proposed fare must be within 50%–300% of the server estimate for the vehicle type and distance (400 otherwise — e.g. 1 DA, 0, negative or 1,000,000 DA are rejected). `fare_dzd` and `commission_rate` in the request body are ignored; the fare is the validated proposed fare or the server estimate, and commission always comes from platform_config.'
+      description: 'Phase 4 fare bounds (server estimate = max(min_fare, base + per_km * km) + service_fee, per_km 100.75 car / 85.75 motorcycle since wallet V3; the rates are never returned): a client-proposed fare must be within 50%–300% of the server estimate for the vehicle type and distance (400 otherwise — e.g. 1 DA, 0, negative or 1,000,000 DA are rejected). `fare_dzd` and `commission_rate` in the request body are ignored; the fare is the validated proposed fare or the server estimate, and commission always comes from platform_config.'
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
@@ -3016,6 +3016,275 @@ paths:
                   page: { type: integer, example: 1 }
                   page_size: { type: integer, example: 20 }
                   total: { type: integer, example: 1 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet:
+    get:
+      operationId: getDriverWallet
+      tags: [Drivers]
+      summary: 'Driver prepaid wallet (wallet V3): balance_dzd, rides_left = floor(balance / flat), blocked (computed on read), blocked_reason (wallet_low | null), pending_topup_dzd. The flat per-ride amount is never returned.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/ledger:
+    get:
+      operationId: getDriverWalletLedger
+      tags: [Drivers]
+      summary: 'Wallet movements, newest first, cursor pagination (cursor, limit 1-100). Lines {id, kind topup|ride_fee|refund|adjustment, amount_dzd signed, created_at, label_key}.'
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/packages:
+    get:
+      operationId: getDriverWalletPackages
+      tags: [Drivers]
+      summary: 'Staff-editable top-up package suggestions [{id, price_dzd, rides}] and the custom amount bounds.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/topup-instructions:
+    get:
+      operationId: getDriverWalletTopupInstructions
+      tags: [Drivers]
+      summary: 'BaridiMob RIP / Flexy number (same admin payment-info as commission V2) and the numbered step keys.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/topups:
+    get:
+      operationId: listDriverWalletTopups
+      tags: [Drivers]
+      summary: 'Own top-ups (page, page_size).'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: submitDriverWalletTopup
+      tags: [Drivers]
+      summary: 'Submit a top-up: multipart proof file (same validation as commission proofs; production refuses proof_url), method baridimob|flexy, package_id and/or amount_dzd, reference (receipt number). Duplicate proof / receipt refused (409), rate limited, Idempotency-Key honoured. Credits nothing until staff approve.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/topups/{id}:
+    get:
+      operationId: getDriverWalletTopup
+      tags: [Drivers]
+      summary: 'One own top-up (404 for another drivers).'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/wallet/topups/{id}/respond:
+    post:
+      operationId: respondDriverWalletTopup
+      tags: [Drivers]
+      summary: 'Answer a staff needs_info question with a message and/or a new proof; the top-up goes back to pending.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/topups:
+    get:
+      operationId: listAdminWalletTopups
+      tags: [Admin]
+      summary: 'Top-up review queue (filters status, method, driver_id; summary counts). Requires commissions.view.'
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: method, in: query, required: false, schema: { type: string } }
+        - { name: driver_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/topups/{id}:
+    get:
+      operationId: getAdminWalletTopup
+      tags: [Admin]
+      summary: 'Top-up detail with proof link, flags and the driver wallet. Requires commissions.view.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/topups/{id}/approve:
+    post:
+      operationId: approveAdminWalletTopup
+      tags: [Admin]
+      summary: 'Approve: credits the driver balance exactly once and unblocks automatically. Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/topups/{id}/reject:
+    post:
+      operationId: rejectAdminWalletTopup
+      tags: [Admin]
+      summary: 'Reject with reason_code (proof_unreadable, amount_mismatch, reference_not_found, wrong_recipient, duplicate_proof, suspected_fraud, other) and/or reason. Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/topups/{id}/request-info:
+    post:
+      operationId: requestInfoAdminWalletTopup
+      tags: [Admin]
+      summary: 'Ask the driver a question (status needs_info). Requires commissions.review.'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/packages:
+    get:
+      operationId: getAdminWalletPackages
+      tags: [Admin]
+      summary: 'Top-up packages. Requires commissions.view.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      operationId: putAdminWalletPackages
+      tags: [Admin]
+      summary: 'Replace the top-up packages [{id, price_dzd, rides}] (max 12, audited in pricing_history). Requires commissions.manage.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/drivers/{driverId}:
+    get:
+      operationId: getAdminDriverWallet
+      tags: [Admin]
+      summary: 'A driver wallet summary and ledger. Requires commissions.view.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/wallet/drivers/{driverId}/adjustments:
+    post:
+      operationId: adjustAdminDriverWallet
+      tags: [Admin]
+      summary: 'Staff correction (kind adjustment|refund, signed amount_dzd, reason) idempotent on Idempotency-Key; never below zero. Requires commissions.manage.'
+      parameters:
+        - { name: driverId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+          multipart/form-data:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '403': { $ref: '#/components/responses/Forbidden' }
   /drivers/commission:
     get:
