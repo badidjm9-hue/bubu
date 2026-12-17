@@ -58,10 +58,16 @@ struct AuthFlowView: View {
                             viewModel.step = .driverSetup
                         }
                     case .driverSetup:
-                        DriverRegisterView(viewModel: viewModel) { vehicleType in
-                            viewModel.registeredVehicleType = vehicleType
-                            viewModel.step = .driverDocuments
-                        }
+                        // Driver pages V3: the nine-page vehicle wizard replaces the old vehicle form + documents step.
+                        // It registers the vehicle (page 4), uploads the certificate photo and the review lists the other
+                        // required documents (documents screen). Finishing signs the driver in as PENDING until staff approve.
+                        DriverVehicleWizardView(
+                            onRegistered: { vehicleType in viewModel.registeredVehicleType = vehicleType },
+                            onFinished: {
+                                if let user = viewModel.verifiedUser { appState.signIn(user: user) }
+                            },
+                            onExit: { viewModel.step = .roleChoice })
+                        .environmentObject(driverVM)
                     case .driverDocuments:
                         DriverDocumentsView(vehicleType: viewModel.registeredVehicleType) {
                             // Documents submitted for review — sign in now; the driver stays PENDING until approved.

@@ -26,8 +26,11 @@ final class DriverViewModel: ObservableObject {
 
     /// Unified queue (rides + parcels + goods) from `GET /drivers/requests`.
     @Published var queue: [DriverQueueItem] = []
-    /// Server `commission_blocked`: overdue weekly commission blocks the queue and going online.
+    /// Server `commission_blocked` (wallet V3: the balance is too low, `blocked_reason: "wallet_low"`): blocks the queue,
+    /// going online, counter-offers and accepting. Name kept from the weekly commission model.
     @Published var commissionBlocked = false
+    /// Prepaid wallet (`GET /drivers/wallet`): balance, rides left, blocked. nil until loaded (never invented).
+    @Published var wallet: WalletSummary?
     @Published var overdueDZD: Double = 0
     @Published var commission: DriverCommissionSummary?
     @Published var isLoadingQueue = false
@@ -76,9 +79,9 @@ final class DriverViewModel: ObservableObject {
         onlineError = nil
         guard await repository.setOnline(next, latitude: location.lastLocation?.coordinate.latitude,
                                          longitude: location.lastLocation?.coordinate.longitude) else {
-            await refreshCommission()
+            await refreshWallet()
             if approvalStatus == .approved && commissionBlocked {
-                onlineError = L("driver.commission.blocked_banner")
+                onlineError = L("dp.blocked_msg")
             } else {
                 onlineError = approvalStatus == .approved
                     ? L("driver.online.failed") : L("driver.online.not_approved")
@@ -109,6 +112,16 @@ final class DriverViewModel: ObservableObject {
         }
     }
 
+    /// Wallet V3: balance, rides left and the block flag. Replaces the weekly commission read in `refresh()`.
+    func refreshWallet() async {
+        guard NetworkMonitor.shared.isOnline else { return }
+        if let summary = try? await APIClient.shared.walletSummary() {
+            wallet = summary
+            commissionBlocked = summary.blocked
+        }
+    }
+
+    /// Weekly commission (old model, kept but no longer reachable from the UI or called by `refresh()`).
     func refreshCommission() async {
         guard NetworkMonitor.shared.isOnline else { return }
         if let summary = try? await APIClient.shared.driverCommission() {
@@ -134,15 +147,17 @@ final class DriverViewModel: ObservableObject {
             queue.removeAll { $0.id == item.id }
             return true
         } catch {
-            deliveryMessage = commissionOverdue(error) ? L("driver.commission.blocked_banner")
+            deliveryMessage = commissionOverdue(error) ? L("dp.blocked_msg")
                 : L("driver.requests.accept_failed")
             return false
         }
     }
 
-    /// True when the server refused with 403 COMMISSION_OVERDUE.
+    /// True when the server refused with 403 COMMISSION_OVERDUE (wallet V3: `details.reason == "wallet_low"`, the balance is
+    /// too low to go online, counter-offer or accept). The driver is then sent to the wallet.
     func commissionOverdue(_ error: Error) -> Bool {
-        if let api = error as? APIError, case .api(let code, _, _, _) = api, code == "COMMISSION_OVERDUE" {
+        if let api = error as? APIError, case .api(let code, _, let status, _) = api,
+           WalletBlock.isWalletBlock(code: code, status: status) {
             commissionBlocked = true
             return true
         }
@@ -195,7 +210,7 @@ final class DriverViewModel: ObservableObject {
     func refresh() async {
         await refreshToday()
         await refreshQueue()
-        await refreshCommission()
+        await refreshWallet()
         await repository.refreshRequests()
         await repository.refreshEarnings()
         await repository.refreshDocuments()
@@ -217,7 +232,7 @@ final class DriverViewModel: ObservableObject {
             if NetworkMonitor.shared.isOnline {
                 acceptError = L("driver.requests.accept_failed")
                 await refreshQueue()
-                if commissionBlocked { acceptError = L("driver.commission.blocked_banner") }
+                if commissionBlocked { acceptError = L("dp.blocked_msg") }
             }
             return
         }
@@ -237,7 +252,7 @@ final class DriverViewModel: ObservableObject {
 
     private func negotiationError(_ error: Error) {
         if commissionOverdue(error) {
-            negotiationMessage = L("driver.commission.blocked_banner")
+            negotiationMessage = L("dp.blocked_msg")
         } else if let api = error as? APIError, case .api(_, let message, let status, _) = api, status == 409 || status == 410 {
             negotiationMessage = message
         } else {

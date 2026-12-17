@@ -7,7 +7,7 @@ import MapKit
 
 /// Pushed destinations from the dashboard quick actions.
 enum DriverRoute: Hashable {
-    case requests, deliveries, documents, commission, pay, map, notifications, activeTrip, history
+    case requests, deliveries, documents, wallet, topup, access, map, notifications, activeTrip, history
     case tomorrow   // BUBU night dispatch: "Tomorrow's rides" + "My accepted rides"
 }
 
@@ -17,8 +17,8 @@ struct DriverTabView: View {
     @EnvironmentObject private var capabilities: CapabilitiesStore
     /// 0 = Tomorrow's rides, 1 = My accepted rides (from a notification / deep link; opens a LIST, never accepts).
     @State private var schedTab: Int?
-    /// Commission notification / deep link target (opens a screen only; it never pays or approves anything).
-    @State private var commissionTarget: CommissionRoute?
+    /// Wallet notification / deep link target (opens the wallet only; it never pays or approves anything).
+    @State private var showWallet = false
     @StateObject private var driverVM = DriverViewModel()
     @State private var selectedTab = "home"
 
@@ -48,8 +48,8 @@ struct DriverTabView: View {
                     .environmentObject(appState)
                     .environmentObject(capabilities)
             }
-            .sheet(isPresented: Binding(get: { commissionTarget != nil }, set: { if !$0 { commissionTarget = nil } })) {
-                NavigationStack { DriverCommissionDashboardView(initialRoute: commissionTarget) }
+            .sheet(isPresented: $showWallet) {
+                NavigationStack { DriverWalletView() }
                     .environmentObject(driverVM)
                     .environmentObject(appState)
             }
@@ -64,11 +64,9 @@ struct DriverTabView: View {
             if capabilities.capabilities.nightDispatchVisible { schedTab = 0 }
         case .driverAccepted:
             if capabilities.capabilities.nightDispatchVisible { schedTab = 1 }
-        case .driverCommission(let paymentId, let settlementId, let pay):
-            if let paymentId { commissionTarget = .payment(paymentId) }
-            else if pay { commissionTarget = .pay(settlementId) }
-            else if let settlementId { commissionTarget = .settlement(settlementId) }
-            else { commissionTarget = .history }
+        case .driverCommission:
+            // Wallet V3 replaced the weekly commission: old commission links open the wallet.
+            showWallet = true
         }
         appState.pendingDeepLink = nil
     }
@@ -81,15 +79,16 @@ struct DriverDashboardState {
     var rating: Double = 0
     var weeklyNet: Int? = nil
     var weeklyTrips: Int? = nil
-    var weeklyCommission: Int? = nil
     var isOnline: Bool = false
     var approval: DriverApprovalStatus = .pendingDocuments
     var rejectionReason: String? = nil
     var todayNet: Int? = nil
-    var commission: DriverCommissionSummary.State = .none
-    var overdueDZD: Double = 0
-    var outstandingDZD: Double = 0
-    var nextDueDate: String? = nil
+    /// Prepaid wallet (GET /drivers/wallet); nil until loaded.
+    var wallet: WalletSummary? = nil
+    /// The balance is too low to go online or accept (server `blocked` / `commission_blocked`).
+    var walletBlocked: Bool = false
+    /// Notifications or location are not set up yet (real system status).
+    var accessMissing: Bool = false
     var rideRequests: Int = 0
     var deliveryRequests: Int = 0
     var unreadNotifications: Int = 0
@@ -112,7 +111,7 @@ struct DriverDashboardContent: View {
     let actions: DriverDashboardActions
 
     private var canGoOnline: Bool {
-        state.approval == .approved && (state.isOnline || state.commission != .overdueBlocked)
+        state.approval == .approved && (state.isOnline || !state.walletBlocked)
     }
 
     var body: some View {
@@ -122,6 +121,10 @@ struct DriverDashboardContent: View {
                     header
                     VStack(spacing: BubuSpace.section) {
                         banners
+                        if state.approval == .approved {
+                            WalletDashCard(summary: state.wallet, onOpen: { actions.onOpen(.wallet) }, onTopUp: { actions.onOpen(.topup) })
+                                .bubuEnter(1)
+                        }
                         if state.showTomorrow && state.approval == .approved {
                             BubuNoticeBanner(text: L("sd.home_banner"), status: .info, icon: "schedule",
                                              actionTitle: L("sd.notif_view"), action: { actions.onOpen(.tomorrow) })
@@ -277,21 +280,13 @@ struct DriverDashboardContent: View {
         case .suspended:
             BubuNoticeBanner(text: L("driver.approval.suspended_hint"), status: .danger, icon: "warning")
         }
-        switch state.commission {
-        case .overdueBlocked:
-            BubuNoticeBanner(text: String(format: L("driver.commission.blocked_banner_amount"), formatDZD(state.overdueDZD)),
-                             status: .danger, icon: "payment_due",
-                             actionTitle: L("driver.commission.pay_now"), action: { actions.onOpen(.pay) })
-        case .due:
-            BubuNoticeBanner(text: String(format: L("driver.commission.due_banner"), formatDZD(state.outstandingDZD),
-                                          BubuServerDate.short(state.nextDueDate)),
-                             status: .warning, icon: "payment_due",
-                             actionTitle: L("driver.commission.view"), action: { actions.onOpen(.commission) })
-        case .pendingReview:
-            BubuNoticeBanner(text: L("driver.commission.pending_banner"), status: .info, icon: "pending_review",
-                             actionTitle: L("driver.commission.view"), action: { actions.onOpen(.commission) })
-        case .none:
-            EmptyView()
+        // Wallet V3: "Rechargez votre compte pour recevoir des courses" with a compact Recharger.
+        if state.walletBlocked && state.approval == .approved {
+            WalletBlockedNotice(onTopUp: { actions.onOpen(.topup) })
+        }
+        if state.accessMissing && state.approval == .approved {
+            BubuNoticeBanner(text: L("dp.acc_banner"), status: .info, icon: "notifications",
+                             actionTitle: L("dp.acc_setup"), action: { actions.onOpen(.access) })
         }
     }
 
@@ -308,10 +303,6 @@ struct DriverDashboardContent: View {
                                  subtitle: L("driver.dash.deliveries_sub"),
                                  iconBackground: BubuColor.lightBurgundy, iconColor: BubuColor.burgundy) { actions.onOpen(.deliveries) }
             }
-            DriverActionTile(icon: "account_balance_wallet", title: L("driver.dash.my_balance"),
-                             subtitle: L("driver.dash.settlements"),
-                             iconBackground: BubuColor.surfaceContainer, iconColor: BubuColor.navy) { actions.onOpen(.commission) }
-                .bubuEnter(3)
             DriverActionTile(icon: "badge", title: L("tab.profile"),
                              subtitle: state.approval == .approved ? L("driver.dash.docs_verified") : L(state.approval.labelKey),
                              subtitleColor: state.approval == .approved ? BubuColor.success : BubuColor.textSecondary,
@@ -332,6 +323,8 @@ struct DriverDashboardView: View {
     @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var route: DriverRoute?
     @State private var toggling = false
+    @StateObject private var access = AccessModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     private var state: DriverDashboardState {
         let rides = vm.queue.filter { $0.kind == "ride" }.count
@@ -346,12 +339,10 @@ struct DriverDashboardView: View {
         if let week = vm.repository.earnings, week.period == "week" {
             s.weeklyNet = week.netDZD
             s.weeklyTrips = week.tripsCount
-            s.weeklyCommission = week.commissionDZD
         }
-        s.commission = vm.commission?.state ?? (vm.commissionBlocked ? .overdueBlocked : .none)
-        s.overdueDZD = vm.commission?.overdueDZD ?? vm.overdueDZD
-        s.outstandingDZD = vm.commission?.outstandingDZD ?? 0
-        s.nextDueDate = vm.commission?.nextDueDate
+        s.wallet = vm.wallet
+        s.walletBlocked = vm.commissionBlocked || (vm.wallet?.blocked ?? false)
+        s.accessMissing = access.loaded && !access.status.allDone
         s.rideRequests = rides
         s.deliveryRequests = deliveries
         s.unreadNotifications = supportVM.unreadCount
@@ -384,8 +375,9 @@ struct DriverDashboardView: View {
             case .requests: DriverRequestsView()
             case .deliveries: DriverDeliveriesView()
             case .documents: DriverDocumentsView()
-            case .commission: DriverCommissionDashboardView()
-            case .pay: DriverCommissionPayView()
+            case .wallet: DriverWalletView()
+            case .topup: DriverTopUpScreen()
+            case .access: AccessSetupView()
             case .map: DriverMapView()
             case .notifications: NotificationsView()
             case .activeTrip: DriverActiveTripView()
@@ -396,6 +388,10 @@ struct DriverDashboardView: View {
         .task {
             await vm.refresh()
             await supportVM.refreshNotifications()
+            await access.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await access.refresh() } }
         }
     }
 }

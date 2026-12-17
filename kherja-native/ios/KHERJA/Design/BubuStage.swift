@@ -605,7 +605,7 @@ private struct BubuSelectionPop: ViewModifier {
             .scaleEffect(scale)
             .onChange(of: selected) { _, isSelected in
                 guard isSelected, !reduceMotion else { return }
-                var t = Transaction()
+                var t = SwiftUI.Transaction()
                 t.disablesAnimations = true
                 withTransaction(t) { scale = 0.97 }
                 withAnimation(BubuStageMotion.pop) { scale = 1 }

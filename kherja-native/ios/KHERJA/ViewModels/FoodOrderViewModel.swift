@@ -220,7 +220,7 @@ final class FoodOrderViewModel: ObservableObject {
         } catch {
             if let api = error as? APIError, case .api(let code, _, _, _) = api, code == "COMMISSION_OVERDUE" {
                 commissionBlocked = true
-                courierMessage = L("driver.commission.blocked_banner")
+                courierMessage = L("dp.blocked_msg")
             } else {
                 courierMessage = L("driver.requests.accept_failed")
             }

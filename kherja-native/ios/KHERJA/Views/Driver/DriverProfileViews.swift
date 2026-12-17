@@ -44,9 +44,8 @@ struct DriverTripsView: View {
 
     private func historyRow(_ item: DriverHistoryItem) -> some View {
         GlassListRow(title: [item.pickup, item.dropoff].compactMap { $0 }.joined(separator: " \u{2192} "),
-                     subtitle: [BubuServerDate.dateTime(item.at),
-                                item.commissionDZD.map { String(format: L("driver.history.commission"), formatDZD($0)) }]
-                        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{2022} "),
+                     // Wallet V3: the per-ride fee amount is written nowhere, so the row shows date and time only.
+                     subtitle: BubuServerDate.dateTime(item.at),
                      icon: icon(item)) {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(formatDZD(item.amountDZD)).bubuText(.priceSm)
@@ -66,7 +65,7 @@ struct DriverProfileView: View {
     @State private var route: Route?
     @State private var showLogout = false
 
-    enum Route: Hashable { case documents, vehicle, commission, withdrawal, notifications, support, settings, delete, ratings, privacy, terms, mesh, sos, contacts }
+    enum Route: Hashable { case documents, vehicle, wallet, edit, access, withdrawal, notifications, support, settings, delete, ratings, privacy, terms, mesh, sos, contacts }
 
     private var name: String { vm.driver?.user.fullName ?? appState.currentUser?.fullName ?? "" }
 
@@ -96,13 +95,17 @@ struct DriverProfileView: View {
                     }
                 }
             }
+            GlassListRow(title: L("dp.pe_title"), subtitle: L("dp.pe_row_sub"), icon: "edit", showChevron: true,
+                         onTap: { route = .edit })
             GlassListRow(title: L("driver.profile.vehicle"), subtitle: vm.driver?.vehicle.map { "\($0.displayName) \u{2022} \($0.plateNumber)" } ?? L("driver.no_vehicle"),
                          icon: vm.driver?.vehicle?.type == .motorcycle ? "two_wheeler" : "directions_car", showChevron: true,
                          onTap: { route = .vehicle })
             GlassListRow(title: L("driver.documents.title"), subtitle: L(vm.approvalStatus.labelKey), icon: "description",
                          showChevron: true, onTap: { route = .documents })
-            GlassListRow(title: L("driver.dash.my_balance"), subtitle: L("driver.dash.settlements"), icon: "sell",
-                         showChevron: true, onTap: { route = .commission })
+            GlassListRow(title: L("dp.wallet_card"), subtitle: L("dp.tile_wallet_sub"), icon: "account_balance_wallet",
+                         showChevron: true, onTap: { route = .wallet })
+            GlassListRow(title: L("dp.acc_row"), subtitle: L("dp.acc_row_sub"), icon: "notifications", showChevron: true,
+                         onTap: { route = .access })
             // Withdraw hidden when the deployment does not offer driver withdrawals (backend v3).
             if capabilities.capabilities.withdrawalsAvailable {
                 GlassListRow(title: L("withdrawal.title"), icon: "account_balance_wallet", showChevron: true,
@@ -130,7 +133,9 @@ struct DriverProfileView: View {
             switch destination {
             case .documents: DriverDocumentsView()
             case .vehicle: DriverVehicleView()
-            case .commission: DriverCommissionDashboardView()
+            case .wallet: DriverWalletView()
+            case .edit: DriverProfileEditView()
+            case .access: AccessSetupView()
             case .withdrawal: WithdrawalView()
             case .notifications: NotificationsView()
             case .support: SupportView()

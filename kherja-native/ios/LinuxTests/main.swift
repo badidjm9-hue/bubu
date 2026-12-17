@@ -354,6 +354,7 @@ check(!OutboxRules.isValid(clientEventId: "short"), "too-short client_event_id r
 
 runAITests()
 runCommissionTests()
+runDriverPagesTests()
 
 print("\nRESULT: \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

@@ -2,7 +2,7 @@ import SwiftUI
 import Charts
 
 // D51-D53 Earnings (Daily / Weekly / Monthly) · D62 financial summary · D63 wallet = withdrawal requests.
-// Real data only: GET /drivers/earnings?period=, /drivers/commission (rate), POST/GET /drivers/withdrawals.
+// Real data only: GET /drivers/earnings?period=, GET /drivers/wallet (wallet V3, balance and rides left), POST/GET /drivers/withdrawals.
 // NOT VERIFIED (needs macOS).
 
 struct DriverEarningsView: View {
@@ -14,7 +14,7 @@ struct DriverEarningsView: View {
     @State private var barScale: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    enum Route: Hashable { case withdrawal, commission }
+    enum Route: Hashable { case withdrawal, wallet }
     private var periodKey: String { ["today", "week", "month"][period] }
 
     var body: some View {
@@ -29,20 +29,17 @@ struct DriverEarningsView: View {
                 EmptyState(title: L("earnings.empty"),
                            message: NetworkMonitor.shared.isOnline ? nil : L("earnings.offline_cached"))
             }
-            if let summary = vm.commission {
-                BubuLimeBadge(String(format: L("driver.earnings.commission_rate"), Int((summary.rate * 100).rounded())))
-            }
             GlassListRow(title: L("withdrawal.title"), subtitle: L("driver.earnings.wallet_sub"), icon: "account_balance_wallet",
                          showChevron: true, onTap: { route = .withdrawal })
-            GlassListRow(title: L("driver.dash.my_balance"), subtitle: L("driver.dash.settlements"), icon: "sell",
-                         showChevron: true, onTap: { route = .commission })
+            GlassListRow(title: L("dp.wallet_card"), subtitle: L("dp.tile_wallet_sub"), icon: "account_balance_wallet",
+                         showChevron: true, onTap: { route = .wallet })
         }
         .onChange(of: period) { _, _ in Task { await load() } }
-        .task { await load(); await vm.refreshCommission() }
+        .task { await load(); await vm.refreshWallet() }
         .navigationDestination(item: $route) { destination in
             switch destination {
             case .withdrawal: WithdrawalView()
-            case .commission: DriverCommissionDashboardView()
+            case .wallet: DriverWalletView()
             }
         }
     }
@@ -86,8 +83,8 @@ struct DriverEarningsView: View {
             }
             .bubuEnter(1)
         }
+        // Wallet V3: the platform fee is taken from the prepaid wallet, so no commission line (and no per-ride fee) is shown here.
         valueRow(L("earnings.gross"), formatDZD(e.grossDZD)).bubuEnter(2)
-        valueRow(L("driver.earnings.commission_due"), "\u{2212} " + formatDZD(e.commissionDZD)).bubuEnter(3)
     }
 
     private func valueRow(_ label: String, _ value: String) -> some View {

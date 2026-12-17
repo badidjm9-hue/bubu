@@ -100,16 +100,12 @@ struct DriverCountdownChip: View {
     }
 }
 
-/// Banner shown when the server answered 403 COMMISSION_OVERDUE (or the queue reports `commission_blocked`).
-struct DriverCommissionBlockedBanner: View {
-    let overdueDZD: Double
-    let onPay: () -> Void
+/// Wallet V3: shown when the server answered 403 COMMISSION_OVERDUE (`wallet_low`) or the queue reports `commission_blocked`.
+/// "Rechargez votre compte pour recevoir des courses" with a button to the wallet.
+struct DriverWalletBlockedBanner: View {
+    let onTopUp: () -> Void
     var body: some View {
-        BubuNoticeBanner(text: overdueDZD > 0
-                         ? String(format: L("driver.commission.blocked_banner_amount"), formatDZD(overdueDZD))
-                         : L("driver.commission.blocked_banner"),
-                         status: .danger, icon: "warning",
-                         actionTitle: L("driver.commission.pay_now"), action: onPay)
+        WalletBlockedNotice(onTopUp: onTopUp)
     }
 }
 
@@ -126,7 +122,7 @@ struct DriverRideEntry: Identifiable {
 }
 
 enum DriverRequestRoute: Hashable {
-    case ride(UUID), counter(UUID), pay, activeTrip, activeDelivery, deliveries
+    case ride(UUID), counter(UUID), wallet, activeTrip, activeDelivery, deliveries
 }
 
 /// Client-side sort of the real request list (violet board "Chauffeur · Demandes").
@@ -151,6 +147,7 @@ struct DriverRequestsView: View {
     @State private var hiddenIds: Set<UUID> = []
     /// Ticks every second so expired requests drop out (and fade) without a refresh.
     @State private var now = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     /// Rides from the unified queue, falling back to the legacy list (same endpoint) before the queue loads.
@@ -220,7 +217,7 @@ struct DriverRequestsView: View {
             sortChips.bubuEnter(1)
             OfflineBanner()
             if vm.commissionBlocked {
-                DriverCommissionBlockedBanner(overdueDZD: vm.overdueDZD) { route = .pay }
+                DriverWalletBlockedBanner { route = .wallet }
             }
             if let error = vm.acceptError {
                 BubuNoticeBanner(text: error, status: .danger, icon: "error_circle")
@@ -248,9 +245,10 @@ struct DriverRequestsView: View {
                         onCounter: { route = .counter(entry.ride.id) },
                         onHide: { hiddenIds.insert(entry.id) })
                     .bubuEnter(2 + index)
-                    // New requests slide in at the top; expired / hidden ones fade out.
-                    .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity),
-                                            removal: .opacity))
+                    // New requests slide in from the top with spring.pop; expired / hidden ones fade out.
+                    // Reduce Motion: a 150 ms crossfade instead of the slide.
+                    .transition(reduceMotion ? .opacity
+                                : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
                 }
             }
             if LaunchConfig.delivery && (!vm.queue.filter({ $0.kind != "ride" }).isEmpty || !vm.repository.parcelRequests.isEmpty) {
@@ -258,7 +256,7 @@ struct DriverRequestsView: View {
                                  actionTitle: L("driver.dash.deliveries"), action: { route = .deliveries })
             }
         }
-        .bubuListAnimation(value: visible.map(\.id))
+        .animation(reduceMotion ? BubuStageMotion.reducedFade : BubuStageMotion.pop, value: visible.map(\.id))
         .onReceive(ticker) { now = $0 }
         .refreshable { await vm.refresh() }
         .task { await vm.refresh() }
@@ -277,7 +275,7 @@ struct DriverRequestsView: View {
                 } else {
                     EmptyState(title: L("driver.requests.gone"))
                 }
-            case .pay: DriverCommissionPayView()
+            case .wallet: DriverWalletView()
             case .activeTrip: DriverActiveTripView()
             case .activeDelivery: DriverActiveDeliveryView()
             case .deliveries: DriverDeliveriesView()
@@ -409,9 +407,16 @@ struct DriverRideRequestView: View {
     @EnvironmentObject private var vm: DriverViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var goCounter = false
+    @State private var goWallet = false
     @State private var working = false
 
     private var fare: Int { ride.proposedFare ?? ride.fareDZD }
+
+    /// A counter is allowed unless the wallet blocks the driver (the existing negotiation flow decides the rest).
+    private var canCounter: Bool { !vm.commissionBlocked }
+
+    /// +5 %, +10 %, +15 % of the proposed price, rounded to the nearest 5 DA, capped at 3x (see CounterSuggestions).
+    private var suggestions: [Int] { canCounter ? CounterSuggestions.forFare(fare) : [] }
 
     private var subtitle: String {
         let parts: [String?] = [ride.distanceKm.map { String(format: "%.1f km", $0) },
@@ -428,60 +433,115 @@ struct DriverRideRequestView: View {
                                          onBack: { dismiss() })
                      },
                      sheet: {
+            // Short sheets sit as they are; on a small screen the same content scrolls.
+            ViewThatFits(in: .vertical) {
+                sheetContent
+                ScrollView { sheetContent }
+            }
+        })
+        .toolbar(.hidden, for: .navigationBar)
+        .modifier(BubuChromeHider(active: true))
+        .navigationDestination(isPresented: $goCounter) { DriverCounterOfferView(ride: ride) }
+        .navigationDestination(isPresented: $goWallet) { DriverWalletView() }
+    }
+
+    @ViewBuilder private var sheetContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("driver.requests.new_ride")).bubuText(.title)
-                    Text(subtitle).bubuText(.body, color: BubuColor.textSecondary)
+                    Text(subtitle).stageBody(BubuColor.textSecondary)
                 }
                 Spacer()
                 DriverCountdownChip(expiresAt: expiresAt)
             }
             BubuRouteCard(pickupTitle: L("driver.req.pickup"), pickup: ride.pickup.name,
                           dropoffTitle: L("driver.req.dropoff"), dropoff: ride.destination.name)
-            BubuPanel(tint: BubuColor.surfaceLow.opacity(0.6)) {
-                HStack {
-                    BubuAvatar(name: ride.rider?.fullName ?? "?", size: 44)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(ride.rider?.fullName ?? L("driver.requests.passenger")).bubuText(.bodyLg)
-                        if let rating = ride.rider?.rating, rating > 0 {
-                            Text(String(format: "%.1f \u{2605} %@", rating, L("driver.requests.passenger_suffix")))
-                                .bubuText(.bodySm, color: BubuColor.textSecondary)
-                        }
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(L(ride.proposedFare != nil ? "negotiation.passenger_offer" : "ride.fare"))
-                            .bubuText(.labelMd, color: BubuColor.onLightBlue)
-                        Text(formatDZD(fare)).bubuText(.heading, color: BubuColor.onLightBlue)
-                    }
-                }
-            }
+            riderPanel
             if vm.commissionBlocked {
-                BubuNoticeBanner(text: L("driver.commission.blocked_banner"), status: .danger, icon: "warning")
+                DriverWalletBlockedBanner { goWallet = true }
             }
             if let error = vm.acceptError ?? vm.negotiationMessage {
-                Text(error).bubuText(.bodySm, color: BubuColor.burgundy)
+                Text(error).stageBody(BubuColor.danger)
             }
-            HStack(spacing: 12) {
-                BubuButton(L("driver.requests.decline"), style: .destructive) {
-                    Task { await vm.decline(ride); dismiss() }
+            // Large lime "Accepter pour X DA": agrees to the proposed price (opens MY thread, the passenger confirms).
+            BubuButton(String(format: L("dp.rq_accept_for"), formatDZD(fare)), style: .lime,
+                       enabled: !vm.commissionBlocked, loading: working) {
+                Task {
+                    working = true
+                    if await vm.offer(ride, fare: nil) != nil { goCounter = true }
+                    working = false
                 }
-                BubuButton(String(format: L("driver.requests.offer"), formatDZD(fare)),
-                           enabled: !vm.commissionBlocked, loading: working) {
-                    Task {
-                        working = true
-                        if await vm.offer(ride, fare: nil) != nil { goCounter = true }
-                        working = false
+            }
+            if !vm.commissionBlocked {
+                Text(L("dp.rq_accept_note")).stageBody(BubuColor.textSecondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+            if canCounter {
+                Text(L("dp.rq_propose")).stageBody(BubuColor.textSecondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                HStack(spacing: 8) {
+                    ForEach(suggestions, id: \.self) { amount in
+                        suggestionChip(formatDZD(amount)) {
+                            Task {
+                                working = true
+                                if await vm.offer(ride, fare: amount) != nil { goCounter = true }
+                                working = false
+                            }
+                        }
+                    }
+                    // Free amount: the existing counter-offer page.
+                    Button(action: { goCounter = true }) {
+                        BubuIcon("edit", size: 22, tint: BubuColor.stageDeep)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(BubuColor.lavender))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BubuPressStyle())
+                    .accessibilityLabel(L("dp.rq_other"))
+                }
+            }
+            BubuButton(L("dp.close"), style: .glass) { dismiss() }
+            StageTextLink(L("dp.rq_decline")) {
+                Task { await vm.decline(ride); dismiss() }
+            }
+        }
+    }
+
+    private func suggestionChip(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text)
+                .monospacedDigit()
+                .stageLabel(BubuColor.stageDeep, weight: 700)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(BubuColor.lavender))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(BubuPressStyle())
+        .disabled(working)
+    }
+
+    private var riderPanel: some View {
+        BubuPanel(tint: BubuColor.surfaceLow.opacity(0.6)) {
+            HStack {
+                BubuAvatar(name: ride.rider?.fullName ?? "?", size: 44)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(ride.rider?.fullName ?? L("driver.requests.passenger")).bubuText(.bodyLg)
+                    if let rating = ride.rider?.rating, rating > 0 {
+                        Text(String(format: "%.1f \u{2605} %@", rating, L("driver.requests.passenger_suffix")))
+                            .stageBody(BubuColor.textSecondary)
                     }
                 }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(L(ride.proposedFare != nil ? "negotiation.passenger_offer" : "ride.fare"))
+                        .bubuText(.labelMd, color: BubuColor.onLightBlue)
+                    Text(formatDZD(fare)).bubuText(.heading, color: BubuColor.onLightBlue)
+                }
             }
-            BubuButton(L("driver.requests.propose_other"), style: .ghost, enabled: !vm.commissionBlocked, height: 48) {
-                goCounter = true
-            }
-        })
-        .toolbar(.hidden, for: .navigationBar)
-        .modifier(BubuChromeHider(active: true))
-        .navigationDestination(isPresented: $goCounter) { DriverCounterOfferView(ride: ride) }
+        }
     }
 }
 
@@ -535,7 +595,9 @@ struct DriverCounterOfferView: View {
             history
         }
         .bubuFooter { footer }
-        .onAppear { if fare == 0 { fare = max(passengerOffer, ride.fareDZD) + 50 } }
+        .onAppear {
+            if fare == 0 { fare = CounterSuggestions.forFare(passengerOffer).first ?? (max(passengerOffer, ride.fareDZD) + 50) }
+        }
         .task {
             // Poll my thread every 2.5 s (D27 waiting -> D28 accepted / D29 rejected).
             while !Task.isCancelled {
@@ -592,8 +654,9 @@ struct DriverCounterOfferView: View {
     private var composeCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             BubuCapsLabel(L("driver.counter.your"))
+            // Suggested prices: +5 %, +10 %, +15 % of the proposed price, rounded to 5 DA, capped at 3x (CounterSuggestions).
             BubuAmountStepper(value: $fare, step: 50, minValue: 0,
-                              quickPicks: [passengerOffer + 50, passengerOffer + 100, passengerOffer + 150])
+                              quickPicks: CounterSuggestions.forFare(passengerOffer))
         }
         .bubuEnter(1)
     }
@@ -818,7 +881,7 @@ struct DriverDeliveriesView: View {
         BubuScreen(title: L("driver.dash.deliveries"), subtitle: L("driver.dash.deliveries_sub")) {
             OfflineBanner()
             if vm.commissionBlocked || foodVM.commissionBlocked {
-                DriverCommissionBlockedBanner(overdueDZD: vm.overdueDZD) { route = .pay }
+                DriverWalletBlockedBanner { route = .wallet }
             }
             if let message = vm.deliveryMessage { BubuNoticeBanner(text: message, status: .danger, icon: "error_circle") }
             if vm.activeParcel != nil || vm.activeGoods != nil {
@@ -863,7 +926,7 @@ struct DriverDeliveriesView: View {
         }
         .navigationDestination(item: $route) { destination in
             switch destination {
-            case .pay: DriverCommissionPayView()
+            case .wallet: DriverWalletView()
             case .activeDelivery: DriverActiveDeliveryView()
             default: EmptyView()
             }
