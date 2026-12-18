@@ -477,6 +477,21 @@ const round2 = (n) => Math.round(n * 100) / 100;
     for (const sfx of ['', '-wal', '-shm']) try { fs.rmSync(dbFile + sfx, { force: true }); } catch (_) { /* */ }
   }
 
+  // ------------------------------------------------------------------ 17. one app, two sides: a driver who rides as a passenger never serves their own request
+  {
+    const SELF = await T.driver({ funds: 625 });
+    const own = await req('POST', '/rides', { pickup: { ...PLACE_A }, dropoff: { ...PLACE_B }, vehicle_type: 'car', payment_method: 'cash', proposed_fare: 700 }, SELF.token, idem());
+    check('a driver account can request a ride as a passenger', own.status === 201, own.status + ' ' + JSON.stringify(own.json));
+    const q = await req('GET', '/drivers/requests', null, SELF.token);
+    const ids = ((q.json && (q.json.data || q.json)) || []).map((x) => x.id);
+    check('their own request is not in their own request queue', q.status === 200 && !ids.includes(own.json.id), JSON.stringify(ids));
+    const co = await req('POST', '/rides/' + own.json.id + '/counter-offer', { counter_fare: 700 }, SELF.token, idem());
+    check('they cannot make a counter-offer on their own ride (403)', co.status === 403, co.status + ' ' + JSON.stringify(co.json));
+    const other = await T.driver({ funds: 625 });
+    const co2 = await req('POST', '/rides/' + own.json.id + '/counter-offer', { counter_fare: 700 }, other.token, idem());
+    check('another driver can still serve that ride', co2.status === 201, co2.status + ' ' + JSON.stringify(co2.json));
+  }
+
   await T.done();
   fs.rmSync(storeDir, { recursive: true, force: true });
   finish('WALLET V3 TESTS');

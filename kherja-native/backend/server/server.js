@@ -1062,6 +1062,8 @@ function requireApprovedOnlineDriver(profile, vehicleType, row, opts) {
 // requireApprovedOnlineDriver directly, so couriers keep working there.
 function requireRideDriver(profile, vehicleType, row, opts) {
   const u = getUser(profile.user_id);
+  // One app, two sides of the same account: a driver may also ride as a passenger, but never serve their own request.
+  if (row && row.rider_id && row.rider_id === profile.user_id) throw forbidden('You cannot accept your own ride');
   if (u && u.role === 'courier') throw forbidden('Couriers deliver orders and parcels — they cannot accept passenger rides');
   return requireApprovedOnlineDriver(profile, vehicleType, row, { ...(opts || {}), ride: true });
 }
@@ -1479,6 +1481,7 @@ route('POST', '/rides/:rideId/counter-offer', 'required', (ctx) => {
   if (!prof) throw forbidden('Only an authenticated driver can counter-offer (no driver profile for this account)');
   const driverId = prof.id;
   const driver = getDriverProfile(driverId);
+  if (r.rider_id === ctx.user.id) throw forbidden('You cannot make an offer on your own ride'); // one app, two sides: a driver may ride, never serve their own request
   if (driver.approval_status !== 'approved') throw forbidden('Driver is not approved');
   assertWomenEligible(driver, r);
   assertSameRealm(driver, r);
@@ -1857,7 +1860,7 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
   const myTester = !!getUser(profile.user_id).is_tester;
   const realmOk = (ownerId) => { const o = getUser(ownerId); return !!(o && o.is_tester) === myTester; };
   const items = [
-    ...rideRows.filter((r) => realmOk(r.rider_id)).map((r) => ({ id: r.id, kind: 'ride', ride: rideOut(r), parcel: null, offered_at: r.created_at,
+    ...rideRows.filter((r) => realmOk(r.rider_id) && r.rider_id !== profile.user_id).map((r) => ({ id: r.id, kind: 'ride', ride: rideOut(r), parcel: null, offered_at: r.created_at,
       expires_at: r.expires_at || new Date(new Date(r.created_at).getTime() + 120 * 1000).toISOString(),
       distance_to_pickup_km: distTo(r.pickup_lat, r.pickup_lng), eta_minutes: pickupEta(profile, r).eta_minutes })),
     ...parcelRows.filter((x) => realmOk(x.sender_id)).map((x) => ({ id: x.id, kind: 'parcel', ride: null, parcel: parcelOut(x), offered_at: x.created_at,
