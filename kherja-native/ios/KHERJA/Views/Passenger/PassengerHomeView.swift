@@ -128,6 +128,7 @@ struct PassengerHomeActions {
     var onVehicle: (VehicleType) -> Void = { _ in }
     var onSavedPlace: (Place) -> Void = { _ in }
     var onAddPlace: () -> Void = {}
+    var onParcel: () -> Void = {}
 }
 
 /// Purple stage home (board screens 2 and 3): the real map full screen (lavender-washed), glass orbs on top
@@ -152,15 +153,16 @@ struct PassengerHomeContent: View {
                     .padding(.top, 8)
                     .bubuHeaderIn()
                 Spacer(minLength: 12)
-                if state.aiAvailable {
-                    HStack {
-                        Spacer()
+                HStack {
+                    BubuModeSwitchPill()
+                    Spacer()
+                    if state.aiAvailable {
                         BubuAICapsule(action: actions.onAi)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
-                    .bubuPopIn()
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .bubuPopIn()
                 sheet
             }
         }
@@ -216,6 +218,31 @@ struct PassengerHomeContent: View {
             }
             .padding(.bottom, 8)
             .bubuEnter(3)
+            if LaunchConfig.delivery {
+                Button(action: actions.onParcel) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().fill(Color.white)
+                            Circle().strokeBorder(BubuColor.lavender, lineWidth: 1)
+                            BubuIcon("inventory_2", size: 18, tint: BubuColor.electric)
+                        }
+                        .frame(width: 38, height: 38)
+                        Text(L("home.courier_delivery"))
+                            .font(BubuFont.font(size: 16, weight: 600, arabic: false))
+                            .foregroundColor(BubuColor.ink)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        BubuIcon("chevron_right", size: 20, tint: BubuColor.textSecondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(BubuColor.tint))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BubuColor.lavender, lineWidth: 1))
+                }
+                .buttonStyle(BubuPressStyle())
+                .accessibilityLabel(L("home.courier_delivery"))
+                .bubuEnter(4)
+            }
         }
     }
 }
@@ -254,6 +281,7 @@ struct PassengerHomeView: View {
     @StateObject private var supportVM = SupportViewModel()
     @ObservedObject private var monitor = NetworkMonitor.shared
     @State private var showBookRide = false
+    @State private var showParcel = false
     @State private var route: PassengerHomeRoute?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onOpenProfile: () -> Void = {}
@@ -310,7 +338,8 @@ struct PassengerHomeView: View {
                     passengerVM.destination = place
                     showBookRide = true
                 },
-                onAddPlace: { route = .places }))
+                onAddPlace: { route = .places },
+                onParcel: { showParcel = true }))
         .navigationDestination(item: $route) { destination in
             switch destination {
             case .notifications: NotificationsView()
@@ -320,6 +349,7 @@ struct PassengerHomeView: View {
             }
         }
         .sheet(isPresented: $showBookRide) { BookRideView() }
+        .sheet(isPresented: $showParcel) { NavigationStack { ParcelBookingView() } }
         .task {
             await savedPlacesVM.refresh()
             await supportVM.refreshNotifications()

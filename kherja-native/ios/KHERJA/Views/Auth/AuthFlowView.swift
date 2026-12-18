@@ -109,8 +109,8 @@ private struct AuthRoleSwitch: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            BubuIcon(AppFlavor.current == .driver ? "directions_car" : "person", size: 18, tint: BubuColor.electric)
-            Text(AppFlavor.current == .driver ? L("app.flavor.driver") : L("app.flavor.passenger"))
+            BubuIcon("person", size: 18, tint: BubuColor.electric)
+            Text(L("app.flavor.passenger"))
                 .bubuText(.label, color: BubuColor.stageDeep)
             Spacer()
         }
@@ -122,7 +122,7 @@ private struct AuthRoleSwitch: View {
 /// (violet glass) and the other is informative only.
 private struct AuthRoleCards: View {
     var body: some View {
-        let isDriver = AppFlavor.current == .driver
+        let isDriver = false // one app: sign-up always creates a rider; "Devenir conducteur" comes later
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 card(icon: "person", title: L("app.flavor.passenger"), on: !isDriver)

@@ -429,3 +429,37 @@ struct DriverVehicleWizardView: View {
         }
     }
 }
+
+
+/// "Devenir conducteur" for a signed-in rider: choose the driver role, run the vehicle wizard, then open the driver side.
+struct BecomeDriverFlowView: View {
+    @EnvironmentObject private var appState: AppState
+    @StateObject private var driverVM = DriverViewModel()
+    @State private var roleChosen = false
+
+    var body: some View {
+        NavigationStack {
+            if !roleChosen {
+                DriverRoleChoiceView { _ in roleChosen = true }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(L("common.cancel")) { appState.showBecomeDriver = false }
+                        }
+                    }
+            } else {
+                DriverVehicleWizardView(
+                    onRegistered: { _ in },
+                    onFinished: { Task { await finish() } },
+                    onExit: { roleChosen = false })
+                .environmentObject(driverVM)
+            }
+        }
+    }
+
+    /// The server turned the rider into a driver when the vehicle was registered: reload the account and open the driver side.
+    @MainActor private func finish() async {
+        AppFlavor.setCurrent(.driver)
+        if let user = try? await APIClient.shared.myProfile() { appState.signIn(user: user) }
+        appState.showBecomeDriver = false
+    }
+}

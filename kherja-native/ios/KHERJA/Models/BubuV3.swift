@@ -109,7 +109,7 @@ struct AppCapabilities: Decodable, Equatable {
 /// and the women-driver option are removed from the passenger and driver UI, never greyed out.
 enum LaunchConfig {
     static let foodOrdering = false
-    static let delivery = false
+    static let delivery = true // courier delivery (parcels) is back on at the owner's request
     static let offline = false
     static let womenDriver = false
 }

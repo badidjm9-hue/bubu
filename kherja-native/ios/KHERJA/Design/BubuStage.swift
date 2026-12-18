@@ -888,3 +888,44 @@ struct BubuStageNumber: View {
             .minimumScaleFactor(0.5)
     }
 }
+
+
+// MARK: - Mode switch (passenger side <-> driver side of one account)
+
+/// The button that moves the one account between its passenger side and its driver side. A rider who is not a driver yet
+/// sees "Devenir conducteur", which starts the vehicle registration.
+struct BubuModeSwitchPill: View {
+    @EnvironmentObject private var appState: AppState
+    var onDark: Bool = false
+
+    var body: some View {
+        let driverSide = appState.side == .driver
+        let hasDriver = appState.currentUser.map { AppFlavor.hasDriverProfile(serverRole: $0.role.rawValue) } ?? false
+        let title = driverSide ? L("mode.passenger") : (hasDriver ? L("mode.driver") : L("mode.become_driver"))
+        Button(action: {
+            BubuHaptics.tap()
+            appState.requestSwitch(toDriver: !driverSide)
+        }) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(onDark ? BubuColor.lime : BubuColor.stageDeep)
+                    BubuIcon(driverSide ? "person" : "directions_car", size: 18, tint: onDark ? BubuColor.ink : Color.white)
+                }
+                .frame(width: 36, height: 36)
+                Text(title)
+                    .font(BubuFont.font(size: 14, weight: 700, arabic: false))
+                    .foregroundColor(onDark ? Color.white : BubuColor.stageDeep)
+                    .lineLimit(1)
+            }
+            .padding(.leading, 6)
+            .padding(.trailing, 16)
+            .frame(height: 48)
+            .background(Capsule().fill(onDark ? Color.white.opacity(0.18) : Color.white.opacity(0.88)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(onDark ? 0.22 : 0.9), lineWidth: 1))
+            .shadow(color: BubuColor.stageDeep.opacity(onDark ? 0 : 0.25), radius: 13, x: 0, y: 12)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(BubuPressStyle())
+        .accessibilityLabel(title)
+    }
+}

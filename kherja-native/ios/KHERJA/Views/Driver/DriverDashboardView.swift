@@ -370,6 +370,10 @@ struct DriverDashboardView: View {
                 },
                 onOpen: { route = $0 },
                 onSelectTab: onSelectTab))
+        .overlay(alignment: .top) {
+            BubuModeSwitchPill(onDark: true)
+                .padding(.top, 6)
+        }
         .navigationDestination(item: $route) { destination in
             switch destination {
             case .requests: DriverRequestsView()

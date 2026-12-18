@@ -171,7 +171,7 @@ struct StageOpeningView: View {
     let onCreateAccount: () -> Void
     let onSignIn: () -> Void
 
-    private var isDriver: Bool { AppFlavor.current == .driver }
+    private var isDriver: Bool { false } // one app: the first-run pages are the passenger ones
 
     var body: some View {
         ZStack {

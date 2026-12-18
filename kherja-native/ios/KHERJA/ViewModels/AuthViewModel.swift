@@ -12,7 +12,7 @@ final class AuthViewModel: ObservableObject {
     @Published var email = ""
     /// Role is fixed by the app flavor (two targets): BUBU = rider, BUBU Driver = driver.
     /// The driver app shows the vehicle registration step after OTP verification.
-    @Published var selectedRole: UserRole = AppFlavor.current == .driver ? .driver : .rider
+    @Published var selectedRole: UserRole = .rider // one app: everyone signs up as a rider; "Devenir conducteur" registers the driver profile
     /// Driver sub-role chosen on the "Become a driver" screen (DriverRoleChoiceView):
     /// ride driver vs courier. Local only — the server role stays `driver`.
     @Published var selectedDriverRole: DriverRole = .rideDriver

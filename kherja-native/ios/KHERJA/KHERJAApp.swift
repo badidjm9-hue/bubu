@@ -37,6 +37,10 @@ final class AppState: ObservableObject {
     /// `.wrongApp`: the signed-in account belongs to the other app (two targets, contract §5).
     enum Flow { case auth, passenger, driver, wrongApp }
     @Published var flow: Flow = .auth
+    /// The side the app is on (passenger or driver); mirrors AppFlavor.current so views refresh when it changes.
+    @Published var side: AppFlavor = AppFlavor.current
+    /// True while the signed-in rider is registering as a driver ("Devenir conducteur").
+    @Published var showBecomeDriver = false
     @Published var isAuthenticated = false
     @Published var currentUser: User?
     @Published var role: UserRole = .rider
@@ -127,13 +131,10 @@ final class AppState: ObservableObject {
         role = user.role
         isAuthenticated = true
         cacheUser(user)
-        // Each target serves ONE role; the other role sees the wrong-app screen (never the other role's UI).
-        if AppFlavor.current.accepts(serverRole: user.role.rawValue) {
-            flow = AppFlavor.current == .driver ? .driver : .passenger
-        } else {
-            flow = .wrongApp
-            return
-        }
+        // One app, two sides: a driver account opens on the side it last used, a rider account on the passenger side.
+        let openSide = AppFlavor.sideAfterSignIn(serverRole: user.role.rawValue)
+        side = openSide
+        flow = openSide == .driver ? .driver : .passenger
         if let deferred = deferredDeepLink {
             deferredDeepLink = nil
             pendingDeepLink = deferred
@@ -142,6 +143,22 @@ final class AppState: ObservableObject {
         // Notification permission: once, after onboarding (see
         // PushNotifications.requestPermissionAfterOnboarding).
         Task { await PushNotifications.shared.requestPermissionAfterOnboarding() }
+    }
+
+    /// The switch button: the passenger side or the driver side of the same account. A rider who is not a driver yet starts registration.
+    @MainActor func requestSwitch(toDriver: Bool) {
+        if toDriver {
+            if let user = currentUser, AppFlavor.hasDriverProfile(serverRole: user.role.rawValue) { switchSide(to: .driver) }
+            else { showBecomeDriver = true }
+        } else {
+            switchSide(to: .passenger)
+        }
+    }
+
+    @MainActor func switchSide(to newSide: AppFlavor) {
+        AppFlavor.setCurrent(newSide)
+        side = newSide
+        flow = newSide == .driver ? .driver : .passenger
     }
 
     /// Deregister the push token first (needs the auth token), then server
@@ -200,17 +217,9 @@ struct RootView: View {
                 case .auth:
                     AuthFlowView()
                 case .passenger:
-                    #if APP_DRIVER
-                    WrongAppView()
-                    #else
                     PassengerTabView()
-                    #endif
                 case .driver:
-                    #if APP_DRIVER
                     DriverTabView()
-                    #else
-                    WrongAppView()
-                    #endif
                 case .wrongApp:
                     WrongAppView()
                 }
@@ -238,6 +247,9 @@ struct RootView: View {
             }
         }
         .bubuTheme()
+        .fullScreenCover(isPresented: $appState.showBecomeDriver) {
+            BecomeDriverFlowView()
+        }
         .task {
             // Restore the stored session first, so a closed-and-reopened app does not ask to sign in again.
             await appState.restoreSession()

@@ -297,16 +297,18 @@ let meshSos = String(data: MeshPayloadCodec.encode(MeshSOSPayload(latitude: 36.7
                                                                    rideId: nil, clientEventId: "c1")), encoding: .utf8)!
 check(meshSos.contains("\"source\":\"mesh\"") && meshSos.contains("\"captured_at\":\(t0)"), "mesh SOS payload (source mesh, epoch ms)")
 
-// MARK: Flavor
-#if APP_DRIVER
-check(AppFlavor.current == .driver, "APP_DRIVER -> driver flavor")
-check(AppFlavor.current.accepts(serverRole: "driver") && !AppFlavor.current.accepts(serverRole: "rider"), "driver app rejects riders")
-check(AppFlavor.current.headerValue == "driver", "X-Bubu-App: driver")
-#else
-check(AppFlavor.current == .passenger, "default -> passenger flavor")
-check(AppFlavor.current.accepts(serverRole: "rider") && !AppFlavor.current.accepts(serverRole: "driver"), "passenger app rejects drivers")
-check(AppFlavor.current.headerValue == "passenger", "X-Bubu-App: passenger")
-#endif
+// MARK: Flavor (one app, two sides)
+UserDefaults.standard.removeObject(forKey: "bubu.app_side")
+check(AppFlavor.current == .passenger && !AppFlavor.hasRememberedSide, "nothing remembered -> passenger side")
+check(AppFlavor.passenger.accepts(serverRole: "rider") && AppFlavor.passenger.accepts(serverRole: "driver"), "the one app accepts every role")
+check(AppFlavor.passenger.headerValue == "passenger" && AppFlavor.driver.headerValue == "driver", "X-Bubu-App names the side")
+check(AppFlavor.sideAfterSignIn(serverRole: "rider") == .passenger, "a rider opens on the passenger side")
+UserDefaults.standard.removeObject(forKey: "bubu.app_side")
+check(AppFlavor.sideAfterSignIn(serverRole: "driver") == .driver && AppFlavor.current == .driver, "a driver account opens on the driver side the first time")
+AppFlavor.setCurrent(.passenger)
+check(AppFlavor.sideAfterSignIn(serverRole: "driver") == .passenger, "a driver account reopens on the side it last used")
+check(AppFlavor.hasDriverProfile(serverRole: "driver") && !AppFlavor.hasDriverProfile(serverRole: "rider"), "only a driver role has a driver profile")
+UserDefaults.standard.removeObject(forKey: "bubu.app_side")
 
 // MARK: Backend v3 — capabilities / women-driver / consent / outbox (Models/BubuV3.swift)
 let capJSON = """
