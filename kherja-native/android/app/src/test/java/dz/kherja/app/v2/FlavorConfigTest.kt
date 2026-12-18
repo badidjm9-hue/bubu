@@ -5,14 +5,12 @@ import dz.kherja.app.BuildConfig
 import dz.kherja.app.data.model.UserRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Runs in BOTH flavors (testPassengerDebugUnitTest + testDriverDebugUnitTest). Owner safeguard: both apps read the
- * API base URL from the SAME Gradle property (kherja.api.base.url / .release) — Gradle passes that one value to every
- * unit-test task as `bubu.expectedDebugBaseUrl`, and each flavor's BuildConfig must equal it.
+ * One app, two sides. The API base URL comes from the Gradle property (kherja.api.base.url / .release) and every unit-test
+ * task receives it as `bubu.expectedDebugBaseUrl`; the build must equal it.
  */
 class FlavorConfigTest {
     @Test fun baseUrlComesFromTheSharedProperty() {
@@ -21,21 +19,20 @@ class FlavorConfigTest {
         assertEquals(expected, BuildConfig.KHERJA_API_BASE_URL)
     }
 
-    @Test fun flavorIdentityIsConsistent() {
-        assertEquals(BuildConfig.APP_ROLE == "driver", AppFlavor.IS_DRIVER_APP)
-        assertEquals(if (AppFlavor.IS_DRIVER_APP) "dz.bubu.driver" else "dz.bubu.passenger", BuildConfig.APPLICATION_ID)
-        assertEquals(if (AppFlavor.IS_DRIVER_APP) "dz.bubu.passenger" else "dz.bubu.driver", AppFlavor.OTHER_APP_ID)
-        assertNotEquals(BuildConfig.APPLICATION_ID, AppFlavor.OTHER_APP_ID)
-        assertEquals(AppFlavor.ROLE, AppFlavor.HEADER_VALUE) // X-Bubu-App: passenger | driver
-        assertEquals(15, BuildConfig.VERSION_CODE)
-        assertEquals("1.2.0-beta3", BuildConfig.VERSION_NAME)
+    @Test fun theUnifiedAppKeepsTheHistoricalIdAndVersion() {
+        assertEquals("dz.bubu.passenger", BuildConfig.APPLICATION_ID)
+        assertEquals(16, BuildConfig.VERSION_CODE)
+        assertEquals("1.3.0-beta1", BuildConfig.VERSION_NAME)
     }
 
-    @Test fun eachAppAcceptsOnlyItsRole() {
-        if (AppFlavor.IS_DRIVER_APP) {
-            assertTrue(AppFlavor.accepts(UserRole.DRIVER)); assertFalse(AppFlavor.accepts(UserRole.RIDER))
-        } else {
-            assertTrue(AppFlavor.accepts(UserRole.RIDER)); assertFalse(AppFlavor.accepts(UserRole.DRIVER))
-        }
+    @Test fun everyAccountBelongsInTheOneApp() {
+        assertTrue(AppFlavor.accepts(UserRole.RIDER)); assertTrue(AppFlavor.accepts(UserRole.DRIVER))
+        assertFalse(AppFlavor.hasDriverProfile(UserRole.RIDER)); assertTrue(AppFlavor.hasDriverProfile(UserRole.DRIVER))
+    }
+
+    @Test fun theHeaderNamesTheSideTheUserIsOn() {
+        // Not signed in, nothing remembered: the passenger side.
+        assertEquals("passenger", AppFlavor.HEADER_VALUE)
+        assertFalse(AppFlavor.driverMode)
     }
 }

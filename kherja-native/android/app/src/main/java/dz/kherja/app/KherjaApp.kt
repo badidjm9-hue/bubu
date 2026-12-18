@@ -44,6 +44,7 @@ class KherjaApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppFlavor.load(this)
         // Night theme must be decided before any BubuColor is read.
         container = AppContainer(this)
         // Lets the system-instantiated KherjaMessagingService reach the

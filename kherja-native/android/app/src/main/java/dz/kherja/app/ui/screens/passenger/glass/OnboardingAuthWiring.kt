@@ -33,14 +33,11 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
     val step by authVm.step.collectAsState()
     val online by rememberOnline()
     var pendingUser by remember { mutableStateOf<dz.kherja.app.data.model.User?>(null) }
+    val signInContext = androidx.compose.ui.platform.LocalContext.current
     val signInAndGo: (dz.kherja.app.data.model.User) -> Unit = { user ->
         appState.signIn(user)
         // Split apps (CONTRACTS_V2 §5): an account of the other role gets the polite "use the other app" screen.
-        val target = when {
-            !dz.kherja.app.AppFlavor.accepts(user.role) -> Routes.WRONG_APP
-            user.role == UserRole.DRIVER -> Routes.DRIVER_ROLE
-            else -> Routes.PASSENGER_HOME
-        }
+        val target = if (dz.kherja.app.AppFlavor.sideAfterSignIn(signInContext, user.role)) Routes.DRIVER_ROLE else Routes.PASSENGER_HOME
         navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } }
     }
     val otpSignedIn: (dz.kherja.app.data.model.User) -> Unit = { user ->
@@ -54,14 +51,14 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
     val loading by authVm.isLoading.collectAsState()
     val otp by authVm.otpCode.collectAsState()
     // The app decides the role: BUBU registers riders, BUBU Driver registers drivers (no role picker any more).
-    val role = if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) UserRole.DRIVER else UserRole.RIDER
+    val role = UserRole.RIDER // one app: everyone signs up as a rider; "Devenir conducteur" registers the driver profile
     LaunchedEffect(role) { authVm.setRole(role) }
     var showErr by remember { mutableStateOf(false) }
     val otpInvalid = stringResource(R.string.auth_otp_invalid); val otpExpired = stringResource(R.string.auth_otp_expired)
     fun errText(e: String?) = when (e) { null -> null; "auth.otp.invalid" -> otpInvalid; "auth.otp.expired" -> otpExpired; else -> e }
     val caps by rememberContainer().capabilities.capabilities.collectAsState()
     // documented fictional testers (backend/server/tester.js): +213555010001 rider, +213555010002 driver
-    val testerLocal = if (caps.testerMode) (if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) "555010002" else "555010001") else null
+    val testerLocal = if (caps.testerMode) "555010001" else null
     val toTerms = { navController.navigate(Routes.TERMS) }
     val toPrivacy = { navController.navigate(Routes.PRIVACY) }
     BubuTheme {

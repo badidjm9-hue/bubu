@@ -199,6 +199,16 @@ private fun RootScreen(
         }
     }
     val navController = rememberNavController()
+    // The button that moves the account between the passenger side and the driver side (ui/glass/ModeSwitch.kt).
+    val modeContext = LocalContext.current
+    val modeRole = appState.role
+    androidx.compose.runtime.SideEffect {
+        dz.kherja.app.ui.glass.ModeSwitchState.spec = dz.kherja.app.ui.glass.ModeSwitchSpec(dz.kherja.app.AppFlavor.hasDriverProfile(modeRole)) { toDriver ->
+            dz.kherja.app.AppFlavor.setDriverMode(modeContext, toDriver)
+            // DRIVER_ROLE decides between registration, documents and the dashboard from the real driver profile.
+            runCatching { navController.navigate(if (toDriver) Routes.DRIVER_ROLE else Routes.PASSENGER_HOME) { popUpTo(0) { inclusive = true } } }
+        }
+    }
     // Cold start: the tokens survive the app being closed, so restore the session instead of showing the sign-in again.
     var restoredUser by remember { mutableStateOf<dz.kherja.app.data.model.User?>(null) }
     LaunchedEffect(Unit) {
@@ -237,9 +247,7 @@ private fun RootScreen(
                 if (appState.role == UserRole.DRIVER && dz.kherja.app.AppFlavor.accepts(appState.role)) navController.navigate(Routes.DRIVER_DASHBOARD) { launchSingleTop = true } else appState.consumeDeepLink()
             }
             is DeepLink.Ride, is DeepLink.Parcel -> {
-                if (!dz.kherja.app.AppFlavor.accepts(appState.role)) {
-                    navController.navigate(Routes.WRONG_APP) { launchSingleTop = true }
-                } else if (appState.role == UserRole.DRIVER) {
+                if (dz.kherja.app.AppFlavor.driverMode && dz.kherja.app.AppFlavor.hasDriverProfile(appState.role)) {
                     navController.navigate(Routes.DRIVER_DASHBOARD) { launchSingleTop = true }
                 } else {
                     navController.navigate(Routes.PASSENGER_HOME) { launchSingleTop = true }
@@ -266,11 +274,7 @@ private fun RootScreen(
     // Once the intro is over and the NavHost exists, go where the restored session belongs (same targets as a fresh sign-in).
     LaunchedEffect(restoredUser) {
         val user = restoredUser ?: return@LaunchedEffect
-        val target = when {
-            !dz.kherja.app.AppFlavor.accepts(user.role) -> Routes.WRONG_APP
-            user.role == UserRole.DRIVER -> Routes.DRIVER_ROLE
-            else -> Routes.PASSENGER_HOME
-        }
+        val target = if (dz.kherja.app.AppFlavor.sideAfterSignIn(context, user.role)) Routes.DRIVER_ROLE else Routes.PASSENGER_HOME
         // The NavHost graph is built inside Scaffold's subcomposition; never let a navigate that races it crash the start.
         runCatching { navController.navigate(target) { popUpTo(Routes.AUTH_PHONE) { inclusive = true } } }
     }
@@ -305,7 +309,7 @@ private fun RootScreen(
                     )
                 }
                 // Passenger app only (R8 drops the branch in BUBU Driver: IS_DRIVER_APP is a constant).
-                if (!dz.kherja.app.AppFlavor.IS_DRIVER_APP) composable(
+                composable(
                     Routes.PASSENGER_HOME,
                     enterTransition = noTransitionEnter,
                     exitTransition = noTransitionExit,
@@ -328,7 +332,7 @@ private fun RootScreen(
                     )
                 }
                 // Driver app only: dashboard, onboarding/registration/documents (DriverGlassFlow).
-                if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) composable(
+                composable(
                     Routes.DRIVER_DASHBOARD,
                     enterTransition = noTransitionEnter,
                     exitTransition = noTransitionExit,
@@ -343,7 +347,7 @@ private fun RootScreen(
                         navController = navController
                     )
                 }
-                if (dz.kherja.app.AppFlavor.IS_DRIVER_APP) {
+                run {
                     composable(Routes.DRIVER_ROLE) {
                         DriverRoleScreen(vm = driverVm, navController = navController)
                     }

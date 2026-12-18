@@ -64,9 +64,9 @@ internal fun walletErrorText(e: DriverApiError?): String? = when (e) {
 @Composable
 internal fun signedMoney(v: Double): String {
     val lang = bubuLang()
-    val n = Math.round(v)
-    val sign = if (n > 0) "+" else if (n < 0) "-" else ""
-    return "⁦" + sign + BubuFormat.number(Math.abs(n), lang) + "⁩" + " " + BubuFormat.currency(lang)
+    val cents = Math.round(v * 100)
+    val sign = if (cents > 0) "+" else if (cents < 0) "-" else ""
+    return "⁦" + sign + BubuFormat.exact(Math.abs(v), lang) + "⁩" + " " + BubuFormat.currency(lang)
 }
 
 @Composable
@@ -142,7 +142,7 @@ private fun BalanceCard(s: WalletSummary, onTopUp: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(shape).background(BubuGradient.walletCard()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.dp_balance), style = StageBody.copy(color = BubuColor.Lilac, fontWeight = FontWeight.Medium))
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AnimatedAmount(s.balanceDzd, BubuFormat.number(Math.round(s.balanceDzd), lang), BubuType.displayLg.copy(fontSize = 42.sp, lineHeight = 46.sp, color = Color.White, fontFeatureSettings = "tnum"), Modifier.alignByBaseline())
+            AnimatedAmount(s.balanceDzd, BubuFormat.exact(s.balanceDzd, lang), BubuType.displayLg.copy(fontSize = 42.sp, lineHeight = 46.sp, color = Color.White, fontFeatureSettings = "tnum"), Modifier.alignByBaseline())
             Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = BubuColor.Lilac, fontSize = 22.sp), modifier = Modifier.alignByBaseline().padding(bottom = 2.dp))
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -384,7 +384,7 @@ fun WalletDashCard(summary: WalletSummary?, onOpen: () -> Unit, onTopUp: () -> U
             Text(stringResource(R.string.dp_wallet_card), style = StageLabel.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             if (summary == null) Text(stringResource(R.string.gd_dash), style = BubuType.priceSm.copy(color = BubuColor.Electric, fontSize = 20.sp))
             else {
-                Text(BubuFormat.money(summary.balanceDzd, lang), style = BubuType.priceSm.copy(color = BubuColor.Electric, fontSize = 20.sp, fontFeatureSettings = "tnum"), maxLines = 1)
+                Text(BubuFormat.exact(summary.balanceDzd, lang) + " " + BubuFormat.currency(lang), style = BubuType.priceSm.copy(color = BubuColor.Electric, fontSize = 20.sp, fontFeatureSettings = "tnum"), maxLines = 1)
                 Text(pluralStringResource(R.plurals.dp_rides_left, summary.ridesLeft, summary.ridesLeft), style = StageBodyMuted.copy(fontSize = 14.sp, lineHeight = 20.sp), maxLines = 2)
             }
         }

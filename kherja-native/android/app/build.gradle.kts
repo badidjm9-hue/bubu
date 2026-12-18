@@ -103,8 +103,8 @@ android {
         buildConfigField("boolean", "DIAG_CRASH", ((project.findProperty("bubu.diagCrash") as String?) == "true").toString())
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 15
-        versionName = "1.2.0-beta3"
+        versionCode = 16
+        versionName = "1.3.0-beta1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -113,7 +113,7 @@ android {
 
     signingConfigs {
         // One release signing config per app; only created when values exist.
-        listOf("passenger", "driver").forEach { flavor ->
+        listOf("passenger").forEach { flavor ->
             val v = signingValues(flavor) ?: return@forEach
             create("${flavor}Release") {
                 storeFile = file(v.getValue("storeFile"))
@@ -125,10 +125,9 @@ android {
     }
 
     // ---------------------------------------------------------------------
-    // Two applications from ONE codebase (design/CONTRACTS_V2.md §5).
-    // Shared code stays in src/main; the flavor only sets the id, the
-    // launcher label/icon and BuildConfig.APP_ROLE / IS_DRIVER_APP, which
-    // MainActivity / auth use to hide the other role's entry points.
+    // ONE application with two sides (passenger and driver) switched at run time
+    // (AppFlavor.kt). The single flavor keeps the historical id dz.bubu.passenger so
+    // existing installs update in place and the Firebase client stays valid.
     // ---------------------------------------------------------------------
     flavorDimensions += "app"
     productFlavors {
@@ -140,15 +139,6 @@ android {
             buildConfigField("String", "OTHER_APP_ID", "\"dz.bubu.driver\"")
             buildConfigField("String", "SMS_GATEWAY_NUMBER", "\"${(project.findProperty("bubu.smsGateway") as String?) ?: ""}\"") // empty = SMS fallback hidden
             signingConfigs.findByName("passengerRelease")?.let { signingConfig = it }
-        }
-        create("driver") {
-            dimension = "app"
-            applicationId = "dz.bubu.driver"
-            buildConfigField("String", "APP_ROLE", "\"driver\"")
-            buildConfigField("boolean", "IS_DRIVER_APP", "true")
-            buildConfigField("String", "OTHER_APP_ID", "\"dz.bubu.passenger\"")
-            buildConfigField("String", "SMS_GATEWAY_NUMBER", "\"${(project.findProperty("bubu.smsGateway") as String?) ?: ""}\"") // empty = SMS fallback hidden
-            signingConfigs.findByName("driverRelease")?.let { signingConfig = it }
         }
     }
 

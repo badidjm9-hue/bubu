@@ -204,6 +204,7 @@ private fun StageHero(s: DriverDashboardState, a: DriverDashboardActions, blocke
                     if (s.unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(9.dp).clip(CircleShape).background(BubuColor.Lime))
                 }
             }
+            dz.kherja.app.ui.glass.ModeSwitchPill(Modifier.padding(top = 8.dp), onDark = true)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = DriverTouchMin).alpha(if (s.busy) 0.85f else 1f).pressScale({ if (!s.busy) click() })
                     .semantics(mergeDescendants = true) { role = Role.Switch; contentDescription = "$label. $sub"; stateDescription = label },

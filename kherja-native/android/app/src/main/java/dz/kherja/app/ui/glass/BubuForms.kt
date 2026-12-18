@@ -89,6 +89,13 @@ object BubuFormat {
         return (if (neg) "-" else "") + sb.toString()
     }
 
+    /** An exact amount: whole dinars without decimals, otherwise two decimals (the wallet moves 31.25 at a time, so 1 218.75 must not show as 1 219). */
+    fun exact(amount: Double, lang: String): String {
+        val cents = Math.round(amount * 100); val neg = cents < 0; val a = kotlin.math.abs(cents)
+        val frac = a % 100
+        return (if (neg) "-" else "") + number(a / 100, lang) + (if (frac == 0L) "" else (if (lang == "en") "." else ",") + frac.toString().padStart(2, '0'))
+    }
+
     /** Amounts are whole dinars in the product (fares are rounded server side); rounds half-up. */
     fun money(amount: Double, lang: String): String = number(amount.roundToInt().toLong(), lang) + " " + currency(lang)
 

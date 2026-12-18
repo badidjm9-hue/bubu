@@ -181,7 +181,11 @@ fun PassengerHomeContent(
             GlassIconButton("notifications", actions.onBell, size = BubuOrbSize, badge = state.unreadNotifications, contentDescription = stringResource(R.string.notifications_title))
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { sheetPx = it.height }) {
-            if (state.showAssistant) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.CenterEnd) { BubuAiPill(actions.onAi) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                dz.kherja.app.ui.glass.ModeSwitchPill()
+                Spacer(Modifier.weight(1f))
+                if (state.showAssistant) BubuAiPill(actions.onAi)
+            }
             Column(
                 Modifier.fillMaxWidth().sheetSpringUp().glassSheet().heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = navClearance + 4.dp),
@@ -237,6 +241,7 @@ private fun OrderSheet(state: PassengerHomeState, actions: PassengerHomeActions)
             state.quickPlaces.take(2).forEach { q -> QuickPlaceChip(q) { actions.onQuickPlace(q.id) } }
             AddPlaceChip(actions.onAddPlace)
         }
+        if (LaunchConfig.DELIVERY) CourierDeliveryRow(actions.onParcels, Modifier.boardStagger(5))
     }
 }
 
@@ -373,4 +378,23 @@ fun OfflineCard(kind: OfflineEntry, onClick: () -> Unit) {
 @Composable
 private fun HomeMapBackdrop(modifier: Modifier = Modifier) {
     dz.kherja.app.ui.glass.BoardMap(modifier)
+}
+
+/** "Livraison par coursier": one calm row under the places, opens the parcel request (pickup, drop-off, stops, details). */
+@Composable
+private fun CourierDeliveryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.home_courier_delivery)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(20.dp)).background(BubuColor.Tint)
+            .border(1.dp, BubuColor.Lavender, RoundedCornerShape(20.dp)).pressScale(onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label; role = androidx.compose.ui.semantics.Role.Button }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White).border(1.dp, BubuColor.Lavender, CircleShape), contentAlignment = Alignment.Center) {
+            BubuIcon("inventory_2", size = 18.dp, tint = BubuColor.Electric)
+        }
+        Text(label, style = BubuType.body.copy(color = BubuColor.Ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f), maxLines = 1)
+        BubuIcon("chevron_right", size = 20.dp, tint = BubuColor.TextSecondary)
+    }
 }

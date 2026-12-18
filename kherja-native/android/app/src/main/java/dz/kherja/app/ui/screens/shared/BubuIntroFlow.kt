@@ -152,7 +152,7 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
                     val loading by (legalVm?.isLoading ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
                     val cached by (legalVm?.isCachedCopy ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
                     BubuConsentScreen(
-                        onAccept = { consent?.accept(); if (firstLaunch && !dz.kherja.app.AppFlavor.IS_DRIVER_APP) stage = ST_PAGES else onFinished() },
+                        onAccept = { consent?.accept(); if (firstLaunch) stage = ST_PAGES else onFinished() },
                         policy = ConsentPolicyState(doc?.body, doc?.updatedAt, loading, cached), onLoadPolicy = { legalVm?.load("privacy", language) }
                     )
                 }

@@ -235,13 +235,15 @@ fun StageTick(done: Boolean, size: Dp = 32.dp) {
 fun StageNotice(text: String, modifier: Modifier = Modifier, danger: Boolean = false, actionText: String? = null, onAction: (() -> Unit)? = null, icon: String = if (danger) "warning" else "info") {
     val shape = RoundedCornerShape(20.dp)
     val tone = if (danger) BubuColor.Danger else BubuColor.Electric
-    Row(
+    Column(
         modifier.fillMaxWidth().clip(shape).background(if (danger) BubuColor.DangerSoft else BubuColor.Tint).border(1.dp, if (danger) BubuColor.Danger.copy(alpha = 0.5f) else BubuColor.Lavender, shape).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BubuIcon(icon, size = 22.dp, tint = tone)
-        Text(text, style = StageBody, modifier = Modifier.weight(1f), maxLines = 5)
-        if (actionText != null && onAction != null) StageButton(actionText, onAction, fill = false, kind = StageButtonKind.Lime)
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BubuIcon(icon, size = 22.dp, tint = tone)
+            Text(text, style = StageBody, modifier = Modifier.weight(1f), maxLines = 5)
+        }
+        if (actionText != null && onAction != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { StageButton(actionText, onAction, fill = false, kind = StageButtonKind.Lime) }
     }
 }
 

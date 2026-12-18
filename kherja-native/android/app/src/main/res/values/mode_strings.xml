@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_driver">Driver mode</string>
+    <string name="mode_passenger">Passenger mode</string>
+    <string name="mode_become_driver">Become a driver</string>
+    <string name="mode_switch_driver_desc">Switch to the driver side of your account</string>
+    <string name="mode_switch_passenger_desc">Switch to the passenger side of your account</string>
+    <string name="mode_become_driver_desc">Register your vehicle to start driving</string>
+    <string name="home_courier_delivery">Courier delivery</string>
+</resources>

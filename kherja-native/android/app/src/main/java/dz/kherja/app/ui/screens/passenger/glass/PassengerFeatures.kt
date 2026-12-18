@@ -11,8 +11,8 @@ import dz.kherja.app.data.model.OfflineRequest
 /** Launch switches that no server flag can turn back on. Restaurant ordering is NOT part of the first release: its entries are removed everywhere. */
 object LaunchConfig {
     const val FOOD_ORDERING = false
-    /** First release = rides only (car or motorcycle) + BUBU AI. Delivery, parcels, offline/mesh and the women-driver option are switched off. */
-    const val DELIVERY = false
+    /** Courier delivery (parcels) is back on at the owner's request; offline/mesh and the women-driver option stay off. */
+    const val DELIVERY = true
     const val OFFLINE = false
     const val WOMEN_DRIVER = false
 }
