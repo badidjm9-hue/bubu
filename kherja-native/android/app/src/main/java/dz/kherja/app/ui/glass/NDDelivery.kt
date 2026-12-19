@@ -50,11 +50,11 @@ import dz.kherja.app.ui.glass.motion.bubuMotion
 
 // Shared pieces of the Night Blue delivery / parcel screens (internal to that area).
 
-internal val NDHeroBrush = Brush.verticalGradient(listOf(Color(0xFF0E1A33), Color(0xFF070D1A)))
-internal val NDMuted = Color(0xFFC5D1E8)
-internal val NDDarkButton = Color(0xFF223559)
-internal val NDGreyPill = Color(0xFFEDF0F6)
-internal val NDDash = Color(0xFF9AA8C4)
+internal val NDHeroBrush = Brush.verticalGradient(listOf(Color(0xFF1B2024), Color(0xFF06080A)))
+internal val NDMuted = Color(0xFFE7E4DF)
+internal val NDDarkButton = Color(0xFF2B3137)
+internal val NDGreyPill = Color(0xFFF3F1EC)
+internal val NDDash = Color(0xFF80868C)
 
 /** Round 48 dp button for dark hero screens. */
 @Composable
@@ -181,7 +181,7 @@ internal fun NDRouteStatic(pickup: String, dropoff: String, pickupLabel: String,
 @Composable
 internal fun NDListCard(
     title: String, subtitle: String?, icon: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
-    from: Color = Color(0xFF1E6FE0), to: Color = BubuColor.Navy, trailing: (@Composable () -> Unit)? = null,
+    from: Color = Color(0xFF111416), to: Color = BubuColor.Navy, trailing: (@Composable () -> Unit)? = null,
 ) {
     GlassCard(modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), onClick = onClick, contentPadding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

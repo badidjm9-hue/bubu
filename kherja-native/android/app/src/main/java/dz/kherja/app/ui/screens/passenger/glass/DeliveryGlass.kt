@@ -79,13 +79,13 @@ fun DeliveryHomeContent(state: DeliveryHomeUiState, actions: DeliveryHomeActions
         }
         if (state.showFood) BubuEnterItem(2, Modifier.fillMaxWidth()) {
             DeliveryServiceCard("restaurant", stringResource(R.string.gs_food_delivery), state.foodPerKm?.let { stringResource(R.string.gs_from_per_km, it) } ?: stringResource(R.string.gs_food_sub),
-                Color(0xFF2D8CFF), Color(0xFF16264A), actions.onFood)
+                Color(0xFF80868C), Color(0xFF06080A), actions.onFood)
         }
         BubuEnterItem(3, Modifier.fillMaxWidth()) {
-            DeliveryServiceCard("inventory_2", stringResource(R.string.gs_goods_delivery), stringResource(R.string.gs_door_to_door), Color(0xFF1E6FE0), Color(0xFF0A1530), actions.onGoods)
+            DeliveryServiceCard("inventory_2", stringResource(R.string.gs_goods_delivery), stringResource(R.string.gs_door_to_door), Color(0xFF111416), Color(0xFF111416), actions.onGoods)
         }
         BubuEnterItem(4, Modifier.fillMaxWidth()) {
-            NDListCard(stringResource(R.string.gs_tab_deliveries), stringResource(R.string.gs_deliveries_empty_body), "local_shipping", onClick = actions.onMyDeliveries, from = Color(0xFF16264A), to = Color(0xFF0A1530),
+            NDListCard(stringResource(R.string.gs_tab_deliveries), stringResource(R.string.gs_deliveries_empty_body), "local_shipping", onClick = actions.onMyDeliveries, from = Color(0xFF06080A), to = Color(0xFF111416),
                 trailing = { BubuIcon("chevron_right", size = 20.dp, mirror = true) })
         }
     }
@@ -421,7 +421,7 @@ fun DeliveryCompletedContent(state: DeliveryCompletedUiState, actions: DeliveryC
     ) {
         BubuEnterItem(0, Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF4DA3FF), Color(0xFF1E6FE0)))), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF80868C), Color(0xFF111416)))), contentAlignment = Alignment.Center) {
                     BubuIcon(if (state.kind == DeliveryKind.FOOD) "restaurant" else "inventory_2", size = 26.dp, tint = Color.White)
                 }
                 Column(Modifier.weight(1f)) {
@@ -464,7 +464,7 @@ fun MyDeliveriesContent(state: MyDeliveriesUiState, actions: MyDeliveriesActions
                             val food = d.kind == DeliveryKind.FOOD
                             BubuEnterItem(i, Modifier.fillMaxWidth()) {
                                 NDListCard(d.title, d.subtitle, if (food) "restaurant" else "inventory_2", onClick = { actions.onOpenDelivery(d) },
-                                    from = if (food) Color(0xFF2D8CFF) else Color(0xFF1E6FE0), to = if (food) Color(0xFF16264A) else Color(0xFF0A1530),
+                                    from = if (food) Color(0xFF80868C) else Color(0xFF111416), to = if (food) Color(0xFF06080A) else Color(0xFF111416),
                                     trailing = {
                                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             StatusBadge(d.statusText, d.status)

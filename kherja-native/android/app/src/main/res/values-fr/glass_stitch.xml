@@ -120,7 +120,7 @@
     <string name="gs_delivery_details">Détails de la livraison</string>
     <string name="gs_delivery_fee">Frais de livraison</string>
     <string name="gs_delivery_fee_next">BUBU calcule les frais de livraison selon la distance à l\'étape suivante.</string>
-    <string name="gs_delivery_hero_title">Commandez repas et colis</string>
+    <string name="gs_delivery_hero_title">Envoyez un colis</string>
     <string name="gs_delivery_hero_sub">Livraison rapide de porte à porte dans toute votre ville.</string>
     <string name="gs_order_now">Commander</string>
     <string name="gs_food_delivery">Livraison de repas</string>

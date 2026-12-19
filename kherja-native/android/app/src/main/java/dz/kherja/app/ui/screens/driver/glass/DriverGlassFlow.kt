@@ -202,10 +202,24 @@ private fun rangeLabel(period: Int): String? {
 
 private fun placeName(p: Place?) = p?.displayName ?: ""
 
+/** `snake_case_field ...` — server wording meant for a developer, never for a driver. */
+private val DEV_MESSAGE = Regex("^[a-z][a-z0-9_]*_[a-z0-9_]+\\b")
+
 @Composable
 private fun errText(e: DriverApiError?): String? {
     if (e == null) return null
-    if (e is DriverApiError.Http && e.status == 400 && !e.message.isNullOrBlank()) return e.message
+    if (e is DriverApiError.Http && e.status == 400 && !e.message.isNullOrBlank()) {
+        // A 400 carries the server's own wording. Translate the ones a driver can trigger, and never
+        // show a message that still reads like a field name (amount_dzd ..., method must be ...).
+        val raw = e.message.orEmpty()
+        return when {
+            raw.contains("exceeds available balance") -> stringResource(R.string.gd_err_amount_over_balance)
+            raw.contains("must be > 0") -> stringResource(R.string.gd_err_amount_positive)
+            raw.startsWith("method must be") -> stringResource(R.string.gd_err_method_invalid)
+            DEV_MESSAGE.containsMatchIn(raw) -> stringResource(R.string.gd_err_generic)
+            else -> raw
+        }
+    }
     return apiErrorText(e)
 }
 

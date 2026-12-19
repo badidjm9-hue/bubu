@@ -81,10 +81,10 @@ fun DriverTripContent(state: DriverTripUi, actions: DriverTripActions, liveMap: 
                 leading = actions.onSos?.let { sos -> { dz.kherja.app.ui.screens.safety.SosChip(sos) } },
                 center = {
                     Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE7E4DF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF15803D)))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF0F6E5C)))
                         Text(stringResource(R.string.gd_trip_active, state.etaMin?.let { stringResource(R.string.gd_min_left, it) } ?: stringResource(R.string.gd_dash)), style = BubuType.labelMd.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold), maxLines = 2)
                     }
                 },
@@ -197,14 +197,14 @@ private fun Stat3(label: String, value: String) {
 private fun NavBanner(title: String, subtitle: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), shape).pressScale(onClick)
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(shape).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE7E4DF), shape).pressScale(onClick)
             .semantics(mergeDescendants = true) { role = Role.Button }.padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(BubuColor.Blue), contentAlignment = Alignment.Center) { BubuIcon("navigation", size = 22.dp, tint = Color.White) }
         Column(Modifier.weight(1f)) {
             Text(title, style = BubuType.section.copy(color = BubuColor.Navy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), maxLines = 2)
-            Text(subtitle, style = BubuType.bodySm.copy(color = Color(0xFF5B6782), fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = BubuType.bodySm.copy(color = Color(0xFF5F646A), fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -221,7 +221,7 @@ private fun PassengerRow(s: DriverTripUi, a: DriverTripActions) {
             Text(s.pickup, style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (s.canCall) Box(
-            Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xFFEEF5FF)).pressScale(a.onCall).semantics { role = Role.Button; contentDescription = callDesc },
+            Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xFFF3F1EC)).pressScale(a.onCall).semantics { role = Role.Button; contentDescription = callDesc },
             contentAlignment = Alignment.Center
         ) { BubuIcon("call", size = 22.dp, tint = BubuColor.Blue) }
     }

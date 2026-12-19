@@ -28,7 +28,7 @@ fun BubuConfetti(modifier: Modifier = Modifier, key: Any? = Unit, pieces: Int = 
         List(pieces) { floatArrayOf((-PI / 2 + (r.nextFloat() - .5f) * 2.2f).toFloat(), 420f + r.nextFloat() * 380f, (r.nextFloat() - .5f) * 900f, (it % 4).toFloat(), if (it % 3 == 0) 1f else 0f) }
     }
     LaunchedEffect(key) { progress.snapTo(0f); progress.animateTo(1f, tween(1800, easing = LinearEasing)) }
-    val colors = listOf(Color(0xFF4DA3FF), Color.White, Color(0xFF1E6FE0), Color(0xFF9CCBFF))
+    val colors = listOf(Color(0xFF80868C), Color.White, Color(0xFF111416), Color(0xFFEFECE6))
     Canvas(modifier) {
         val t = progress.value * 1.6f
         if (progress.value >= 1f) return@Canvas

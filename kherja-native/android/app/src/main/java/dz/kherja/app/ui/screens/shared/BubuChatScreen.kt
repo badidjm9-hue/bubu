@@ -151,9 +151,9 @@ private fun MessageRow(item: BubuChatItem, onActionClick: (dz.kherja.app.data.mo
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (item.isUser) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
         Column(horizontalAlignment = if (item.isUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.88f)) {
             NBChatBubble(text, item.isUser)
-            if (item.isOfflineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption.copy(color = Color(0xFF5B6782)))
-            if (item.isPending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFFC46B)))
-            item.ticketId?.let { Text(stringResource(R.string.bubu_chat_ticket, it), style = BubuType.caption.copy(color = Color(0xFF5B6782))) }
+            if (item.isOfflineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption.copy(color = Color(0xFF5F646A)))
+            if (item.isPending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFBE3D9)))
+            item.ticketId?.let { Text(stringResource(R.string.bubu_chat_ticket, it), style = BubuType.caption.copy(color = Color(0xFF5F646A))) }
             // Action cards from the server: BUBU only acts after the user taps one.
             for (action in item.actions) NBChatChip(action.label, { onActionClick(action) })
         }

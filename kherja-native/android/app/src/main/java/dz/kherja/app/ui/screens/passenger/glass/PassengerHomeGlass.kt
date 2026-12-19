@@ -292,7 +292,7 @@ private fun HomeVehicleTile(type: dz.kherja.app.data.model.VehicleType, selected
         if (tick > 0.01f) Box(
             Modifier.align(Alignment.TopEnd).size(24.dp).graphicsLayer { scaleX = tick; scaleY = tick }.clip(CircleShape).background(BubuColor.StageDeep),
             contentAlignment = Alignment.Center
-        ) { BubuIcon("check", size = 15.dp, tint = BubuColor.Lime) }
+        ) { BubuIcon("check", size = 15.dp, tint = BubuColor.OnPrimary) }
     }
 }
 

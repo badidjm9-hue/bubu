@@ -205,8 +205,8 @@ fun SyncStateBadge(state: SyncState, modifier: Modifier = Modifier) {
     }
     val color = when (state) {
         SyncState.AVAILABLE_OFFLINE -> Color.Gray
-        SyncState.PENDING_SYNC -> Color(0xFFED8A00)
-        SyncState.CONFIRMED_ONLINE -> Color(0xFF15803D)
+        SyncState.PENDING_SYNC -> Color(0xFFE4572E)
+        SyncState.CONFIRMED_ONLINE -> Color(0xFF0F6E5C)
         SyncState.SYNC_FAILED -> Burgundy
     }
     Row(
@@ -418,7 +418,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(240.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFEEF1F6))
+            .background(Color(0xFFF3F1EC))
             .softCardShadow()
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
@@ -432,7 +432,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
                 size = Size(w * 0.62f, h * 0.62f)
             )
             // City blocks: soft rectangles between the streets.
-            val blockColor = Color(0xFFE2E8F0)
+            val blockColor = Color(0xFFE7E4DF)
             drawRoundRect(
                 color = blockColor,
                 topLeft = Offset(w * 0.06f, h * 0.08f),
@@ -466,7 +466,7 @@ fun MapPlaceholder(modifier: Modifier = Modifier) {
                 drawLine(streetColor, Offset(0f, h * y), Offset(w, h * y), strokeWidth = 4f)
             }
             // Two diagonal avenues.
-            val avenueColor = Color(0xFFDDE3EC)
+            val avenueColor = Color(0xFFE7E4DF)
             drawLine(avenueColor, Offset(0f, h * 0.85f), Offset(w, h * 0.15f), strokeWidth = 6f)
             drawLine(avenueColor, Offset(0f, h * 0.25f), Offset(w, h * 0.95f), strokeWidth = 6f)
             // Hay Hydra → Grande Poste route: white casing + royal-blue line.

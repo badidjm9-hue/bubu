@@ -8,10 +8,10 @@ import androidx.compose.ui.graphics.Color
  *
  * `BubuColor.TextTertiary` (#6D797E) is 4.48:1 on white and only 3.95:1 on the light-aqua page — just under WCAG AA 4.5:1 for
  * small text. It stays fine for icons / dividers / disabled shapes, but WORDS (placeholders, step captions, hints) must use
- * [TextHint]. ContrastTokensTest enforces both. TODO(design): raise `textTertiary` in design/tokens.json to ≈ #56626A and
+ * [TextHint]. ContrastTokensTest enforces both. TODO(design): raise `textTertiary` in design/tokens.json to ≈ #5F646A and
  * regenerate once iOS/admin are in scope; then this file can go.
  */
 object BubuA11y {
     /** Hint / placeholder / caption text: >= 4.5:1 on white, page, light-aqua and sky. */
-    val TextHint = Color(0xFF56626A)
+    val TextHint = Color(0xFF5F646A)
 }

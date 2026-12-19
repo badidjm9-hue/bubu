@@ -258,7 +258,7 @@ fun ParcelDoneContent(state: ParcelDoneUiState, actions: ParcelDoneActions) {
     ) {
         BubuEnterItem(0, Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF4DA3FF), Color(0xFF1E6FE0)))), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF80868C), Color(0xFF111416)))), contentAlignment = Alignment.Center) {
                     BubuIcon("inventory_2", size = 26.dp, tint = Color.White)
                 }
                 Text(stringResource(R.string.gp_parcel_delivered_body, state.recipient), style = BubuType.body.copy(fontSize = 14.sp, color = BubuColor.TextSecondary), modifier = Modifier.weight(1f))

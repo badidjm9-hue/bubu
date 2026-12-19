@@ -740,7 +740,7 @@ fun BubuBellButton(
         Icon(
             imageVector = Icons.Filled.Notifications,
             contentDescription = null,
-            tint = Color(0xFF111827),
+            tint = Color(0xFF111416),
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = rotation }
@@ -1245,7 +1245,7 @@ fun BubuToast(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .background(Color(0xFF111827), RoundedCornerShape(12.dp))
+                .background(Color(0xFF111416), RoundedCornerShape(12.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {

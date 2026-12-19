@@ -109,10 +109,10 @@ private fun BalanceHeader(s: CommissionUi) {
     dz.kherja.app.ui.glass.VioletGlassCard(Modifier.fillMaxWidth()) {
         Text(
             if (s.dueText != null && s.outstandingDzd > 0.005) stringResource(R.string.gd_due_on, s.dueText) else stringResource(R.string.gd_outstanding_commission),
-            style = BubuType.label.copy(color = Color(0xFFE4DCFF), fontSize = 13.sp), maxLines = 2
+            style = BubuType.label.copy(color = Color(0xFFEFECE6), fontSize = 13.sp), maxLines = 2
         )
         NBAmount(s.outstandingDzd, size = 32.sp, color = Color.White)
-        s.ratePercent?.let { Text(stringResource(R.string.gd_rate_pct, it), style = BubuType.bodySm.copy(color = Color(0xFFE4DCFF), fontSize = 12.sp)) }
+        s.ratePercent?.let { Text(stringResource(R.string.gd_rate_pct, it), style = BubuType.bodySm.copy(color = Color(0xFFEFECE6), fontSize = 12.sp)) }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatPanel(stringResource(R.string.gd_total_due), money(s.totalDueDzd), Modifier.weight(1f))

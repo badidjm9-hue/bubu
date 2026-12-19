@@ -189,7 +189,7 @@ fun BubuButton(
         BubuButtonStyle.Glass -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.White), BubuColor.StageDeep, BorderStroke(1.dp, BubuColor.Lavender))
         BubuButtonStyle.Destructive -> if (danger) Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Danger), BubuColor.OnPrimary, null) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.DangerSoft), BubuColor.OnDangerSoft, null)
         BubuButtonStyle.Ghost -> Triple<Brush, Color, BorderStroke?>(SolidColor(Color.Transparent), BubuColor.StageDeep, BorderStroke(1.5.dp, BubuColor.StageDeep))
-        BubuButtonStyle.Lime -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Lime), BubuColor.Ink, null)
+        BubuButtonStyle.Lime -> Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Ink), BubuColor.OnPrimary, null)
     }
     // Disabled = clearly different (flat lavender fill + grey label, still >= 4.5:1), not just 50 % opacity.
     val (bg, fg, border) = if (enabled) Triple(bg0, fg0, border0) else Triple<Brush, Color, BorderStroke?>(SolidColor(BubuColor.Lavender), BubuColor.TextSecondary, null)
@@ -418,7 +418,7 @@ enum class BubuStatus { Success, Warning, Danger, Info, Neutral, Burgundy }
 @Composable
 fun StatusBadge(text: String, status: BubuStatus, modifier: Modifier = Modifier) {
     val (bg, fg) = when (status) {
-        BubuStatus.Success -> BubuColor.Lime to BubuColor.Ink
+        BubuStatus.Success -> BubuColor.SuccessSoft to BubuColor.OnSuccessSoft
         BubuStatus.Warning -> BubuColor.WarningSoft to BubuColor.OnWarningSoft
         BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.OnDangerSoft
         BubuStatus.Info -> BubuColor.Lavender to BubuColor.StageDeep

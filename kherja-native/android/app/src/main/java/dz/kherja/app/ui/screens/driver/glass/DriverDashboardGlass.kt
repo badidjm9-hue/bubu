@@ -114,7 +114,7 @@ data class DriverDashboardActions(
 private val NbPanel = Color(0xFFFFFFFF)
 private val NbEdge = BubuColor.Lavender
 private val NbMuted = BubuColor.TextSecondary
-private val NbGreen = Color(0xFF15803D)
+private val NbGreen = Color(0xFF0F6E5C)
 
 /**
  * Driver home (stage): a deep purple stage on top (logo, "En ligne" + the lime switch, "Prêt à / rouler." and the REAL day
@@ -258,13 +258,13 @@ private fun StageOnlineSwitch(on: Boolean, busy: Boolean) {
         val t = rememberInfiniteTransition(label = "onlineRing")
         val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(dz.kherja.app.ui.glass.motion.StageMotion.PULSE_MS, easing = androidx.compose.animation.core.LinearEasing), RepeatMode.Restart), label = "ring"); v
     }
-    Box(Modifier.size(width = 54.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) BubuColor.Lime else Color.White.copy(alpha = 0.22f))) {
+    Box(Modifier.size(width = 54.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) BubuColor.Success else Color.White.copy(alpha = 0.22f))) {
         Box(Modifier.offset(x = 3.dp + 22.dp * x, y = 3.dp).size(26.dp), contentAlignment = Alignment.Center) {
             if (pulse > 0f) androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
-                drawCircle(BubuColor.Lime.copy(alpha = 0.65f * (1f - pulse)), radius = size.minDimension / 2f + 16.dp.toPx() * pulse, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                drawCircle(BubuColor.Success.copy(alpha = 0.65f * (1f - pulse)), radius = size.minDimension / 2f + 16.dp.toPx() * pulse, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
             }
-            Box(Modifier.size(26.dp).clip(CircleShape).background(if (on) BubuColor.StageDeep else Color.White), contentAlignment = Alignment.Center) {
-                if (busy) BubuSpinner(size = 14.dp, color = if (on) BubuColor.Lime else BubuColor.StageDeep)
+            Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                if (busy) BubuSpinner(size = 14.dp, color = if (on) BubuColor.Success else BubuColor.StageDeep)
             }
         }
     }
@@ -278,8 +278,8 @@ private fun DocsRow(ok: Boolean, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(BubuColor.Tint).border(1.dp, BubuColor.Lavender, shape).pressScale(onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(if (ok) BubuColor.Lime else BubuColor.WarningSoft), contentAlignment = Alignment.Center) {
-            BubuIcon(if (ok) "check" else "description", size = 17.dp, tint = if (ok) BubuColor.Ink else BubuColor.OnWarningSoft)
+        Box(Modifier.size(34.dp).clip(CircleShape).background(if (ok) BubuColor.SuccessSoft else BubuColor.WarningSoft), contentAlignment = Alignment.Center) {
+            BubuIcon(if (ok) "check" else "description", size = 17.dp, tint = if (ok) BubuColor.OnSuccessSoft else BubuColor.OnWarningSoft)
         }
         Text(stringResource(if (ok) R.string.gd_tile_docs_ok else R.string.gd_tile_docs_todo), style = BubuType.label.copy(fontWeight = FontWeight.Bold, color = BubuColor.Ink), modifier = Modifier.weight(1f), maxLines = 2)
         BubuIcon("arrow_forward", size = 20.dp, tint = BubuColor.TextSecondary, mirror = true)
@@ -290,7 +290,7 @@ private fun DocsRow(ok: Boolean, onClick: () -> Unit) {
 private fun StatusDot(online: Boolean) {
     val still = LocalInspectionMode.current || bubuMotion().reduced
     val pulse = if (online && !still) rememberInfiniteTransition(label = "dot").animateFloat(0.15f, 0.35f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "halo").value else 0.2f
-    val c = if (online) NbGreen else Color(0xFF5B6782)
+    val c = if (online) NbGreen else Color(0xFF5F646A)
     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
         if (online) Box(Modifier.size(26.dp).clip(CircleShape).background(c.copy(alpha = pulse)))
         Box(Modifier.size(14.dp).clip(CircleShape).background(c))
@@ -320,13 +320,13 @@ private fun EarningsCard(s: DriverDashboardState, a: DriverDashboardActions) {
             .pressScale(a.onEarnings).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(stringResource(R.string.gd_today_earnings), style = BubuType.label.copy(color = Color(0xFFE4DCFF)), maxLines = 1)
+        Text(stringResource(R.string.gd_today_earnings), style = BubuType.label.copy(color = Color(0xFFEFECE6)), maxLines = 1)
         Box(Modifier.bubuDeblur(s.loadingStats && s.todayDzd == null)) {
             if (s.loadingStats && s.todayDzd == null) SkeletonBox(Modifier.size(width = 170.dp, height = 44.dp), 44.dp)
             else if (s.todayDzd == null) Text(stringResource(R.string.gd_dash), style = BubuType.display.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold))
             else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedAmount(s.todayDzd, BubuFormat.number(s.todayDzd.toLong(), bubuLang()), BubuType.display.copy(color = Color.White, fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.ExtraBold))
-                Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = Color(0xFFE4DCFF), fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
+                Text(BubuFormat.currency(bubuLang()), style = BubuType.section.copy(color = Color(0xFFEFECE6), fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp), maxLines = 1)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -350,9 +350,9 @@ private fun StatPill(icon: String, label: String, value: String?, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         // icon on top, then the amount on its own line (14 sp, may wrap the unit) so "18,400 DZD" never truncates
-        BubuIcon(icon, size = 16.dp, tint = Color(0xFFE4DCFF))
+        BubuIcon(icon, size = 16.dp, tint = Color(0xFFEFECE6))
         Text(value ?: stringResource(R.string.gd_dash), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Text(label, style = BubuType.labelSm.copy(color = Color(0xFFE4DCFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = BubuType.labelSm.copy(color = Color(0xFFEFECE6)), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

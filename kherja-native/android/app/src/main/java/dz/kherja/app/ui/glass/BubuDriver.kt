@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 fun BubuDriverWordmark(driverWord: String, modifier: Modifier = Modifier) {
     val base = BubuType.title.toSpanStyle()
     val text: AnnotatedString = buildAnnotatedString {
-        withStyle(base.copy(color = Color(0xFF4DA3FF))) { append("B") }
+        withStyle(base.copy(color = Color(0xFF80868C))) { append("B") }
         withStyle(base.copy(color = Color.White)) { append("UBU ") }
         withStyle(base.copy(color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp)) { append(driverWord) }
     }
@@ -68,7 +68,7 @@ fun BubuGoOnlineButton(label: String, goingOnline: Boolean, onClick: () -> Unit,
     val shape = RoundedCornerShape(BubuRadius.Pill)
     Box(
         modifier.fillMaxWidth().height(68.dp).bubuShadow(y = 8.dp, blur = 22.dp, shape = shape, color = Color.Black, alpha = 0.18f)
-            .clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEFF4F7))))
+            .clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F1EC))))
             .border(1.dp, GlassBorderBrush, shape).alpha(if (enabled) 1f else 0.55f)
             .pressScale({ if (enabled && !loading) onClick() }, enabled = enabled).semantics { contentDescription = label },
         contentAlignment = Alignment.Center

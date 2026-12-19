@@ -53,7 +53,7 @@
     <string name="gd_tile_requests_none">No requests</string>
     <string name="gd_tile_requests_offline">Go online</string>
     <string name="gd_tile_deliveries">Deliveries</string>
-    <string name="gd_tile_deliveries_sub">Food &amp; Parcels</string>
+    <string name="gd_tile_deliveries_sub">Parcels</string>
     <string name="gd_tile_balance">My Balance</string>
     <string name="gd_tile_balance_sub">Settlements</string>
     <string name="gd_tile_profile">Profile</string>
@@ -438,4 +438,7 @@
     <string name="gd_ev_expired">Offer expired</string>
     <string name="gd_ev_closed">Closed</string>
     <string name="gd_req_unknown_place">Unknown place</string>
+    <string name="gd_err_amount_over_balance">Amount is higher than your balance.</string>
+    <string name="gd_err_amount_positive">Enter an amount above zero.</string>
+    <string name="gd_err_method_invalid">Choose a withdrawal method.</string>
 </resources>

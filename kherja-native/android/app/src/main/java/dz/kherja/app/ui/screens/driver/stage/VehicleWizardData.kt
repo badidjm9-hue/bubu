@@ -22,14 +22,14 @@ object VehicleWizardData {
     const val MIN_YEAR = 1980
 
     val colours = listOf(
-        VehicleColour("beige", R.string.dp_col_beige, Color(0xFFE8DCC0)), VehicleColour("black", R.string.dp_col_black, Color(0xFF14121C)),
-        VehicleColour("blue", R.string.dp_col_blue, Color(0xFF1F4FD8)), VehicleColour("bronze", R.string.dp_col_bronze, Color(0xFFB87333)),
-        VehicleColour("brown", R.string.dp_col_brown, Color(0xFF6B4226)), VehicleColour("burgundy", R.string.dp_col_burgundy, Color(0xFF6D0F25)),
-        VehicleColour("darkgrey", R.string.dp_col_darkgrey, Color(0xFF4A4A55)), VehicleColour("gold", R.string.dp_col_gold, Color(0xFFD4AF37)),
-        VehicleColour("grey", R.string.dp_col_grey, Color(0xFF9A9AA6)), VehicleColour("green", R.string.dp_col_green, Color(0xFF2E8B57)),
-        VehicleColour("lightblue", R.string.dp_col_lightblue, Color(0xFF7DC4F0)), VehicleColour("orange", R.string.dp_col_orange, Color(0xFFF28C28)),
-        VehicleColour("pink", R.string.dp_col_pink, Color(0xFFF4A6C0)), VehicleColour("violet", R.string.dp_col_violet, Color(0xFF7B3FE4)),
-        VehicleColour("red", R.string.dp_col_red, Color(0xFFD62828)), VehicleColour("white", R.string.dp_col_white, Color(0xFFFFFFFF)),
+        VehicleColour("beige", R.string.dp_col_beige, Color(0xFFFBE3D9)), VehicleColour("black", R.string.dp_col_black, Color(0xFF111416)),
+        VehicleColour("blue", R.string.dp_col_blue, Color(0xFF5F646A)), VehicleColour("bronze", R.string.dp_col_bronze, Color(0xFFE4572E)),
+        VehicleColour("brown", R.string.dp_col_brown, Color(0xFFB45309)), VehicleColour("burgundy", R.string.dp_col_burgundy, Color(0xFFC0262D)),
+        VehicleColour("darkgrey", R.string.dp_col_darkgrey, Color(0xFF2B3137)), VehicleColour("gold", R.string.dp_col_gold, Color(0xFFFBE3D9)),
+        VehicleColour("grey", R.string.dp_col_grey, Color(0xFF80868C)), VehicleColour("green", R.string.dp_col_green, Color(0xFF0F6E5C)),
+        VehicleColour("lightblue", R.string.dp_col_lightblue, Color(0xFFA8AEB4)), VehicleColour("orange", R.string.dp_col_orange, Color(0xFFE4572E)),
+        VehicleColour("pink", R.string.dp_col_pink, Color(0xFFFF6B73)), VehicleColour("violet", R.string.dp_col_violet, Color(0xFF5F646A)),
+        VehicleColour("red", R.string.dp_col_red, Color(0xFFC0262D)), VehicleColour("white", R.string.dp_col_white, Color(0xFFFFFFFF)),
     )
 
     val carBrands = listOf(

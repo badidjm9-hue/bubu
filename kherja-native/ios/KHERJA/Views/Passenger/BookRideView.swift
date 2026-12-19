@@ -156,7 +156,7 @@ struct BookRideContent: View {
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(BubuColor.tint))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(BubuColor.lavender, lineWidth: 1))
             HStack(spacing: 10) {
-                Circle().fill(BubuColor.lime).frame(width: 12, height: 12)
+                Circle().fill(BubuColor.success).frame(width: 12, height: 12)
                 TextField("", text: $destinationText,
                           prompt: Text(L("ride.destination")).foregroundColor(BubuColor.textSecondary))
                     .textContentType(.fullStreetAddress)

@@ -69,7 +69,7 @@ private fun configureOsm(context: Context) {
 }
 
 /**
- * Stage tint: tiles are mostly desaturated, then pulled toward lavender (#EBE3FE), so the real map reads like the board's
+ * Stage tint: tiles are mostly desaturated, then pulled toward lavender (#F3F1EC), so the real map reads like the board's
  * lavender city (white roads stay white, blocks and water turn lilac-grey) and sits quietly behind the sheet.
  */
 private fun softTileFilter(): ColorMatrixColorFilter {
@@ -88,16 +88,16 @@ private fun markerDrawable(context: Context, kind: OsmMarkerKind): Drawable {
     // stage markers: origin = white dot with a deep ring, destination = deep pin with a lime centre, you = electric dot in a
     // white ring (its pulse is [PulseOverlay]), driver = the top-view car in lime (board `#car-top-lime`)
     when (kind) {
-        OsmMarkerKind.PICKUP -> { disc(r * 0.62f, 0x33280F62); disc(r * 0.52f, 0xFF280F62.toInt()); disc(r * 0.30f, 0xFFFFFFFF.toInt()) }
-        OsmMarkerKind.DROPOFF -> { disc(r * 0.80f, 0x40280F62); disc(r * 0.72f, 0xFF280F62.toInt()); disc(r * 0.28f, 0xFFC4EE87.toInt()) }
-        OsmMarkerKind.USER -> { disc(r * 0.70f, 0x55280F62); disc(r * 0.62f, 0xFFFFFFFF.toInt()); disc(r * 0.42f, 0xFF5318EB.toInt()) }
+        OsmMarkerKind.PICKUP -> { disc(r * 0.62f, 0x33111416); disc(r * 0.52f, 0xFF111416.toInt()); disc(r * 0.30f, 0xFFFFFFFF.toInt()) }
+        OsmMarkerKind.DROPOFF -> { disc(r * 0.80f, 0x40111416); disc(r * 0.72f, 0xFF111416.toInt()); disc(r * 0.28f, 0xFFE4572E.toInt()) }
+        OsmMarkerKind.USER -> { disc(r * 0.70f, 0x55111416); disc(r * 0.62f, 0xFFFFFFFF.toInt()); disc(r * 0.42f, 0xFF111416.toInt()) }
         OsmMarkerKind.DRIVER -> {
             val k = size / 40f
             fun rr(x: Float, y: Float, w: Float, h: Float, rad: Float, color: Int) { p.color = color; c.drawRoundRect(android.graphics.RectF((x + 9f) * k, (y + 2f) * k, (x + 9f + w) * k, (y + 2f + h) * k), rad * k, rad * k, p) }
-            rr(2f, 2.5f, 18f, 34f, 8f, 0x40280F62)
-            rr(2f, 1f, 18f, 34f, 8f, 0xFFC4EE87.toInt())
-            rr(5f, 8f, 12f, 7f, 3f, 0xFF280F62.toInt())
-            rr(5f, 24f, 12f, 5f, 2.5f, 0xB3280F62.toInt())
+            rr(2f, 2.5f, 18f, 34f, 8f, 0x40111416)
+            rr(2f, 1f, 18f, 34f, 8f, 0xFFE4572E.toInt())
+            rr(5f, 8f, 12f, 7f, 3f, 0xFF111416.toInt())
+            rr(5f, 24f, 12f, 5f, 2.5f, 0xB3111416.toInt())
         }
     }
     return BitmapDrawable(context.resources, bmp)
@@ -108,7 +108,7 @@ private fun markerDrawable(context: Context, kind: OsmMarkerKind): Drawable {
  * Drawn under the markers; still (a faint fixed ring) with Reduce Motion.
  */
 private class PulseOverlay(private val mapView: MapView, var point: GeoPoint, private val animate: Boolean) : org.osmdroid.views.overlay.Overlay() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5318EB.toInt() }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111416.toInt() }
     override fun draw(c: Canvas, projection: org.osmdroid.views.Projection) {
         val pt = projection.toPixels(point, null)
         val d = mapView.resources.displayMetrics.density
@@ -203,7 +203,7 @@ fun OsmMapView(
             "© OpenStreetMap",
             modifier = Modifier.align(Alignment.BottomStart).padding(attributionPadding)
                 .clip(RoundedCornerShape(6.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-            style = TextStyle(fontSize = 10.sp, color = Color(0xFF5F5873))
+            style = TextStyle(fontSize = 10.sp, color = Color(0xFF5F646A))
         )
     }
 }

@@ -120,7 +120,7 @@
     <string name="gs_delivery_details">Delivery details</string>
     <string name="gs_delivery_fee">Delivery fee</string>
     <string name="gs_delivery_fee_next">The delivery fee is calculated by BUBU from the distance on the next step.</string>
-    <string name="gs_delivery_hero_title">Order Food &amp; Goods</string>
+    <string name="gs_delivery_hero_title">Send a parcel</string>
     <string name="gs_delivery_hero_sub">Fast door-to-door courier delivery across your city.</string>
     <string name="gs_order_now">Order Now</string>
     <string name="gs_food_delivery">Food Delivery</string>

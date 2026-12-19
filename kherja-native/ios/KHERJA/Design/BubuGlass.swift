@@ -15,7 +15,7 @@ extension View {
     /// (Name kept from the violet board so every caller follows the new look.)
     func bubuVioletGlass<S: InsettableShape>(_ shape: S, glow: Bool = true) -> some View {
         self
-            .background(shape.fill(LinearGradient(colors: [Color(bubuHex: 0x3A1A8A), BubuColor.stageDeep],
+            .background(shape.fill(LinearGradient(colors: [Color(bubuHex: 0x1B2024), BubuColor.stageDeep],
                                                   startPoint: .topLeading, endPoint: .bottomTrailing)))
             .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
             .clipShape(shape)
@@ -199,7 +199,8 @@ struct BubuButton: View {
     private var foreground: Color {
         switch style {
         case .primary, .burgundy: return Color.white
-        case .glass, .white, .lime: return BubuColor.ink
+        case .glass, .white: return BubuColor.ink
+        case .lime: return Color.white
         case .destructive: return BubuColor.danger
         case .ghost: return BubuColor.stageDeep
         }

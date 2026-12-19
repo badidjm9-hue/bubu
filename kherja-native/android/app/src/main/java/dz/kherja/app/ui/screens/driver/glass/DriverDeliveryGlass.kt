@@ -61,7 +61,7 @@ fun DriverDeliveryContent(s: DriverDeliveryUi, a: DriverDeliveryActions, liveMap
                 leading = a.onSos?.let { sos -> { dz.kherja.app.ui.screens.safety.SosChip(sos) } },
                 center = {
                     Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE7E4DF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         BubuIcon(if (parcel) "inventory_2" else "two_wheeler", size = 18.dp, tint = BubuColor.Blue)

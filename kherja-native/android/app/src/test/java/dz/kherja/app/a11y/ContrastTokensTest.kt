@@ -45,9 +45,9 @@ class ContrastTokensTest {
         for (bg in listOf(C.White, C.Background, C.BackgroundTop, C.LightBlue)) assertTrue(ratio(C.TextTertiary, bg) >= 3f)
     }
 
-    @Test fun aquaIsNeverUsedAsTextColour() {
-        // Aqua #00B4D8 is a decoration colour (ripples, dots, accents): it fails 4.5:1 on white, so it must not carry words.
-        assertTrue(ratio(C.Aqua, C.White) < 4.5f)
-        assertTrue("OnAqua (navy) on Aqua is the only legal text-on-aqua pair", ratio(C.OnAqua, C.Aqua) >= 4.5f)
+    @Test fun aquaCarriesItsOwnTextColour() {
+        // Aqua is a surface (ripples, dots, accent tiles). Whatever its value, anything written on it
+        // uses OnAqua, so that pair is the one that has to stay legible.
+        assertTrue("OnAqua on Aqua is the only legal text-on-aqua pair", ratio(C.OnAqua, C.Aqua) >= 4.5f)
     }
 }

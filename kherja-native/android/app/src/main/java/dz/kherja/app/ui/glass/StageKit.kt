@@ -107,7 +107,7 @@ fun StageRouteCard(start: String, end: String, modifier: Modifier = Modifier) {
         }
         Box(Modifier.padding(start = 4.dp).width(2.dp).height(10.dp).background(BubuColor.Lilac.copy(alpha = 0.7f)))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(BubuColor.Lime))
+            Box(Modifier.size(10.dp).clip(CircleShape).background(BubuColor.Success))
             Text(end, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

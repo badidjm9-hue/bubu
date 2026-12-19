@@ -299,7 +299,7 @@ fun OfferCard(o: OfferItem, proposed: Double, busy: Boolean, actions: RideSearch
     val dim by androidx.compose.animation.core.animateFloatAsState(if (o.status == "pending" || o.status == "accepted") 1f else 0.6f, motion.state(), label = "offerDim")
     val name = o.driverName ?: stringResource(R.string.gp_driver)
     val shape = RoundedCornerShape(22.dp)
-    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.clip(shape).background(Color.White).border(1.5.dp, Color(0xFFE0E6F2), shape).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.clip(shape).background(Color.White).border(1.5.dp, Color(0xFFE7E4DF), shape).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NBAvatar(name, 44.dp, gradient = false)
             Column(Modifier.weight(1f)) {
@@ -389,7 +389,7 @@ private fun RouteLines(pickup: String, dropoff: String) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxHeight().width(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.padding(top = 5.dp).size(12.dp).clip(CircleShape).background(NBBlue))
-            Box(Modifier.weight(1f).width(2.dp).background(Color(0xFF9AA8C4)))
+            Box(Modifier.weight(1f).width(2.dp).background(Color(0xFF80868C)))
             Box(Modifier.padding(bottom = 5.dp).size(12.dp).clip(CircleShape).background(BubuColor.Navy))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -853,7 +853,7 @@ fun CancelRideContent(state: CancelRideUiState, actions: CancelRideActions) {
             val sel = state.selected == key
             val shape = RoundedCornerShape(22.dp)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(if (sel) Color(0xFFEEF5FF) else Color.White).border(if (sel) 2.dp else 1.5.dp, if (sel) NBBlue else Color(0xFFE0E6F2), shape)
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(if (sel) Color(0xFFF3F1EC) else Color.White).border(if (sel) 2.dp else 1.5.dp, if (sel) NBBlue else Color(0xFFE7E4DF), shape)
                     .pressScale({ actions.onSelect(key) }).padding(horizontal = 18.dp, vertical = 10.dp).semantics { role = Role.RadioButton; this.selected = sel },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

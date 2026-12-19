@@ -187,7 +187,7 @@ struct BubuMapArt: View {
                 Canvas { ctx, size in
                     ctx.concatenate(t)
                     // Purple stage city palette (board #map-city): lavender ground, lilac water, pale lime parks.
-                    ctx.fill(Path(CGRect(origin: .zero, size: Self.box)), with: .color(Color(bubuHex: 0xF4EFFE)))
+                    ctx.fill(Path(CGRect(origin: .zero, size: Self.box)), with: .color(Color(bubuHex: 0xF3F1EC)))
                     // River
                     var river = Path()
                     river.move(to: CGPoint(x: -20, y: 600))
@@ -197,13 +197,13 @@ struct BubuMapArt: View {
                     river.addCurve(to: CGPoint(x: 200, y: 740), control1: CGPoint(x: 340, y: 690), control2: CGPoint(x: 300, y: 760))
                     river.addCurve(to: CGPoint(x: -20, y: 730), control1: CGPoint(x: 100, y: 720), control2: CGPoint(x: 40, y: 700))
                     river.closeSubpath()
-                    ctx.fill(river, with: .color(Color(bubuHex: 0xDCCDFD)))
+                    ctx.fill(river, with: .color(Color(bubuHex: 0xE7E4DF)))
                     // Parks
-                    let park = Color(bubuHex: 0xE2F4C8)
+                    let park = Color(bubuHex: 0xE3F0EC)
                     ctx.fill(Path(roundedRect: CGRect(x: 230, y: 230, width: 110, height: 98), cornerRadius: 18), with: .color(park))
                     ctx.fill(Path(roundedRect: CGRect(x: 30, y: 330, width: 80, height: 74), cornerRadius: 14), with: .color(park))
                     // Blocks
-                    let block = Color(bubuHex: 0xE9E0FD)
+                    let block = Color(bubuHex: 0xE7E4DF)
                     for i in 0..<22 {
                         let rect = CGRect(x: CGFloat((i * 83) % 360 + 6), y: CGFloat((i * 139) % 800 + 10),
                                           width: CGFloat(34 + (i * 17) % 40), height: CGFloat(26 + (i * 13) % 34))
@@ -221,7 +221,7 @@ struct BubuMapArt: View {
                     for road in [a, b, c, d] {
                         ctx.stroke(road, with: .color(.white), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                     }
-                    let dash = Color(bubuHex: 0xE0D3FB)
+                    let dash = Color(bubuHex: 0xEFECE6)
                     for road in [a, d] {
                         ctx.stroke(road, with: .color(dash), style: StrokeStyle(lineWidth: 2, dash: [6, 8]))
                     }

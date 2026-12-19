@@ -106,7 +106,7 @@ struct DriverProfileEditView: View {
                         if UIImagePickerController.isSourceTypeAvailable(.camera) { showCamera = true } else { showGallery = true }
                     }) {
                         ZStack {
-                            Circle().fill(BubuColor.lime)
+                            Circle().fill(BubuColor.successSoft)
                             if photoBusy {
                                 BubuSpinner(color: BubuColor.ink, size: 16)
                             } else {

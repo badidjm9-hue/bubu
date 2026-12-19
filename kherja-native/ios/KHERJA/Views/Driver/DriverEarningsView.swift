@@ -68,7 +68,7 @@ struct DriverEarningsView: View {
                     BarMark(x: .value(L("earnings.chart.day"), day.label),
                             y: .value(L("earnings.chart.amount"), Double(day.total) * barScale))
                         .foregroundStyle(day.label == lastLabel
-                                         ? AnyShapeStyle(LinearGradient(colors: [Color(bubuHex: 0x6A3FE6), BubuColor.electric],
+                                         ? AnyShapeStyle(LinearGradient(colors: [Color(bubuHex: 0x2B3137), BubuColor.electric],
                                                                         startPoint: .top, endPoint: .bottom))
                                          : AnyShapeStyle(BubuColor.lavender))
                         .cornerRadius(10)

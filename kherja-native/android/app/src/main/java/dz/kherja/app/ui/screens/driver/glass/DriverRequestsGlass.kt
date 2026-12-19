@@ -113,10 +113,10 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         RequestKind.RIDE -> stringResource(R.string.gd_status_online)
                     }
                     Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp),
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE7E4DF), RoundedCornerShape(BubuRadius.Pill)).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF15803D)))
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF0F6E5C)))
                         Text(label, style = BubuType.label.copy(color = BubuColor.Navy, fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 },
@@ -214,7 +214,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
 @Composable
 internal fun DarkRoundButton(icon: String, onClick: () -> Unit, description: String, mirror: Boolean = false, dot: Boolean = false) {
     Box(
-        Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE3E7EF), CircleShape).pressScale(onClick)
+        Modifier.size(DriverTouchMin).clip(CircleShape).background(Color(0xEBFFFFFF)).border(1.dp, Color(0xFFE7E4DF), CircleShape).pressScale(onClick)
             .semantics { contentDescription = description; role = Role.Button },
         contentAlignment = Alignment.Center
     ) {
@@ -235,7 +235,7 @@ private fun OfferRing(secondsLeft: Int, total: Int, color: Color) {
         androidx.compose.foundation.Canvas(Modifier.size(76.dp)) {
             val w = 7.dp.toPx(); val inset = w / 2
             val arc = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
-            drawArc(Color(0xFFE4E9F3), 0f, 360f, false, topLeft = androidx.compose.ui.geometry.Offset(inset, inset), size = arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            drawArc(Color(0xFFE7E4DF), 0f, 360f, false, topLeft = androidx.compose.ui.geometry.Offset(inset, inset), size = arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
             drawArc(tone, -90f, 360f * f, false, topLeft = androidx.compose.ui.geometry.Offset(inset, inset), size = arc, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
         }
         Text(clockText(secondsLeft), style = BubuType.heading.copy(color = BubuColor.Navy, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
@@ -246,7 +246,7 @@ private fun OfferRing(secondsLeft: Int, total: Int, color: Color) {
 private fun InfoPill(icon: String, text: String, modifier: Modifier, violet: Boolean = false) {
     val fg = if (violet) BubuColor.OnLightBurgundy else BubuColor.Navy
     Row(
-        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(18.dp)).background(if (violet) Color(0xFFF6F1FF) else BubuColor.SurfaceLow).padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(18.dp)).background(if (violet) Color(0xFFF3F1EC) else BubuColor.SurfaceLow).padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
     ) {
         BubuIcon(icon, size = 18.dp, tint = if (violet) BubuColor.Burgundy else BubuColor.Blue)
@@ -262,7 +262,7 @@ private fun OfferRoute(from: String, to: String, pickupNote: String?, who: Strin
         androidx.compose.foundation.Canvas(Modifier.width(16.dp).fillMaxHeight()) {
             val cx = size.width / 2
             drawCircle(BubuColor.Blue, 5.5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, 9.dp.toPx()))
-            drawLine(Color(0xFF9AA8C4), androidx.compose.ui.geometry.Offset(cx, 20.dp.toPx()), androidx.compose.ui.geometry.Offset(cx, size.height - 20.dp.toPx()), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash)
+            drawLine(Color(0xFF80868C), androidx.compose.ui.geometry.Offset(cx, 20.dp.toPx()), androidx.compose.ui.geometry.Offset(cx, size.height - 20.dp.toPx()), 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, pathEffect = dash)
             drawRoundRect(BubuColor.Navy, androidx.compose.ui.geometry.Offset(cx - 5.5.dp.toPx(), size.height - 17.dp.toPx()), androidx.compose.ui.geometry.Size(11.dp.toPx(), 11.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.SpaceBetween) {
@@ -505,7 +505,7 @@ private fun BoardQueueCard(r: DriverQueueRow, first: Boolean, closest: Boolean, 
         r.secondsLeft?.let { sec ->
             val f by androidx.compose.animation.core.animateFloatAsState((sec.toFloat() / REQUEST_WINDOW_S).coerceIn(0f, 1f), androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing), label = "expiry")
             Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(BubuColor.Hairline).semantics { contentDescription = "" }) {
-                Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy))))
+                Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF2B3137), BubuColor.Navy))))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

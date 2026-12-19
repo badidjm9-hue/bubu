@@ -56,10 +56,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 
 // Splash colours. Fixed on purpose: the splash is brand art on the logo's own navy ground.
-private val Navy1 = Color(0xFF5126D8)
-private val Navy2 = Color(0xFF4520C2)
-private val Navy3 = Color(0xFF3A1AA8)
-private val SkyBlue = Color(0xFFB9A4FF)
+private val Navy1 = Color(0xFF2B3137)
+private val Navy2 = Color(0xFF2B3137)
+private val Navy3 = Color(0xFF2B3137)
+private val SkyBlue = Color(0xFFA8AEB4)
 private val Shell = dz.kherja.app.ui.glass.safeBezier(0.32f, 0.72f, 0f, 1f)
 private val Decel = dz.kherja.app.ui.glass.safeBezier(0.16f, 1f, 0.3f, 1f)
 private val Pop = dz.kherja.app.ui.glass.safeBezier(0.34f, 1.56f, 0.64f, 1f)
@@ -102,7 +102,7 @@ private fun DrawScope.drawLogo(k: Float, v: SplashValues) {
         val clip = Path().apply { moveTo(0f, LOGO_H); lineTo(reach, LOGO_H); lineTo(0f, LOGO_H - reach); close()
             if (r >= 1f) { reset(); addRect(androidx.compose.ui.geometry.Rect(-10f, -10f, LOGO_W + 10f, LOGO_H + 10f)) } }
         clipPath(clip) {
-            drawPath(LogoPath, Color(0xFFF3F6FF))
+            drawPath(LogoPath, Color(0xFFF3F1EC))
             // leading edge glow while revealing
             if (r in 0.01f..0.99f) drawPath(LogoPath, Brush.linearGradient(listOf(Color.Transparent, SkyBlue, Color.White), Offset(reach - 140f, LOGO_H), Offset(reach, LOGO_H - 0f)))
         }
@@ -118,8 +118,8 @@ private fun DrawScope.drawLogo(k: Float, v: SplashValues) {
 internal fun DrawScope.drawSkyline(k: Float, lit: Float) {
     val b = listOf(floatArrayOf(6f, 90f, 44f), floatArrayOf(56f, 60f, 30f), floatArrayOf(92f, 108f, 40f), floatArrayOf(138f, 40f, 34f), floatArrayOf(178f, 96f, 46f), floatArrayOf(230f, 70f, 36f), floatArrayOf(272f, 112f, 42f), floatArrayOf(320f, 52f, 32f), floatArrayOf(356f, 100f, 40f))
     scale(k, k, pivot = Offset.Zero) {
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF2D6BD8).copy(alpha = 0.55f)), 0f, 230f), size = Size(390f, 230f))
-        b.forEach { r -> drawRect(Color(0xFF0A1224), Offset(r[0], r[1]), Size(r[2], 230f - r[1])) }
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF5F646A).copy(alpha = 0.55f)), 0f, 230f), size = Size(390f, 230f))
+        b.forEach { r -> drawRect(Color(0xFF111416), Offset(r[0], r[1]), Size(r[2], 230f - r[1])) }
         b.forEachIndexed { bi, r ->
             var y = r[1] + 10f
             while (y < 218f) {
@@ -129,7 +129,7 @@ internal fun DrawScope.drawSkyline(k: Float, lit: Float) {
                     if (h < 2) {
                         val order = (((x * 3f + y * 11f).toInt()) % 97) / 97f
                         val a = ((lit - order) * 8f).coerceIn(0f, 1f) * 0.9f
-                        if (a > 0f) drawRect((if (bi % 2 == 0) Color(0xFFFFD98A) else Color(0xFF9CCBFF)).copy(alpha = a), Offset(x, y), Size(4f, 6f))
+                        if (a > 0f) drawRect((if (bi % 2 == 0) Color(0xFFFBE3D9) else Color(0xFFEFECE6)).copy(alpha = a), Offset(x, y), Size(4f, 6f))
                     }
                     x += 10f
                 }
@@ -211,7 +211,7 @@ fun BubuSplash(onFinished: () -> Unit, fast: Boolean = false, reduced: Boolean =
                     dz.kherja.app.ui.glass.BubuIcon("arrow_forward", size = 24.dp, tint = Navy1, mirror = true)
                 }
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    repeat(3) { i -> Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == 0) Color.White else Color(0xFF3A4766))) }
+                    repeat(3) { i -> Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (i == 0) Color.White else Color(0xFF2B3137))) }
                 }
             }
         }

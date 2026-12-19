@@ -251,7 +251,7 @@ fun BubuNoticeBanner(text: String, status: BubuStatus, modifier: Modifier = Modi
     val (bg, fg) = when (status) {
         BubuStatus.Danger, BubuStatus.Burgundy -> BubuColor.DangerSoft to BubuColor.OnDangerSoft
         BubuStatus.Warning -> BubuColor.WarningSoft to BubuColor.OnWarningSoft
-        BubuStatus.Success -> BubuColor.Lime to BubuColor.Ink
+        BubuStatus.Success -> BubuColor.SuccessSoft to BubuColor.OnSuccessSoft
         else -> BubuColor.Lavender to BubuColor.StageDeep
     }
     Row(

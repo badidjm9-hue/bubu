@@ -53,7 +53,7 @@
     <string name="gd_tile_requests_none">Aucune demande</string>
     <string name="gd_tile_requests_offline">Passez en ligne</string>
     <string name="gd_tile_deliveries">Livraisons</string>
-    <string name="gd_tile_deliveries_sub">Repas et colis</string>
+    <string name="gd_tile_deliveries_sub">Colis</string>
     <string name="gd_tile_balance">Mon solde</string>
     <string name="gd_tile_balance_sub">Règlements</string>
     <string name="gd_tile_profile">Profil</string>
@@ -438,4 +438,7 @@
     <string name="gd_ev_expired">Offre expirée</string>
     <string name="gd_ev_closed">Clôturée</string>
     <string name="gd_req_unknown_place">Lieu inconnu</string>
+    <string name="gd_err_amount_over_balance">Le montant dépasse votre solde.</string>
+    <string name="gd_err_amount_positive">Entrez un montant supérieur à zéro.</string>
+    <string name="gd_err_method_invalid">Choisissez un mode de retrait.</string>
 </resources>

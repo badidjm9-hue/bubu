@@ -324,7 +324,7 @@ fun BubuIntroScene(kind: Int, modifier: Modifier = Modifier, frame: Long? = null
     }
     val t = clock.value
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    androidx.compose.foundation.Canvas(modifier.background(Brush.verticalGradient(listOf(Color(0xFFB3EBFF), Color(0xFFDBF5FF), Color(0xFFF5FAFD))))) {
+    androidx.compose.foundation.Canvas(modifier.background(Brush.verticalGradient(listOf(Color(0xFFE7E4DF), Color(0xFFF3F1EC), Color(0xFFFAF9F7))))) {
         val w = size.width; val h = size.height; val d = density
         // soft sun + clouds of light
         drawCircle(Color.White.copy(alpha = 0.55f), h * 0.20f, Offset(w * 0.80f, h * 0.24f))

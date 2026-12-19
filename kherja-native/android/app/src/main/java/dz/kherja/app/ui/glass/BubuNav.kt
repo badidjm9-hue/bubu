@@ -233,7 +233,7 @@ fun BubuRouteProgress(progress: Float, modifier: Modifier = Modifier) {
         val x: Dp by animateDpAsState(((w - 36.dp) * p), label = "routeX")
         Box(
             Modifier.padding(start = x).align(Alignment.CenterStart).size(36.dp)
-                .clip(CircleShape).background(BubuColor.Lime).border(2.dp, Color.White, CircleShape),
+                .clip(CircleShape).background(BubuColor.Signal).border(2.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center
         ) { BubuIcon("car", size = 20.dp, tint = BubuColor.StageDeep) }
     }

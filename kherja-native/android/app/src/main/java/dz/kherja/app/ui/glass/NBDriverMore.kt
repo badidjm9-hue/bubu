@@ -60,16 +60,16 @@ import kotlin.math.roundToInt
 
 internal object NBPalette {
     val DarkTop = Color(0xFFFFFFFF)
-    val DarkBottom = Color(0xFFEEF1F6)
+    val DarkBottom = Color(0xFFF3F1EC)
     val Panel = Color(0xFFFFFFFF)
-    val PanelLine = Color(0xFFE3E7EF)
-    val Track = Color(0xFFEEF1F6)
-    val Muted = Color(0xFF5B6782)
-    val BarIdle = Color(0xFFE3E7EF)
-    val TileBg = Color(0xFFEEF1F6)
-    val Divider = Color(0xFFEDF0F6)
-    val Footer = Color(0xFFF7F9FD)
-    val Header: Brush get() = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F7FA)))
+    val PanelLine = Color(0xFFE7E4DF)
+    val Track = Color(0xFFF3F1EC)
+    val Muted = Color(0xFF5F646A)
+    val BarIdle = Color(0xFFE7E4DF)
+    val TileBg = Color(0xFFF3F1EC)
+    val Divider = Color(0xFFF3F1EC)
+    val Footer = Color(0xFFFAF9F7)
+    val Header: Brush get() = Brush.verticalGradient(listOf(Color.White, Color(0xFFFAF9F7)))
     val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
 }
 
@@ -228,7 +228,7 @@ internal fun NBAmount(value: Double, modifier: Modifier = Modifier, size: TextUn
             BubuFormat.number(shown.value.roundToInt().toLong(), lang),
             style = BubuType.display.copy(color = color, fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03f * size.value).sp), maxLines = 1
         )
-        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = if (color == Color.White) Color(0xFFE4DCFF) else BubuColor.Navy, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+        Text(BubuFormat.currency(lang), style = BubuType.heading.copy(color = if (color == Color.White) Color(0xFFEFECE6) else BubuColor.Navy, fontSize = size * 0.48f, fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -257,7 +257,7 @@ internal fun NBBarChart(values: List<Float>, labels: List<String>, modifier: Mod
                 val h = (size.height * f).coerceAtLeast(minH).coerceAtMost(size.height)
                 // board "Gains": lavender bars, the current one in a violet gradient
                 drawRoundRect(
-                    if (i == values.lastIndex) Brush.verticalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy), startY = size.height - h, endY = size.height) else androidx.compose.ui.graphics.SolidColor(BubuColor.OutlineVariant),
+                    if (i == values.lastIndex) Brush.verticalGradient(listOf(Color(0xFF2B3137), BubuColor.Navy), startY = size.height - h, endY = size.height) else androidx.compose.ui.graphics.SolidColor(BubuColor.OutlineVariant),
                     topLeft = Offset(i * slot + (slot - bw) / 2f, size.height - h), size = Size(bw, h), cornerRadius = CornerRadius(r, r)
                 )
             }

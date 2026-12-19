@@ -484,7 +484,7 @@ fun KherjaChip(
         ) {
             Text(
                 text = label,
-                color = if (selected) RoyalBlue else Color(0xFF111827),
+                color = if (selected) RoyalBlue else Color(0xFF111416),
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 style = MaterialTheme.typography.bodyMedium,
                 // One line, never wrapped mid-word: a squeezed chip used

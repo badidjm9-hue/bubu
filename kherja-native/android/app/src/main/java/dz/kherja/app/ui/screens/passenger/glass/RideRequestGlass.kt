@@ -535,9 +535,9 @@ private fun PriceCard(state: RideConfirmUiState, estimate: Double?, actions: Rid
 @Composable
 private fun WomenOnlyRow(on: Boolean, onChange: (Boolean) -> Unit, notAllowed: Boolean) {
     val title = stringResource(R.string.wd_title)
-    val track by animateColorAsState(if (on) BubuColor.Burgundy else Color(0xFFC9BDE8), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium), label = "wTrack")
+    val track by animateColorAsState(if (on) BubuColor.Burgundy else Color(0xFFA8AEB4), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium), label = "wTrack")
     val shape = RoundedCornerShape(20.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFFF6F1FF)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xFFF3F1EC)).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(value = on, role = Role.Switch, onValueChange = onChange).semantics { contentDescription = title },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

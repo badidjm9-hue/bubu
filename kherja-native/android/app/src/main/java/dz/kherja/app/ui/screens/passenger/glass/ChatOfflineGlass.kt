@@ -95,7 +95,7 @@ private fun ChatBubble(m: ChatMessageUi, onAction: (String) -> Unit) {
         Column(Modifier.fillMaxWidth(0.88f), horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             NBChatBubble(m.text, m.fromUser)
             if (m.offlineCached) Text(stringResource(R.string.bubu_chat_offline_cached), style = BubuType.caption.copy(color = NBMuted))
-            if (m.pending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFFC46B)))
+            if (m.pending) Text(stringResource(R.string.sync_pending), style = BubuType.caption.copy(color = Color(0xFFFBE3D9)))
             if (m.ticketId != null) Text(stringResource(R.string.bubu_chat_ticket, m.ticketId), style = BubuType.caption.copy(color = NBMuted))
             m.actions.forEach { (key, label) -> NBChatChip(label, { onAction(key) }) }
         }

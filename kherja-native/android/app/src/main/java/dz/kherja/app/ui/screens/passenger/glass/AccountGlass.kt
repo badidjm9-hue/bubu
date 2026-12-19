@@ -198,7 +198,7 @@ fun WalletContent(state: WalletUiState, actions: WalletActions) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 dz.kherja.app.ui.glass.VioletGlassCard(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.gs_wallet_cash_title), style = BubuType.heading.copy(color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold))
-                    Text(stringResource(R.string.gs_wallet_cash_body), style = BubuType.body.copy(color = Color(0xFFE4DCFF), fontSize = 13.sp), modifier = Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.gs_wallet_cash_body), style = BubuType.body.copy(color = Color(0xFFEFECE6), fontSize = 13.sp), modifier = Modifier.padding(top = 6.dp))
                 }
                 NBRow(stringResource(R.string.gp_pay_cash), icon = "payments", onClick = actions.onMethods, glass = false, trailing = { dz.kherja.app.ui.glass.LimeBadge("✓") })
             }
@@ -294,7 +294,7 @@ fun NotificationsContent(state: NotificationsUiState, actions: NotificationsActi
                         state.items.forEachIndexed { i, n ->
                             NBRow(
                                 n.title, subtitle = n.body, icon = n.icon, onClick = { actions.onRead(n.id) }, divider = i > 0, bold = true, glass = !n.read,
-                                trailing = { if (!n.read) Box(Modifier.size(9.dp).clip(CircleShape).background(BubuColor.Lime)) }
+                                trailing = { if (!n.read) Box(Modifier.size(9.dp).clip(CircleShape).background(BubuColor.Signal)) }
                             )
                         }
                     }
@@ -328,7 +328,7 @@ fun ProfileContent(state: ProfileUiState, actions: ProfileActions, bottomInset: 
         add(Triple("settings", stringResource(R.string.gs_settings_title), actions.onSettings))
         add(Triple("help", stringResource(R.string.gs_help_support), actions.onSupport))
     }
-    val navyTop = Color(0xFF0E1A33)
+    val navyTop = Color(0xFF1B2024)
     Box(Modifier.fillMaxSize().background(BubuColor.Background)) {
         Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
             AuthEnter(0) {
@@ -483,7 +483,7 @@ fun SupportContent(state: SupportUiState, actions: SupportActions) {
                     dz.kherja.app.ui.glass.BubuOrb("chat", 40.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.gs_ask_bubu), style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold))
-                        Text(stringResource(R.string.gs_ask_bubu_sub), style = BubuType.caption.copy(color = Color(0xFFE4DCFF), fontSize = 12.sp))
+                        Text(stringResource(R.string.gs_ask_bubu_sub), style = BubuType.caption.copy(color = Color(0xFFEFECE6), fontSize = 12.sp))
                     }
                 }
             }
@@ -564,7 +564,7 @@ fun TicketDetailContent(state: TicketDetailUiState, actions: TicketDetailActions
                                 ) {
                                     Text(stringResource(if (m.fromUser) R.string.gs_you else R.string.gs_bubu_team), style = BubuType.caption.copy(color = if (m.fromUser) BubuColor.BlueSoft else BubuColor.Blue, fontWeight = FontWeight.Bold))
                                     Text(m.text, style = BubuType.body.copy(color = if (m.fromUser) Color.White else BubuColor.Navy))
-                                    Text(m.dateText, style = BubuType.caption.copy(color = if (m.fromUser) Color(0xFFC5D1E8) else BubuColor.TextSecondary))
+                                    Text(m.dateText, style = BubuType.caption.copy(color = if (m.fromUser) Color(0xFFE7E4DF) else BubuColor.TextSecondary))
                                 }
                             }
                         }

@@ -140,7 +140,7 @@ fun DriverMapBackdrop(
 ) {
     val live = liveMap != null && !LocalInspectionMode.current
     val draw = dz.kherja.app.ui.glass.motion.rememberRouteDraw(start to end)
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEEF1F6))))) {
+    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF3F1EC))))) {
         if (live) { liveMap!!(Modifier.fillMaxSize()); return@Box }
         dz.kherja.app.ui.glass.BoardMap(Modifier.fillMaxSize(), route = if (start != null && end != null) dz.kherja.app.ui.glass.BOARD_ROUTE_DRIVER else null)
         if (false) Canvas(Modifier.fillMaxSize()) {
@@ -186,7 +186,7 @@ fun DriverMapSheetScreen(
     sheet: @Composable ColumnScope.() -> Unit,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFFEEF1F6))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFFF3F1EC))) {
         val large = LocalDensity.current.fontScale > 1.15f
         val h = minOf(mapHeight, maxHeight * (if (large) 0.24f else 0.34f))
         map(Modifier.fillMaxWidth().height(h))
@@ -201,7 +201,7 @@ fun DriverMapSheetScreen(
                 .bubuShadow(y = (-8).dp, blur = 30.dp, shape = shape, color = Color.Black, alpha = 0.35f)
                 .clip(shape).background(Color.White).navigationBarsPadding()
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).size(width = 44.dp, height = 5.dp).clip(CircleShape).background(Color(0xFFE3E7EF)))
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).size(width = 44.dp, height = 5.dp).clip(CircleShape).background(Color(0xFFE7E4DF)))
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp), content = sheet
@@ -238,7 +238,7 @@ fun DriverButton(
         BubuButtonStyle.Glass -> Triple(Color.White, BubuColor.StageDeep, BubuColor.Lavender)
         BubuButtonStyle.Destructive -> Triple(BubuColor.DangerSoft, BubuColor.OnDangerSoft, BubuColor.Danger.copy(alpha = 0.5f))
         BubuButtonStyle.Ghost -> Triple(Color.Transparent, BubuColor.StageDeep, BubuColor.StageDeep)
-        BubuButtonStyle.Lime -> Triple(BubuColor.Lime, BubuColor.Ink, null)
+        BubuButtonStyle.Lime -> Triple(BubuColor.Ink, BubuColor.OnPrimary, null)
     }
     Box(
         modifier.fillMaxWidth().heightIn(min = if (compact) DriverTouchMin else DriverPrimaryHeight)

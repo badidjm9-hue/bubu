@@ -206,7 +206,7 @@ fun DriverVerificationContent(s: DriverVerificationUi, a: DriverVerificationActi
                     }
                     val f by androidx.compose.animation.core.animateFloatAsState(if (s.rows.isEmpty()) 0f else done.toFloat() / s.rows.size, dz.kherja.app.ui.glass.motion.bubuMotion().counter(), label = "docs")
                     Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(BubuColor.OutlineVariant)) {
-                        Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF7B55F0), BubuColor.Navy))))
+                        Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF2B3137), BubuColor.Navy))))
                     }
                 }
             }

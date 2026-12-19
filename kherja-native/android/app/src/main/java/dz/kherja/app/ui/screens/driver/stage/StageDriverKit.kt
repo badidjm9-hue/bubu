@@ -136,10 +136,10 @@ fun StageButton(
 ) {
     val shape = if (kind == StageButtonKind.Lime) RoundedCornerShape(4.dp) else RoundedCornerShape(999.dp)
     val bg = if (!enabled) BubuColor.Lavender else when (kind) {
-        StageButtonKind.Primary -> BubuColor.StageDeep; StageButtonKind.Lime -> BubuColor.Lime; StageButtonKind.Glass -> Color.White; StageButtonKind.OnDeep -> Color.White
+        StageButtonKind.Primary -> BubuColor.StageDeep; StageButtonKind.Lime -> BubuColor.Ink; StageButtonKind.Glass -> Color.White; StageButtonKind.OnDeep -> Color.White
     }
     val fg = if (!enabled) BubuColor.TextSecondary else when (kind) {
-        StageButtonKind.Primary -> Color.White; StageButtonKind.Lime -> BubuColor.Ink; StageButtonKind.Glass -> BubuColor.StageDeep; StageButtonKind.OnDeep -> BubuColor.StageDeep
+        StageButtonKind.Primary -> Color.White; StageButtonKind.Lime -> BubuColor.OnPrimary; StageButtonKind.Glass -> BubuColor.StageDeep; StageButtonKind.OnDeep -> BubuColor.StageDeep
     }
     Row(
         modifier.let { if (fill) it.fillMaxWidth() else it }.heightIn(min = StageButtonHeight).clip(shape).background(bg)
@@ -186,7 +186,7 @@ fun StageChoiceRow(
             if (sub != null) Text(sub, style = StageBody.copy(color = if (selected) BubuColor.Ink else BubuColor.TextSecondary, fontSize = 16.sp), maxLines = 3)
         }
         Box(Modifier.size(28.dp).clip(CircleShape).background(if (selected) BubuColor.StageDeep else Color.White).border(1.5.dp, if (selected) BubuColor.StageDeep else BubuColor.Lilac, CircleShape), contentAlignment = Alignment.Center) {
-            if (pop > 0.01f) BubuIcon("check", size = 16.dp, tint = BubuColor.Lime, modifier = Modifier.scale(pop))
+            if (pop > 0.01f) BubuIcon("check", size = 16.dp, tint = BubuColor.OnPrimary, modifier = Modifier.scale(pop))
         }
     }
 }

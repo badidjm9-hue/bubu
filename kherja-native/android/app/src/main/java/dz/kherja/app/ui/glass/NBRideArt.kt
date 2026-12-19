@@ -70,28 +70,28 @@ import dz.kherja.app.ui.glass.motion.rememberRouteDraw
 
 // Stage palette under the old names (the ride / safety / chat screens read these).
 internal val NBDarkTop = Color(0xFFFFFFFF)
-internal val NBDarkBottom = Color(0xFFF8F5FF)
+internal val NBDarkBottom = Color(0xFFFAF9F7)
 internal val NBPanel = Color(0xFFFFFFFF)
-internal val NBPanelBorder = Color(0xFFEBE3FE)
-internal val NBPanelHigh = Color(0xFFEBE3FE)
-internal val NBMuted = Color(0xFF5F5873)
-internal val NBHandle = Color(0xFFEBE3FE)
-internal val NBBlue = Color(0xFF5318EB)
-internal val NBSky = Color(0xFFC6A5FF)
-internal val NBTrack = Color(0xFFEBE3FE)
-internal val NBPage = Color(0xFFF8F5FF)
-internal val NBFieldBorder = Color(0xFFEBE3FE)
+internal val NBPanelBorder = Color(0xFFF3F1EC)
+internal val NBPanelHigh = Color(0xFFF3F1EC)
+internal val NBMuted = Color(0xFF5F646A)
+internal val NBHandle = Color(0xFFF3F1EC)
+internal val NBBlue = Color(0xFF111416)
+internal val NBSky = Color(0xFFA8AEB4)
+internal val NBTrack = Color(0xFFF3F1EC)
+internal val NBPage = Color(0xFFFAF9F7)
+internal val NBFieldBorder = Color(0xFFF3F1EC)
 internal val NBDanger = Color(0xFFC0262D)
 
 internal fun nbDarkBrush(): Brush = Brush.verticalGradient(listOf(NBDarkTop, NBDarkBottom))
 
 // Light liquid-glass ride palette (white / grey / navy): hero pages, map, muted text, the small blue accent.
 internal val NBLightTop = Color.White
-internal val NBLightBottom = Color(0xFFF8F5FF)
-internal val NBMap = Color(0xFFF4EFFE)
-internal val NBMapBlock = Color(0xFFE9E0FD)
-internal val NBInkMuted = Color(0xFF5F5873)
-internal val NBGrey3 = Color(0xFFC6A5FF)
+internal val NBLightBottom = Color(0xFFFAF9F7)
+internal val NBMap = Color(0xFFF3F1EC)
+internal val NBMapBlock = Color(0xFFE7E4DF)
+internal val NBInkMuted = Color(0xFF5F646A)
+internal val NBGrey3 = Color(0xFFA8AEB4)
 internal fun nbLightBrush(): Brush = Brush.verticalGradient(listOf(NBLightTop, NBLightBottom))
 
 /** Staggered entrance of a sheet row (prototype `.stag`): fade + 14 dp rise, 70 ms apart. Reduce Motion / snapshots: final frame. */
@@ -174,29 +174,29 @@ internal fun DrawScope.nbDrawCarFront(k: Float, glow: Float) {
     scale(k, k, pivot = Offset.Zero) {
         drawOval(Brush.verticalGradient(listOf(NBSky.copy(alpha = 0.30f), Color.Transparent), 139f, 165f), Offset(10f, 139f), Size(340f, 26f))
         drawOval(Color.Black.copy(alpha = 0.35f), Offset(30f, 143f), Size(300f, 14f))
-        drawRoundRect(Color(0xFF070B14), Offset(38f, 116f), Size(40f, 36f), CornerRadius(11f)); drawRoundRect(Color(0xFF070B14), Offset(282f, 116f), Size(40f, 36f), CornerRadius(11f))
+        drawRoundRect(Color(0xFF06080A), Offset(38f, 116f), Size(40f, 36f), CornerRadius(11f)); drawRoundRect(Color(0xFF06080A), Offset(282f, 116f), Size(40f, 36f), CornerRadius(11f))
         val cabin = Path().apply { moveTo(92f, 80f); lineTo(112f, 40f); quadraticBezierTo(116f, 33f, 125f, 33f); lineTo(235f, 33f); quadraticBezierTo(244f, 33f, 248f, 40f); lineTo(268f, 80f); close() }
-        drawPath(cabin, Color(0xFFF4F7FC))
+        drawPath(cabin, Color(0xFFFAF9F7))
         val glass = Path().apply { moveTo(104f, 78f); lineTo(120f, 44f); quadraticBezierTo(122f, 41f, 127f, 41f); lineTo(233f, 41f); quadraticBezierTo(238f, 41f, 240f, 44f); lineTo(256f, 78f); close() }
-        drawPath(glass, Brush.verticalGradient(listOf(Color(0xFF1B2A4A), Color(0xFF0B1426)), 41f, 78f))
+        drawPath(glass, Brush.verticalGradient(listOf(Color(0xFF2B3137), Color(0xFF111416)), 41f, 78f))
         val body = Path().apply { moveTo(30f, 118f); cubicTo(30f, 96f, 40f, 83f, 64f, 78f); lineTo(296f, 78f); cubicTo(320f, 83f, 330f, 96f, 330f, 118f); lineTo(330f, 132f); quadraticBezierTo(330f, 138f, 324f, 138f); lineTo(36f, 138f); quadraticBezierTo(30f, 138f, 30f, 132f); close() }
-        drawPath(body, Brush.verticalGradient(listOf(Color.White, Color(0xFFEEF2F8), Color(0xFFC9D2E2)), 78f, 138f))
+        drawPath(body, Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F1EC), Color(0xFFE7E4DF)), 78f, 138f))
         val hood = Path().apply { moveTo(62f, 78f); lineTo(92f, 63f); lineTo(268f, 63f); lineTo(298f, 78f) }
-        drawPath(hood, Color(0xFFD2DAE8), style = Stroke(2f))
+        drawPath(hood, Color(0xFFE7E4DF), style = Stroke(2f))
         fun light() {
             val p = Path().apply { moveTo(42f, 96f); quadraticBezierTo(74f, 86f, 118f, 95f); lineTo(113f, 109f); quadraticBezierTo(74f, 104f, 44f, 108f); close() }
-            drawPath(p, Color.White); drawPath(p, Color(0xFFBCC7DB), style = Stroke(1.5f))
+            drawPath(p, Color.White); drawPath(p, Color(0xFFA8AEB4), style = Stroke(1.5f))
             val q = Path().apply { moveTo(52f, 98f); quadraticBezierTo(78f, 92f, 106f, 98f); lineTo(104f, 103f); quadraticBezierTo(78f, 100f, 53f, 103f); close() }
-            drawPath(q, Color(0xFFCFE6FF))
+            drawPath(q, Color(0xFFE7E4DF))
         }
         light(); withTransform({ translate(360f, 0f); scale(-1f, 1f, pivot = Offset.Zero) }) { light() }
         if (glow > 0f) {
             val r = 30f * glow
-            listOf(82f, 278f).forEach { cx -> drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9CCBFF).copy(alpha = 0.55f), NBSky.copy(alpha = 0f)), Offset(cx, 101f), r), r, Offset(cx, 101f)) }
+            listOf(82f, 278f).forEach { cx -> drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFFEFECE6).copy(alpha = 0.55f), NBSky.copy(alpha = 0f)), Offset(cx, 101f), r), r, Offset(cx, 101f)) }
         }
-        drawRoundRect(Color(0xFF0F172A), Offset(128f, 100f), Size(104f, 24f), CornerRadius(9f))
-        drawCircle(Color(0xFFD5DCE9), 8f, Offset(180f, 94f)); drawCircle(Color(0xFF9AA6BD), 8f, Offset(180f, 94f), style = Stroke(1.5f))
-        drawRoundRect(Color.White, Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f)); drawRoundRect(Color(0xFF9AA6BD), Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f), style = Stroke(1.2f))
+        drawRoundRect(Color(0xFF111416), Offset(128f, 100f), Size(104f, 24f), CornerRadius(9f))
+        drawCircle(Color(0xFFE7E4DF), 8f, Offset(180f, 94f)); drawCircle(Color(0xFFA8AEB4), 8f, Offset(180f, 94f), style = Stroke(1.5f))
+        drawRoundRect(Color.White, Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f)); drawRoundRect(Color(0xFFA8AEB4), Offset(148f, 125f), Size(64f, 15f), CornerRadius(2.5f), style = Stroke(1.2f))
     }
 }
 
@@ -368,7 +368,7 @@ internal fun NBChatHeader(title: String, status: String, online: Boolean, backDe
         BubuOrb("auto_awesome", 40.dp, active = true)
         Column(Modifier.weight(1f)) {
             Text(title, style = BubuType.label.copy(color = BubuColor.TextPrimary, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1)
-            Text((if (online) "● " else "") + status, style = BubuType.labelMd.copy(color = if (online) Color(0xFF4D7C0F) else BubuColor.Warning, fontSize = 12.sp), maxLines = 1)
+            Text((if (online) "● " else "") + status, style = BubuType.labelMd.copy(color = if (online) Color(0xFF0F6E5C) else BubuColor.Warning, fontSize = 12.sp), maxLines = 1)
         }
     }
 }

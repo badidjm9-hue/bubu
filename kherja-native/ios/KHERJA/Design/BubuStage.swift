@@ -105,7 +105,7 @@ struct BubuStageBackground: View {
 
 private enum BubuVehicleDrawing {
     static let sideBox = CGSize(width: 150, height: 64)
-    static let bodyTop = Color(bubuHex: 0x6A3FE6)
+    static let bodyTop = Color(bubuHex: 0x2B3137)
 
     /// Aspect-fit the viewBox into `size` (centred), like preserveAspectRatio xMidYMid meet.
     static func fit(_ ctx: inout GraphicsContext, _ size: CGSize, box: CGSize) {

@@ -237,15 +237,15 @@ fun BubuRadio(selected: Boolean) {
     Box(
         Modifier.size(24.dp).clip(CircleShape).background(if (selected) BubuColor.StageDeep else Color.White).border(if (selected) 0.dp else 2.dp, BubuColor.Lilac, CircleShape),
         contentAlignment = Alignment.Center
-    ) { if (selected) BubuIcon("check", size = 15.dp, tint = BubuColor.Lime) }
+    ) { if (selected) BubuIcon("check", size = 15.dp, tint = BubuColor.OnPrimary) }
 }
 
 @Composable
 fun BubuSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     // stage switch: lime track + deep knob when on, lavender track + white knob when off; the knob springs across (spring.pop)
     val m = dz.kherja.app.ui.glass.motion.bubuMotion()
-    val track by animateColorAsState(if (checked) BubuColor.Lime else BubuColor.Lavender, m.state(), label = "swTrack")
-    val knob by animateColorAsState(if (checked) BubuColor.StageDeep else Color.White, m.state(), label = "swKnob")
+    val track by animateColorAsState(if (checked) BubuColor.Success else BubuColor.Lavender, m.state(), label = "swTrack")
+    val knob by animateColorAsState(if (checked) Color.White else Color.White, m.state(), label = "swKnob")
     val x by androidx.compose.animation.core.animateFloatAsState(if (checked) 1f else 0f, m.pop(), label = "swX")
     // 54 x 48 dp touch target around the 54 x 32 track; real switch semantics (TalkBack: "switch, on/off").
     Box(

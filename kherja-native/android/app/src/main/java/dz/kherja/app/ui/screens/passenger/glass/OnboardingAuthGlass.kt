@@ -183,7 +183,7 @@ private fun RoleCard(icon: String, title: String, body: String, selected: Boolea
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         BubuIcon(icon, size = 28.dp, tint = if (selected) Color.White else BubuColor.Navy)
-        Column(Modifier.weight(1f)) { Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = FontWeight.W700, color = if (selected) Color.White else BubuColor.TextPrimary)); Text(body, style = BubuType.bodySm.copy(fontSize = 13.sp, color = if (selected) Color(0xFFE4DCFF) else BubuColor.TextSecondary)) }
+        Column(Modifier.weight(1f)) { Text(title, style = BubuType.label.copy(fontSize = 16.sp, fontWeight = FontWeight.W700, color = if (selected) Color.White else BubuColor.TextPrimary)); Text(body, style = BubuType.bodySm.copy(fontSize = 13.sp, color = if (selected) Color(0xFFEFECE6) else BubuColor.TextSecondary)) }
         if (selected) dz.kherja.app.ui.glass.LimeBadge("✓")
     }
 }

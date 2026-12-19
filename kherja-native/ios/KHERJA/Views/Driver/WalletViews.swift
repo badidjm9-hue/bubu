@@ -349,7 +349,7 @@ private struct WalletTopupCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 StagePill(text: L(topup.statusKey),
-                          background: ok ? BubuColor.lime : (bad ? BubuColor.dangerSoft : BubuColor.warningSoft),
+                          background: ok ? BubuColor.successSoft : (bad ? BubuColor.dangerSoft : BubuColor.warningSoft),
                           foreground: ok ? BubuColor.ink : (bad ? BubuColor.onDangerSoft : BubuColor.onWarningSoft))
             }
             if bad, let reason = topup.rejectionReason, !reason.isEmpty {

@@ -187,13 +187,13 @@ struct ActiveTripContent: View {
             }
             Rectangle().fill(BubuColor.lilac.opacity(0.7)).frame(width: 2, height: 10).padding(.leading, 4)
             HStack(spacing: 10) {
-                Circle().fill(BubuColor.lime).frame(width: 10, height: 10)
+                Circle().fill(BubuColor.signal).frame(width: 10, height: 10)
                 Text(state.destinationName).bubuText(.label, color: .white).lineLimit(1)
                 Spacer(minLength: 6)
                 Text(formatDZD(state.fareDZD))
                     .monospacedDigit()
                     .font(BubuFont.font(size: 15, weight: 700, arabic: false))
-                    .foregroundColor(BubuColor.lime)
+                    .foregroundColor(.white)
             }
         }
         .padding(.horizontal, 18)

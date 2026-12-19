@@ -173,7 +173,7 @@ struct DriverDashboardContent: View {
             BubuDisplayTitle(line1: L("stage.driver.ready1"), line2: L("stage.driver.ready2"), size: 42)
                 .bubuEnter(0)
             if let error = state.onlineError {
-                Text(error).bubuText(.bodySm, color: BubuColor.lime)
+                Text(error).bubuText(.bodySm, color: BubuColor.danger)
             }
             HStack(alignment: .top, spacing: 8) {
                 if let trips = state.weeklyTrips {

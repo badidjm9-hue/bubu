@@ -146,10 +146,10 @@ fun OnlineDot(online: Boolean, modifier: Modifier = Modifier, size: Dp = 12.dp) 
     }
     Canvas(modifier.size(size + 14.dp)) {
         val c = center; val r = size.toPx() / 2f
-        val col = if (online) BubuColor.Lime else BubuColor.Outline
+        val col = if (online) BubuColor.Success else BubuColor.Outline
         if (online) {
-            drawCircle(Color(0xFFEEF9D2), r + 3.dp.toPx(), c)
-            if (pulse > 0f) drawCircle(BubuColor.Lime.copy(alpha = 0.35f * pulse), r + 3.dp.toPx() + 4.dp.toPx() * pulse, c)
+            drawCircle(Color(0xFFE3F0EC), r + 3.dp.toPx(), c)
+            if (pulse > 0f) drawCircle(BubuColor.Success.copy(alpha = 0.35f * pulse), r + 3.dp.toPx() + 4.dp.toPx() * pulse, c)
         }
         drawCircle(col, r, c)
     }
@@ -224,7 +224,7 @@ private val motoFrame by lazy { p("M34 46l22-16h36l24 16") }
 private val motoTank by lazy { p("M52 30c6-11 24-14 42-9l10 9z") }
 private val motoSeat by lazy { p("M40 27l26-5 4 6-28 4z") }
 
-private val BodyTop = Color(0xFF6A3FE6)
+private val BodyTop = Color(0xFF5F646A)
 private val GlassTop = Color.White
 
 /** Stage side-view car (board `#car-side`) into a 150 x 64 box at the origin, scaled to [width] px. */
@@ -332,8 +332,8 @@ private val cityDashed by lazy { listOf(cityRoads[1].first, cityRoads[2].first) 
 /** Stage map palette: day (lavender, white roads) and night (inside a deep purple stage card). */
 data class StageMapColors(val bg: Color, val block: Color, val park: Color, val water: Color, val road: Color, val line: Color) {
     companion object {
-        val Day = StageMapColors(Color(0xFFF4EFFE), Color(0xFFE9E0FD), Color(0xFFE2F4C8), Color(0xFFDCCDFD), Color.White, Color(0xFFE0D3FB))
-        val Night = StageMapColors(Color(0xFF2D146B), Color(0xFF38197C), Color(0xFF3B2D72), Color(0xFF230D55), Color(0xFF4A2B93), Color(0xFF5F40AC))
+        val Day = StageMapColors(Color(0xFFF3F1EC), Color(0xFFE7E4DF), Color(0xFFE3F0EC), Color(0xFFE7E4DF), Color.White, Color(0xFFE7E4DF))
+        val Night = StageMapColors(Color(0xFF1B2024), Color(0xFF1B2024), Color(0xFF2B3137), Color(0xFF111416), Color(0xFF2B3137), Color(0xFF5F646A))
     }
 }
 

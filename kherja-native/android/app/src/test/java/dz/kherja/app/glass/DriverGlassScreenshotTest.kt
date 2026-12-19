@@ -133,7 +133,7 @@ class DriverGlassScreenshotTest {
         snap("d63_wallet_withdraw") {
             DriverWithdrawContent(DriverWithdrawUi("5000", "ccp", "0012345 67", listOf(WithdrawalRow("1", 3000.0, "bank_transfer", "paid", "2026-11-24"), WithdrawalRow("2", 1500.0, "ccp", "requested", "2026-12-01"))), DriverWithdrawActions())
         }
-        snap("d63_wallet_error") { DriverWithdrawContent(DriverWithdrawUi("90000", errorText = "amount_dzd exceeds available balance (4200 DZD)", amountInvalid = false), DriverWithdrawActions()) }
+        snap("d63_wallet_error") { DriverWithdrawContent(DriverWithdrawUi("90000", errorText = "Amount is higher than your balance.", amountInvalid = false), DriverWithdrawActions()) }
         snap("d63_wallet_success") { DriverWithdrawContent(DriverWithdrawUi(success = true), DriverWithdrawActions()) }
         tab("d69_my_trips", "trips") { DriverHistoryContent(DriverSamples.history, DriverHistoryActions()) }
         tab("d69_my_trips_empty", "trips") { DriverHistoryContent(DriverUiEmptyHistory, DriverHistoryActions()) }

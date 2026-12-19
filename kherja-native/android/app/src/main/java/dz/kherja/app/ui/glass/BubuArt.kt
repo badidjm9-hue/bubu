@@ -37,7 +37,7 @@ private fun Color.a(alpha: Float) = copy(alpha = this.alpha * alpha)
 
 private fun DrawScope.wheel(c: Offset, r: Float, deg: Float, alpha: Float) {
     drawCircle(BubuColor.Navy.a(alpha), r, c)
-    drawCircle(Color(0xFFCFE9F1).a(alpha), r * 0.58f, c)
+    drawCircle(Color(0xFFE7E4DF).a(alpha), r * 0.58f, c)
     rotate(deg, c) {
         for (k in 0 until 5) {
             rotate(k * 72f, c) {
@@ -61,7 +61,7 @@ fun DrawScope.drawBubuCar(width: Float, wheelDeg: Float = 0f, alpha: Float = 1f)
     }
     drawPath(cabin, body)
     // windows
-    val glass = Color(0xFFE6F8FD).a(alpha)
+    val glass = Color(0xFFF3F1EC).a(alpha)
     drawPath(Path().apply { moveTo(60f, 52f); cubicTo(64f, 41f, 72f, 32f, 82f, 31f); lineTo(97f, 31f); lineTo(97f, 52f); close() }, glass)
     drawPath(Path().apply { moveTo(104f, 31f); lineTo(121f, 31f); cubicTo(132f, 32f, 140f, 42f, 146f, 52f); lineTo(104f, 52f); close() }, glass)
     // lower body
@@ -111,7 +111,7 @@ fun DrawScope.drawBubuParcel(width: Float, alpha: Float = 1f) = unitBox(PARCEL_W
     val top = Path().apply { moveTo(10f, 38f); lineTo(36f, 26f); lineTo(92f, 26f); lineTo(66f, 38f); close() }
     drawPath(front, BubuColor.BurgundySoft.a(alpha))
     drawPath(side, BubuColor.Burgundy.a(alpha))
-    drawPath(top, Color(0xFFD9944A).a(alpha))
+    drawPath(top, Color(0xFFE4572E).a(alpha))
     // tape
     drawPath(Path().apply { moveTo(34f, 38f); lineTo(46f, 38f); lineTo(46f, 88f); lineTo(34f, 88f); close() }, Color.White.a(0.55f * alpha))
     drawPath(Path().apply { moveTo(34f, 38f); lineTo(60f, 26f); lineTo(72f, 26f); lineTo(46f, 38f); close() }, Color.White.a(0.7f * alpha))

@@ -245,13 +245,13 @@ fun SosHoldButton(enabled: Boolean, busy: Boolean, onConfirmed: () -> Unit, modi
         val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "sosGlow")
         val v by t.animateFloat(0.7f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1400), androidx.compose.animation.core.RepeatMode.Reverse), label = "g"); v
     }
-    val red = Color(0xFFFF4D57)
+    val red = Color(0xFFFF6B73)
     Box(modifier.size(264.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = center
             drawCircle(Brush.radialGradient(listOf(red.copy(alpha = 0.5f * glow), Color.Transparent), c, size.minDimension / 2f), size.minDimension / 2f, c)
             drawCircle(red.copy(alpha = 0.35f), 128.dp.toPx(), c, style = Stroke(2.dp.toPx()))
-            drawCircle(Color(0xFFE3E7EF), 108.dp.toPx(), c, style = Stroke(10.dp.toPx()))
+            drawCircle(Color(0xFFE7E4DF), 108.dp.toPx(), c, style = Stroke(10.dp.toPx()))
             if (p > 0f) drawArc(
                 Color(0xFFFF6B73), -90f, 360f * p, false, topLeft = Offset(c.x - 108.dp.toPx(), c.y - 108.dp.toPx()),
                 size = Size(216.dp.toPx(), 216.dp.toPx()), style = Stroke(10.dp.toPx(), cap = StrokeCap.Round)
@@ -262,7 +262,7 @@ fun SosHoldButton(enabled: Boolean, busy: Boolean, onConfirmed: () -> Unit, modi
                 .graphicsLayer { val s = if (holding && !m.reduced) dz.kherja.app.ui.glass.BubuMotionSpec.PressScale else 1f; scaleX = s; scaleY = s }
                 .bubuShadow(y = 20.dp, blur = 50.dp, shape = CircleShape, color = red, alpha = 0.45f)
                 .clip(CircleShape)
-                .background(if (enabled) Brush.linearGradient(listOf(Color(0xFFFF6B73), Color(0xFFC0262D))) else Brush.linearGradient(listOf(Color(0xFFB8BFCC), Color(0xFF9AA3B5))))
+                .background(if (enabled) Brush.linearGradient(listOf(Color(0xFFFF6B73), Color(0xFFC0262D))) else Brush.linearGradient(listOf(Color(0xFFA8AEB4), Color(0xFFA8AEB4))))
                 .semantics {
                     role = Role.Button; contentDescription = label
                     // Accessibility: a deliberate double-tap action sends immediately (TalkBack users cannot "hold").
@@ -321,11 +321,11 @@ data class SosActions(
 )
 
 private val SosPanel = Color(0xFFFFFFFF)
-private val SosPanelLine = Color(0xFFE3E7EF)
-private val SosPanelHigh = Color(0xFFEEF1F6)
-private val SosMuted = Color(0xFF5B6782)
+private val SosPanelLine = Color(0xFFE7E4DF)
+private val SosPanelHigh = Color(0xFFF3F1EC)
+private val SosMuted = Color(0xFF5F646A)
 private val SosChipBg = Color(0xFFFFFFFF)
-private val SosChipLine = Color(0xFFE3E7EF)
+private val SosChipLine = Color(0xFFE7E4DF)
 
 @Composable
 fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null) {
@@ -333,7 +333,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
     val density = LocalDensity.current
     // board "SOS": pink glow at the button, lavender below
     Box(Modifier.fillMaxSize().background(BubuColor.Background).drawBehind {
-        drawRect(Brush.radialGradient(listOf(Color(0xFFFFE1E5), BubuColor.Background), center = Offset(size.width / 2f, size.height * 0.38f), radius = size.width * 0.9f))
+        drawRect(Brush.radialGradient(listOf(Color(0xFFFDE7E8), BubuColor.Background), center = Offset(size.width / 2f, size.height * 0.38f), radius = size.width * 0.9f))
     }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -354,7 +354,7 @@ fun SosContent(s: SosUiState, a: SosActions, holdProgressOverride: Float? = null
                 AnimatedContent(s.phase == SosPhase.SENT || s.phase == SosPhase.CANCELLED, transitionSpec = m.stateTransform(), label = "sosTrigger") { done ->
                     if (!done) Box(contentAlignment = Alignment.Center) {
                         // board: a red ring pings out of the SOS button every 2.4 s (still under Reduce Motion)
-                        dz.kherja.app.ui.glass.BoardRadar(Modifier.size(260.dp), active = s.phase == SosPhase.IDLE, color = Color(0xFFD7263D), dot = false)
+                        dz.kherja.app.ui.glass.BoardRadar(Modifier.size(260.dp), active = s.phase == SosPhase.IDLE, color = Color(0xFFC0262D), dot = false)
                         SosHoldButton(enabled = s.phase != SosPhase.SENDING, busy = s.phase == SosPhase.SENDING, onConfirmed = a.onSend, holdProgressOverride = holdProgressOverride)
                     }
                     else Column(Modifier.height(264.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
