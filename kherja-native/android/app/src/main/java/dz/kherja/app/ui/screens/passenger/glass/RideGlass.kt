@@ -9,7 +9,6 @@ import dz.kherja.app.ui.glass.StageGlassCircle
 import dz.kherja.app.ui.glass.StageRouteCard
 import dz.kherja.app.ui.glass.StageCodeCard
 import dz.kherja.app.ui.glass.StageRollingText
-import dz.kherja.app.ui.glass.StageWhiteCard
 import dz.kherja.app.ui.glass.StageLink
 import dz.kherja.app.ui.glass.StageLogo
 import dz.kherja.app.ui.glass.boardStagger
@@ -448,77 +447,76 @@ private fun phaseTitle(phase: TripPhase): String = stringResource(
 )
 
 /**
- * Stage driver-arriving scene (deep purple): "VOTRE CHAUFFEUR" eyebrow, "Arrive dans / N min" display (the REAL ETA; the
- * number slides up when it changes), a night map card (the live map when available), the white driver card, the lime ride
- * code (only a real one), the from → to card, then "Partager le trajet" (white pill) and "Annuler".
+ * Waiting for the driver — the same shape as the ride itself: the map fills the screen and a sheet
+ * sits on it. Watching the car come is the whole point of this screen, and it used to be a 160 dp
+ * thumbnail in the middle of a dark page with the bottom half empty.
  */
 @Composable
 private fun ArrivingScreen(state: ActiveTripUiState, actions: ActiveTripActions, liveMap: (@Composable (Modifier) -> Unit)? = null) {
     val live = liveMap != null && !LocalInspectionMode.current
     val eta = state.etaMinutes?.takeIf { state.phase != TripPhase.ARRIVED }
-    StageBackground {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Column(Modifier.bubuDeblur(state.loading)) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StageGlassCircle("arrow_back", actions.onBack, stringResource(R.string.gp_back), mirror = true)
-                    StageEyebrow(stringResource(R.string.stage_your_driver), Modifier.weight(1f).padding(horizontal = 8.dp), onDark = true)
-                    if (actions.onSos != null) dz.kherja.app.ui.screens.safety.SosChip(actions.onSos)
-                    StageGlassCircle("support_agent", actions.onSupport, stringResource(R.string.gp_support))
-                }
-                Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp).boardStagger(0)) {
-                    if (eta != null) {
-                        Text(stringResource(R.string.stage_arrives_in), style = BubuType.displayLg.copy(fontSize = 40.sp, lineHeight = 42.sp, color = Color.White))
-                        StageRollingText(eta, stringResource(R.string.stage_minutes, eta), BubuType.displayLg.copy(fontSize = 40.sp, lineHeight = 42.sp, color = BubuColor.Lilac))
-                    } else StageDisplay(phaseTitle(state.phase), null, size = 34)
-                    if (state.phase == TripPhase.ARRIVED) Text(stringResource(R.string.gp_trip_arrived_body), style = BubuType.body.copy(color = BubuColor.Lavender), modifier = Modifier.padding(top = 6.dp))
-                }
-                Box(
-                    Modifier.padding(horizontal = 20.dp).padding(top = 16.dp).boardStagger(1).fillMaxWidth().height(160.dp)
-                        .clip(RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(24.dp))
-                ) {
-                    if (live) liveMap!!(Modifier.fillMaxSize()) else dz.kherja.app.ui.glass.BoardMap(Modifier.fillMaxSize(), route = dz.kherja.app.ui.glass.BOARD_ROUTE, night = true)
-                }
-            }
-            Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+        val mapMod = Modifier.fillMaxWidth().height(maxHeight * 0.62f)
+        if (live) liveMap!!(mapMod) else dz.kherja.app.ui.glass.BoardMap(mapMod, route = dz.kherja.app.ui.glass.BOARD_ROUTE, night = false)
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = Color.White, tint = BubuColor.Ink, border = NBFieldBorder, shadow = true)
+            Spacer(Modifier.weight(1f))
+            if (actions.onSos != null) dz.kherja.app.ui.screens.safety.SosChip(actions.onSos)
+            dz.kherja.app.ui.glass.GlassIconButton("support_agent", actions.onSupport, size = 44.dp, contentDescription = stringResource(R.string.gp_support))
+        }
+        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(min = maxHeight * 0.42f, max = maxHeight * 0.74f)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OfflineStrip(state.offline)
-                if (state.driver != null) Box(Modifier.boardStagger(2)) { StageDriverCard(state.driver, state.phase != TripPhase.COMPLETED, actions) }
-                if (state.pin != null) Box(Modifier.boardStagger(3)) { PinCard(state.pin) }
-                Box(Modifier.boardStagger(4)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (eta != null) {
+                        Text(stringResource(R.string.stage_arrives_in), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary, letterSpacing = 0.5.sp))
+                        StageRollingText(eta, stringResource(R.string.stage_minutes, eta), BubuType.displayLg.copy(fontSize = 34.sp, lineHeight = 38.sp, color = BubuColor.Ink))
+                    } else {
+                        Text(phaseTitle(state.phase), style = BubuType.display.copy(fontSize = 26.sp, color = BubuColor.Ink))
+                    }
+                    if (state.phase == TripPhase.ARRIVED) Text(stringResource(R.string.gp_trip_arrived_body), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary))
+                }
+                if (state.driver != null) NBStagger(1) { SheetDriverRow(state.driver, state.phase != TripPhase.COMPLETED, actions) }
+                if (state.pin != null) NBStagger(2) { PinCard(state.pin) }
+                NBStagger(3) {
                     StageRouteCard(
                         state.pickup.ifBlank { stringResource(R.string.stage_current_position) },
                         state.dropoff.ifBlank { stringResource(R.string.gp_dash) } + if (state.fareDzd > 0) " · " + money(state.fareDzd) else "",
                     )
                 }
             }
-            Spacer(Modifier.weight(1f).heightIn(min = 20.dp))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 18.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                BubuButton(stringResource(R.string.safety_share_trip), actions.onShare, Modifier.weight(1f, fill = false).widthIn(min = 200.dp), style = BubuButtonStyle.Accent, leadingIcon = "share")
-                StageLink(stringResource(R.string.gp_cancel_ride), actions.onCancel, onDark = true)
+                Box(Modifier.weight(1f)) { BubuButton(stringResource(R.string.safety_share_trip), actions.onShare, leadingIcon = "share") }
+                StageLink(stringResource(R.string.gp_cancel_ride), actions.onCancel)
             }
         }
     }
 }
 
-/** White driver card on the stage: lilac initials, bold name, car · rating ★ (real values only), lavender call / message circles. */
+/** Driver row on a white sheet: initials, name and car, plate, call / message. Used while waiting and during the ride. */
 @Composable
-private fun StageDriverCard(d: DriverInfo, canContact: Boolean, actions: ActiveTripActions) {
+private fun SheetDriverRow(d: DriverInfo, canContact: Boolean, actions: ActiveTripActions) {
     val rating = d.rating?.takeIf { it > 0 }?.let { r -> r.toString().take(3) + " ★" }
     val sub = listOfNotNull(d.vehicle, rating).joinToString(" · ")
-    StageWhiteCard(padding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NBAvatar(d.name, 48.dp)
-            Column(Modifier.weight(1f)) {
-                Text(d.name, style = BubuType.section.copy(color = BubuColor.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (sub.isNotBlank()) Text(sub, style = BubuType.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (d.plate != null) Text(d.plate, style = BubuType.caption.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-            }
-            if (canContact && d.phone != null) {
-                dz.kherja.app.ui.glass.StageCircleButton("call", actions.onCall, stringResource(R.string.gp_call_driver))
-                dz.kherja.app.ui.glass.StageCircleButton("chat", actions.onMessage, stringResource(R.string.gp_message_driver))
-            }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        NBAvatar(d.name, 50.dp)
+        Column(Modifier.weight(1f)) {
+            Text(d.name, style = BubuType.section.copy(color = BubuColor.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(sub, style = BubuType.bodySm.copy(fontSize = 13.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (d.plate != null) Text(d.plate, style = BubuType.bodySm.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), maxLines = 1)
+        }
+        if (canContact && d.phone != null) {
+            dz.kherja.app.ui.glass.StageCircleButton("call", actions.onCall, stringResource(R.string.gp_call_driver))
+            dz.kherja.app.ui.glass.StageCircleButton("chat", actions.onMessage, stringResource(R.string.gp_message_driver))
         }
     }
 }

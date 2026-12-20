@@ -96,19 +96,21 @@ fun StageCodeCard(title: String, hint: String, code: String, modifier: Modifier 
  */
 @Composable
 fun StageRouteCard(start: String, end: String, modifier: Modifier = Modifier) {
+    // Lives on the white trip sheet now, so it reads in ink on a warm surface. It used to be white
+    // text at 12 % white — correct on the old dark stage, invisible the moment the sheet turned white.
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(22.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(BubuColor.SurfaceContainer).border(1.dp, BubuColor.OutlineVariant, RoundedCornerShape(22.dp))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White).border(3.dp, BubuColor.Lilac, CircleShape))
-            Text(start, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White).border(3.dp, BubuColor.Ink, CircleShape))
+            Text(start, style = BubuType.label.copy(color = BubuColor.Ink, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.padding(start = 4.dp).width(2.dp).height(10.dp).background(BubuColor.Lilac.copy(alpha = 0.7f)))
+        Box(Modifier.padding(start = 4.dp).width(2.dp).height(10.dp).background(BubuColor.Outline.copy(alpha = 0.5f)))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(BubuColor.Success))
-            Text(end, style = BubuType.label.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(end, style = BubuType.label.copy(color = BubuColor.Ink, fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
