@@ -371,6 +371,11 @@ CREATE INDEX IF NOT EXISTS idx_offer_events_offer ON offer_events(offer_id, crea
 CREATE INDEX IF NOT EXISTS idx_rides_rider ON rides(rider_id);
 CREATE INDEX IF NOT EXISTS idx_rides_driver ON rides(driver_id);
 CREATE INDEX IF NOT EXISTS idx_rides_status ON rides(status);
+-- The driver feed asks "open requests whose pickup is inside this box"; without the coordinates on
+-- the index that is a scan of every ride ever taken.
+CREATE INDEX IF NOT EXISTS idx_rides_open_pickup ON rides(status, pickup_lat, pickup_lng);
+CREATE INDEX IF NOT EXISTS idx_parcels_open_pickup ON parcels(status, pickup_lat, pickup_lng);
+CREATE INDEX IF NOT EXISTS idx_goods_open_pickup ON goods_deliveries(status, pickup_lat, pickup_lng);
 CREATE INDEX IF NOT EXISTS idx_ride_offers_ride ON ride_offers(ride_id);
 CREATE INDEX IF NOT EXISTS idx_trips_rider ON trips(rider_id);
 CREATE INDEX IF NOT EXISTS idx_trips_driver ON trips(driver_id);

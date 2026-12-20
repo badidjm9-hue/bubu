@@ -1836,6 +1836,54 @@ route('POST', '/drivers/location', 'required', (ctx) => {
     .run(ctx.body.latitude, ctx.body.longitude, nowIso(), nowIso(), profile.id);
   return { status: 204, body: null };
 });
+// ---------------------------------------------------------------- the driver feed's search area
+// Scanning every open request in the country and measuring each one is the naive matching loop:
+// it grows with the city, and it put a ride in Oran in front of a driver in Algiers. Uber's answer
+// is H3 — index each point into a hex cell, look at your cell, then the ring of neighbours, then
+// the next ring. This backend has no dependencies, so the same idea is done with a latitude /
+// longitude box the SQLite index can use, widened in steps until the feed has something in it.
+const FEED_RINGS_KM = [20, 60];
+// A box that certainly contains every point within `km`; the exact haversine still runs after it.
+function boundingBox(lat, lng, km) {
+  const dLat = km / 111.32;
+  const cos = Math.cos(lat * Math.PI / 180);
+  const dLng = Math.abs(cos) < 0.01 ? 180 : km / (111.32 * cos);
+  return { minLat: lat - dLat, maxLat: lat + dLat, minLng: lng - dLng, maxLng: lng + dLng };
+}
+/**
+ * Rows of `table` whose pickup the driver could actually drive to.
+ *
+ * 20 km first; if the town is quiet, once more at 60 km. Beyond that the queue stays empty rather
+ * than offering a ride in another wilaya — nobody accepts a pickup 300 km away, and showing it was
+ * the old behaviour, not a safety net. A request with no coordinates cannot be placed on any ring,
+ * so it is always kept and lands at the end of the feed.
+ * No driver position (never reported one): everything, because there is nothing to measure from.
+ */
+function nearPickup(table, where, params, driverLoc) {
+  const order = ' ORDER BY created_at DESC';
+  if (!driverLoc) return db.prepare('SELECT * FROM ' + table + ' WHERE ' + where + order).all(...params);
+  const blind = db.prepare('SELECT * FROM ' + table + ' WHERE ' + where + ' AND (pickup_lat IS NULL OR pickup_lng IS NULL)' + order).all(...params);
+  const boxed = db.prepare('SELECT * FROM ' + table + ' WHERE ' + where
+    + ' AND pickup_lat IS NOT NULL AND pickup_lng IS NOT NULL AND pickup_lat BETWEEN ? AND ? AND pickup_lng BETWEEN ? AND ?' + order);
+  for (const km of FEED_RINGS_KM) {
+    const b = boundingBox(driverLoc.latitude, driverLoc.longitude, km);
+    const rows = boxed.all(...params, b.minLat, b.maxLat, b.minLng, b.maxLng)
+      .filter((r) => (haversineKm(driverLoc, { latitude: r.pickup_lat, longitude: r.pickup_lng }) ?? Infinity) <= km);
+    if (rows.length) return rows.concat(blind);
+  }
+  return blind;
+}
+// The feed is ordered by how long it takes to reach the pickup, not by who asked last: a request
+// 4 minutes away belongs above one that arrived a second ago on the far side of town. A row we
+// cannot place (no coordinates) keeps its place at the end rather than being dropped.
+function byPickupTime(a, b) {
+  const ea = a.eta_minutes ?? null, eb = b.eta_minutes ?? null;
+  if (ea !== eb) { if (ea == null) return 1; if (eb == null) return -1; return ea - eb; }
+  const da = a.distance_to_pickup_km ?? null, dbk = b.distance_to_pickup_km ?? null;
+  if (da !== dbk) { if (da == null) return 1; if (dbk == null) return -1; return da - dbk; }
+  return a.offered_at < b.offered_at ? 1 : -1;
+}
+
 route('GET', '/drivers/requests', 'required', (ctx) => {
   const { profile } = requireDriverProfile(ctx);
   const p = parsePagination(ctx.query);
@@ -1854,9 +1902,8 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
   // Women-only requests (prefer_female_driver) are invisible to everyone but verified women drivers.
   const womenOnly = isWomenDriver(profile) ? '' : ' AND prefer_female_driver = 0';
   const rideRows = ctx.user.role === 'courier' ? []
-    : db.prepare("SELECT * FROM rides WHERE status IN ('searching','offered','counter_offered') AND (driver_id IS NULL OR driver_id = ?)" + womenOnly + " ORDER BY created_at DESC")
-      .all(profile.id);
-  const parcelRows = db.prepare("SELECT * FROM parcels WHERE status IN ('created','searching') AND driver_id IS NULL" + womenOnly + " ORDER BY created_at DESC").all();
+    : nearPickup('rides', "status IN ('searching','offered','counter_offered') AND (driver_id IS NULL OR driver_id = ?)" + womenOnly, [profile.id], driverLoc);
+  const parcelRows = nearPickup('parcels', "status IN ('created','searching') AND driver_id IS NULL" + womenOnly, [], driverLoc);
   const myTester = !!getUser(profile.user_id).is_tester;
   const realmOk = (ownerId) => { const o = getUser(ownerId); return !!(o && o.is_tester) === myTester; };
   const items = [
@@ -1865,8 +1912,8 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
       distance_to_pickup_km: distTo(r.pickup_lat, r.pickup_lng), eta_minutes: pickupEta(profile, r).eta_minutes })),
     ...parcelRows.filter((x) => realmOk(x.sender_id)).map((x) => ({ id: x.id, kind: 'parcel', ride: null, parcel: parcelOut(x), offered_at: x.created_at,
       expires_at: new Date(new Date(x.created_at).getTime() + 120 * 1000).toISOString(),
-      distance_to_pickup_km: distTo(x.pickup_lat, x.pickup_lng) })),
-  ].sort((a, b) => (a.offered_at < b.offered_at ? 1 : -1));
+      ...pickupEta(profile, { pickup_lat: x.pickup_lat, pickup_lng: x.pickup_lng }) })),
+  ].sort(byPickupTime);
   if ((getUser(profile.user_id) || {}).role === 'courier') { // legacy weekly block: couriers only (parcels / food, switched off)
     maybeRollSettlements();
     const cb = commissionEngine.blockState(db, profile.id);
@@ -1875,14 +1922,14 @@ route('GET', '/drivers/requests', 'required', (ctx) => {
     // Wallet below the flat commission (wallet V3): the queue is empty and the client is told why (same flags the weekly block used).
     return { status: 200, body: { data: [], page: p.page, page_size: p.page_size, total: 0, commission_blocked: true, blocked_reason: 'wallet_low', overdue_dzd: 0, oldest_due_date: null } };
   }
-  const goodsRows = db.prepare("SELECT * FROM goods_deliveries WHERE status IN ('created','searching') AND driver_id IS NULL" + womenOnly + " ORDER BY created_at DESC").all();
+  const goodsRows = nearPickup('goods_deliveries', "status IN ('created','searching') AND driver_id IS NULL" + womenOnly, [], driverLoc);
   for (const gd of goodsRows) {
     if (!realmOk(gd.sender_id)) continue;
     items.push({ id: gd.id, kind: 'goods', ride: null, parcel: null, goods: goodsOut(gd), offered_at: gd.created_at,
       expires_at: new Date(new Date(gd.created_at).getTime() + 120 * 1000).toISOString(),
-      distance_to_pickup_km: distTo(gd.pickup_lat, gd.pickup_lng) });
+      ...pickupEta(profile, { pickup_lat: gd.pickup_lat, pickup_lng: gd.pickup_lng }) });
   }
-  items.sort((a, b) => (a.offered_at < b.offered_at ? 1 : -1));
+  items.sort(byPickupTime);
   const total = items.length;
   return { status: 200, body: { data: items.slice(p.offset, p.offset + p.page_size), page: p.page, page_size: p.page_size, total, commission_blocked: false } };
 });
