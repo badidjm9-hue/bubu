@@ -95,7 +95,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
     val live = state.phase == RequestPhase.NEW || state.phase == RequestPhase.SENDING
     val blocked = state.commissionBlockedDzd != null
     DriverMapSheetScreen(
-        mapHeight = if (state.kind == RequestKind.RIDE && state.canCounter && state.suggestions.isNotEmpty()) 280.dp else 420.dp,
+        mapHeight = if (state.kind == RequestKind.RIDE && state.canCounter) 280.dp else 420.dp,
         map = { m ->
             DriverMapBackdrop(
                 m, start = if (deliveryLike) Offset2(0.23f, 0.71f) else Offset2(0.23f, 0.71f), end = Offset2(0.77f, 0.20f),
@@ -185,12 +185,17 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 state.suggestions.forEach { q -> Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(BubuColor.Lavender).pressScale({ actions.onSuggest(q) }), contentAlignment = Alignment.Center) { Text(money(q), style = BubuType.label.copy(color = BubuColor.StageDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1) } }
                                 val other = stringResource(R.string.dp_rq_other)
-                                Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(BubuColor.Lavender).pressScale(actions.onCounter).semantics { contentDescription = other }, contentAlignment = Alignment.Center) { BubuIcon("edit", size = 22.dp, tint = BubuColor.StageDeep) }
+                                Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(BubuColor.Lavender).pressScale(actions.onCounter).semantics { contentDescription = other }, contentAlignment = Alignment.Center) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        BubuIcon("edit", size = 18.dp, tint = BubuColor.StageDeep)
+                                        Text(other, style = BubuType.label.copy(color = BubuColor.StageDeep, fontWeight = FontWeight.Bold), maxLines = 1)
+                                    }
+                                }
                             }
                         }
                         DriverButton(stringResource(R.string.dp_close), actions.onBack, style = BubuButtonStyle.Glass)
                         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(actions.onDecline), contentAlignment = Alignment.Center) { Text(stringResource(R.string.dp_rq_decline), style = BubuType.label.copy(color = BubuColor.StageDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold)) }
-                    } else
+                    } else {
                     // ONE obvious tap: Accept (big, blue). Refuse is the small grey pill. Blocked drivers get the same slot, but it leads to paying (never a dead end).
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         DriverButton(stringResource(R.string.gd_decline), actions.onDecline, Modifier.width(112.dp), style = BubuButtonStyle.Glass, enabled = state.phase != RequestPhase.SENDING)
@@ -202,6 +207,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         )
                     }
                     if (state.canCounter && !blocked) DriverButton(stringResource(R.string.gd_propose_price), actions.onCounter, style = BubuButtonStyle.Ghost, enabled = state.phase == RequestPhase.NEW, compact = true)
+                    }
                 }
                 RequestPhase.ACCEPTED -> DriverButton(stringResource(R.string.gd_req_continue), actions.onContinue, style = if (deliveryLike) BubuButtonStyle.Burgundy else BubuButtonStyle.Accent, trailingIcon = "arrow_forward")
                 else -> DriverButton(stringResource(R.string.gd_back_to_requests), actions.onBack, style = BubuButtonStyle.Glass)

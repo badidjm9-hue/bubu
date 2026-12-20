@@ -19,7 +19,7 @@ import org.junit.Test
 class DriverGlassScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.Light.NoActionBar")
-    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
+    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } } }
     private fun tab(name: String, key: String, content: @Composable () -> Unit) = snap(name) {
         Box(Modifier) { content(); BubuBottomBar(driverNavItems(), key, {}, Modifier.align(Alignment.BottomCenter)) }
     }
@@ -207,7 +207,7 @@ class DriverGlassArabicScreenshotTest {
         deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = com.android.resources.LayoutDirection.RTL),
         theme = "android:Theme.Material.Light.NoActionBar", supportsRtl = true,
     )
-    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
+    private fun snap(name: String, content: @Composable () -> Unit) = paparazzi.snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } } }
     private fun tab(name: String, key: String, content: @Composable () -> Unit) = snap(name) {
         Box(Modifier) { content(); BubuBottomBar(driverNavItems(), key, {}, Modifier.align(Alignment.BottomCenter)) }
     }
@@ -235,7 +235,7 @@ object DriverSamples {
         approval = DriverApprovalStatus.APPROVED, nearbyRequests = 3, zone = "Algiers", docsVerified = true, unread = 1,
     )
     val ride = DriverRequestUi(
-        RequestKind.RIDE, "r1", 4.8, 9, "Hay Hydra", "Belouizdad, Algiers", "1.1 km away", "Alex Morgan", "4.9", priceDzd = 620.0, secondsLeft = 18, canCounter = true,
+        RequestKind.RIDE, "r1", 4.8, 9, "Hay Hydra", "Belouizdad, Algiers", "1.1 km", "Alex Morgan", "4.9", priceDzd = 620.0, secondsLeft = 18, canCounter = true,
     )
     val food = DriverRequestUi(
         RequestKind.FOOD, "f1", 3.2, null, "Casbah Burger Hub, Kouba", "Bab Ezzouar, Algiers", itemLine = "2x Double Smash Meal", itemSub = "Collect 1,850 DZD cash", priceDzd = 290.0, secondsLeft = 16,

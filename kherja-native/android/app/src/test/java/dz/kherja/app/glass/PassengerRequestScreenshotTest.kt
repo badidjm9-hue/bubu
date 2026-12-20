@@ -44,7 +44,7 @@ internal abstract class PassengerRequestShots(private val t: Txt, private val ta
     abstract val paparazzi: Paparazzi
 
     private fun snap(name: String, rtl: Boolean, content: @Composable () -> Unit) = paparazzi.snapshot("${tag}_$name") {
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
     }
     private val rtl get() = tag.startsWith("ar")
     private val route get() = RouteSummary(t.pickup, t.dest, 3.8, 11)

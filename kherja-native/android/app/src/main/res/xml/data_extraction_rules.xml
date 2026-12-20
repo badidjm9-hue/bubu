@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ rules. `cloud-backup` is Google Drive; `device-transfer` is the
+     cable/Wi-Fi copy to a new phone the user is holding.
+
+     Same exclusions as backup_rules.xml and for the same reasons: session tokens
+     that cannot survive the Keystore anyway, the emergency contacts of people who
+     never agreed to a cloud copy, the device identity the server is bound to, and
+     the local ride / offline-confirmation databases.
+
+     Device transfer excludes the same files: a cloned device identity would make
+     two phones present the same signed identity to the server. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="kherja_auth_encrypted.xml" />
+        <exclude domain="sharedpref" path="bubu_emergency_contacts.xml" />
+        <exclude domain="sharedpref" path="bubu_device_identity.xml" />
+        <exclude domain="sharedpref" path="bubu_mesh.xml" />
+        <exclude domain="sharedpref" path="bubu_driver_job.xml" />
+        <exclude domain="database" path="kherja.db" />
+        <exclude domain="database" path="bubu_mesh.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="kherja_auth_encrypted.xml" />
+        <exclude domain="sharedpref" path="bubu_device_identity.xml" />
+        <exclude domain="sharedpref" path="bubu_mesh.xml" />
+        <exclude domain="database" path="bubu_mesh.db" />
+    </device-transfer>
+</data-extraction-rules>

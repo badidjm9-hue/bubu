@@ -190,15 +190,19 @@ data class RideSearchActions(
 fun offerCountdown(seconds: Int): String = "%d:%02d".format(seconds.coerceAtLeast(0) / 60, seconds.coerceAtLeast(0) % 60)
 
 @Composable
-fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions) {
+fun RideSearchContent(state: RideSearchUiState, actions: RideSearchActions, liveMap: (@Composable (Modifier) -> Unit)? = null) {
     val failed = state.phase == SearchPhase.SYNC_FAILED || state.phase == SearchPhase.NO_DRIVER
     val hasOffers = state.phase == SearchPhase.OFFERS || state.phase == SearchPhase.ACCEPTING
     BoxWithConstraints(Modifier.fillMaxSize().background(nbLightBrush())) {
-        NBRadar(Modifier.fillMaxWidth().height(maxHeight * 0.56f), active = state.phase == SearchPhase.SEARCHING || hasOffers)
+        // The real map of your route while drivers answer — the radar is only the fallback
+        // when no map is available (previews, snapshots, no network).
+        val topH = maxHeight * (if (hasOffers) 0.34f else 0.52f)
+        if (liveMap != null) liveMap(Modifier.fillMaxWidth().height(topH))
+        else NBRadar(Modifier.fillMaxWidth().height(topH), active = state.phase == SearchPhase.SEARCHING || hasOffers)
         Box(Modifier.statusBarsPadding().padding(start = 20.dp, top = 12.dp)) {
             NBRoundButton("arrow_back", stringResource(R.string.gp_back), actions.onBack, bg = Color.White, tint = BubuColor.Navy, border = NBFieldBorder, shadow = true)
         }
-        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(min = maxHeight * 0.46f, max = maxHeight * 0.70f)) {
+        NBSheet(Modifier.align(Alignment.BottomCenter).heightIn(min = maxHeight * (if (hasOffers) 0.60f else 0.46f), max = maxHeight * (if (hasOffers) 0.82f else 0.70f))) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(top = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -340,7 +344,7 @@ fun OfferCard(o: OfferItem, proposed: Double, busy: Boolean, actions: RideSearch
             Column {
                 Spacer(Modifier.height(10.dp))
                 // ONE obvious action. While the driver still has to answer our counter, the card says so instead of showing a dead button.
-                if (!waitingForDriver) BubuButton(stringResource(R.string.rq_accept_for, money(o.priceDzd)), { actions.onAccept(o) }, style = BubuButtonStyle.Accent, height = 48.dp, enabled = open, loading = busy || o.busy)
+                if (!waitingForDriver) BubuButton(stringResource(R.string.rq_accept_for, money(o.priceDzd)), { actions.onAccept(o) }, style = BubuButtonStyle.Primary, height = 48.dp, enabled = open, loading = busy || o.busy)
                 else Text(stringResource(R.string.rq_offer_wait_note), style = BubuType.bodySm, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     if (!waitingForDriver) BubuTextButton(stringResource(R.string.rq_offer_other_price), { if (open) actions.onCounter(o) }, Modifier.defaultMinSize(minHeight = 48.dp))

@@ -83,7 +83,7 @@ private object CommissionShots {
 }
 
 private const val CP_THEME = "android:Theme.Material.Light.NoActionBar"
-private fun Paparazzi.cpSnap(name: String, content: @Composable () -> Unit) = snapshot(name) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } }
+private fun Paparazzi.cpSnap(name: String, content: @Composable () -> Unit) = snapshot(name) { androidx.compose.runtime.CompositionLocalProvider(dz.kherja.app.ui.screens.passenger.glass.LocalEnterFrame provides 2_000L) { BubuTheme { dz.kherja.app.ui.glass.motion.ProvideBubuMotion(true) { content() } } } }
 private val RTL = com.android.resources.LayoutDirection.RTL
 
 class CommissionEnScreenshotTest {

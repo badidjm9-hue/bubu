@@ -85,7 +85,7 @@ fun CommissionDashboardContent(s: CommissionUi, a: CommissionActions) {
         footer = {
             if (canPay) NBButton(
                 stringResource(R.string.gd_pay_commission_amount, money(s.payableDzd)), a.onPay, leadingIcon = "payments",
-                style = if (s.state == CommissionState.OVERDUE) BubuButtonStyle.Accent else BubuButtonStyle.Primary
+                style = BubuButtonStyle.Primary
             )
         }
     ) {
@@ -191,7 +191,7 @@ fun CommissionOverdueContent(s: OverdueUi, onSettle: () -> Unit, onHistory: () -
         header = { BubuEnterItem(0) { NBStatusHeader("warning", stringResource(R.string.gd_overdue_title), tone = BubuTone.Danger) } },
         footer = {
             DriverOfflineStrip(s.offline)
-            if (canPay) NBButton(stringResource(R.string.gd_settle_now), onSettle, style = BubuButtonStyle.Accent)
+            if (canPay) NBButton(stringResource(R.string.gd_settle_now), onSettle, style = BubuButtonStyle.Primary)
             NBButton(stringResource(R.string.cp_overdue_payments), onHistory, style = if (canPay) BubuButtonStyle.Glass else BubuButtonStyle.Primary, compact = canPay)
         }
     ) {

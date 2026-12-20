@@ -20,9 +20,12 @@ class FlavorConfigTest {
     }
 
     @Test fun theUnifiedAppKeepsTheHistoricalIdAndVersion() {
+        // The id is the promise: everyone who installed the passenger app gets the unified
+        // app as an update, never a second icon. The version only has to keep moving
+        // forward — pinning the exact number here just breaks the build on every release.
         assertEquals("dz.bubu.passenger", BuildConfig.APPLICATION_ID)
-        assertEquals(16, BuildConfig.VERSION_CODE)
-        assertEquals("1.3.0-beta1", BuildConfig.VERSION_NAME)
+        assertTrue("versionCode must not go backwards (Play rejects that)", BuildConfig.VERSION_CODE >= 16)
+        assertTrue("versionName is <major>.<minor>.<patch> with an optional -tag", Regex("""^\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?$""").matches(BuildConfig.VERSION_NAME))
     }
 
     @Test fun everyAccountBelongsInTheOneApp() {

@@ -308,7 +308,7 @@ fun GoodsRequestContent(state: GoodsRequestUiState, actions: GoodsRequestActions
         stringResource(R.string.gs_goods_title), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = {
             if (state.error != null) BubuInlineError(stringResource(if (state.error == "offline_queued") R.string.gs_order_offline else R.string.gs_order_failed))
-            BubuButton(stringResource(R.string.rq_goods_request), actions.onRequest, style = BubuButtonStyle.Accent, loading = state.submitting, enabled = !state.offline, height = 58.dp, trailingIcon = "arrow_forward")
+            BubuButton(stringResource(R.string.rq_goods_request), actions.onRequest, style = BubuButtonStyle.Primary, loading = state.submitting, enabled = !state.offline, height = 58.dp, trailingIcon = "arrow_forward")
         }
     ) {
         OfflineStrip(state.offline)

@@ -116,7 +116,9 @@ fun RideSearchScreenGlass(vm: PassengerViewModel, negotiationVm: NegotiationView
                 onCounterSend = { r?.let { rr -> threads.firstOrNull { it.id == counterId }?.let { driverOffersVm.counter(rr.id, it, counterDzd) } }; counterId = null },
                 onCounterDismiss = { counterId = null },
                 onRetry = { r?.let { vm.bookRide(paymentMethod = it.paymentMethod, proposedFare = it.proposedFare, preferFemaleDriver = it.preferFemaleDriver == true && !WomenDriver.isNotAllowed(it.errorCode)) } ?: nav.popBackStack() },
-            )
+            ),
+            // The map of your own route while the offers come in, like every other map screen.
+            liveMap = { m -> dz.kherja.app.ui.shared.KherjaMap(modifier = m, pickup = r?.pickup, dropoff = r?.dropoff) },
         )
     }
 }

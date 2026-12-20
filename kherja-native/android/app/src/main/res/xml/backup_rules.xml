@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules for Android 11 and older (fullBackupContent).
+
+     What must never leave the phone in a Google Drive backup:
+     - kherja_auth_encrypted: the session tokens. The file is encrypted with a key
+       that lives in the Android Keystore and never leaves the device, so a restored
+       copy cannot be decrypted anyway — it would only come back as an unreadable
+       file that breaks sign-in on the new device.
+     - bubu_emergency_contacts: the names and phone numbers of the user's family.
+       Third parties never agreed to being copied to anyone's cloud account.
+     - bubu_device_identity: the device id paired with the Keystore signing key that
+       the server knows. A restored copy would give two devices the same identity.
+     - kherja.db / bubu_mesh.db: rides, places, and signed offline confirmations.
+
+     Everything else (language, the accepted policy version, UI preferences) is
+     fine to restore and is what makes a new phone feel set up already. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="kherja_auth_encrypted.xml" />
+    <exclude domain="sharedpref" path="bubu_emergency_contacts.xml" />
+    <exclude domain="sharedpref" path="bubu_device_identity.xml" />
+    <exclude domain="sharedpref" path="bubu_mesh.xml" />
+    <exclude domain="sharedpref" path="bubu_driver_job.xml" />
+    <exclude domain="database" path="kherja.db" />
+    <exclude domain="database" path="bubu_mesh.db" />
+</full-backup-content>

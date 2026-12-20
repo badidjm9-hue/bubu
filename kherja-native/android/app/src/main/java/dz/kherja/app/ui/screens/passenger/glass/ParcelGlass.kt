@@ -84,7 +84,7 @@ fun ParcelRequestContent(state: ParcelRequestUiState, actions: ParcelRequestActi
         stringResource(R.string.gp_send_parcel), onBack = actions.onBack, backDescription = stringResource(R.string.gp_back),
         footer = {
             if (state.bookFailed) BubuInlineError(stringResource(R.string.gp_parcel_book_failed))
-            BubuButton(stringResource(R.string.rq_parcel_send), actions.onSend, style = BubuButtonStyle.Accent, enabled = canSend && state.priceDzd != null && !state.estimateLoading, loading = state.booking, height = 60.dp, trailingIcon = "arrow_forward")
+            BubuButton(stringResource(R.string.rq_parcel_send), actions.onSend, style = BubuButtonStyle.Primary, enabled = canSend && state.priceDzd != null && !state.estimateLoading, loading = state.booking, height = 60.dp, trailingIcon = "arrow_forward")
         }
     ) {
         OfflineStrip(state.offline)
