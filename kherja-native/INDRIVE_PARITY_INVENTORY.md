@@ -101,3 +101,25 @@ These block "real end-to-end" far more than any missing screen does.
    colour"; I need the hue.
 
 Nothing is claimed as complete. Phases 3 to 8 have not started.
+
+## 6. Evidence added: user-supplied screen recording (2026-12-20)
+
+Source: a 6.07 s, 1080x1920 screen recording provided by the owner (HEVC, no audio track). It shows the French-language
+Algerian build of the reference app (prices in DA). I looked at 6 frames (1 per second). This is **observed behaviour of
+the booking and negotiation screen only**; it is not a REA analysis and says nothing about server rules.
+
+| Observation | Frame | Implication for BUBU |
+|---|---|---|
+| Route preview on map, destination chip with ETA at top | 1, 5 | Present in concept in `BookRideView`; check route line rendering |
+| Bottom sheet lists vehicle classes (car, moto, premium) each with ETA, capacity, price | 1, 5 | `rides/estimate` per class: verify it returns all classes at once |
+| A **recommended fare** (288 DA) with large -/+ stepper to change the offer (254 DA) | 1, 5 | Matches `proposed_fare`; the stepper UX and the "recommended" label are the key UI pattern |
+| "Confirm" button disabled until a price is set | 2-4 | Verify validation of bounds client-side |
+| Search phase with countdown timer (1:56 -> 1:09) and progress bar | 2-4 | Needs a request expiry/timeout state: check `rides` status values and server expiry |
+| Live counter "6 drivers viewing your request", "14 drivers have looked" with avatars | 3, 4 | **Not found in BUBU spec.** Would need a "viewed by" count on the ride |
+| Stage titles: searching -> "Proposal of your fare" -> "Waiting for responses, you choose your driver" | 2-4 | Maps to offers list; verify the passenger chooses among offers |
+| "Verified drivers" shield badge | 2 | Ties to driver document approval; cosmetic trust cue |
+| **Auto-accept offer** toggle ("accept an offer of X DA within N min") | 1-5 | **Not found in BUBU spec.** Candidate feature |
+| Home sheet: "Where and for how much?", recent places, service tiles (city rides, delivery, intercity, freight) | 6 | BUBU has delivery/parcels/goods; intercity not found |
+
+Design reference image provided (a lime-green Dribbble-style ride UI collage): treated as mood only. BUBU keeps its own
+palette (#075BFF, #85003F, #F7F8FC, #101A3C). No layout or asset will be copied.
