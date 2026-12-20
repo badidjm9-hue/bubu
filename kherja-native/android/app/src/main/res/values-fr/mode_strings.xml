@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_driver">Mode conducteur</string>
-    <string name="mode_passenger">Mode passager</string>
+    <string name="mode_driver">Passer en conducteur</string>
+    <string name="mode_passenger">Passer en passager</string>
     <string name="mode_become_driver">Devenir conducteur</string>
     <string name="mode_switch_driver_desc">Passer du côté conducteur de votre compte</string>
     <string name="mode_switch_passenger_desc">Passer du côté passager de votre compte</string>

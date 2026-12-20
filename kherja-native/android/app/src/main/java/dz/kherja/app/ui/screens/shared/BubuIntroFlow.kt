@@ -100,6 +100,9 @@ import dz.kherja.app.ui.glass.drawBubuParcel
 import dz.kherja.app.ui.glass.drawBubuScooter
 import dz.kherja.app.ui.glass.motion.LocalReduceMotion
 import dz.kherja.app.ui.glass.pressScale
+import dz.kherja.app.ui.screens.passenger.glass.LegalActions
+import dz.kherja.app.ui.screens.passenger.glass.LegalContent
+import dz.kherja.app.ui.screens.passenger.glass.LegalUiState
 import dz.kherja.app.ui.screens.passenger.glass.StitchPage
 import dz.kherja.app.ui.screens.safety.AppMark
 import dz.kherja.app.ui.viewmodel.SettingsViewModel
@@ -107,15 +110,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
-/** Pre-login stages: splash → (first launch) language → (passenger app) 3 intro pages → done. */
+/** Pre-login stages: splash → (first launch, or a new policy) one welcome screen → done. */
 private const val ST_SPLASH = 0
-private const val ST_LANGUAGE = 1
-private const val ST_PAGES = 2
-private const val ST_CONSENT = 3
+private const val ST_WELCOME = 1
 
 /**
- * BUBU pre-login flow (both apps). Returning users see only the short splash settle. First launch: the full Aqua splash,
- * then the language chooser (applies immediately, app-wide), then — passenger app only — three intro pages.
+ * BUBU pre-login flow. Returning users see only the short splash settle. A first launch — or a policy that changed —
+ * adds ONE screen: language, what BUBU does, and Continue. There is no separate consent step and no carousel: continuing
+ * is the acceptance, recorded with the policy version, exactly as the line above the button says.
  * [onFinished] is called once (the caller persists "onboarding seen"). State is saveable: choosing a language re-creates
  * the Activity and the flow resumes on the same step.
  */
@@ -123,7 +125,6 @@ private const val ST_CONSENT = 3
 @Composable
 fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: dz.kherja.app.ui.viewmodel.LegalViewModel? = null, consent: dz.kherja.app.data.local.ConsentStore? = null, onFinished: () -> Unit) {
     var stage by rememberSaveable { mutableIntStateOf(ST_SPLASH) }
-    var page by rememberSaveable { mutableIntStateOf(0) }
     val language by settingsVm.language.collectAsState()
     val reduced = LocalReduceMotion.current
     val needsConsent = remember { consent?.needsConsent ?: false }
@@ -139,57 +140,78 @@ fun BubuIntroFlow(settingsVm: SettingsViewModel, firstLaunch: Boolean, legalVm: 
         ) { s ->
             when (s) {
                 ST_SPLASH -> {
-                    val after = { if (firstLaunch) stage = ST_LANGUAGE else if (needsConsent) stage = ST_CONSENT else onFinished() }
+                    val after = { if (firstLaunch || needsConsent) stage = ST_WELCOME else onFinished() }
                     BubuSplash(onFinished = after, fast = !firstLaunch)
                 }
-                ST_LANGUAGE -> BubuLanguageChooser(
-                    selected = language,
-                    onSelect = settingsVm::setLanguage,
-                    onContinue = { stage = ST_CONSENT }
-                )
-                ST_CONSENT -> {
+                else -> {
                     val doc by (legalVm?.document ?: kotlinx.coroutines.flow.MutableStateFlow<dz.kherja.app.data.model.LegalDocument?>(null)).collectAsState()
                     val loading by (legalVm?.isLoading ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
                     val cached by (legalVm?.isCachedCopy ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
-                    BubuConsentScreen(
-                        onAccept = { consent?.accept(); if (firstLaunch) stage = ST_PAGES else onFinished() },
-                        policy = ConsentPolicyState(doc?.body, doc?.updatedAt, loading, cached), onLoadPolicy = { legalVm?.load("privacy", language) }
+                    BubuWelcome(
+                        selected = language, onSelect = settingsVm::setLanguage,
+                        onContinue = { consent?.accept(); onFinished() },
+                        policy = ConsentPolicyState(doc?.body, doc?.updatedAt, loading, cached),
+                        onLoadPolicy = { legalVm?.load("privacy", language) },
                     )
                 }
-                else -> BubuIntroPages(
-                    page = page, onPage = { page = it.coerceIn(0, INTRO_PAGES - 1) },
-                    onSkip = onFinished, onNext = { if (page >= INTRO_PAGES - 1) onFinished() else page++ }
-                )
             }
         }
     }
 }
 
-// ============================================================================ language chooser
+// ============================================================================ welcome (the only pre-login screen)
 /**
- * First-run language chooser (Night Blue): dark hero (mark + BUBU wordmark) and a white sheet holding the title in all three
- * languages, three big cards with the NATIVE names (العربية · Français · English) and Continue. One tap selects AND applies the
- * language (the screen re-renders in it, RTL for Arabic). The device language is pre-selected, so zero taps also works.
+ * The one screen before sign-in: pick a language, read in one line what BUBU is, continue. One tap selects AND applies the
+ * language (the screen re-renders in it, RTL for Arabic); the device language is pre-selected, so zero taps also works.
+ * The line above the button says that continuing accepts the policy, and [onContinue] is what records it — there is no
+ * separate consent screen and no carousel to swipe through before a first ride.
  */
 @Composable
-fun BubuLanguageChooser(selected: Language, onSelect: (Language) -> Unit, onContinue: () -> Unit, frame: Long? = null) {
+fun BubuWelcome(
+    selected: Language, onSelect: (Language) -> Unit, onContinue: () -> Unit,
+    policy: ConsentPolicyState = ConsentPolicyState(), onLoadPolicy: () -> Unit = {},
+    showPolicy: Boolean = false, frame: Long? = null,
+) {
+    var reading by rememberSaveable { mutableStateOf(showPolicy) }
+    if (reading) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { onLoadPolicy() }
+        val bundled = stringResource(R.string.privacy_bundled_body).replace("\\n", "\n")
+        LegalContent(
+            LegalUiState(true, policy.loading && policy.body == null, false, policy.body ?: bundled, policy.updated, policy.cached, false),
+            LegalActions(onBack = { reading = false }, onRetry = onLoadPolicy)
+        )
+        return
+    }
     NBHeroSheetPage(
         onBack = null, backDescription = null, compact = true, frame = frame,
         footer = {
-            Text(stringResource(R.string.lang_chooser_hint), style = BubuType.bodySm, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // The acceptance IS the Continue tap, so the sentence that says so sits right above the button.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.welcome_legal), style = BubuType.bodySm, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Box(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).pressScale(onClick = { reading = true }).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.consent_read), style = BubuType.labelMd.copy(color = BubuColor.Ink, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+                }
+            }
             BubuButton(stringResource(R.string.gs_continue), onContinue, trailingIcon = "arrow_forward", height = 60.dp)
         },
     ) {
         BubuEnterItem(0, frameMs = frame) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.lang_prompt_ar), style = BubuType.display.copy(fontFamily = BubuArabicFamily, color = BubuColor.Navy, fontSize = 28.sp, fontWeight = FontWeight.W800), textAlign = TextAlign.Center)
-                Text(stringResource(R.string.lang_prompt_fr), style = BubuType.heading.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
-                Text(stringResource(R.string.lang_prompt_en), style = BubuType.heading.copy(fontFamily = BubuLatinFamily, color = BubuColor.NavyMid), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lang_prompt_ar), style = BubuType.title.copy(fontFamily = BubuArabicFamily, color = BubuColor.Navy, fontSize = 20.sp, fontWeight = FontWeight.W700), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lang_prompt_fr), style = BubuType.bodySm.copy(fontFamily = BubuLatinFamily, color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.lang_prompt_en), style = BubuType.bodySm.copy(fontFamily = BubuLatinFamily, color = BubuColor.TextSecondary), textAlign = TextAlign.Center)
             }
         }
         val groupLabel = stringResource(R.string.lang_chooser_a11y_group)
-        Column(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupLabel }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = groupLabel }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AppLocale.supported.forEachIndexed { i, lang -> BubuEnterItem(i + 1, frameMs = frame) { LanguageCard(lang, lang == selected) { onSelect(lang) } } }
+        }
+        // what the app is, in one line — the three carousel pages collapsed into the sentence that matters
+        BubuEnterItem(AppLocale.supported.size + 1, frameMs = frame) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.welcome_value_title), style = BubuType.title.copy(color = BubuColor.Navy, fontWeight = FontWeight.W700), modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.welcome_value_body), style = BubuType.bodySm.copy(color = BubuColor.TextSecondary), modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -228,141 +250,5 @@ private fun LanguageCard(lang: Language, isSelected: Boolean, onClick: () -> Uni
     }
 }
 
-// ============================================================================ intro pages (passenger app)
-const val INTRO_PAGES = 3
-
-private class IntroPage(val kind: Int, val chip1Icon: String, val chip1: Int, val chip2Icon: String, val chip2: Int, val title: Int, val body: Int)
-private val introPages = listOf(
-    IntroPage(0, "sell", R.string.gs_onb1_chip1, "group", R.string.gs_onb1_chip2, R.string.gs_onb1_title, R.string.gs_onb1_body),
-    IntroPage(1, "restaurant", R.string.gs_onb2_chip1, "local_shipping", R.string.gs_onb2_chip2, R.string.gs_onb2_title, R.string.gs_onb2_body),
-    IntroPage(2, "pin", R.string.gs_onb3_chip1, "verified_user", R.string.gs_onb3_chip2, R.string.gs_onb3_title, R.string.gs_onb3_body),
-)
-
-/**
- * Three intro pages (ride / delivery / parcel), Night Blue: a dark scene (night skyline, road, the BUBU vehicle) on top and a white
- * sheet that springs up with the two chips, title, text, dots and the navy Next button. Swipe OR the Next / Skip buttons.
- */
-@Composable
-fun BubuIntroPages(page: Int, onPage: (Int) -> Unit, onSkip: () -> Unit, onNext: () -> Unit, frame: Long? = null) {
-    val pg = introPages[page.coerceIn(0, INTRO_PAGES - 1)]
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val anim = rememberNBHeroAnim(nbStatic(frame))
-    Box(
-        Modifier.fillMaxSize().background(NBDarkBrush).pointerInput(page, rtl) {
-            var dx = 0f
-            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-                val forward = if (rtl) dx > 80 else dx < -80
-                val back = if (rtl) dx < -80 else dx > 80
-                if (forward) onPage(page + 1) else if (back) onPage(page - 1)
-            }) { _, d -> dx += d }
-        }
-    ) {
-        NBSwoosh(Modifier.fillMaxWidth().height(360.dp))
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(0.42f).fillMaxWidth().heightIn(min = 160.dp)) {
-                androidx.compose.runtime.key(page) { BubuEnterItem(0, Modifier.fillMaxSize(), frameMs = frame) { NBIntroArt(pg.kind, Modifier.fillMaxSize(), frame) } }
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BubuMark(40.dp, ring = anim.ring)
-                        Text(stringResource(R.string.app_name), style = BubuType.label.copy(color = BubuColor.Blue, fontWeight = FontWeight.W800))
-                    }
-                    val skip = stringResource(R.string.gs_skip)
-                    Box(
-                        Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(NBPanel)
-                            .border(1.dp, NBPanelLine, RoundedCornerShape(BubuRadius.Pill)).pressScale(onSkip).padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center
-                    ) { Text(skip, style = BubuType.labelMd.copy(fontSize = 14.sp, color = BubuColor.Navy)) }
-                }
-            }
-            Column(
-                Modifier.weight(0.58f).fillMaxWidth().graphicsLayer { translationY = size.height * (1f - anim.sheet).coerceAtLeast(0f) }
-                    .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(Color.White)
-            ) {
-                androidx.compose.runtime.key(page) {
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        BubuEnterItem(0, frameMs = frame) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                IntroChip(pg.chip1Icon, pg.chip1, Modifier.weight(1f)); IntroChip(pg.chip2Icon, pg.chip2, Modifier.weight(1f))
-                            }
-                        }
-                        BubuEnterItem(1, frameMs = frame) { Text(stringResource(pg.title), style = BubuType.display.copy(fontWeight = FontWeight.W800, color = BubuColor.Navy), modifier = Modifier.fillMaxWidth()) }
-                        BubuEnterItem(2, frameMs = frame) { Text(stringResource(pg.body), style = BubuType.bodyLg.copy(fontSize = 15.sp, color = BubuColor.TextSecondary), modifier = Modifier.fillMaxWidth()) }
-                    }
-                }
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    BubuPageDots(INTRO_PAGES, page)
-                    BubuButton(stringResource(if (page >= INTRO_PAGES - 1) R.string.gs_get_started else R.string.gs_next), onNext, trailingIcon = "arrow_forward", height = 60.dp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IntroChip(icon: String, label: Int, modifier: Modifier) {
-    Row(
-        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(BubuRadius.Pill)).background(BubuColor.LightBlue).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        BubuIcon(icon, size = 20.dp, tint = BubuColor.OnLightBlue)
-        Text(stringResource(label), style = BubuType.labelMd.copy(color = BubuColor.OnLightBlue), maxLines = 2)
-    }
-}
-
-/**
- * Intro art, all drawn in Compose (vector, sharp at any size): an aqua scene with a glass road and the BUBU vehicle of the
- * page — sedan (ride), delivery scooter, parcel with its PIN card. Wheels turn, the road scrolls, the parcel bobs.
- * Reduce Motion / [frame] pin the animation.
- */
-@Composable
-fun BubuIntroScene(kind: Int, modifier: Modifier = Modifier, frame: Long? = null) {
-    val reduced = LocalReduceMotion.current
-    val clock = produceState(initialValue = frame ?: 0L, frame, reduced) {
-        if (frame != null || reduced) return@produceState
-        val t0 = withFrameMillis { it }
-        while (true) withFrameMillis { value = it - t0 }
-    }
-    val t = clock.value
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    androidx.compose.foundation.Canvas(modifier.background(Brush.verticalGradient(listOf(Color(0xFFE7E4DF), Color(0xFFF3F1EC), Color(0xFFFAF9F7))))) {
-        val w = size.width; val h = size.height; val d = density
-        // soft sun + clouds of light
-        drawCircle(Color.White.copy(alpha = 0.55f), h * 0.20f, Offset(w * 0.80f, h * 0.24f))
-        drawCircle(Color.White.copy(alpha = 0.35f), h * 0.30f, Offset(w * 0.80f, h * 0.24f))
-        drawCircle(BubuColor.Aqua.copy(alpha = 0.12f), h * 0.34f, Offset(w * 0.12f, h * 0.55f))
-        // road
-        val roadTop = h * 0.66f
-        drawRoundRect(BubuColor.BlueDeep.copy(alpha = 0.92f), Offset(-20f, roadTop), Size(w + 40f, h - roadTop + 20f), CornerRadius(24f * d))
-        drawRect(BubuColor.Navy.copy(alpha = 0.05f), Offset(0f, roadTop + 2f), Size(w, 3f * d))
-        val dash = 34f * d; val gap = 26f * d
-        val shift = if (kind == 2) 0f else ((t * 0.18f * d) % (dash + gap)) * (if (rtl) 1f else -1f)
-        var x = shift - (dash + gap)
-        while (x < w + dash) { drawLine(Color.White.copy(alpha = 0.8f), Offset(x, roadTop + (h - roadTop) * 0.55f), Offset(x + dash, roadTop + (h - roadTop) * 0.55f), strokeWidth = 4f * d, cap = StrokeCap.Round); x += dash + gap }
-        val bob = if (reduced || frame != null && frame == 0L) 0f else kotlin.math.sin(t / 380f) * 1.6f * d
-        val spin = t * 0.5f
-        val flip = if (rtl) -1f else 1f
-        when (kind) {
-            0 -> translate(w * 0.5f, roadTop - 6f * d + bob) {
-                scale(flip, 1f, pivot = Offset.Zero) { drawBubuCar(w * 0.52f, spin * flip) }
-                // destination pin
-            }
-            1 -> translate(w * 0.5f, roadTop - 6f * d + bob) {
-                scale(flip, 1f, pivot = Offset.Zero) { drawBubuScooter(w * 0.50f, spin * flip) }
-                // speed lines behind the scooter
-                for (i in 0 until 3) drawLine(Color.White.copy(alpha = 0.75f - i * 0.2f), Offset(-w * 0.34f * flip - i * 10f * d, -22f * d + i * 12f * d), Offset(-w * 0.46f * flip - i * 10f * d, -22f * d + i * 12f * d), strokeWidth = 3.5f * d, cap = StrokeCap.Round)
-            }
-            else -> {
-                translate(w * 0.5f, roadTop - 4f * d + bob) { drawBubuParcel(w * 0.34f) }
-                // PIN card floating above-left: four dots, three filled
-                val cw = w * 0.34f; val ch = h * 0.20f
-                val cx = w * (if (rtl) 0.66f else 0.08f); val cy = h * 0.16f + bob * 1.6f
-                drawRoundRect(Color.White, Offset(cx, cy), Size(cw, ch), CornerRadius(14f * d))
-                drawRoundRect(BubuColor.Blue.copy(alpha = 0.25f), Offset(cx, cy), Size(cw, ch), CornerRadius(14f * d), style = Stroke(1.5f * d))
-                for (i in 0 until 4) {
-                    val px = cx + cw * (0.2f + i * 0.2f)
-                    if (i < 3) drawCircle(BubuColor.Blue, 5f * d, Offset(px, cy + ch / 2f)) else drawCircle(BubuColor.OutlineVariant, 5f * d, Offset(px, cy + ch / 2f), style = Stroke(2f * d))
-                }
-            }
-        }
-    }
-}
+/** Policy text state for the in-screen reader (body null = not loaded -> the bundled offline summary is shown). */
+data class ConsentPolicyState(val body: String? = null, val updated: String? = null, val loading: Boolean = false, val cached: Boolean = false)

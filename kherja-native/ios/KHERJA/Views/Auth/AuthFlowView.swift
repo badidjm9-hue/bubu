@@ -29,9 +29,8 @@ struct AuthFlowView: View {
 
     var body: some View {
         NavigationStack {
-            if !settings.hasSeenOnboarding {
-                OnboardingView { settings.hasSeenOnboarding = true }
-            } else {
+            // No carousel before sign-in: WelcomeView (one screen, at launch) has already said what BUBU is.
+            do {
                 VStack(spacing: 0) {
                     switch viewModel.step {
                     case .signup:

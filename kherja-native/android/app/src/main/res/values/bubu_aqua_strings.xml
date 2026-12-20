@@ -24,4 +24,7 @@
     <string name="consent_read">Read the full policy</string>
     <string name="privacy_bundled_body">BUBU Privacy Policy (summary, offline copy)\n\nWhat we collect: your phone number and name, your location while you use a ride, delivery or SOS feature, and the details of your requests.\n\nWhy: to match you with drivers, price and track trips, keep you safe and support you.\n\nSharing: only with the driver or customer of your trip, and with authorities when the law requires it. We do not sell your data.\n\nYour rights: you can ask for a copy of your data or delete your account in Settings > Privacy &amp; security.\n\nThe full, current policy is loaded from our servers when you are online.</string>
     <string name="tester_account">Tester account</string>
+    <string name="welcome_legal">By continuing you accept the Terms and the Privacy Policy.</string>
+    <string name="welcome_value_title">Your ride, your price</string>
+    <string name="welcome_value_body">Propose your fare for a car or a motorcycle. A nearby driver accepts it or sends you a counteroffer. You pay in cash.</string>
 </resources>

@@ -55,8 +55,8 @@ data class BubuNavItem(val key: String, val label: String, val icon: String, val
 /** Measured height (dp) of the floating bottom bar incl. its margins and the navigation-bar inset; null until the shell has measured it. */
 val LocalBubuNavHeight = androidx.compose.runtime.compositionLocalOf<Dp?> { null }
 
-/** Fallback bar height (no inset) used before the first measurement and in previews: 12 margin + 74 pill + 12 margin. */
-private val NavBarFallback = 98.dp
+/** Fallback bar height (no inset) used before the first measurement and in previews: the docked bar itself. */
+private val NavBarFallback = 76.dp
 
 /** Space the last item of a scrolling tab screen must leave at the bottom so it clears the floating nav pill (+ system nav bar). */
 @Composable
@@ -83,17 +83,18 @@ private val NavOrb = 38.dp
  */
 @Composable
 fun BubuBottomBar(items: List<BubuNavItem>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, indicatorOverride: Float? = null) {
-    val shape = RoundedCornerShape(32.dp)
+    val hairline = BubuColor.OutlineVariant
     val motion = dz.kherja.app.ui.glass.motion.bubuMotion()
     val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
     val slide by animateFloatAsState(selectedIndex.toFloat(), motion.indicatorSpring(), label = "navIndicator")
     val pos = indicatorOverride ?: slide
-    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 12.dp)) {
+    // Docked, not floating: a full-width white bar on the bottom edge with a hairline on top. A floating pill sits ON
+    // TOP of whatever is behind it, which hid a card on the driver home; a docked bar is a surface the page ends at.
+    Box(modifier.fillMaxWidth().background(Color.White).drawBehind {
+        drawRect(hairline, size = Size(size.width, density.run { 1.dp.toPx() }))
+    }.windowInsetsPadding(WindowInsets.navigationBars)) {
         androidx.compose.foundation.layout.BoxWithConstraints(
-            Modifier.fillMaxWidth().navFloatUp()
-                .bubuShadow(y = 12.dp, blur = 30.dp, shape = shape, color = BubuColor.StageDeep, alpha = 0.22f)
-                .clip(shape).background(Color.White.copy(alpha = 0.92f)).border(1.dp, BubuColor.Lavender, shape)
-                .heightIn(min = 74.dp).padding(horizontal = 4.dp, vertical = 8.dp)
+            Modifier.fillMaxWidth().navFloatUp().heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp)
         ) {
             val cell = maxWidth / items.size.coerceAtLeast(1)
             // the sliding dark circle, under the glyphs

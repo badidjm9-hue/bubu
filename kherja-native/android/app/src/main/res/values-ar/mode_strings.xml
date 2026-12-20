@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mode_driver">وضع السائق</string>
-    <string name="mode_passenger">وضع الراكب</string>
+    <string name="mode_driver">انتقل إلى السائق</string>
+    <string name="mode_passenger">انتقل إلى الراكب</string>
     <string name="mode_become_driver">كن سائقاً</string>
     <string name="mode_switch_driver_desc">التبديل إلى جانب السائق في حسابك</string>
     <string name="mode_switch_passenger_desc">التبديل إلى جانب الراكب في حسابك</string>

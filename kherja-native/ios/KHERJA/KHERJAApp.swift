@@ -236,14 +236,14 @@ struct RootView: View {
                 }
                 .transition(.opacity)
                 .zIndex(3)
-            } else if !hasChosenLanguage {
-                LanguageChooserView(firstRun: true) { hasChosenLanguage = true }
-                    .transition(.opacity)
-                    .zIndex(2)
-            } else if needsConsent {
-                PrivacyConsentView(onAccepted: { consentAccepted = true })
-                    .transition(.opacity)
-                    .zIndex(1)
+            } else if !hasChosenLanguage || needsConsent {
+                // One screen, not three: language, what BUBU is, and a Continue that records the policy.
+                WelcomeView {
+                    hasChosenLanguage = true
+                    consentAccepted = true
+                }
+                .transition(.opacity)
+                .zIndex(2)
             }
         }
         .bubuTheme()
