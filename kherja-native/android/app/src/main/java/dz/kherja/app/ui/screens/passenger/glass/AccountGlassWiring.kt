@@ -158,11 +158,12 @@ fun ProfileScreenGlass(appState: AppState, nav: NavController, outerNav: NavCont
 @Composable
 fun EditProfileScreenGlass(appState: AppState, nav: NavController) {
     val c = rememberContainer(); val scope = rememberCoroutineScope(); val u = appState.currentUser
+    val features = PassengerFeatures(c.capabilities.capabilities.collectAsState().value)
     var name by remember { mutableStateOf(u?.fullName.orEmpty()) }; var email by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(u?.gender) }
     var ne by remember { mutableStateOf(false) }; var ee by remember { mutableStateOf(false) }; var saving by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     BubuTheme {
-        EditProfileContent(EditProfileUiState(name, email, u?.phone.orEmpty(), ne, ee, saving, saved, failed, gender, !dz.kherja.app.AppFlavor.IS_DRIVER_APP), EditProfileActions(
+        EditProfileContent(EditProfileUiState(name, email, u?.phone.orEmpty(), ne, ee, saving, saved, failed, gender, features.womenDriver), EditProfileActions(
             onGender = { gender = it; saved = false },
             onBack = { nav.popBackStack() }, onName = { name = it; ne = false; saved = false }, onEmail = { email = it; ee = false; saved = false },
             onSave = {

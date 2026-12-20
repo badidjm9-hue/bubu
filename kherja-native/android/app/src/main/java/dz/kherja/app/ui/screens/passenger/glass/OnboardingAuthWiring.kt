@@ -73,7 +73,7 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
                 )
             )
             AuthViewModel.Step.CREATE_ACCOUNT -> RegisterContent(
-                RegisterUiState(name, phone, email, role == UserRole.DRIVER, showRoleChoice = false, nameError = showErr && !BubuValidation.name(name), showErr && !BubuValidation.phone(phone), showErr && !BubuValidation.email(email), loading, errText(error), !online, gender = gender, showGender = !dz.kherja.app.AppFlavor.IS_DRIVER_APP),
+                RegisterUiState(name, phone, email, role == UserRole.DRIVER, showRoleChoice = false, nameError = showErr && !BubuValidation.name(name), showErr && !BubuValidation.phone(phone), showErr && !BubuValidation.email(email), loading, errText(error), !online, gender = gender, showGender = PassengerFeatures(caps).womenDriver),
                 RegisterActions(
                     onGender = authVm::setGender,
                     onName = { authVm.setFullName(it); showErr = false }, onPhone = { authVm.setPhone(it); showErr = false }, onEmail = { authVm.setEmail(it); showErr = false },
@@ -91,7 +91,7 @@ fun AuthFlowGlass(appState: AppState, authVm: AuthViewModel, navController: NavC
                 )
             }
             AuthViewModel.Step.PROFILE_SETUP -> ProfileSetupContent(
-                ProfileSetupUiState(name, email, showErr && !BubuValidation.name(name), showErr && !BubuValidation.email(email), loading, errText(error), gender, !dz.kherja.app.AppFlavor.IS_DRIVER_APP),
+                ProfileSetupUiState(name, email, showErr && !BubuValidation.name(name), showErr && !BubuValidation.email(email), loading, errText(error), gender, PassengerFeatures(caps).womenDriver),
                 ProfileSetupActions(
                     onGender = authVm::setGender,
                     onName = { authVm.setFullName(it); showErr = false }, onEmail = { authVm.setEmail(it); showErr = false },

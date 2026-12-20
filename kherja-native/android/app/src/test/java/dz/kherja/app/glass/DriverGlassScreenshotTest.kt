@@ -72,6 +72,8 @@ class DriverGlassScreenshotTest {
         snap("d37_queue_offline_driver") { DriverQueueContent(DriverQueueState(online = false), DriverQueueActions()) }
         snap("d37_queue_error") { DriverQueueContent(DriverQueueState(error = "Network problem. Please try again.", offline = true), DriverQueueActions()) }
         snap("d37_queue_blocked") { DriverQueueContent(DriverQueueState(online = false, commissionBlockedDzd = 2100.0), DriverQueueActions()) }
+        // Wallet V3: the prepaid balance is short. No amount, no "commission", and the action is Top up.
+        snap("d37_queue_blocked_wallet") { DriverQueueContent(DriverQueueState(online = false, commissionBlockedDzd = 0.0), DriverQueueActions()) }
     }
 
     @Test

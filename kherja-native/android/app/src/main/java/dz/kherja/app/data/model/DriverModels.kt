@@ -137,6 +137,8 @@ data class DriverHistoryItem(
 data class DriverRequestsResponse(
     val data: List<DriverRequest> = emptyList(),
     @SerialName("commission_blocked") val commissionBlocked: Boolean = false,
+    /** "wallet_low" when the prepaid balance is short; absent for the legacy weekly block. */
+    @SerialName("blocked_reason") val blockedReason: String? = null,
     @SerialName("overdue_dzd") val overdueDzd: Double = 0.0,
     @SerialName("oldest_due_date") val oldestDueDate: String? = null,
 )

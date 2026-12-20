@@ -218,4 +218,5 @@
         <item quantity="one">%d course</item>
         <item quantity="other">%d courses</item>
     </plurals>
+    <string name="dp_blocked_wallet_banner">Votre solde est trop bas, les nouvelles demandes sont en pause. Rechargez pour revenir en ligne.</string>
 </resources>

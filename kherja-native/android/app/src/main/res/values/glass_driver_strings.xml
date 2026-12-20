@@ -24,7 +24,7 @@
     <string name="gd_title_driver">BUBU Driver</string>
     <string name="gd_err_offline">You are offline. Reconnect and try again.</string>
     <string name="gd_err_network">Network problem. Please try again.</string>
-    <string name="gd_err_commission_overdue">Your weekly commission is overdue. Settle it to continue.</string>
+    <string name="gd_err_commission_overdue">Your balance is too low to receive requests. Top up to go online again.</string>
     <string name="gd_err_conflict">This action is no longer possible (already handled or locked).</string>
     <string name="gd_err_forbidden">You are not allowed to do this right now.</string>
     <string name="gd_err_not_found">This item no longer exists.</string>

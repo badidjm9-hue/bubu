@@ -852,7 +852,8 @@ struct DriverActiveTripView: View {
                     BubuKeyValueRow(label: L("payment.method"), value: L("payment.cash"))
                 }
             }
-            BubuNoticeBanner(text: L("driver.trip.commission_note"), status: .info, icon: "info")
+            // No commission line: the platform fee comes off the prepaid wallet and is never printed
+            // in the product. The banner here also still described the old weekly settlement.
             if let cashMessage = cashMessage { Text(cashMessage).bubuText(.bodySm, color: BubuColor.textSecondary) }
             BubuButton(L("payment.confirm_cash"), style: .glass, enabled: NetworkMonitor.shared.isOnline) {
                 Task {

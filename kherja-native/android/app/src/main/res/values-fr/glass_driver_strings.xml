@@ -24,7 +24,7 @@
     <string name="gd_title_driver">BUBU Chauffeur</string>
     <string name="gd_err_offline">Vous êtes hors ligne. Reconnectez-vous puis réessayez.</string>
     <string name="gd_err_network">Problème de réseau. Veuillez réessayer.</string>
-    <string name="gd_err_commission_overdue">Votre commission hebdomadaire est en retard. Réglez-la pour continuer.</string>
+    <string name="gd_err_commission_overdue">Votre solde est trop bas pour recevoir des demandes. Rechargez pour revenir en ligne.</string>
     <string name="gd_err_conflict">Cette action n\'est plus possible (déjà traitée ou verrouillée).</string>
     <string name="gd_err_forbidden">Vous n\'êtes pas autorisé à le faire pour le moment.</string>
     <string name="gd_err_not_found">Cet élément n\'existe plus.</string>

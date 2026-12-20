@@ -226,4 +226,5 @@
         <item quantity="many">%d رحلة</item>
         <item quantity="other">%d رحلة</item>
     </plurals>
+    <string name="dp_blocked_wallet_banner">رصيدك غير كافٍ، فالطلبات الجديدة متوقّفة. اشحن لتعود متصلاً.</string>
 </resources>

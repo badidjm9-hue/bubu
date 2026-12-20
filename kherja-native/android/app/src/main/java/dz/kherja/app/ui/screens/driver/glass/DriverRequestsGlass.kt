@@ -142,10 +142,7 @@ fun DriverRequestContent(state: DriverRequestUi, actions: DriverRequestActions, 
                         }
                     }
                     DriverOfflineStrip(state.offline)
-                    if (blocked) BubuNoticeBanner(
-                        stringResource(R.string.gd_blocked_banner, money(state.commissionBlockedDzd ?: 0.0)), BubuStatus.Danger, icon = "warning",
-                        actionText = stringResource(R.string.gd_pay_now), onAction = actions.onPay
-                    )
+                    if (blocked) BlockedBanner(state.commissionBlockedDzd, actions.onPay)
                     if (state.errorText != null) BubuInlineError(state.errorText)
                     BubuEnterItem(1) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -410,10 +407,7 @@ fun DriverQueueContent(state: DriverQueueState, actions: DriverQueueActions, bot
         notice = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DriverOfflineStrip(state.offline)
-                if (state.commissionBlockedDzd != null) BubuNoticeBanner(
-                    stringResource(R.string.gd_blocked_banner, money(state.commissionBlockedDzd)), BubuStatus.Danger, icon = "warning",
-                    actionText = stringResource(R.string.gd_pay_now), onAction = actions.onPay
-                )
+                if (state.commissionBlockedDzd != null) BlockedBanner(state.commissionBlockedDzd, actions.onPay)
                 if (!state.approved) BubuNoticeBanner(stringResource(R.string.gd_banner_pending_docs), BubuStatus.Warning, icon = "description", actionText = stringResource(R.string.gd_open), onAction = actions.onDocuments)
                 if (state.activeTrip) BubuNoticeBanner(stringResource(R.string.gd_active_job_banner), BubuStatus.Info, icon = "directions_car", actionText = stringResource(R.string.gd_resume), onAction = actions.onResume)
                 if (state.actionError != null) BubuInlineError(state.actionError)
@@ -723,3 +717,18 @@ private data class Quad(val a: String, val b: BubuTone, val c: Int, val d: Int)
 
 /** Real server window: driver requests live 120 s from creation and every offer thread 120 s from its last move (backend OFFER_TTL_SEC / expires_at). */
 const val REQUEST_WINDOW_S = 120
+
+/**
+ * Why the queue is empty. A prepaid balance that is too low carries no amount and is not an overdue
+ * bill: saying "Weekly commission overdue: 0 DZD" was both wrong and a number this product does not
+ * print. A real overdue settlement (the legacy weekly model) keeps its own wording.
+ */
+@Composable
+private fun BlockedBanner(amountDzd: Double?, onPay: () -> Unit) {
+    val overdue = (amountDzd ?: 0.0) > 0.005
+    BubuNoticeBanner(
+        if (overdue) stringResource(R.string.gd_blocked_banner, money(amountDzd ?: 0.0)) else stringResource(R.string.dp_blocked_wallet_banner),
+        BubuStatus.Danger, icon = "warning",
+        actionText = stringResource(if (overdue) R.string.gd_pay_now else R.string.dp_top_up), onAction = onPay,
+    )
+}

@@ -218,4 +218,5 @@
         <item quantity="one">%d ride</item>
         <item quantity="other">%d rides</item>
     </plurals>
+    <string name="dp_blocked_wallet_banner">Your balance is too low, so new requests are paused. Top up to go back online.</string>
 </resources>

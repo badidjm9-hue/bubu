@@ -24,7 +24,7 @@
     <string name="gd_title_driver">بوبو سائق</string>
     <string name="gd_err_offline">لا يوجد اتصال. أعد الاتصال وحاول مجددًا.</string>
     <string name="gd_err_network">مشكلة في الشبكة. حاول مرة أخرى.</string>
-    <string name="gd_err_commission_overdue">عمولتك الأسبوعية متأخرة. سدّدها للمتابعة.</string>
+    <string name="gd_err_commission_overdue">رصيدك غير كافٍ لاستقبال الطلبات. اشحن لتعود متصلاً.</string>
     <string name="gd_err_conflict">لم يعد هذا الإجراء ممكنًا (تمت معالجته أو قُفل).</string>
     <string name="gd_err_forbidden">غير مسموح لك بذلك حاليًا.</string>
     <string name="gd_err_not_found">لم يعد هذا العنصر موجودًا.</string>
