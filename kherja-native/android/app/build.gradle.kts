@@ -103,8 +103,8 @@ android {
         buildConfigField("boolean", "DIAG_CRASH", ((project.findProperty("bubu.diagCrash") as String?) == "true").toString())
         // Both apps ship the same version. Bump versionCode by +1 for every
         // Play upload; bump versionName for each user-visible release.
-        versionCode = 18
-        versionName = "1.3.0-beta3"
+        versionCode = 19
+        versionName = "1.3.0-beta4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
